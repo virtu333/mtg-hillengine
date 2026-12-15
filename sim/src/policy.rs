@@ -12,7 +12,7 @@
 //! lookahead doesn't cover (mulligans, scry, what to discard).
 
 use antikythera_agents::ActivationGuard;
-use antikythera_core::card::{AbilityDef, CardDef, Keyword, TargetSpec};
+use antikythera_core::card::{AbilityDef, CardDef, CardPool, Keyword, Layout, Supertype, TargetSpec};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::{Characteristics, GameState, ObjKind, Target, Zone};
@@ -275,26 +275,22 @@ pub fn lands_of(state: &GameState, p: PlayerId) -> (u32, u32) {
     (all, untapped)
 }
 
-/// The most mana value castable from `hand` with `mana` mana, biggest
-/// spells first (a stand-in for a real payment check).
+/// The most mana value castable from `hand` with `mana` mana: the largest
+/// total of spell costs that fits, so two two-drops fill four mana beside
+/// a three-drop (a stand-in for a real payment check; colours are not
+/// read).
 fn best_use(state: &GameState, me: PlayerId, hand: &[ObjId], mana: u32) -> u32 {
-    let mut costs: Vec<u32> = hand
-        .iter()
-        .filter_map(|id| state.objects.get(*id))
-        .filter(|o| !state.pool.get(o.def).is_land())
-        .map(|o| pf::cost_now(state, me, o.def))
-        .filter(|mv| *mv > 0)
-        .collect();
-    costs.sort_unstable_by(|a, b| b.cmp(a));
-    let mut left = mana;
-    let mut used = 0;
-    for c in costs {
-        if c <= left {
-            left -= c;
-            used += c;
+    let mana = mana.min(63);
+    let fits = u64::MAX >> (63 - mana);
+    // The totals some of the spells add up to, as a bit set.
+    let mut sums = 1u64;
+    for o in hand.iter().filter_map(|id| state.objects.get(*id)).filter(|o| !state.pool.get(o.def).is_land()) {
+        let cost = pf::cost_now(state, me, o.def);
+        if cost > 0 && cost <= mana {
+            sums = (sums | sums << cost) & fits;
         }
     }
-    used
+    63 - sums.leading_zeros()
 }
 
 /// Colours of the coloured mana symbols in a cost, as a WUBRG bit set.
@@ -309,9 +305,19 @@ fn cost_colors(def: &CardDef) -> u8 {
     out
 }
 
+/// Whether lands that make `colors` can pay the coloured symbols of the
+/// card's cost or of another way to cast it from hand: an adventure, an
+/// omen, a half of a split card, the other face of a modal card.
+fn pays_card(pool: &CardPool, def: &CardDef, colors: u8) -> bool {
+    pays_colors(def, colors)
+        || (matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc | Layout::Prepare)
+            && def.faces.iter().map(|f| pool.get(*f)).any(|f| !f.is_land() && f.mana_cost.mana_value() > 0 && pays_colors(f, colors)))
+}
+
 /// Whether lands that make `colors` (a WUBRG bit set) can pay the coloured
 /// symbols of a cost. A hybrid symbol asks for either of its colours, and
-/// one that life or generic mana also pays asks for none.
+/// one that life or generic mana also pays asks for none. A colourless
+/// symbol ({C}) is taken as paid: which lands make colourless is not read.
 fn pays_colors(def: &CardDef, colors: u8) -> bool {
     let text = format!("{}", def.mana_cost).to_lowercase();
     text.split('{').filter_map(|s| s.split_once('}').map(|(sym, _)| sym)).all(|sym| {
@@ -801,7 +807,7 @@ impl Policy {
             if let Some(def) = state.def_of(*id) {
                 if def.is_land() {
                     lands += 1;
-                } else if def.mana_cost.mana_value() <= 2 && pays_colors(def, colors) {
+                } else if def.mana_cost.mana_value() <= 2 && pays_card(&state.pool, def, colors) {
                     cheap += 1;
                 }
             }
@@ -809,10 +815,32 @@ impl Policy {
         (lands, cheap, hand.len())
     }
 
-    /// Colours the lands in hand make together, `without` left out.
+    /// Colours the lands in hand make together, `without` left out. A
+    /// land that fetches a basic land makes what the basic lands left in
+    /// the library make.
     fn hand_land_colors(state: &GameState, me: PlayerId, without: Option<ObjId>) -> u8 {
-        let lands: Vec<&CardDef> = state.player(me).hand.iter().filter(|id| Some(**id) != without).filter_map(|id| state.def_of(*id)).filter(|d| d.is_land()).collect();
+        let held = || state.player(me).hand.iter().filter(|id| Some(**id) != without).filter_map(|id| state.objects.get(*id));
+        let mut lands: Vec<&CardDef> = held().map(|o| state.pool.get(o.def)).filter(|d| d.is_land()).collect();
+        if held().any(|o| pf::of(&state.pool, o.def).is(pf::FETCH)) {
+            lands.extend(Self::basics_left(state, me));
+        }
         pf::colors_together(lands.iter().copied())
+    }
+
+    /// The basic lands in the library: what a fetch land can find.
+    fn basics_left(state: &GameState, me: PlayerId) -> impl Iterator<Item = &CardDef> {
+        state.player(me).library.iter().filter_map(|id| state.def_of(*id)).filter(|d| d.is_land() && d.supertypes.contains(Supertype::Basic))
+    }
+
+    /// Colours the land makes by itself, a fetch land through the basic
+    /// lands it can find.
+    fn land_makes(state: &GameState, me: PlayerId, id: ObjId) -> u8 {
+        let Some(o) = state.objects.get(id) else { return 0 };
+        if pf::of(&state.pool, o.def).is(pf::FETCH) {
+            Self::basics_left(state, me).fold(0, |c, d| c | pf::land_colors(d))
+        } else {
+            pf::land_colors(state.pool.get(o.def))
+        }
     }
 
     /// Whether the lands in hand can pay for none of its spells by colour:
@@ -820,7 +848,7 @@ impl Policy {
     fn off_color(state: &GameState, me: PlayerId) -> bool {
         let colors = Self::hand_land_colors(state, me, None);
         let mut spells = state.player(me).hand.iter().filter_map(|id| state.def_of(*id)).filter(|d| !d.is_land()).peekable();
-        spells.peek().is_some() && spells.all(|d| !pays_colors(d, colors))
+        spells.peek().is_some() && spells.all(|d| !pays_card(&state.pool, d, colors))
     }
 
     /// Seven cards: two to four lands, or five in a land-heavy deck, and
@@ -874,7 +902,7 @@ impl Policy {
             let base = if lands > 3 && lands * 2 > size { 10.0 + lands as f64 } else if lands > 4 { 9.0 } else { -10.0 };
             // Colours the hand's spells need that only this land makes.
             let lost = Self::hand_colors(state, me) & colors & !Self::hand_land_colors(state, me, Some(id));
-            base - 3.0 * f64::from(lost.count_ones()) - 0.25 * f64::from(pf::land_colors(def).count_ones().min(3))
+            base - 3.0 * f64::from(lost.count_ones()) - 0.25 * f64::from(Self::land_makes(state, me, id).count_ones().min(3))
         } else {
             let p = pf::of(&state.pool, o.def);
             let mut s = f64::from(def.mana_cost.mana_value());
@@ -886,7 +914,7 @@ impl Policy {
             if p.is(pf::CREATURE) && creatures == 1 && needy > 0 {
                 s -= 6.0;
             }
-            if !pays_colors(def, colors) {
+            if !pays_card(&state.pool, def, colors) {
                 s += 2.0;
             }
             s
@@ -1009,7 +1037,7 @@ impl Policy {
             Entry::PayLife => (true, true),
             Entry::FewLands => (lands <= 2, false),
             Entry::ManyLands => (lands >= 2, false),
-            Entry::WithBasic => (mine().any(|d| d.supertypes.contains(antikythera_core::card::Supertype::Basic)), false),
+            Entry::WithBasic => (mine().any(|d| d.supertypes.contains(Supertype::Basic)), false),
             Entry::WithType(types) => (mine().any(|d| pf::land_colors(d) & types != 0 && !d.subtypes.is_empty()), false),
             Entry::EarlyTurns => (state.player(me).turns_begun <= 3, false),
         }
@@ -2178,6 +2206,42 @@ mod tests {
         // A hybrid symbol is paid by either colour.
         let e = position("  hand A: 3 \"Plains\", 2 \"Boros Reckoner\", 2 \"Shock\"\n  library A: 20 \"Mountain\", 20 \"Plains\", 13 \"Hill Giant\"");
         assert!(Policy::keeps(e.state(), A, 0));
+        // A card with an adventure is paid for by either of its costs:
+        // Callous Sell-Sword is black, its Burn Together red.
+        let e = position("  hand A: 3 \"Mountain\", 4 \"Callous Sell-Sword\"\n  library A: 20 \"Mountain\", 33 \"Callous Sell-Sword\"");
+        assert!(Policy::keeps(e.state(), A, 0));
+    }
+
+    #[test]
+    fn mana_is_wanted_when_any_spells_fill_it() {
+        // Three lands, a three-drop and two two-drops: a fourth mana casts
+        // both two-drops, where the three-drop alone leaves it unused.
+        let e = position("  battlefield A: 3 \"Forest\"\n  hand A: \"Centaur Courser\", 2 \"Grizzly Bears\", \"Forest\"");
+        assert!(Policy::wants_mana_now(e.state(), A));
+        // A three-drop and a four-drop: a fourth mana still casts one spell,
+        // and a bigger one.
+        let e = position("  battlefield A: 3 \"Forest\"\n  hand A: \"Centaur Courser\", \"Hill Giant\", \"Forest\"");
+        assert!(Policy::wants_mana_now(e.state(), A));
+        // Two three-drops: nothing more to cast with a fourth.
+        let e = position("  battlefield A: 3 \"Forest\"\n  hand A: 2 \"Centaur Courser\", \"Forest\"");
+        assert!(!Policy::wants_mana_now(e.state(), A));
+    }
+
+    #[test]
+    fn a_land_that_fetches_a_basic_makes_that_basics_colour() {
+        // Three fetch lands and four green creatures, in a deck of Forests.
+        let hand = |basics: &str| position(&format!("  hand A: 3 \"Fabled Passage\", 2 \"Llanowar Elves\", 2 \"Grizzly Bears\"\n  library A: {basics}, 33 \"Grizzly Bears\""));
+        assert!(Policy::keeps(hand("20 \"Forest\"").state(), A, 0));
+        // With only Plains to find, the hand casts nothing.
+        assert!(!Policy::keeps(hand("20 \"Plains\"").state(), A, 0));
+        // At the bottom a fetch land is no more spare than the Forest it
+        // finds, and less so when it can find a second colour.
+        let score = |basics: &str, name: &str| {
+            let e = position(&format!("  hand A: 2 \"Fabled Passage\", 3 \"Forest\", \"Llanowar Elves\", \"Grizzly Bears\"\n  library A: {basics}, 33 \"Grizzly Bears\""));
+            Policy::bottom_score(e.state(), A, in_hand(e.state(), A, name))
+        };
+        assert!((score("20 \"Forest\"", "Fabled Passage") - score("20 \"Forest\"", "Forest")).abs() < 1e-9);
+        assert!(score("10 \"Forest\", 10 \"Plains\"", "Fabled Passage") < score("10 \"Forest\", 10 \"Plains\"", "Forest"));
     }
 
     #[test]

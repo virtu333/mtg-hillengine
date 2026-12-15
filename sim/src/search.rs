@@ -543,31 +543,32 @@ impl Skilled {
         // The policy's pick first, so it stands for the options like it.
         let mut idx: Vec<usize> = vec![liked];
         distinct(liked);
-        let targets = matches!(d.kind, DecisionKind::ChooseTarget { .. } | DecisionKind::CopyTarget { .. });
-        let rest: Vec<usize> = match d.kind {
-            _ if n <= 6 => (0..n).collect(),
+        let done = d.options.iter().position(|c| *c == Choice::Done).filter(|i| *i != liked);
+        let (rest, most): (Vec<usize>, usize) = match d.kind {
+            _ if n <= 6 => ((0..n).collect(), n),
             DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => {
-                // Of many targets: declining, then the ones the policy
-                // likes most.
+                // Of many targets, the ones the policy likes most; six
+                // options with declining, which keeps its place at the
+                // end, and five where there is no declining.
                 let scores = Policy::target_scores(state, d, spell, index);
-                let mut order: Vec<usize> = (0..n).collect();
+                let mut order: Vec<usize> = (0..n).filter(|i| Some(*i) != done).collect();
                 order.sort_by(|a, b| scores[*b].partial_cmp(&scores[*a]).unwrap_or(std::cmp::Ordering::Equal));
-                if let Some(done) = d.options.iter().position(|c| *c == Choice::Done) {
-                    order.retain(|i| *i != done);
-                    order.insert(0, done);
-                }
-                order
+                (order, 5)
             }
-            _ => vec![0, 1, 2, n - 3, n - 2, n - 1],
+            // Of many other options, the first and the last three beside
+            // the pick.
+            _ => (vec![0, 1, 2, n - 3, n - 2, n - 1], 7),
         };
-        let most = if n > 6 && targets && !d.options.contains(&Choice::Done) { 5 } else { 6 };
         for i in rest {
             if idx.len() >= most {
                 break;
             }
-            if i != liked && distinct(i) {
+            if i != liked && Some(i) != done && distinct(i) {
                 idx.push(i);
             }
+        }
+        if let Some(done) = done {
+            idx.push(done);
         }
         idx
     }
@@ -590,17 +591,28 @@ impl Skilled {
         u32::try_from(idx[k]).ok()
     }
 
-    /// What tells two permanents of one name apart as targets: size,
-    /// whether tapped, damage, counters, what is attached, and whether it
-    /// came under its controller's control this turn.
+    /// What tells two permanents of one name apart as targets: whether a
+    /// card or a token, size, keywords, whether tapped, damage, counters,
+    /// what is attached to it and what it is attached to, whether it came
+    /// under its controller's control this turn, and its part in combat.
     fn shape(state: &GameState, id: ObjId) -> String {
         let Some(o) = state.objects.get(id) else { return String::new() };
         if o.zone != Zone::Battlefield {
             return String::new();
         }
-        let size = state.characteristics(id).filter(|c| c.is_creature()).map_or(String::new(), |c| format!("{}/{}", c.power(), c.toughness()));
-        let attached = [PlayerId(0), PlayerId(1)].into_iter().flat_map(|p| state.permanents_of(p)).filter(|a| state.objects[*a].attached_to == Some(id)).count();
-        format!("{size} t{} d{} c{:?} a{attached} to{:?} new{}", o.tapped, o.damage, o.counters, o.attached_to.is_some(), !o.controlled_since_turn_start)
+        let c = state.characteristics(id);
+        let size = c.as_ref().filter(|c| c.is_creature()).map_or(String::new(), |c| format!("{}/{}", c.power(), c.toughness()));
+        let keywords = c.as_ref().map_or(String::new(), |c| format!("{:?}", c.keywords));
+        let mut attached: Vec<&str> = [PlayerId(0), PlayerId(1)].into_iter().flat_map(|p| state.permanents_of(p)).filter(|a| state.objects[*a].attached_to == Some(id)).map(|a| state.name_of(a)).collect();
+        attached.sort_unstable();
+        let on = o.attached_to.map_or("", |host| state.name_of(host));
+        let fight = state.combat.as_ref().map_or("", |cb| match cb.attacker(id) {
+            Some(a) if a.blockers.is_empty() => "attacks",
+            Some(_) => "attacks, blocked",
+            None if cb.is_in_combat(id) => "blocks",
+            None => "",
+        });
+        format!("{:?} {size} {keywords} t{} d{} c{:?} a{attached:?} on {on} new{} {fight}", o.kind, o.tapped, o.damage, o.counters, !o.controlled_since_turn_start)
     }
 
     /// What the fast policy would choose, without recording it.
@@ -894,6 +906,44 @@ mod tests {
         // Either player, and the bears once or twice.
         let alike = options("2 \"Grizzly Bears\"");
         assert_eq!(options("\"Grizzly Bears\", \"Grizzly Bears\" tapped"), alike + 1);
+    }
+
+    /// Of many options the pick comes first, declining is kept, and the
+    /// count is held: five targets where there is no declining, and the
+    /// first and last three of other options beside the pick.
+    #[test]
+    fn many_options_keep_the_pick_and_the_end() {
+        let mut e = position(
+            "  battlefield A: \"Mountain\"\n  battlefield B: \"Grizzly Bears\", \"Hill Giant\", \"Craw Wurm\", \"Llanowar Elves\", \"Air Elemental\", \"Serra Angel\", \"Runeclaw Bear\"\n  hand A: \"Shock\"\n  start turn 1 A precombat_main",
+        );
+        let target = loop {
+            let d = match e.current() {
+                StepResult::Decision(d) => d.clone(),
+                _ => panic!("no decision"),
+            };
+            if matches!(d.kind, DecisionKind::ChooseTarget { .. }) {
+                break d;
+            }
+            let c = d.options.iter().position(|c| matches!(c, Choice::Cast(_))).or_else(|| d.options.iter().position(|c| !matches!(c, Choice::Pass))).unwrap();
+            e.step(c as u32).expect("a legal choice");
+        };
+        let n = target.options.len();
+        assert!(n > 6, "{n} targets");
+        for liked in [0, n - 1] {
+            let idx = Skilled::inner_options(e.state(), &target, liked);
+            assert_eq!(idx[0], liked);
+            assert_eq!(idx.len(), 5, "{idx:?}");
+        }
+        // With declining among them: the pick, four more and "done" last.
+        let mut with_done = target.clone();
+        with_done.options.push(Choice::Done);
+        let idx = Skilled::inner_options(e.state(), &with_done, 3);
+        assert_eq!((idx[0], idx.len(), idx.last()), (3, 6, Some(&n)), "{idx:?}");
+        // Nine values of X with the fifth picked: it, the first three and
+        // the last three.
+        let DecisionKind::ChooseTarget { spell, .. } = target.kind else { unreachable!() };
+        let x = Decision { player: target.player, kind: DecisionKind::ChooseX { spell }, options: (0..9).map(Choice::X).collect(), labels: Vec::new() };
+        assert_eq!(Skilled::inner_options(e.state(), &x, 4), vec![4, 0, 1, 2, 6, 7, 8]);
     }
 
     /// A creature that returns itself from the graveyard is brought back

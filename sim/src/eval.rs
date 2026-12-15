@@ -190,8 +190,9 @@ fn hand_value(state: &GameState, me: PlayerId, hand: &[ObjId], lands: u32) -> f6
 /// A card its own text lets them use again (flashback, harmonize) counts
 /// about half a card in hand, less the further its cost is off. And while
 /// they hold a card that brings creature cards back, copies them or
-/// recasts spells, the best such card in the graveyard is worth a third of
-/// what it would be on the battlefield or in hand. A graveyard is not
+/// recasts spells, the best card in the graveyard that it can take is
+/// worth a third of what it would be on the battlefield or in hand, less
+/// the further the card that digs is from castable. A graveyard is not
 /// hidden, so both sides are read alike.
 fn graveyard_value(state: &GameState, me: PlayerId, lands: u32) -> f64 {
     let player = state.player(me);
@@ -205,39 +206,52 @@ fn graveyard_value(state: &GameState, me: PlayerId, lands: u32) -> f64 {
             total += 0.5 * (1.5 + 0.3 * f64::from(cost.min(6))) * 0.8f64.powi(late as i32);
         }
     }
-    // A digger in hand, or one on the battlefield that digs again and again.
-    let mut digs = 0u8;
+    // A digger in hand, or one on the battlefield that digs again and
+    // again: what it takes, the most mana value it takes, and how near
+    // it is.
+    let mut diggers: Vec<(u8, u8, f64)> = Vec::new();
     for id in &player.hand {
         if let Some(o) = state.objects.get(*id) {
-            digs |= profile::of(&state.pool, o.def).digs;
+            let p = profile::of(&state.pool, o.def);
+            if p.digs != 0 {
+                let late = profile::cost_soon(state, me, o.def).saturating_sub(lands + 1).min(6);
+                diggers.push((p.digs, p.dig_cap, 0.8f64.powi(late as i32)));
+            }
         }
     }
     for id in state.permanents_of(me) {
-        let d = profile::of(&state.pool, state.objects[id].def).digs;
-        if d & profile::DIG_REPEATS != 0 {
-            digs |= d;
+        let p = profile::of(&state.pool, state.objects[id].def);
+        if p.digs & profile::DIG_REPEATS != 0 {
+            diggers.push((p.digs, p.dig_cap, 1.0));
         }
     }
-    if digs == 0 {
-        return total;
-    }
     let theirs = &state.player(state.opponent(me)).graveyard;
-    let cards = || player.graveyard.iter().chain(theirs.iter().filter(|_| digs & profile::DIG_ANY != 0)).filter_map(|id| state.objects.get(*id));
-    if digs & profile::DIG_CREATURE != 0 {
-        let best = cards().filter(|o| state.pool.get(o.def).is_creature()).map(|o| printed_value(state, o.def)).fold(0.0, f64::max);
-        total += 0.35 * best;
+    let mut creature = 0.0f64;
+    let mut spell = 0.0f64;
+    for (digs, cap, near) in diggers {
+        // Each digger reaches its own graveyards and its own sizes.
+        let cards = || {
+            player
+                .graveyard
+                .iter()
+                .chain(theirs.iter().filter(|_| digs & profile::DIG_ANY != 0))
+                .filter_map(|id| state.objects.get(*id))
+                .filter(|o| cap == 0 || state.pool.get(o.def).mana_cost.mana_value() <= u32::from(cap))
+        };
+        if digs & profile::DIG_CREATURE != 0 {
+            let best = cards().filter(|o| state.pool.get(o.def).is_creature()).map(|o| printed_value(state, o.def)).fold(0.0, f64::max);
+            creature = creature.max(near * best);
+        }
+        if digs & profile::DIG_SPELL != 0 {
+            let best = cards()
+                .map(|o| state.pool.get(o.def))
+                .filter(|d| d.is_instant() || d.is_sorcery())
+                .map(|d| 1.5 + 0.3 * f64::from(d.mana_cost.mana_value().min(6)))
+                .fold(0.0, f64::max);
+            spell = spell.max(near * best);
+        }
     }
-    if digs & profile::DIG_SPELL != 0 {
-        let best = player
-            .graveyard
-            .iter()
-            .filter_map(|id| state.def_of(*id))
-            .filter(|d| d.is_instant() || d.is_sorcery())
-            .map(|d| 1.5 + 0.3 * f64::from(d.mana_cost.mana_value().min(6)))
-            .fold(0.0, f64::max);
-        total += 0.35 * best;
-    }
-    total
+    total + 0.35 * (creature + spell)
 }
 
 /// One side's creatures as an attack or a defence sees them.
@@ -385,7 +399,9 @@ mod tests {
 
     /// The position a scenario's setup lines describe.
     fn position(setup: &str) -> Engine {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        // One pool for every position of the tests: building it is slow.
+        static POOL: std::sync::LazyLock<Arc<antikythera_core::card::CardPool>> = std::sync::LazyLock::new(|| Arc::new(antikythera_dsl::builtin_pool()));
+        let pool = Arc::clone(&POOL);
         let text = format!("scenario \"eval\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("scenario parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
@@ -429,7 +445,8 @@ mod tests {
 
         // A big creature in the graveyard counts once a card in hand can
         // copy it, from either graveyard, and not otherwise.
-        let with = |hand: &str, yard: &str| total(&format!("  hand A: \"{hand}\"\n  graveyard {yard}: \"Craw Wurm\"")) - total(&format!("  hand A: \"{hand}\""));
+        let six = "  battlefield A: 6 \"Swamp\"\n";
+        let with = |hand: &str, yard: &str| total(&format!("{six}  hand A: \"{hand}\"\n  graveyard {yard}: \"Craw Wurm\"")) - total(&format!("{six}  hand A: \"{hand}\""));
         let mine = with("Superior Spider-Man", "A");
         assert!(mine > 2.0, "{mine}");
         assert!((with("Superior Spider-Man", "B") - mine).abs() < 1e-9);
@@ -438,7 +455,24 @@ mod tests {
         assert!(with("Overlord of the Balemurk", "A") > 2.0);
         assert!(with("Overlord of the Balemurk", "B").abs() < 1e-9);
         // A spell to recast, for a card that recasts spells.
-        let spell = total("  hand A: \"Flashback\"\n  graveyard A: \"Divination\"") - total("  hand A: \"Flashback\"");
+        let spell = total("  battlefield A: \"Island\"\n  hand A: \"Flashback\"\n  graveyard A: \"Divination\"") - total("  battlefield A: \"Island\"\n  hand A: \"Flashback\"");
         assert!((spell - 0.35 * (1.5 + 0.3 * 3.0)).abs() < 1e-9, "{spell}");
+
+        // Each card that digs reaches its own graveyards: the Overlord
+        // takes creatures from its controller's, Mnemonic Deluge spells
+        // from either, and neither a creature from the other side's.
+        let both = "  battlefield A: 6 \"Swamp\"\n  hand A: \"Overlord of the Balemurk\", \"Mnemonic Deluge\"";
+        let gain = |yard: &str| total(&format!("{both}\n  graveyard {yard}")) - total(both);
+        assert!(gain("B: \"Craw Wurm\"").abs() < 1e-9);
+        assert!(gain("B: \"Divination\"") > 0.0);
+        // A limit in mana value: Lively Dirge returns four mana of
+        // creatures, so a Craw Wurm is beyond it.
+        let dirge = |card: &str| total(&format!("{six}  hand A: \"Lively Dirge\"\n  graveyard A: \"{card}\"")) - total(&format!("{six}  hand A: \"Lively Dirge\""));
+        assert!(dirge("Craw Wurm").abs() < 1e-9);
+        assert!(dirge("Hill Giant") > 0.0);
+        // The card that digs counts for less while it is far from castable.
+        let reach = |lands: &str| total(&format!("{lands}  hand A: \"Superior Spider-Man\"\n  graveyard A: \"Craw Wurm\"")) - total(&format!("{lands}  hand A: \"Superior Spider-Man\""));
+        let (near, far) = (reach("  battlefield A: 4 \"Island\"\n"), reach(""));
+        assert!(near > far && far > 0.0, "{near} {far}");
     }
 }
