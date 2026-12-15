@@ -61,8 +61,10 @@ export interface RefreshPlan {
 
 /**
  * Match the page to the format's decks: by the archetype a deck was matched to before, then by the
- * archetype link its starting list came from (`seedUrls`, by "format:lowercase name"), then by name. A deck that was
- * never matched to an archetype keeps whatever share someone typed.
+ * archetype link its starting list came from (`seedUrls`, by "format:lowercase name"), then by name.
+ * When a deck's archetype link is gone from the page (MTGGoldfish renamed the slug), an archetype of the
+ * same name that no other deck holds takes its place. A deck that was never matched to an archetype keeps
+ * whatever share someone typed.
  */
 export function planRefresh(decks: Deck[], format: string, page: Archetype[], seedUrls: Map<string, string> = new Map()): RefreshPlan {
   const live = decks.filter((d) => d.format === format && !d.archived);
@@ -71,11 +73,19 @@ export function planRefresh(decks: Deck[], format: string, page: Archetype[], se
   const matched = new Set<string>();
   const updates: RefreshPlan['updates'] = [];
   const dropped: Deck[] = [];
+  const knownOf = (d: Deck) => d.metaSlug ?? slugOf(seedUrls.get(`${format}:${d.name.toLowerCase()}`));
+  // Links first, so a name match never takes an archetype another deck holds by link.
+  const stale: Deck[] = [];
   for (const d of live) {
-    const known = d.metaSlug ?? slugOf(seedUrls.get(`${format}:${d.name.toLowerCase()}`));
-    const a = (known ? bySlug.get(known) : undefined) ?? (!known ? byName.get(d.name.toLowerCase()) : undefined);
+    const known = knownOf(d);
+    const a = known ? bySlug.get(known) : undefined;
     if (a) { matched.add(a.slug); updates.push({ deckId: d.id, share: a.share, slug: a.slug }); }
-    else if (known && d.fieldShare) dropped.push(d);
+    else stale.push(d);
+  }
+  for (const d of stale) {
+    const a = byName.get(d.name.toLowerCase());
+    if (a && !matched.has(a.slug)) { matched.add(a.slug); updates.push({ deckId: d.id, share: a.share, slug: a.slug }); }
+    else if (knownOf(d) && d.fieldShare) dropped.push(d);
   }
   const taken = new Set(live.map((d) => d.name.toLowerCase()));
   const adds = page.filter((a) => !matched.has(a.slug) && a.share >= ADD_SHARE && !taken.has(a.name.toLowerCase())).slice(0, MAX_ADDS);
