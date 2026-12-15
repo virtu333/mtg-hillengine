@@ -86,6 +86,9 @@ client/coverage/
 
 # Browser test output (Playwright run state and failure traces)
 client/test-results/
+client/test-results-team/
+/target-e2e/
+/target-wasm-s/
 
 # Downloaded card data (keep JSON data for CI)
 data/*

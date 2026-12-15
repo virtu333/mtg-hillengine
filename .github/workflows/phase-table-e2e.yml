@@ -1,0 +1,151 @@
+# Team table end-to-end tests: the built Phase client (team mode, new table)
+# in Playwright against a real phase-server, two seats per game. The specs
+# live in engine/phase/client/e2e-team/ and drive what players do (clicks,
+# double-clicks, two seats, whole game steps), not component internals.
+#
+# Two build jobs run side by side, then the tests:
+#   client   wasm-dev engines + `vite build` (15-20 min cold, a few min cached)
+#   server   phase-server, dev profile at opt-level 1 (about 10 min cold)
+#   e2e      Playwright, about 5 min
+name: Phase table E2E
+
+on:
+  pull_request:
+    paths:
+      - 'engine/phase/crates/**'
+      - 'engine/phase/client/**'
+      - 'engine/phase/scripts/build-wasm.sh'
+      - 'engine/phase/Cargo.toml'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/.cargo/**'
+      - 'engine/phase/rust-toolchain.toml'
+      - '.github/workflows/phase-table-e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'engine/phase/crates/**'
+      - 'engine/phase/client/**'
+      - 'engine/phase/scripts/build-wasm.sh'
+      - 'engine/phase/Cargo.toml'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/.cargo/**'
+      - 'engine/phase/rust-toolchain.toml'
+      - '.github/workflows/phase-table-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: engine/phase
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Rust toolchain
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine/phase -> target
+          shared-key: phase-wasm-dev
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.121
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: engine/phase/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: engine/phase/client/pnpm-lock.yaml
+      - name: Install client dependencies
+        working-directory: engine/phase/client
+        run: pnpm install --frozen-lockfile
+      - name: Build the WASM engines
+        run: ./scripts/build-wasm.sh wasm-dev
+      - name: Build the client
+        working-directory: engine/phase/client
+        run: node --max-old-space-size=6144 node_modules/vite/bin/vite.js build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: engine/phase/client/dist
+          retention-days: 2
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '1'
+      CARGO_INCREMENTAL: '0'
+      # Production runs a release server; the engine's debug-only invariant
+      # checks would end games production plays on (e.g. ConcedeMatch).
+      CARGO_PROFILE_DEV_DEBUG_ASSERTIONS: 'false'
+      CARGO_PROFILE_DEV_OVERFLOW_CHECKS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Rust toolchain
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine/phase -> target
+          shared-key: phase-server-e2e
+      - name: Build phase-server
+        run: cargo build -p phase-server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-server
+          path: engine/phase/target/debug/phase-server
+          retention-days: 2
+
+  e2e:
+    needs: [client, server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: engine/phase/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: engine/phase/client/pnpm-lock.yaml
+      - name: Install client dependencies
+        working-directory: engine/phase/client
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        working-directory: engine/phase/client
+        run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          path: engine/phase/client/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase-server
+          path: ${{ runner.temp }}/server
+      - name: Team table E2E
+        working-directory: engine/phase/client
+        env:
+          PHASE_SERVER_BIN: ${{ runner.temp }}/server/phase-server
+        run: |
+          chmod +x "$PHASE_SERVER_BIN"
+          pnpm exec playwright test -c playwright.team.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: table-e2e-results
+          path: engine/phase/client/test-results-team
+          retention-days: 7
