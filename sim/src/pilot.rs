@@ -124,7 +124,10 @@ fn skilled(name: &str) -> Option<Config> {
 /// keep the mana open" options, so holding is all or nothing again.
 /// `C` has the rules choose cards (Stock Up, Duress, scry, discards) and
 /// not the shipped strategic model; `+FILE` has the strategic model in
-/// FILE choose them (`skilled+cards.tsv@score.tsv`).
+/// FILE choose them (`skilled+cards.tsv@score.tsv`). `O` plays the land
+/// before anything else, as the policy has it, and `R` leaves out what a
+/// deck's role adds to the policy (`skilled-fast-noR` for the policy
+/// alone).
 /// `skilled-nest` has the imagined opponent look ahead too on its own
 /// turn (two deals), `skilled-nestall` also at its responses on the
 /// pilot's turn, and `skilled-nestboth` has the pilot's own later
