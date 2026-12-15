@@ -8,6 +8,8 @@ import { renderDescription } from "../../utils/description.ts";
 import { getWaitingForObjectChoiceIds } from "../../viewmodel/gameStateView.ts";
 import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
+import { announcedFacts } from "./castFacts.ts";
+import { choiceSummary } from "./resolving.ts";
 import { stackEntrySource } from "./stackHighlights.ts";
 import { useTableStore } from "./tableStore.ts";
 import { RichLabel } from "../mana/RichLabel.tsx";
@@ -48,6 +50,16 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
     [canAct, waitingFor],
   );
 
+  // CR 608.2: a spell or ability that is resolving has left the stack but is
+  // still in front of both players until its choices are made.
+  const resolving = useGameStore((s) => s.gameState?.resolving_stack_entry);
+  const resolvingRow = resolving
+    && waitingFor
+    && waitingFor.type !== "Priority"
+    && !(stack ?? []).some((entry) => entry.id === resolving.id)
+    ? resolving
+    : null;
+
   const rows = useMemo(() => {
     if (!stack || stack.length === 0) return [];
     const byId = new Map(stack.map((e) => [e.id, e]));
@@ -60,10 +72,37 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
     return [...ordered].reverse();
   }, [stack, groups]);
 
-  if (rows.length === 0) return null;
+  const resolvingSpell = resolvingRow?.kind.type === "Spell";
+  const resolvingFace: GameObject | undefined = resolvingRow
+    ? objects?.[resolvingRow.id] ?? objects?.[stackEntrySource(resolvingRow) ?? -1]
+    : undefined;
+  const showResolving = resolvingRow != null && resolvingFace != null;
+
+  if (rows.length === 0 && !showResolving) return null;
+
+  const summary = choiceSummary(waitingFor);
 
   return (
     <div className="tt-stack" style={{ top, maxHeight: STAGE_H - top - BOTTOM_CLEAR }} aria-label="Stack">
+      {resolvingRow && resolvingFace && (
+        <div className="tt-sitem tt-resolving">
+          {resolvingSpell ? (
+            <TableCard obj={resolvingFace} size="md" faceSize="normal" bare />
+          ) : (
+            // An ability's source is still on the board: draw art only, so the
+            // permanent keeps the one element that carries its object id.
+            <div className="tt-strip-art" data-motion-key={`ability:${resolvingRow.id}`}>
+              <CardFace obj={resolvingFace} size="normal" />
+              <span>{resolvingFace.name}</span>
+            </div>
+          )}
+          <RichLabel
+            text={`${nameOf(resolvingRow.controller)} · resolving${summary ? ` · ${summary}` : ""}`}
+            size="xs"
+            className="tt-sline top"
+          />
+        </div>
+      )}
       {rows.map(({ entry, count, members }, index) => {
         const detail = details?.[String(entry.id)];
         const source = stackEntrySource(entry);
@@ -74,6 +113,15 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
         const description = detail?.ability_description
           ? renderDescription(detail.ability_description, detail.source_name ?? face?.name ?? "it")
           : null;
+        // CR 601.2b-f: what was announced with the spell (X, kicker, evoke,
+        // warp, bargain, gift, replicate), and whether it is still being cast.
+        const announced = isSpell ? announcedFacts(detail) : [];
+        const copy = isSpell && objects?.[entry.id]?.is_copy ? ["copy"] : [];
+        const casting = detail?.is_pending ? ["being cast"] : [];
+        const head = [who, ...casting, ...copy, ...announced].join(" · ");
+        const modes = isSpell ? (detail?.selected_mode_labels ?? []) : [];
+        const storm = detail?.provenance?.type === "Storm" ? ` (${detail.provenance.data.copy_count} copies)` : "";
+        const context = (detail?.trigger_context ?? []).map((c) => c.label).filter(Boolean);
         // CR 701.20a: names the engine keeps revealed with this entry (a card
         // revealed to cast it), so they stay readable while it waits.
         const revealed = revealedByEntry?.[String(entry.id)] ?? [];
@@ -81,8 +129,12 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
         const revealedText = revealed.length ? ` · revealed ${revealed.join(", ")}` : "";
         // An ability's targets lead, so the shortening only ever cuts its rules text.
         const line = isSpell
-          ? `${who}${targetText}${revealedText}`
-          : shorten(`${who}${targetText}${revealedText} · ${description ?? detail?.kind_label ?? "Ability"}`, 110);
+          ? `${head}${targetText}${revealedText}`
+          : shorten(`${who}${targetText}${revealedText} · ${description ?? detail?.kind_label ?? "Ability"}${storm}`, 110);
+        const spellNote = [
+          ...(announced.length ? [`Cast ${announced.join(", ")}.`] : []),
+          ...modes.map((mode) => `Mode: ${mode}`),
+        ];
         const isTop = index === 0;
         // A grouped entry answers for its first legal member, as Phase's stack does.
         const choiceId = members.find((id) => choices.has(id)) ?? (choices.has(entry.id) ? entry.id : null);
@@ -103,6 +155,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
                 bare
                 count={count}
                 marks={choose ? ["tgt"] : undefined}
+                note={spellNote}
                 onClick={choose}
               />
             ) : (
@@ -113,7 +166,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
                 data-motion-from={source ?? undefined}
                 aria-label={choose ? `Target ${detail?.source_name ?? "ability"}` : (detail?.source_name ?? "Ability")}
                 onClick={choose}
-                onMouseEnter={() => face && peek(face.id, [description ?? ""].filter(Boolean))}
+                onMouseEnter={() => face && peek(face.id, [description ?? "", ...context].filter(Boolean))}
                 onMouseLeave={() => face && unpeek(face.id)}
               >
                 {face && <CardFace obj={face} size="normal" />}
@@ -124,6 +177,10 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
               </button>
             )}
             <RichLabel text={line} size="xs" className={`tt-sline${isTop ? " top" : ""}`} />
+            {modes.map((mode, modeIndex) => (
+              // CR 700.2d: the same mode can be chosen more than once.
+              <RichLabel key={modeIndex} text={shorten(mode, 80)} size="xs" className="tt-sline tt-smode" />
+            ))}
           </div>
         );
       })}

@@ -1401,6 +1401,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Neutralisieren, sofern du nicht bezahlst",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Wähle Kosten",
       "title": "{{effect}}, sofern du nicht bezahlst",
       "titleChooseOne": "{{effect}}, sofern du nicht eines bezahlst",

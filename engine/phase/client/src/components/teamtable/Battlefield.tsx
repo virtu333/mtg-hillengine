@@ -12,6 +12,7 @@ import { clickObject } from "./objectClick.ts";
 import { type CardMark, type CardSize, GhostSlot, TableCard, cardLayoutWidth } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
+import { type ObjectMarks, marksSignature, useObjectMarks } from "./objectMarks.ts";
 import { type Placed, useMovedAt } from "./settle.ts";
 
 const GAP = 10;
@@ -27,7 +28,7 @@ function fittedGap(widths: number[], available: number): number {
 }
 
 type Slot =
-  | { kind: "card"; obj: GameObject; count: number; memberIds: ObjectId[] }
+  | { kind: "card"; obj: GameObject; count: number; memberIds: ObjectId[]; sig?: string }
   | { kind: "ghost"; obj: GameObject };
 
 /**
@@ -114,7 +115,7 @@ export function orderLandPiles<T extends { name: string; tapped: boolean }>(pile
 
 /** What a click on a slot aims at: one card, or a pile by name and tapped state. */
 function aimKey(slot: Slot): string {
-  if (slot.kind === "card" && slot.count > 1) return `pile:${slot.obj.name}:${slot.obj.tapped ? 1 : 0}`;
+  if (slot.kind === "card" && slot.count > 1) return `pile:${slot.obj.name}:${slot.sig ?? ""}:${slot.obj.tapped ? 1 : 0}`;
   return `id:${slot.obj.id}`;
 }
 
@@ -126,6 +127,8 @@ interface RowProps {
   left: number;
   align: "flex-start" | "flex-end";
   marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null };
+  /** Lasting marks; a pile's members share them (piles split where they differ). */
+  objectMarks: (id: ObjectId) => ObjectMarks;
   /** Auras and Equipment tuck behind their host, peeking out on the side away from the centre. */
   attachmentsOf: (obj: GameObject) => GameObject[];
   peekDown: boolean;
@@ -133,7 +136,7 @@ interface RowProps {
 
 const ATTACH_PEEK = 18;
 
-function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, peekDown }: RowProps) {
+function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown }: RowProps) {
   const widths = slots.map((s) => cardLayoutWidth(size, s.obj.tapped && s.kind === "card"));
   const gap = fittedGap(widths, width);
   const placed: Placed[] = [];
@@ -148,6 +151,7 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
       {slots.map((slot) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} size={size} />;
         const { marks, chip } = marksFor(slot.memberIds);
+        const lasting = objectMarks(slot.memberIds[0]);
         const attached = slot.count === 1 ? attachmentsOf(slot.obj) : [];
         const host = (
           <TableCard
@@ -158,6 +162,8 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
             members={slot.memberIds}
             marks={marks}
             chip={chip}
+            tags={lasting.tags}
+            note={lasting.notes}
             movedAt={movedAt.get(aimKey(slot))}
             repeatable={slot.count > 1}
             onClick={() => {
@@ -182,6 +188,7 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
             {attached.map((att, i) => {
               const offset = (attached.length - i) * ATTACH_PEEK;
               const m = marksFor([att.id]);
+              const attLasting = objectMarks(att.id);
               return (
                 <TableCard
                   key={att.id}
@@ -189,6 +196,8 @@ function Row({ slots, size, top, width, left, align, marksFor, attachmentsOf, pe
                   size={size}
                   marks={m.marks}
                   chip={m.chip}
+                  tags={attLasting.tags}
+                  note={attLasting.notes}
                   movedAt={movedAt.get(aimKey(slot))}
                   style={{ position: "absolute", left: 0, top: peekDown ? offset : -offset, zIndex: 0 }}
                   onClick={() => clickObject(att.id)}
@@ -222,6 +231,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   const combatMarks = useCombatMarks();
   const payIds = useTableStore((s) => s.payIds);
   const stackMarks = useStackHighlights().objects;
+  const objectMarks = useObjectMarks();
 
   const view = useMemo(
     () => buildPlayerBattlefieldView(gameState, playerId, showOwnerPrintings),
@@ -248,16 +258,26 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];
     const piles = view.lands
-      .map((group) => {
+      .flatMap((group) => {
         const members = group.ids.map((id) => gameState.objects[id]).filter((o): o is GameObject => o != null && o.attached_to == null);
-        return members.length
-          ? { kind: "card" as const, obj: members[0], count: members.length, memberIds: members.map((m) => m.id) }
-          : null;
+        // Cards that differ in a lasting mark (a chosen land type, a pending
+        // trigger) are not the same card: each mark gets its own pile.
+        const bySignature = new Map<string, GameObject[]>();
+        for (const member of members) {
+          const signature = marksSignature(objectMarks(member.id));
+          bySignature.set(signature, [...(bySignature.get(signature) ?? []), member]);
+        }
+        return [...bySignature.entries()].map(([sig, pile]) => ({
+          kind: "card" as const,
+          obj: pile[0],
+          count: pile.length,
+          memberIds: pile.map((m) => m.id),
+          sig,
+        }));
       })
-      .filter((s): s is NonNullable<typeof s> => s != null)
       .map((slot) => ({ slot, name: slot.obj.name, tapped: slot.obj.tapped }));
     return orderLandPiles(piles).map(({ slot }) => slot);
-  }, [gameState, view]);
+  }, [gameState, view, objectMarks]);
 
   const board = useMemo(
     () => buildBoardInteractionState(gameState, waitingFor, legalActionsByObject, canAct, true),
@@ -295,8 +315,8 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   const tops = near ? { nonland: 410, land: 562 } : { nonland: 190, land: 66 };
   return (
     <>
-      <Row slots={nonlandSlots} size="md" top={tops.nonland} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} attachmentsOf={attachmentsOf} peekDown={!near} />
-      <Row slots={landSlots} size="sm" top={tops.land} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} attachmentsOf={attachmentsOf} peekDown={!near} />
+      <Row slots={nonlandSlots} size="md" top={tops.nonland} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} objectMarks={objectMarks} attachmentsOf={attachmentsOf} peekDown={!near} />
+      <Row slots={landSlots} size="sm" top={tops.land} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} objectMarks={objectMarks} attachmentsOf={attachmentsOf} peekDown={!near} />
     </>
   );
 }
