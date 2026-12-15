@@ -25,7 +25,7 @@ const LOBBY_POLL_MS = 15_000;
 const JOIN_OPENING_POLL_MS = 2_000;
 
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy; botDeckId?: string } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 const saveLast = (patch: Record<string, unknown>) => { try { localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...patch })); } catch { /* storage blocked */ } };
 
 /** "Best of three · Counted · Practice table", as the lobby shows a game. */
@@ -158,6 +158,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
   const [style, setStyle] = useState<Style>(last.style ?? 'strongest');
   const [lists, setLists] = useState<ListPolicy>(last.lists ?? 'open');
+  const [botDeckId, setBotDeckId] = useState(last.botDeckId ?? '');
   const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
   // The game to join, fresh: an invite link may name one that has started since.
@@ -193,7 +194,12 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
-  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists }, () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists }));
+  // The bot plays the chosen deck's current list, or a random team deck.
+  const botDeck = all.find((d) => d.id === botDeckId);
+  const playSolo = () => launch(
+    { opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists, ...(opponent === 'bot' && botDeck ? { botVersionId: botDeck.latest!.id } : {}) },
+    () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists, botDeckId: botDeck?.id ?? '' }),
+  );
   const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
     saveLast({ deckId: deck?.id, mode, questionId, opponent, match, assist, lists });
     lobby.refresh();
@@ -303,6 +309,10 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         {opponent === 'bot' && <>
           <span className="small muted">Bot</span>
           <div className="col" style={{ gap: 6 }}>
+            <select className="select" aria-label="Bot deck" value={botDeck?.id ?? ''} onChange={(e) => setBotDeckId(e.target.value)}>
+              <option value="">Random deck</option>
+              {[...focus, ...rest].map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
             <Seg value={style} set={setStyle} opts={[['strongest', 'Strongest'], ['typical', 'Typical player']]} />
             <span className="small muted">{`${lists === 'closed' ? "Knows you're on one of the team's decks, not which, and not your hand." : 'Knows your list, not your hand.'} ${style === 'typical' ? 'Plays and reads your hand like a typical tournament player.' : 'Plays as well as it can and reads your hand from your plays.'}`}</span>
           </div>

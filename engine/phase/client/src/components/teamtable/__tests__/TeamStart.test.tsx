@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LobbyGame } from "../../../adapter/types.ts";
 import { ACTIVE_DECK_KEY } from "../../../constants/storage.ts";
+import { loadActiveGame } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore, type LobbySource } from "../../../stores/multiplayerStore.ts";
 import { joinable, TeamStart } from "../TeamStart.tsx";
 
@@ -76,6 +77,27 @@ describe("team start page", () => {
     show("vs=goldfish&match=bo1");
     const where = await screen.findByTestId("where");
     expect(where.textContent).toMatch(/^\/game\/[0-9a-f-]+\?mode=ai&difficulty=Goldfish&format=Standard&players=2&match=bo1$/);
+  });
+
+  it("deals the bot the deck picked in the workspace, or a random one", async () => {
+    show("vs=bot&match=bo1&bot=Dimir+Control+%28team%29");
+    await screen.findByTestId("where");
+    expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("saved:Dimir Control (team)");
+    cleanup();
+    vi.useFakeTimers();
+    show("vs=bot&match=bo1&bot=Izzet+%28team%29");
+    // Not in this browser's team decks yet: it waits for the feed, then plays the feed entry.
+    expect(screen.getByText("Getting the bot's deck…")).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(10_500);
+    });
+    vi.useRealTimers();
+    await screen.findByTestId("where");
+    expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("feed:team-decks:Izzet (team)");
+    cleanup();
+    show("vs=bot&match=bo1");
+    await screen.findByTestId("where");
+    expect(loadActiveGame()?.aiSeats?.[0].deckId).toBeNull();
   });
 
   it("joins a teammate who is waiting", async () => {

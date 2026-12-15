@@ -30,6 +30,8 @@ export interface MetaRefresh {
   dropped: string[];
   /** New archetypes that couldn't be added, with why. */
   skipped: string[];
+  /** The page as read, for the Metagame page's MTGGoldfish column. Refreshes before it was kept have none. */
+  page?: Archetype[];
 }
 
 const SLUG = /\/archetype\/([^"#?/\s]+)/;
