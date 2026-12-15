@@ -1,0 +1,173 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { openBrowserSeat, joinFromStart, type BrowserSeat } from "./browser";
+import { ProtocolSeat, type DeckList } from "./seat";
+import type { RunningServer } from "./server";
+import type { FakeWorkspace } from "./workspace";
+import type { Browser } from "@playwright/test";
+
+let codes = 0;
+/** A fresh six-character game code per game in this worker. */
+export function nextCode(): string {
+  codes += 1;
+  return `E${String(process.pid % 1000).padStart(3, "0")}${String(codes).padStart(2, "0")}`.slice(0, 6).toUpperCase();
+}
+
+/**
+ * Two clicks a person makes as a double-click: the second lands `gapMs` after
+ * the first, long enough for a fast server's answer to redraw the prompt.
+ */
+export async function doubleClickSlowly(page: Page, target: Locator, gapMs = 120): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("target is not on screen");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(gapMs);
+  await page.mouse.click(x, y, { clickCount: 2 });
+}
+
+export interface Table {
+  host: ProtocolSeat;
+  guest: BrowserSeat;
+  /** The browser seat's player id. */
+  me: number;
+}
+
+/**
+ * A two-player game: `hostDeck` on a protocol seat that hosts (a sandbox game
+ * when `sandbox`, so it can set the board up), `guestDeck` in the browser,
+ * joined from the team start page as an invite link does.
+ */
+export async function openTable(
+  browser: Browser,
+  server: RunningServer,
+  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; workspace?: FakeWorkspace },
+): Promise<Table> {
+  const code = nextCode();
+  const host = await ProtocolSeat.connect(server.url, "Ana");
+  await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match });
+  const guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace });
+  await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3");
+  await host.until("the game to start", () => host.state !== null);
+  return { host, guest, me: 1 - host.player };
+}
+
+/** Settle who plays first: the protocol seat takes the play when it chooses, the browser seat clicks "Play first". */
+export async function choosePlayFirst(t: Table, browserPlays = true): Promise<void> {
+  const { host, guest } = t;
+  await host.until("the play/draw choice", () => host.state?.waiting_for.type !== "ChooseStartingPlayer" || host.waitingSeat() !== null);
+  const wf = host.state!.waiting_for;
+  if (wf.type !== "ChooseStartingPlayer") return;
+  const starter = browserPlays ? t.me : host.player;
+  if (host.mine()) {
+    await host.play({ type: "ChooseStartingPlayer", data: { player: starter } });
+  } else {
+    const dialog = guest.page.getByRole("dialog", { name: "Who plays first" });
+    await dialog.getByRole("button", { name: browserPlays ? "Play first" : "Draw first" }).click();
+  }
+  await host.until("the mulligan step", () => host.state?.waiting_for.type === "MulliganDecision");
+}
+
+/** The browser seat's entry in the pending mulligan decisions, as the opponent's server view has it. */
+export function mulliganEntry(t: Table): { mulligan_count: number } | undefined {
+  const wf = t.host.state?.waiting_for;
+  if (wf?.type !== "MulliganDecision") return undefined;
+  const pending = (wf.data as { pending: Array<{ player: number; mulligan_count: number }> }).pending;
+  return pending.find((e) => e.player === t.me);
+}
+
+export async function closeTable(t: Table): Promise<void> {
+  t.host.close();
+  await t.guest.context.close();
+}
+
+export { expect };
+
+/** Both seats keep their opening hands (the browser seat by clicking Keep). */
+export async function keepBoth(t: Table): Promise<void> {
+  await t.guest.page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
+  await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
+  await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
+}
+
+/** A sandbox game past the opening, the host on the play. */
+export async function sandboxGame(
+  browser: Browser,
+  server: RunningServer,
+  guestDeck: DeckList,
+  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; workspace?: FakeWorkspace } = {},
+): Promise<Table> {
+  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, workspace: opts.workspace });
+  await choosePlayFirst(t, false);
+  await keepBoth(t);
+  return t;
+}
+
+/** Sandbox: move the game to `phase` of `active`'s turn. */
+export async function setPhase(t: Table, phase: string, active: number): Promise<void> {
+  await t.host.debug({ type: "SetPhase", data: { phase, active_player: active } });
+  await t.host.until(`${phase}`, () => t.host.state?.phase === phase);
+}
+
+/** Sandbox: put `count` copies of a card into a zone, without entry effects unless `etb`. */
+export async function create(t: Table, name: string, owner: number, zone: "Hand" | "Battlefield" | "Library" | "Graveyard", count = 1, etb = false): Promise<number[]> {
+  const before = new Set(t.host.objectsNamed(name).map((o) => o.id));
+  for (let i = 0; i < count; i++) {
+    await t.host.debug({
+      type: "CreateCard",
+      data: { card_name: name, owner, zone, count: 1, attach_to: null, run_etb: etb, nonlegendary: false, creation_kind: "Card" },
+    });
+  }
+  // Hidden zones of the browser seat are not in the host's view; the ids come back only where the host can see them.
+  return t.host.objectsNamed(name).filter((o) => !before.has(o.id)).map((o) => o.id);
+}
+
+/** The protocol seat casts a card from its hand the way the engine offers it (auto-paid), keeping priority afterwards. */
+export async function hostCasts(t: Table, objectId: number): Promise<void> {
+  const cast = t.host.legal.find((a) => a.type === "CastSpell" && (a.data as { object_id: number }).object_id === objectId);
+  if (!cast) throw new Error(`the engine offers no cast of ${objectId}: ${JSON.stringify(t.host.legal).slice(0, 400)}`);
+  await t.host.play(cast);
+}
+
+/** The table's main button (bottom right), by what it says. */
+export function mainButton(page: Page, text: string): Locator {
+  return page.getByRole("button", { name: text, exact: true });
+}
+
+/**
+ * Marks a test that reproduces a known, unfixed bug: it passes while the bug
+ * is there and is reported as an unexpected pass once the fix lands, so the
+ * marker comes off with the fix. E2E_SHOW_KNOWN=1 runs them as plain tests,
+ * to see each failure's message.
+ */
+export function knownBug(reason: string): void {
+  if (process.env.E2E_SHOW_KNOWN === "1") return;
+  test.fail(true, `Known bug: ${reason}`);
+}
+
+/** The browser seat's card (alone or in a pile) that shows object `id`. */
+export function cardShowing(page: Page, id: number): Locator {
+  return page.locator(`[data-object-id="${id}"], [data-motion-members~="${id}"]`).first();
+}
+
+/**
+ * Pass with the browser seat's main button whenever it has priority, until
+ * `done` holds. Its labels vary ("Pass", "Resolve", "To combat"), so it is
+ * found by its place: the button beside the "More ways to pass" arrow.
+ */
+export async function browserPassesUntil(t: Table, what: string, done: () => boolean, ms = 20_000): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (!done()) {
+    if (Date.now() > deadline) throw new Error(`timed out passing until ${what}; waiting_for=${JSON.stringify(t.host.state?.waiting_for)}`);
+    if (t.host.waitingSeat() === t.me && t.host.state?.waiting_for.type === "Priority") {
+      const corner = t.guest.page.getByRole("button", { name: "More ways to pass" }).locator("xpath=preceding-sibling::button[1]");
+      await corner.click({ timeout: 2_000 }).catch(() => undefined);
+      await t.guest.page.waitForTimeout(450);
+    } else if (t.host.mine() && t.host.state?.waiting_for.type === "Priority") {
+      await t.host.play({ type: "PassPriority" }).catch(() => undefined);
+    } else {
+      await t.host.until(what, () => done() || t.host.waitingSeat() !== null, 2_000).catch(() => undefined);
+    }
+  }
+}

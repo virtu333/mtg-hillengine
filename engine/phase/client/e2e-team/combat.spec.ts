@@ -1,0 +1,84 @@
+import { test } from "@playwright/test";
+
+import { browserPassesUntil, cardShowing, closeTable, create, expect, knownBug, mainButton, sandboxGame, setPhase } from "./harness/game";
+import { copies } from "./harness/seat";
+import { startServer, type RunningServer } from "./harness/server";
+
+const deck = { main: copies([60, "Plains"]) };
+let server: RunningServer;
+
+test.beforeAll(async () => { server = await startServer(); });
+test.afterAll(async () => { await server?.stop(); });
+
+/** [blocker, attacker] pairs from the engine's combat state (blocker_to_attacker). */
+function blocksOf(combat: unknown): Array<[number, number]> {
+  const map = (combat as { blocker_to_attacker?: unknown } | undefined)?.blocker_to_attacker ?? {};
+  const entries: Array<[unknown, unknown]> = Array.isArray(map) ? (map as Array<[unknown, unknown]>) : Object.entries(map as Record<string, unknown>);
+  return entries.flatMap(([blocker, attackers]) => (attackers as number[]).map((a): [number, number] => [Number(blocker), Number(a)]));
+}
+
+test.describe("blocking", () => {
+  test("one creature blocks one attacker", async ({ browser }) => {
+    // Control for the case below: the ordinary block goes through the same clicks.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", host.player);
+      const [attacker] = await create(t, "Grizzly Bears", host.player, "Battlefield");
+      await host.debug({ type: "SetSummoningSickness", data: { object_id: attacker, sick: false } });
+      const [guard] = await create(t, "Palace Guard", t.me, "Battlefield");
+      await host.play({ type: "PassPriority" });
+      await browserPassesUntil(t, "declare attackers", () => host.state?.waiting_for.type === "DeclareAttackers");
+      const target = (host.state!.waiting_for.data as { valid_attack_targets: unknown[] }).valid_attack_targets[0];
+      await host.play({ type: "DeclareAttackers", data: { attacks: [[attacker, target]], bands: [] } });
+      await browserPassesUntil(t, "declare blockers", () => host.state?.waiting_for.type === "DeclareBlockers");
+      await cardShowing(page, guard).click();
+      await page.waitForTimeout(450);
+      await cardShowing(page, attacker).click();
+      await expect(mainButton(page, "Block")).toBeVisible();
+      await page.waitForTimeout(450);
+      await mainButton(page, "Block").click();
+      await host.until("blocks", () => host.state?.waiting_for.type !== "DeclareBlockers");
+      expect(blocksOf(host.state!.combat)).toEqual([[guard, attacker]]);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("a creature that can block two attackers blocks both", async ({ browser }) => {
+    // Outside review 2026-12-15: selecting the blocker a second time cleared its
+    // first block, and the declaration ended as No blocks.
+    knownBug("a second block for the same creature clears the first (playing-cards thread)");
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", host.player);
+      const attackers = await create(t, "Grizzly Bears", host.player, "Battlefield", 2);
+      for (const id of attackers) await host.debug({ type: "SetSummoningSickness", data: { object_id: id, sick: false } });
+      const [guard] = await create(t, "Palace Guard", t.me, "Battlefield");
+      await host.play({ type: "PassPriority" });
+      await browserPassesUntil(t, "declare attackers", () => host.state?.waiting_for.type === "DeclareAttackers");
+      const target = (host.state!.waiting_for.data as { valid_attack_targets: unknown[] }).valid_attack_targets[0];
+      await host.play({ type: "DeclareAttackers", data: { attacks: attackers.map((id) => [id, target]), bands: [] } });
+      await browserPassesUntil(t, "declare blockers", () => host.state?.waiting_for.type === "DeclareBlockers");
+
+      // Block the first Bears, then the second, with the same Palace Guard.
+      for (const attacker of attackers) {
+        await cardShowing(page, guard).click();
+        await page.waitForTimeout(450);
+        await cardShowing(page, attacker).click();
+        await page.waitForTimeout(450);
+      }
+      // Two blocks are declared, so the main button offers to confirm them.
+      await expect(mainButton(page, "Block")).toBeVisible();
+      await page.waitForTimeout(450);
+      await mainButton(page, "Block").click();
+      await host.until("blocks", () => host.state?.waiting_for.type !== "DeclareBlockers");
+      expect(blocksOf(host.state!.combat).filter(([b]) => b === guard).map(([, a]) => a).sort()).toEqual([...attackers].sort());
+    } finally {
+      await closeTable(t);
+    }
+  });
+});
