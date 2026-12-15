@@ -5,7 +5,7 @@ import {
   addDays, daysBetween, ENTRY_LABEL, EVENT_KINDS, KIND_LABEL, testingWindow,
   type EventDraft, type EventKind, type EventPlan, type EventResult, type Going, type Qualification, type TourEvent,
 } from '../../shared/events.ts';
-import { Explainer, fmtDate, go, Hint, Modal, pct, Term, useApi, useToast } from '../ui.tsx';
+import { Explainer, fmtDate, go, Hint, Modal, pct, Term, useApi, useHint, useToast } from '../ui.tsx';
 import { PacketForm } from './Packets.tsx';
 import type { DeckSummary } from '../types.ts';
 
@@ -93,28 +93,69 @@ function EventList() {
   );
 }
 
-function EventRow({ e, me, onMark }: { e: TourEvent; me?: string; onMark: (s: Going | null) => void }) {
-  const people = Object.entries(e.people);
-  const going = people.filter(([, s]) => s === 'going').map(([n]) => n);
-  const maybe = people.filter(([, s]) => s === 'maybe').map(([n]) => n);
-  const mine = me ? e.people[me] : undefined;
-  const sub = [e.place, formatName(e.format), e.kind !== 'national' ? KIND_LABEL[e.kind] : '', e.entry !== 'open' ? ENTRY_LABEL[e.entry] : ''].filter(Boolean).join(' · ');
+export const FORMAT_COLOR: Record<string, string> = { standard: '#2B59C3', pioneer: '#C25E1F', modern: '#7A3FB0', limited: '#2E7D4F', other: '#8A8D96' };
+
+/** "St. Louis, MO" from "America's Center, St. Louis, MO"; "Online" for Arena and MTGO. */
+function city(e: TourEvent) {
+  if (e.kind === 'arena' || e.kind === 'mtgo') return KIND_LABEL[e.kind];
+  const parts = e.place.split(',').map((x) => x.trim()).filter(Boolean);
+  return parts.length > 2 ? parts.slice(-2).join(', ') : parts.join(', ');
+}
+
+function FormatTag({ f, blank = '—' }: { f: string; blank?: string }) {
+  if (!f) return blank ? <span className="ev-fmt muted">{blank}</span> : null;
+  return <span className="ev-fmt"><i style={{ background: FORMAT_COLOR[f] ?? FORMAT_COLOR.other }} />{formatName(f)}</span>;
+}
+
+const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+/** Stacked initials, maybes faded; names on hover. */
+function Faces({ people, max = 4 }: { people: Record<string, Going>; max?: number }) {
+  const list = Object.entries(people).sort((a, b) => (a[1] === b[1] ? a[0].localeCompare(b[0]) : a[1] === 'going' ? -1 : 1));
+  const going = list.filter(([, s]) => s === 'going').map(([n]) => n);
+  const maybe = list.filter(([, s]) => s === 'maybe').map(([n]) => n);
+  const tip = [going.length ? `Going: ${going.join(', ')}` : '', maybe.length ? `Maybe: ${maybe.join(', ')}` : ''].filter(Boolean).join(' · ');
+  const { props } = useHint(tip || undefined);
+  if (!list.length) return <span className="ev-faces" />;
   return (
-    <div className="ev-row">
-      <div className="ev-date">{dates(e)}</div>
-      <div className="grow" style={{ minWidth: 0 }}>
-        <a href={`#/events/${e.id}`} className="ev-name">{e.name}</a>{e.target && <span className="ev-target">Testing</span>}
-        <div className="small muted">{sub}</div>
-        {(going.length > 0 || maybe.length > 0) && (
-          <div className="small" style={{ marginTop: 2 }}>{going.join(', ')}{maybe.length ? <span className="muted">{going.length ? ' · ' : ''}maybe {maybe.join(', ')}</span> : null}</div>
-        )}
-      </div>
-      {me && (
-        <div className="bar" style={{ gap: 4, flexWrap: 'nowrap' }}>
-          <button className={`btn small ${mine === 'going' ? 'seg-on' : ''}`} aria-pressed={mine === 'going'} onClick={() => onMark(mine === 'going' ? null : 'going')}>Going</button>
-          <button className={`btn small ${mine === 'maybe' ? 'seg-on' : ''}`} aria-pressed={mine === 'maybe'} onClick={() => onMark(mine === 'maybe' ? null : 'maybe')}>Maybe</button>
-        </div>
+    <span className="ev-faces" {...props} tabIndex={0} aria-label={tip}>
+      {list.slice(0, max).map(([n, s]) => <b key={n} className={s === 'maybe' ? 'maybe' : ''}>{initials(n)}</b>)}
+      {list.length > max && <em>+{list.length - max}</em>}
+    </span>
+  );
+}
+
+/** One button: shows your plan, opens a small menu to change it. */
+function MyPlan({ mine, onMark }: { mine?: Going; onMark: (s: Going | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const pick = (s: Going | null) => { setOpen(false); if (s !== (mine ?? null)) onMark(s); };
+  return (
+    <span className="ev-plan" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
+      <button className={`btn small ${mine ? 'seg-on' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {mine === 'going' ? 'Going' : mine === 'maybe' ? 'Maybe' : 'Going?'}
+      </button>
+      {open && (
+        <span className="ev-menu" role="menu">
+          <button role="menuitem" onClick={() => pick('going')}>Going</button>
+          <button role="menuitem" onClick={() => pick('maybe')}>Maybe</button>
+          {mine && <button role="menuitem" onClick={() => pick(null)}>Not going</button>}
+        </span>
       )}
+    </span>
+  );
+}
+
+type RowProps = { e: TourEvent; me?: string; onMark: (s: Going | null) => void };
+
+/** Date, event, city, format, people, your plan: each in its own column. */
+function EventRow({ e, me, onMark }: RowProps) {
+  return (
+    <div className="ev-a">
+      <div className="ev-date">{dates(e)}</div>
+      <div className="ev-a-name"><a href={`#/events/${e.id}`} className="ev-name">{e.name}</a>{e.target && <span className="ev-target">Testing</span>}<div className="ev-a-sub">{[formatName(e.format), city(e)].filter(Boolean).join(' · ')}</div></div>
+      <div className="ev-a-city">{city(e)}</div>
+      <FormatTag f={e.format} />
+      <Faces people={e.people} />
+      {me ? <MyPlan mine={e.people[me]} onMark={onMark} /> : <span />}
     </div>
   );
 }
@@ -335,7 +376,6 @@ function EventView({ id }: { id: string }) {
   const e = data.event;
   const upcoming = e.end >= new Date().toLocaleDateString('en-CA');
   const t: Tab = tab ?? (upcoming ? 'plan' : 'results');
-  const people = Object.entries(e.people);
   const mine = me?.name ? e.people[me.name] : undefined;
   const mark = async (status: Going | null) => { await api(`/events/${e.id}/going`, { method: 'PUT', body: { status } }); reload(); };
   const canDelete = !!me?.admin || (!!e.addedBy && e.addedBy === me?.name);
@@ -347,10 +387,8 @@ function EventView({ id }: { id: string }) {
         <div className="bar">
           <h1>{e.name}</h1>
           <div className="grow" />
-          {me?.name && <>
-            <button className={`btn small ${mine === 'going' ? 'seg-on' : ''}`} aria-pressed={mine === 'going'} onClick={() => mark(mine === 'going' ? null : 'going')}>Going</button>
-            <button className={`btn small ${mine === 'maybe' ? 'seg-on' : ''}`} aria-pressed={mine === 'maybe'} onClick={() => mark(mine === 'maybe' ? null : 'maybe')}>Maybe</button>
-          </>}
+          <Faces people={e.people} max={8} />
+          {me?.name && <MyPlan mine={mine} onMark={mark} />}
           <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
         </div>
         <div className="muted">
@@ -358,13 +396,7 @@ function EventView({ id }: { id: string }) {
           {e.link && <> · <a href={e.link} target="_blank" rel="noreferrer noopener">Event page</a></>}
         </div>
         {e.notes && <div>{e.notes}</div>}
-        {(people.length > 0 || data.qualified.length > 0) && (
-          <div className="small">
-            {people.filter(([, s]) => s === 'going').map(([n]) => n).join(', ') || null}
-            {people.some(([, s]) => s === 'maybe') && <span className="muted"> · maybe {people.filter(([, s]) => s === 'maybe').map(([n]) => n).join(', ')}</span>}
-            {data.qualified.length > 0 && <span className="muted"> · qualified {data.qualified.join(', ')}</span>}
-          </div>
-        )}
+        {data.qualified.length > 0 && <div className="small muted">Qualified: {data.qualified.join(', ')}</div>}
       </div>
       <div className="bar" style={{ gap: 4 }} role="tablist">
         {(['plan', 'lists', 'results'] as const).map((k) => (
