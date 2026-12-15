@@ -36,20 +36,29 @@ type Slot =
  * battlefield, until the turn ends, so the cards around it don't shift.
  * A permanent that only left the row (it became attached, or a land) leaves
  * no outline; one that comes back with the same id takes its old spot.
+ * A new game (another game number, or the turn count starting over) starts
+ * from an empty row, so nothing from the last game is outlined.
  * Presentation only: what left, and where, comes from the engine's state.
  */
 export function placeGhostSlots(
   memory: GhostMemory,
   live: readonly GameObject[],
   onBattlefield: ReadonlySet<ObjectId>,
-  turnKey: string,
+  game: number,
+  turn: number,
 ): Slot[] {
   const m = memory;
-  if (m.turnKey !== turnKey) {
-    m.turnKey = turnKey;
-    m.order = m.order.filter((entry) => typeof entry === "number");
-  }
   const liveIds = new Set(live.map((o) => o.id));
+  if (m.game !== game || turn < m.turn) {
+    m.order = [];
+    m.seen = new Map();
+  } else if (m.turn !== turn) {
+    // Outlines last until the turn ends, including for a permanent that left
+    // in the same update the turn changed in.
+    m.order = m.order.filter((entry) => typeof entry === "number" && liveIds.has(entry));
+  }
+  m.game = game;
+  m.turn = turn;
   const next: (ObjectId | { ghost: GameObject })[] = [];
   for (const entry of m.order) {
     if (typeof entry === "number") {
@@ -83,14 +92,23 @@ export function placeGhostSlots(
 }
 
 export interface GhostMemory {
-  turnKey: string;
+  game: number;
+  turn: number;
   order: (ObjectId | { ghost: GameObject })[];
   seen: Map<ObjectId, GameObject>;
 }
 
-function useGhostSlots(live: GameObject[], onBattlefield: ReadonlySet<ObjectId>, turnKey: string): Slot[] {
-  const memory = useRef<GhostMemory>({ turnKey, order: [], seen: new Map() });
-  return useMemo(() => placeGhostSlots(memory.current, live, onBattlefield, turnKey), [live, onBattlefield, turnKey]);
+/**
+ * The outline memory lives in a ref and is updated while rendering. That is
+ * safe to repeat: a second call with the same inputs returns the same slots
+ * (StrictMode renders twice in development).
+ */
+function useGhostSlots(live: GameObject[], onBattlefield: ReadonlySet<ObjectId>, game: number, turn: number): Slot[] {
+  const memory = useRef<GhostMemory>({ game, turn, order: [], seen: new Map() });
+  return useMemo(
+    () => placeGhostSlots(memory.current, live, onBattlefield, game, turn),
+    [live, onBattlefield, game, turn],
+  );
 }
 
 /**
@@ -255,9 +273,10 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
       .filter((o): o is GameObject => o != null && o.attached_to == null);
   }, [gameState, view]);
 
-  const turnKey = `${gameState?.game_number ?? 1}:${gameState?.turn_number ?? 0}`;
+  const gameNumber = gameState?.game_number ?? 1;
+  const turnNumber = gameState?.turn_number ?? 0;
   const battlefieldIds = useMemo(() => new Set<ObjectId>(gameState?.battlefield ?? []), [gameState?.battlefield]);
-  const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey);
+  const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, gameNumber, turnNumber);
 
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];
