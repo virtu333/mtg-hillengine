@@ -53,6 +53,7 @@ pub struct Config {
     pub budget: u32,
     /// How the end of a lookahead is scored.
     pub scoring: Scoring,
+    pub cards: Cards,
     /// How far a lookahead plays: to the start of the pilot's own next
     /// turn (1), or of the one after (2).
     pub turns: u32,
@@ -76,6 +77,9 @@ pub const SKIP_BLOCKS: u8 = 2;
 pub const SKIP_PRIORITY: u8 = 4;
 pub const SKIP_LANDS: u8 = 8;
 pub const SKIP_INNER: u8 = 16;
+/// Not a kind of decision: without the "this play, then keep the mana
+/// open" options at a priority decision (holding is all or nothing).
+pub const SKIP_THEN: u8 = 32;
 
 /// What reads the position a lookahead ends in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,9 +93,22 @@ pub enum Scoring {
     File(&'static str),
 }
 
+/// What chooses a card where an effect offers some (Stock Up, Duress,
+/// scry, a discard).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cards {
+    /// The strategic model shipped with hillsim (`strat::shipped`), or
+    /// the rules when none is shipped.
+    Shipped,
+    /// The policy's rules: a card's cost against the lands in play.
+    Rules,
+    /// The strategic model read from this file.
+    File(&'static str),
+}
+
 impl Default for Config {
     fn default() -> Self {
-        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, turns: 1, skip: 0, nest: 0, nest_all: false, nest_me: false }
+        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, cards: Cards::Shipped, turns: 1, skip: 0, nest: 0, nest_all: false, nest_me: false }
     }
 }
 
@@ -146,6 +163,9 @@ enum Cand {
     /// Pass (the option at this index) and cast nothing at sorcery speed
     /// for the rest of the turn.
     Hold(usize),
+    /// The option at this index, and nothing more at sorcery speed for
+    /// the rest of the turn: a play with the rest of the mana kept open.
+    Then(usize),
     Attack(Vec<ObjId>),
     Block(Vec<(ObjId, ObjId)>),
 }
@@ -196,6 +216,15 @@ impl Skilled {
         Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false }
     }
 
+    /// A policy for a lookahead that chooses cards as this pilot does, so
+    /// that a Stock Up tried in a lookahead finds what the pilot would
+    /// take.
+    fn fresh(&self, hold_turn: u32) -> Policy {
+        let mut p = Policy::fresh(hold_turn);
+        p.cards = self.policy.cards;
+        p
+    }
+
     fn next_seed(&mut self) -> u64 {
         // SplitMix64.
         self.seed = self.seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
@@ -217,6 +246,7 @@ impl Skilled {
             let mut p = Skilled::new(seed, cfg);
             p.quiet = true;
             p.model = self.model;
+            p.policy.cards = self.policy.cards;
             p
         });
         let mut mine = (self.cfg.nest > 0 && self.cfg.nest_me).then(|| {
@@ -224,7 +254,7 @@ impl Skilled {
             let mut p = Skilled::new(seed ^ 0x5555, cfg);
             p.quiet = true;
             p.model = self.model;
-            p.policy = Policy::fresh(policies[me.index()].hold_turn);
+            p.policy = self.fresh(policies[me.index()].hold_turn);
             p
         });
         let score = |state: &GameState| match model {
@@ -264,7 +294,7 @@ impl Skilled {
     /// decision `root`. False if it can't be done there.
     fn apply(sim: &mut Engine, root: &Decision, me: PlayerId, cand: &Cand) -> bool {
         match cand {
-            Cand::Option(i) | Cand::Hold(i) => {
+            Cand::Option(i) | Cand::Hold(i) | Cand::Then(i) => {
                 let want = &root.options[*i];
                 let at = match sim.current() {
                     StepResult::Decision(d) if d.options.get(*i) == Some(want) => Some(*i),
@@ -333,9 +363,9 @@ impl Skilled {
                 if !Self::apply(&mut sim, root, me, cand) {
                     continue;
                 }
-                let hold = if matches!(cand, Cand::Hold(_)) { turn } else { self.policy.hold_turn };
-                let mut policies = [Policy::fresh(0), Policy::fresh(0)];
-                policies[me.index()] = Policy::fresh(hold);
+                let hold = if matches!(cand, Cand::Hold(_) | Cand::Then(_)) { turn } else { self.policy.hold_turn };
+                let mut policies = [self.fresh(0), self.fresh(0)];
+                policies[me.index()] = self.fresh(hold);
                 // Every option of a deal meets the same imagined pilots.
                 sums[k] += self.rollout(sim, me, stop_turn, policies, seed);
                 counts[k] += 1;
@@ -374,6 +404,7 @@ impl Skilled {
             let text = match c {
                 Cand::Option(k) => d.describe_option(*k, state),
                 Cand::Hold(_) => "keep the mana open this turn".to_string(),
+                Cand::Then(k) => format!("{}, then keep the mana open", d.describe_option(*k, state)),
                 Cand::Attack(set) => if set.is_empty() { "no attack".to_string() } else { format!("attack with {}", name(set)) },
                 Cand::Block(set) => {
                     if set.is_empty() {
@@ -445,6 +476,14 @@ impl Skilled {
         if when == Timing::Main && fast_in_hand {
             cands.push(Cand::Hold(pass));
             prefer.push(-0.5);
+            // Holding is not all or nothing: each play is also tried with
+            // the rest of the turn's mana kept open.
+            if self.cfg.skip & SKIP_THEN == 0 {
+                for (i, s, _) in &scored {
+                    cands.push(Cand::Then(*i));
+                    prefer.push(*s - 0.5);
+                }
+            }
         }
         #[cfg(test)]
         tests::SEEN.with(|seen| *seen.borrow_mut() = cands.clone());
@@ -454,14 +493,14 @@ impl Skilled {
         if !self.quiet && TALLY.load(Ordering::Relaxed) {
             let liked = self.policy_pick(state, d) as usize;
             let chosen = match &cands[k] {
-                Cand::Option(i) => Some(*i),
+                Cand::Option(i) | Cand::Then(i) => Some(*i),
                 _ => None,
             };
             let row = if chosen == Some(liked) {
                 Overrule { seat: me.index(), when, policy: String::new(), pick: String::new(), margin: 0.0 }
             } else {
                 let pick = match &cands[k] {
-                    Cand::Option(i) => d.options[*i].describe(state),
+                    Cand::Option(i) | Cand::Then(i) => d.options[*i].describe(state),
                     _ => "keep the mana open".to_string(),
                 };
                 // What the policy's choice scored, when it was among the
@@ -474,7 +513,7 @@ impl Skilled {
             }
         }
         match &cands[k] {
-            Cand::Hold(i) => {
+            Cand::Hold(i) | Cand::Then(i) => {
                 self.policy.hold_turn = state.turn_number;
                 u32::try_from(*i).ok()
             }
@@ -620,7 +659,7 @@ impl Skilled {
 
     /// What the fast policy would choose, without recording it.
     fn policy_pick(&self, state: &GameState, d: &Decision) -> ChoiceId {
-        Policy::fresh(self.policy.hold_turn).choose(state, d)
+        self.fresh(self.policy.hold_turn).choose(state, d)
     }
 
     fn attackers(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
@@ -842,6 +881,11 @@ impl Agent for Skilled {
                 Scoring::Hand => None,
                 Scoring::File(path) => value::from_file(path, pool),
             });
+            self.policy.cards = match self.cfg.cards {
+                Cards::Shipped => crate::strat::shipped(),
+                Cards::Rules => None,
+                Cards::File(path) => value::from_file(path, pool).and_then(Model::strat),
+            };
         }
         if self.cfg.search && self.looks < self.cfg.budget
             && let Some(c) = self.searched(engine, d)

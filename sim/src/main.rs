@@ -5,6 +5,7 @@
 //! deck, prints a table and writes a JSON report the workspace can ingest.
 
 mod board;
+mod cards;
 mod compare;
 mod diag;
 mod eval;
@@ -17,6 +18,7 @@ mod value;
 mod matches;
 mod pilot;
 mod stats;
+mod strat;
 mod study;
 mod trust;
 #[cfg(test)]
@@ -177,6 +179,31 @@ enum Cmd {
         #[arg(long, default_value_t = 40)]
         boarded: u32,
         #[arg(long, default_value = "value-weights.tsv")]
+        out: PathBuf,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Play the decks against each other and write the position at the
+    /// start of every turn as the strategic model's inputs, with who won:
+    /// what `analysis/fit_strat.py` fits.
+    StratDump {
+        #[arg(required = true, num_args = 2..)]
+        decks: Vec<PathBuf>,
+        /// The pilot that plays the games. The default chooses cards by
+        /// the rules, so the games don't depend on the shipped weights.
+        #[arg(long, default_value = "skilled-noC")]
+        pilot: String,
+        /// Games per pair of decks (mirrors included).
+        #[arg(long, default_value_t = 60)]
+        games: u32,
+        /// Runs with different seeds (below 512) can be fitted together.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Percent of a player's own main-phase decisions taken at random.
+        #[arg(long, default_value_t = 8)]
+        explore: u32,
+        /// Rows of 32-bit floats; FILE.json beside it names the columns.
+        #[arg(long, default_value = "strat-positions.f32")]
         out: PathBuf,
         #[arg(long)]
         threads: Option<usize>,
@@ -432,6 +459,28 @@ fn real_main() -> Result<(), String> {
             std::fs::write(&out, text).map_err(|e| format!("{}: {e}", out.display()))?;
             println!("{summary}");
             println!("wrote {} ({:.1}s)", out.display(), start.elapsed().as_secs_f64());
+            return Ok(());
+        }
+        Cmd::StratDump { decks, pilot, games, seed, explore, out, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            pilot::check(&pilot, &pool)?;
+            let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            let start = Instant::now();
+            let (rows, summary) = train::dump(&pool, &loaded, &train::DumpOptions { pilot: &pilot, games, seed, explore });
+            let bytes: Vec<u8> = rows.iter().flat_map(|x| x.to_le_bytes()).collect();
+            std::fs::write(&out, bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+            let mut columns: Vec<&str> = vec!["game", "deck on turn", "other deck", "turn", "won"];
+            columns.extend(strat::NAMES);
+            let names: Vec<String> = loaded.iter().map(|d| d.name.clone()).collect();
+            let meta = serde_json::json!({ "summary": summary, "columns": columns, "decks": names });
+            let side = out.with_extension("json");
+            std::fs::write(&side, serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())? + "\n").map_err(|e| format!("{}: {e}", side.display()))?;
+            println!("{summary}");
+            println!("wrote {} and {} ({:.1}s)", out.display(), side.display(), start.elapsed().as_secs_f64());
             return Ok(());
         }
         Cmd::Positions { paths, pilot, foe, seeds, seed, check, only, verbose, explain, show, out, threads } => {

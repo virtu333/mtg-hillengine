@@ -1436,4 +1436,19 @@ mod tests {
         let failed: Vec<String> = report.rows.iter().filter(|r| r.passes != r.runs || r.error.is_some()).map(|r| format!("{}: {} {:?} {:?}", r.name, r.did, r.broken, r.error)).collect();
         assert!(failed.is_empty(), "{failed:#?}");
     }
+
+    /// The skilled pilot chooses cards by the board: two positions where
+    /// the cost of a card says the wrong thing. They hold the shipped
+    /// strategic weights to what they are for.
+    #[test]
+    fn the_skilled_pilot_chooses_cards_by_the_board() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        let names = ["Stock Up takes the sweeper when the board is lost without it", "Duress takes the sweeper when the board is winning"];
+        let two: Vec<Position> = all.into_iter().filter(|p| names.contains(&p.name.as_str())).collect();
+        assert_eq!(two.len(), names.len());
+        let report = run(&pool, &two, &Seat::Pilot("skilled"), "skilled", 10, 1);
+        let failed: Vec<String> = report.rows.iter().filter(|r| r.passes != r.runs || r.error.is_some()).map(|r| format!("{}: {} {:?} {:?}", r.name, r.did, r.broken, r.error)).collect();
+        assert!(failed.is_empty(), "{failed:#?}");
+    }
 }
