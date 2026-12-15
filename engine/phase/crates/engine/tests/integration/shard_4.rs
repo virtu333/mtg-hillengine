@@ -621,6 +621,7 @@ mod plague_wight_blockers;
 mod plaguecrafter_etb_class;
 mod planar_birth_owners_control_1126;
 mod planar_genesis_conditional_hand_keep;
+mod planar_genesis_if_you_dont;
 mod planechase_commander;
 mod planeswalker_token;
 mod planet_station_thresholds;

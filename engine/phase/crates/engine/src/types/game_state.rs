@@ -11682,6 +11682,10 @@ pub struct DigSecondKeepPrompt {
     /// player when chosen, like the first keep's (`DigChoice::reveal_kept`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reveal_kept: bool,
+    /// CR 608.2c: offered only when the first keep selected nothing
+    /// (`DigSecondKeep::only_if_first_declined`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_first_declined: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

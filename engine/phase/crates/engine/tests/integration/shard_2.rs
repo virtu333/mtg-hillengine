@@ -117,6 +117,7 @@ mod assimilate_operand_forms;
 mod atarkas_command_sequential_mode_after_decline;
 mod athreos_god_of_passage_targeted_opponent_unless_pay;
 mod atomic_mana_payment;
+mod atraxa_grand_unifier_picks;
 mod attach_plural_anaphor_coverage_honesty;
 mod attach_role_selection_timing;
 mod attached_creature_end_step;

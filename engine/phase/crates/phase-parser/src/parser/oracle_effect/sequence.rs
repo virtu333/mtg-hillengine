@@ -6971,17 +6971,21 @@ pub(super) fn apply_clause_continuation(
             // receipt is unconditional like the existing receipt family).
             // Gated FIRST keeps (`keep_count: None`) fall through to existing
             // handling below.
-            if gated_by.is_some()
-                && dig_pos.is_some_and(|pos| {
-                    matches!(
-                        &*defs[pos].effect,
-                        Effect::Dig {
-                            keep_count: Some(_),
-                            ..
-                        }
-                    )
-                })
-            {
+            //
+            // The one gate the resolver can honor is "If you don't" after an
+            // optional first keep: the second keep is offered only when the
+            // first selected nothing (`DigSecondKeep::only_if_first_declined`).
+            let gates_second_keep = dig_pos.is_some_and(|pos| {
+                matches!(
+                    &*defs[pos].effect,
+                    Effect::Dig {
+                        keep_count: Some(_),
+                        ..
+                    }
+                )
+            });
+            let only_if_first_declined = gates_second_keep && gated_by.is_some_and(is_if_you_dont);
+            if gated_by.is_some() && gates_second_keep && !only_if_first_declined {
                 defs.push(AbilityDefinition::new(
                     kind,
                     conditional_second_keep_effect(),
@@ -7239,6 +7243,7 @@ pub(super) fn apply_clause_continuation(
                             enter_tapped,
                             enters_attacking,
                             enter_with_counters,
+                            only_if_first_declined,
                         });
                     } else {
                         *keep_count = new_keep;
@@ -8682,6 +8687,14 @@ fn replace_with_unsupported_budgeted_keep(def: &mut AbilityDefinition) {
     def.sub_ability = None;
     def.else_ability = None;
     def.forward_result = false;
+}
+
+/// CR 608.2c: "If you don't" — the negated optional-effect-performed gate.
+fn is_if_you_dont(condition: &AbilityCondition) -> bool {
+    matches!(
+        condition,
+        AbilityCondition::Not { condition } if **condition == AbilityCondition::effect_performed()
+    )
 }
 
 // Single source of truth for the receipt name; tests compare against the const (Gate A family E).
@@ -17203,20 +17216,50 @@ mod tests {
         );
     }
 
-    /// CR 608.2c + CR 701.20e: a CONDITIONAL second keep fences to an explicit
-    /// sibling receipt — the unconditional `second_keep` carrier stays `None`
-    /// and the first keep is untouched. Both measured gate values (Planar's
-    /// `Not{EffectOutcome}` and See the Truth's cast-origin And-wrap) fence
-    /// identically: the fence reads only the gate's presence.
+    /// CR 608.2c: "If you don't" (Planar Genesis, `Not{OptionalEffectPerformed}`)
+    /// stores the second keep, marked to be offered only when the first keep
+    /// selected nothing. No sibling receipt.
+    #[test]
+    fn dig_if_you_dont_second_keep_is_stored_with_its_gate() {
+        let gate = AbilityCondition::Not {
+            condition: Box::new(AbilityCondition::effect_performed()),
+        };
+        let mut defs = vec![AbilityDefinition::new(
+            AbilityKind::Spell,
+            make_dig_effect(),
+        )];
+        let env = env_for(&defs);
+        apply_clause_continuation(
+            &mut defs,
+            dig_from_among_patch(Some(Zone::Battlefield), PutCount::up(1)),
+            None,
+            AbilityKind::Spell,
+            &env,
+        );
+        let env = env_for(&defs);
+        apply_clause_continuation(
+            &mut defs,
+            dig_from_among_patch(Some(Zone::Hand), PutCount::up(1)),
+            Some(&gate),
+            AbilityKind::Spell,
+            &env,
+        );
+        assert_eq!(defs.len(), 1, "no sibling receipt, got {defs:?}");
+        let Effect::Dig { second_keep, .. } = &*defs[0].effect else {
+            panic!("expected the Dig, got {:?}", defs[0].effect);
+        };
+        let second = second_keep.as_ref().expect("the second keep is stored");
+        assert!(second.only_if_first_declined);
+        assert_eq!(second.destination, Some(Zone::Hand));
+    }
+
+    /// CR 608.2c + CR 701.20e: any other CONDITIONAL second keep fences to an
+    /// explicit sibling receipt — the unconditional `second_keep` carrier stays
+    /// `None` and the first keep is untouched (See the Truth's cast-origin
+    /// And-wrap).
     #[test]
     fn dig_gated_second_keep_fences_to_sibling_receipt() {
-        use crate::types::ability::EffectOutcomeSignal;
         let gates = [
-            AbilityCondition::Not {
-                condition: Box::new(AbilityCondition::EffectOutcome {
-                    signal: EffectOutcomeSignal::OptionalEffectPerformed,
-                }),
-            },
             AbilityCondition::And {
                 conditions: vec![
                     AbilityCondition::WasCast { zone: None },

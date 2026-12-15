@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "Damping Sphere (CR 614.1a, CR 614.5): ReplacementDefinition shapes gain ManaModification::ReplaceWithOne and ReplacementCondition::ProducedManaAtLeast, so an older full-game or P2P peer cannot decode a state that holds Damping Sphere's replacement."
+}

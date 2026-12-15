@@ -24903,6 +24903,11 @@ pub struct DigSecondKeep {
     /// `Effect::ChangeZone.enter_with_counters`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub enter_with_counters: Vec<(CounterType, QuantityExpr)>,
+    /// CR 608.2c: "If you don't, put a card from among them into your hand"
+    /// (Planar Genesis) — the second keep is offered only when the first keep
+    /// selected nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_first_declined: bool,
 }
 
 /// CR 608.2d + CR 608.2e: what a player other than the controller is asked to

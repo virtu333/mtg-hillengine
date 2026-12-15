@@ -1,8 +1,8 @@
 {
 "built": {
 "phase_version": "0.145.0",
-"phase_tree": "2bb4b919bb1cd4e5967d24ed608bb760c24a28d6-dirty",
-"coverage_data_sha256": "e249f4f618e84c3294911ccf317f9e41c9af232b3b8ac0c3512625485125d381"
+"phase_tree": "2cfe5b60c53ff1eadf816973ecf807379f231244-dirty",
+"coverage_data_sha256": "9610d11f9475ccd2336ff1713a1a080e66092b214f14a3c6893d65dfb2d639d1"
 },
 "cards": {
 "+2 mace": "Not supported yet: “Equipped creature gets ~/~.”",
@@ -114,7 +114,6 @@
 "atemsis, all-seeing": "Not supported yet: “Whenever Atemsis deals damage to an opponent, you may reveal your hand. If cards with at least six different mana values are revealed this way, that player loses the game.”",
 "athreos, shroud-veiled": "Not supported yet: “Whenever a creature with a coin counter on it dies or is put into exile, return that card to the battlefield under your control.”",
 "atlantis attacks": "Not supported yet: “Choose one. If this spell was cast using teamwork, choose both instead.”",
-"atraxa, grand unifier": "Part of its text is not supported yet.",
 "atris, oracle of half-truths": "Not supported yet: “When Atris enters, target opponent looks at the top three cards of your library and separates them into a face-down pile and a face-up pile. / Put one pile into your hand and the other into your graveyard.”",
 "auditore ambush": "Not supported yet: “• Target player searches their library and/or graveyard for a card named Ezio, Blade of Vengeance, reveals it, and puts it into their hand. If they search their library this way, they shuffle.”",
 "aura barbs": "Not supported yet: “each Aura attached to a creature deals 2 damage to the creature it's attached to”",
@@ -1501,7 +1500,6 @@
 "plagiarize": "Not supported yet: “if target player would draw a card, instead that player skips that draw”",
 "plague nurse": "Not supported yet: “{2}{G}: Each other creature you control with toxic gains toxic 1 until end of turn.”",
 "plague of vermin": "Not supported yet: “Repeat this process until no one pays life”",
-"planar genesis": "Taking a card when you put no land onto the battlefield is not supported yet.",
 "plargg, dean of chaos": "Not supported yet: “{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. / Put all revealed cards not cast this way on the bottom of your library in a random order.”",
 "plasm capture": "Not supported yet: “At the beginning of your next first main phase, add X mana in any combination of colors, where X is that spell's mana value”",
 "polis crusher": "Not supported yet: “if ~ is monstrous, destroy target enchantment that player controls”",

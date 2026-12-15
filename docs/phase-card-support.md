@@ -418,6 +418,22 @@ your hand" wishes are unchanged.
 - Card data regenerated: Surgical Extraction, Extirpate, Sanctum Prelate and
   The Wandering Minstrel gained; Kotose's target changed; nothing lost.
 
+## Atraxa, Planar Genesis (Dec 15)
+
+- Atraxa, Grand Unifier already worked upstream (one pick per card type from
+  the ten revealed cards, an artifact creature covers one of its types, the
+  rest go to the bottom); its census row was stale. Behavior tests added:
+  `atraxa_grand_unifier_picks.rs` (4).
+- Planar Genesis: "If you don't, put a card from among them into your hand"
+  is now the Dig's second keep with `only_if_first_declined`. It is offered
+  only when no kept land actually reached the battlefield (a Dryad Arbor
+  exiled by Containment Priest counts as "don't", CR 614.6). Other gated
+  second keeps still parse as unimplemented. Tests:
+  `planar_genesis_if_you_dont.rs` (4); the old fence tests were updated.
+- Protocol change records added under `engine/phase/protocol/changes/` for the
+  new serialized fields of Damping Sphere, Wish and Planar Genesis.
+- Card data regenerated: Atraxa and Planar Genesis gained, nothing lost.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;

@@ -14,7 +14,7 @@ Archon of Cruelty	supported			grixis-reanimator	4+0	legal	4	declared
 Arena of Glory	supported			boros-energy	3+0	legal	1	declared
 Arid Mesa	supported			boros-energy izzet-prowess jeskai-energy rakdos-midrange ruby-storm	15+0	legal	1	declared
 Artist's Talent	supported			ruby-storm	1+0	legal	3	declared
-Atraxa, Grand Unifier	gap		census wrong_object: Misparse:wrong_object	neobrand	1+0	legal	4	declared
+Atraxa, Grand Unifier	supported			neobrand	1+0	legal	4	declared
 Ba Sing Se	checked		crates/engine/tests/integration/team_matchup_landfall.rs m14, m15	amulet-titan:sb	0+1	legal	3	declared
 Blackcleave Cliffs	supported			rakdos-midrange	1+0	legal	2	declared
 Blood Crypt	supported			grixis-reanimator rakdos-midrange ruby-storm	5+0	legal	2	declared
@@ -162,7 +162,7 @@ Pest Control	supported			esper-blink	2+0	legal	4	declared
 Phelia, Exuberant Shepherd	supported			esper-blink	4+0	legal	4	declared
 Pinnacle Emissary	supported			affinity	4+0	legal	1	declared
 Pithing Needle	supported			affinity goryo-s-vengeance:sb	1+1	legal	1	declared
-Planar Genesis	gap		census missing_effect: Effect:dig_conditional_second_keep_unsupported_shape; Misparse:missing_effect	neobrand	4+0	legal	4	declared
+Planar Genesis	supported			neobrand	4+0	legal	4	declared
 Polluted Delta	supported			dimir-midrange esper-blink goryo-s-vengeance grixis-reanimator neobrand	14+0	legal	3	declared
 Preordain	supported			affinity izzet-prowess	6+0	legal	1	declared
 Primeval Titan	supported			amulet-titan	3+0	legal	3	declared
