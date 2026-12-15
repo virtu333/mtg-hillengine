@@ -379,7 +379,13 @@ time, so a replacement can't see the amount. The change:
 - Card data regenerated: only Damping Sphere changed (gained). Also refreshed
   `workspace/seed/card-gaps.json`, which still listed Tamiyo and Ral.
 
-## Wish (Dec 15)
+## Wish (Dec 15, still a gap)
+
+Still listed as a gap. The ruling says the card is chosen when you play it,
+not when Wish resolves (Ruby Storm: Wish, Manamorphose, then pick). The model
+below chooses at resolution, so its census row is back until a one-use
+permission through the turn replaces it.
+
 
 "You may play a card you own from outside the game this turn." Phase already
 offered the sideboard and put the chosen card into hand, where it stayed for
@@ -426,9 +432,9 @@ your hand" wishes are unchanged.
   `atraxa_grand_unifier_picks.rs` (4).
 - Planar Genesis: "If you don't, put a card from among them into your hand"
   is now the Dig's second keep with `only_if_first_declined`. It is offered
-  only when no kept land actually reached the battlefield (a Dryad Arbor
-  exiled by Containment Priest counts as "don't", CR 614.6). Other gated
-  second keeps still parse as unimplemented. Tests:
+  only when the player chose no land (CR 118.12: the check is the choice, so
+  a Dryad Arbor exiled by Containment Priest still counts as "did"). Other
+  gated second keeps still parse as unimplemented. Tests:
   `planar_genesis_if_you_dont.rs` (4); the old fence tests were updated.
 - Protocol change records added under `engine/phase/protocol/changes/` for the
   new serialized fields of Damping Sphere, Wish and Planar Genesis.

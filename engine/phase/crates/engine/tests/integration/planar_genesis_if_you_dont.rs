@@ -122,27 +122,25 @@ fn planar_genesis_without_a_land_still_gives_a_card() {
     assert_rest_on_bottom(&runner, plains, &[top[0], top[1], top[3]]);
 }
 
-/// CR 608.2c + CR 614.6: a land kept but exiled instead (Dryad Arbor under
-/// Containment Priest) was not put onto the battlefield, so the hand keep is
-/// still offered.
+/// CR 118.12: "If you don't" checks the choice, not what happened. A Dryad
+/// Arbor kept but exiled instead by Containment Priest still counts as kept,
+/// so no card goes to hand and the other three go to the bottom.
 #[test]
-fn planar_genesis_land_exiled_instead_still_gives_a_card() {
+fn planar_genesis_land_exiled_instead_gives_no_card() {
     let (mut runner, top, plains) = cast_over_with(
         ["Dryad Arbor", "Opt", "Grizzly Bears", "Lightning Bolt"],
         &["Containment Priest"],
     );
+    let hand_before = runner.state().players[0].hand.len();
     runner
         .act(GameAction::SelectCards { cards: vec![top[0]] })
         .expect("keep Dryad Arbor");
     assert_eq!(runner.state().objects[&top[0]].zone, Zone::Exile);
     assert!(
-        matches!(runner.state().waiting_for, WaitingFor::DigChoice { .. }),
-        "the hand keep follows: {:?}",
+        !matches!(runner.state().waiting_for, WaitingFor::DigChoice { .. }),
+        "no hand keep after choosing a land: {:?}",
         runner.state().waiting_for
     );
-    runner
-        .act(GameAction::SelectCards { cards: vec![top[1]] })
-        .expect("take Opt");
-    assert_eq!(runner.state().objects[&top[1]].zone, Zone::Hand);
-    assert_rest_on_bottom(&runner, plains, &[top[2], top[3]]);
+    assert_eq!(runner.state().players[0].hand.len(), hand_before);
+    assert_rest_on_bottom(&runner, plains, &top[1..]);
 }

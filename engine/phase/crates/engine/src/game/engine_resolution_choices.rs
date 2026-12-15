@@ -13320,12 +13320,12 @@ pub(crate) fn run_batch_completion(
             // kept-delivery readers see the written-order-LAST selection,
             // while the tracked set publishes the UNION of both keeps.
             if delivery_stage == crate::types::game_state::DigDeliveryStage::Kept {
-                // CR 608.2c + CR 614.6: an "If you don't" second keep (Planar
-                // Genesis) is skipped once a first-kept card actually arrived; a
-                // move a replacement redirected never happened.
-                let first_arrived = !kept_delivery.completed_ids().is_empty();
-                let second_keep =
-                    second_keep.filter(|pending| !(pending.only_if_first_declined && first_arrived));
+                // CR 118.12: an "If you don't" second keep (Planar Genesis)
+                // checks whether the player chose to keep a card, regardless
+                // of what a replacement did with it.
+                let second_keep = second_keep.filter(|pending| {
+                    !(pending.only_if_first_declined && !pending.prior_kept.is_empty())
+                });
                 if let Some(pending) = second_keep {
                     return raise_second_dig_keep_choice(
                         state,
