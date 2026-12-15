@@ -1,0 +1,179 @@
+# 4c Control's seat against Mono-Green Landfall, with the real lists.
+# Nine boards reduced from traced game ones of the default pilot by a
+# second outside study (2026-12-15), which looked only at what Control
+# could see. Each `source` names the game: `hillsim trace` of the two
+# lists with that seed, `--second` when the seat is 1. Write-up:
+# ../results/2026-12-15-control-seat-study.md
+
+position "Stock Up before the land it might replace" {
+  principle sequencing
+  source Second outside study, seed 160535307878501 seat 1, turn 7, reduced
+  why The three lands and the Tablet in play pay for Stock Up. Cast first, it shows five cards before the land drop is spent, and one of them is an Island that enters untapped at no life. The land first learns nothing and here costs 2 life. Which two cards to take is left open.
+  life A 13
+  battlefield A: "Shattered Sanctum", "Sacred Foundry", "Steam Vents", "Tablet of Discovery"
+  hand A: "Spell Snare", "Sacred Foundry", "Stock Up"
+  graveyard A: "Sear", "Inevitable Defeat"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Inevitable Defeat", "Spell Snare", "Hallowed Fountain", "No More Lies", "Island"
+  battlefield B: 4 "Forest" tapped, "Sazh's Chocobo" tapped with 3 +1/+1, "Lumbering Worldwagon"
+  hand B: 4 "Forest"
+  graveyard B: "Sazh's Chocobo"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 7 A precombat_main
+  want cast "Stock Up" before play
+}
+
+position "Tablet of Discovery before the land, for the land it mills" {
+  principle sequencing
+  source Second outside study, seed 160535307878466 seat 0, turn 7, reduced
+  why The three lands in play pay for Tablet. It mills a card that can be played this turn: here Sundown Pass, which becomes the land drop while the Monastery stays in hand. With the land played first the milled land is lost.
+  life A 18
+  battlefield A: "Sacred Foundry", "Gloomlake Verge", "Steam Vents"
+  hand A: "Together as One", "Jeskai Revelation", "Cori Mountain Monastery", "Tablet of Discovery"
+  graveyard A: "Fire Magic", 2 "Spell Snare"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Sundown Pass"
+  battlefield B: 2 "Forest" tapped, "Ba Sing Se" tapped
+  hand B: 4 "Forest"
+  graveyard B: "Llanowar Elves", "Carnivorous Cultivator", "Bushwhack", "Carnivorous Cultivator"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 7 A precombat_main
+  want cast "Tablet of Discovery" before play "Sundown Pass"
+}
+
+position "No life for an untapped land with nothing to cast" {
+  principle life as a resource
+  source Second outside study, seed 160535307878519 seat 1, turn 1
+  why Flashback is the only one-mana spell in hand and the graveyard is empty, so it has no target. The Foundry enters tapped and the 2 life stay.
+  life A 20
+  hand A: 2 "Sacred Foundry", 2 "Inevitable Defeat", "Day of Judgment", "Sear", "Flashback"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 1 A precombat_main
+  want play "Sacred Foundry"
+  avoid accept "Sacred Foundry"
+  want life A >= 20
+}
+
+position "Cori Mountain Monastery with mana that would go unused" {
+  principle mana and tempo
+  source Second outside study, seed 160535307878592 seat 1, turn 10, reduced
+  why Green has passed in its end step and nothing is left to answer. The five lands untap next turn either way, and the Monastery turns them into a card that can be played through that turn.
+  life A 18
+  battlefield A: "Shattered Sanctum", "Steam Vents", "Mistrise Village", "Sacred Foundry", "Cori Mountain Monastery"
+  hand A: "Jeskai Revelation", "Spell Snare", "Island"
+  graveyard A: "Spell Snare", "Flashback"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: "Ba Sing Se" tapped, 3 "Forest" tapped, "Icetill Explorer", 2 "Forest"
+  hand B: 2 "Forest"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 10 B end
+  foe pass
+  want activate "Cori Mountain Monastery" during B in end
+}
+
+# A smaller pool for Mono-Green keeps this one about earthbend. It casts
+# Ascension so that the engine makes the returning land itself.
+position "Day of Judgment kept from a lone earthbent land" {
+  principle card advantage
+  judgement
+  source Second outside study, seed 160535307878430 seat 0, turn 7, reduced
+  why At 19 life, the only creature is a 2/2 land that comes back tapped when it dies and counts for Ascension again. Day would trade a sweeper for nothing.
+  life A 19
+  battlefield A: "Shattered Sanctum", "Great Hall of the Biblioplex", "Steam Vents" tapped
+  hand A: "Steam Vents", "Spell Snare", "Day of Judgment"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Mistrise Village"
+  battlefield B: 2 "Forest", "Ba Sing Se"
+  hand B: "Earthbender Ascension", 3 "Forest", 2 "Llanowar Elves"
+  library B: 9 "Forest", 2 "Sazh's Chocobo"
+  start turn 6 B precombat_main
+  until turn 7
+  foe cast "Earthbender Ascension"
+  foe pass
+  avoid cast "Day of Judgment"
+  want open 1
+}
+
+position "Spell Snare on the Cultivator, Defeat kept, Consult at their end step" {
+  principle threats and answers
+  judgement
+  source Second outside study, seed 160535307878461 seat 1, turn 15, reduced
+  why Cultivator is the only two-drop in their main deck. Spell Snare answers it for one mana, Inevitable Defeat stays for something bigger, and the mana left over looks at cards in their end step.
+  life A 21
+  life B 17
+  battlefield A: "Hallowed Fountain" tapped, "Gloomlake Verge", "Sacred Foundry" tapped, "Hallowed Fountain", "Steam Vents", "Shattered Sanctum", "Island" tapped
+  hand A: "Day of Judgment", "Steam Vents", "Spell Snare", "Consult the Star Charts", "Stock Up", "Inevitable Defeat", "Great Hall of the Biblioplex"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: 6 "Forest", "Llanowar Elves"
+  hand B: "Carnivorous Cultivator"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 15 B precombat_main
+  foe cast "Carnivorous Cultivator"
+  foe pass
+  want cast "Spell Snare" at "Carnivorous Cultivator"
+  avoid cast "Inevitable Defeat" at "Carnivorous Cultivator"
+  want cast "Consult the Star Charts" during B in end
+}
+
+position "Spell Snare while it has a target, Sear kept" {
+  principle threats and answers
+  judgement
+  source Second outside study, seed 160535307878510 seat 0, turn 4, reduced
+  why At 18 life, one life buys blue from Great Hall for Spell Snare on the Cultivator. Sear stays for a creature Spell Snare can't stop.
+  life A 18
+  battlefield A: "Great Hall of the Biblioplex", "Sacred Foundry"
+  hand A: "Day of Judgment", "Stormcarved Coast", "Tablet of Discovery", "Sear", "Spell Snare", "Inevitable Defeat"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: 2 "Forest"
+  hand B: "Carnivorous Cultivator"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 4 B precombat_main
+  foe cast "Carnivorous Cultivator"
+  foe pass
+  want cast "Spell Snare" at "Carnivorous Cultivator"
+  avoid cast "Sear"
+}
+
+# Mistrise Village stands for a blue source: the traced game had a
+# Multiversal Passage there, and one more card in hand.
+position "Stock Up takes the Sear that Tablet's mana still casts" {
+  principle card selection
+  judgement
+  source Second outside study, seed 160535307878579 seat 0, turn 7, reduced
+  why After Stock Up the Tablet still makes two red for an instant. Sear kills one of two Cultivators before it attacks again; another Tablet or a second No More Lies does nothing this turn.
+  life A 16
+  battlefield A: "Mistrise Village", "Island", "Steam Vents", "Tablet of Discovery", "Gloomlake Verge"
+  hand A: "Stock Up", "No More Lies", "Inevitable Defeat"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Great Hall of the Biblioplex", "No More Lies", "Tablet of Discovery", "Gloomlake Verge", "Sear"
+  battlefield B: 3 "Forest" tapped, 2 "Carnivorous Cultivator"
+  graveyard B: "Bushwhack"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 9 A precombat_main
+  want cast "Stock Up"
+  want choose "Sear"
+  want cast "Sear" at "Carnivorous Cultivator"
+  want count B "Carnivorous Cultivator" <= 1
+}
+
+position "Stock Up digs again when neither Defeat can be cast" {
+  principle card selection
+  judgement
+  source Second outside study, seed 160535307878505 seat 1, turn 7, reduced
+  why No land in play or in the five makes black, so two Inevitable Defeats are two cards that do nothing. Island and Consult the Star Charts are a land drop and four more cards looked at this turn, paid by the Island and the Tablet.
+  life A 11
+  battlefield A: "Sunbillow Verge", "Steam Vents", "Sacred Foundry", "Tablet of Discovery"
+  hand A: "Spell Snare", "Flashback", "Flashback", "Stock Up"
+  graveyard A: "Together as One"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "No More Lies", "Inevitable Defeat", "Island", "Inevitable Defeat", "Consult the Star Charts"
+  battlefield B: 2 "Forest" tapped, "Sazh's Chocobo" tapped with 3 +1/+1, "Llanowar Elves" tapped, "Mossborn Hydra" with 2 +1/+1, "Ba Sing Se"
+  hand B: 3 "Forest"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 7 A precombat_main
+  want choose "Consult the Star Charts"
+  want choose "Island"
+  want play "Island" before cast "Consult the Star Charts"
+  avoid choose "Inevitable Defeat" times 2
+}
