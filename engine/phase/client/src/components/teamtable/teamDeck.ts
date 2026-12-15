@@ -31,6 +31,15 @@ export function feedEntryAt(deckName: string, version: string | null, format: st
 }
 
 /**
+ * Whether a deck saved under `deckName` isn't this format's team-feed copy.
+ * The deck list shows a saved deck in place of a feed entry with its name, so
+ * the team's list can't be dealt to the bot until it is renamed.
+ */
+export function botDeckNameTaken(deckName: string, format: string | null = null): boolean {
+  return loadSavedDeck(deckName) != null && getDeckFeedOrigin(deckName) !== teamDecksFeedId(format);
+}
+
+/**
  * Whether the bot can be dealt `deckName` as the workspace picked it: this
  * browser's mirror of the format's team feed has it (at `version`, when the
  * link names one). A deck of the player's own under the same name never counts.

@@ -13,7 +13,7 @@ import { clearWsSession, loadWsSession } from "../../services/multiplayerSession
 import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
-import { botDeckLoaded, deckNameTakenLocally, feedEntryAt, pickedDeckLoaded } from "./teamDeck.ts";
+import { botDeckLoaded, botDeckNameTaken, deckNameTakenLocally, feedEntryAt, pickedDeckLoaded } from "./teamDeck.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
 import { gameAddress, gameIdForCode, seatBelongsTo } from "./gameAddress.ts";
 import "./teamTable.css";
@@ -352,11 +352,12 @@ function TeamStartFlow() {
 
   // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
   // Wait for it like the player's deck. Then the feed entry plays if it is the picked version
-  // (or the link names none); an older one doesn't start.
+  // (or the link names none); an older one doesn't start. Neither does a deck of the player's
+  // own with the bot deck's name, which hides the team's list.
   const botName = opponent === "bot" ? params.get("bot")?.trim() || null : null;
   const botVersion = botName ? params.get("botVersion") : null;
   const [botReady, setBotReady] = useState(() => botName == null || botDeckLoaded(botName, botVersion, format));
-  const [botMissing, setBotMissing] = useState(false);
+  const [botMissing, setBotMissing] = useState<"taken" | "older" | "absent" | null>(null);
   useEffect(() => {
     if (botReady || botName == null) return;
     const started = Date.now();
@@ -364,9 +365,13 @@ function TeamStartFlow() {
       if (botDeckLoaded(botName, botVersion, format)) {
         setBotReady(true);
         window.clearInterval(timer);
+      } else if (botDeckNameTaken(botName, format)) {
+        setBotMissing("taken");
+        window.clearInterval(timer);
       } else if (Date.now() - started > BOT_DECK_WAIT_MS) {
+        // A link without a version (an older workspace) plays whatever the feed has, as before.
         if (!botVersion || feedEntryAt(botName, botVersion, format)) setBotReady(true);
-        else setBotMissing(true);
+        else setBotMissing(feedEntryAt(botName, null, format) ? "older" : "absent");
         window.clearInterval(timer);
       }
     }, 400);
@@ -605,7 +610,9 @@ function TeamStartFlow() {
   else if (deckMissing && loadSavedDeck(deckName)) status = `This is an older list of ${deckName} than the one you picked. Reload the page to get it.`;
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
-  else if (botMissing) status = `This browser has an older list of ${botName} than the one you picked for the bot. Reload the page to get it.`;
+  else if (botMissing === "taken") status = `You have another deck named ${botName}, so the bot can't get the team's list. Rename yours, then reload.`;
+  else if (botMissing === "older") status = `This browser has an older list of ${botName} than the one you picked for the bot. Reload the page to get it.`;
+  else if (botMissing === "absent") status = `${botName} isn't in the team decks.`;
   else if (!botReady) status = "Getting the bot's deck…";
   else if (opponent !== "teammate") status = "Starting…";
   else if (joinCode) status = error ? "Couldn't join" : "Joining…";
