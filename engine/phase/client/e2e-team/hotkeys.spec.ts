@@ -209,6 +209,29 @@ test.describe("passing with Space", () => {
     }
   });
 
+  test("Esc while Space is still going down cancels the press: no hold, no pass", async ({ browser }) => {
+    // Outside review 2026-12-15: Esc 220 ms into a hold left the hold timer
+    // running, and the held pass started anyway.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await twoSpellsForBen(t);
+      await page.waitForTimeout(SETTLE);
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(220);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(600);
+      await page.keyboard.up(" ");
+      await page.waitForTimeout(1_000);
+      expect(host.state!.stack).toHaveLength(2);
+      expect(host.waitingSeat()).toBe(t.me);
+      await expect(page.getByRole("button", { name: /Resolving the stack/ })).toBeHidden();
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("Esc stops a held pass: Ben stops again at his own main 2", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {

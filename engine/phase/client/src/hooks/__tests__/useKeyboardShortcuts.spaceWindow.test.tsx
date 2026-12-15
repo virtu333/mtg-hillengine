@@ -19,13 +19,14 @@ function KeyboardHarness() {
 const priority = { type: "Priority", data: { player: 0 } } as unknown as WaitingFor;
 
 /** Priority for seat 0 with `spells` on the stack (newest last). */
-function seed(spells: number[]) {
+function seed(spells: number[], phase = "PreCombatMain") {
   act(() => {
     useGameStore.setState({
       gameMode: "online",
       gameState: buildGameState({
         players: buildPlayers([0, 1]),
         waiting_for: priority,
+        phase,
         stack: spells.map((id) => ({ id, source_id: id, controller: 1, kind: { type: "Spell", data: { card_id: id } } })),
       } as never),
       waitingFor: { ...priority } as WaitingFor,
@@ -73,6 +74,20 @@ describe("Space on the team table answers one priority window", () => {
     now += PROMPT_SETTLE_MS;
     space();
     expect(dispatchActionMock).toHaveBeenCalledTimes(2);
+  });
+
+  // Outside review 2026-12-15: main 1 and main 2 have the same prompt and an
+  // empty stack, so a second press 120 ms later passed main 2 as well.
+  it("ignores a press that lands just after the next step opened with the same prompt", () => {
+    seed([], "PreCombatMain");
+    render(<KeyboardHarness />);
+    space();
+    expect(dispatchActionMock).toHaveBeenCalledTimes(1);
+
+    seed([], "PostCombatMain");
+    now += 120;
+    space();
+    expect(dispatchActionMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not restart the wait when an update repeats the same window", () => {

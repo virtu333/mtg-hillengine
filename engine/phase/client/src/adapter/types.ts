@@ -2760,12 +2760,25 @@ export type StackPaidFactView =
   | { type: "Convoked"; data: { count: number } };
 
 /** Mirrors `engine::game::delayed_text::DelayedTriggerView`. */
+/** A characteristic an effect ending this turn changed. */
+export type ThisTurnChange = "Power" | "Toughness" | "Creature" | "Control" | "LostAbilities";
+
+/** CR 514.2: see `DerivedViews.this_turn_changes`. */
+export interface ThisTurnChanges {
+  changed?: ThisTurnChange[];
+  /** Kinds of keywords granted until end of turn or end of combat (e.g. "Flying", "Ward"). */
+  keywords?: KeywordKind[];
+}
+
 export interface DelayedTriggerView {
   source_name: string;
   controller: PlayerId;
   objects?: ObjectId[];
   text: string;
   label: string;
+  /** CR 603.7: it fires at a set step and takes its objects off the
+   *  battlefield then (warp's end-step exile, unearth). Omitted when false. */
+  removes_from_battlefield?: boolean;
 }
 
 export interface TriggerContextDisplay {
@@ -5111,6 +5124,16 @@ export interface DerivedViews {
    * shows the badge without naming an unavailable source.
   */
   temporary_cant_be_blocked?: Record<string, ObjectId | null>;
+  /**
+   * CR 514.2: what effects ending this turn (cleanup or end of combat)
+   * changed about each battlefield permanent, keyed by ObjectId-as-string.
+   * Absent for a permanent with none.
+   */
+  this_turn_changes?: Record<string, ThisTurnChanges>;
+  /** CR 613.1f: battlefield permanents an applied effect strips of all abilities. */
+  lost_all_abilities?: ObjectId[];
+  /** CR 502.3: battlefield permanents their controller's next untap step won't untap. */
+  doesnt_untap?: ObjectId[];
 
   /** Engine-classified recipients of an applicable bare CantBeBlocked static. */
   cant_be_blocked?: ObjectId[];
@@ -5742,7 +5765,9 @@ export type LocalMutationCommand =
   | { kind: "action"; actor: PlayerId; action: GameAction }
   | { kind: "proposal"; proposal: AiActionProposal }
   | { kind: "interaction"; actor: PlayerId; submission: InteractionSubmission }
-  | { kind: "contest"; nowMs: number; aiPlayers: PlayerId[]; awayPlayers: PlayerId[]; clicks: ContestClickInput[] };
+  | { kind: "contest"; nowMs: number; aiPlayers: PlayerId[]; awayPlayers: PlayerId[]; clicks: ContestClickInput[] }
+  // mtg-hillengine fork: "Concede entire match" in a local best-of-three (engine-wasm `concede_local_match`).
+  | { kind: "matchConcede"; actor: PlayerId };
 
 export interface LocalMutationRequest {
   command: LocalMutationCommand;
@@ -5782,6 +5807,7 @@ interface LocalMutationEngine {
   interaction(actor: PlayerId, submission: InteractionSubmission): unknown;
   proposal(proposal: AiActionProposal): AiProposalSubmission;
   contest(command: Extract<LocalMutationCommand, { kind: "contest" }>): unknown;
+  matchConcede(actor: PlayerId): unknown;
 }
 
 function mutationMessage(error: unknown): string {
@@ -5838,6 +5864,9 @@ export function runLocalMutationInline(
       break;
     case "proposal":
       outcome = engine.proposal(command.proposal);
+      break;
+    case "matchConcede":
+      outcome = submittedLocalAction(engine.matchConcede(command.actor));
       break;
     case "contest": {
       const result = engine.contest(command);

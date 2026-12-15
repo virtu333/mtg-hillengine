@@ -26,6 +26,7 @@ import {
   beginPassPress,
   cancelPassPress,
   endPassPress,
+  isPassPressPending,
   priorityWindowKey,
 } from "../components/teamtable/passPress.ts";
 import { useTableStore } from "../components/teamtable/tableStore.ts";
@@ -402,8 +403,11 @@ export function useKeyboardShortcuts({
 
         case "Escape": {
           e.preventDefault();
-          // mtg-hillengine fork: a held pass on the team table stops first.
-          if (teamTable && usePassRun.getState().run) {
+          // mtg-hillengine fork: on the team table Esc first stops passing:
+          // a held pass that is running, or a press of Space or the main
+          // button that has not become one yet (it then passes nothing).
+          if (teamTable && (usePassRun.getState().run || isPassPressPending())) {
+            cancelPassPress();
             usePassRun.getState().cancel();
             break;
           }

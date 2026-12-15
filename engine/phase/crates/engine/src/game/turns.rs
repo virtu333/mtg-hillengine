@@ -3285,7 +3285,7 @@ pub fn max_untap_subset_prompt(
 /// of any cap decision (transient or intrinsic `CantUntap`). Surfacing these in
 /// a max-untap choice would be misleading — the player cannot select them to
 /// untap — so they are excluded from both the prompt group and the cap math.
-fn untap_excluded_ids(state: &GameState, player: PlayerId) -> HashSet<ObjectId> {
+pub(crate) fn untap_excluded_ids(state: &GameState, player: PlayerId) -> HashSet<ObjectId> {
     use crate::types::ability::ContinuousModification;
     let mut excluded: HashSet<ObjectId> = state
         .transient_continuous_effects

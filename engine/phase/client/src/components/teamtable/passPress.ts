@@ -19,12 +19,21 @@ export const HOLD_MS = 500;
 type GameStoreState = ReturnType<typeof useGameStore.getState>;
 
 /**
- * A priority window: its prompt plus the stack. Unrelated state updates that
- * repeat the same prompt keep the same window.
+ * A priority window: the game, turn and step, its prompt, and the stack.
+ * Unrelated state updates that repeat the same prompt keep the same window;
+ * two steps with the same prompt and an empty stack (main 1, then main 2) do not.
  */
 export function priorityWindowKey(s: GameStoreState): string {
-  const stack = s.gameState?.stack ?? [];
-  return `${JSON.stringify(s.waitingFor)}|${stack.length}|${stack[stack.length - 1]?.id ?? ""}`;
+  const g = s.gameState;
+  const stack = g?.stack ?? [];
+  return [
+    g?.game_number ?? "",
+    g?.turn_number ?? "",
+    g?.phase ?? "",
+    JSON.stringify(s.waitingFor),
+    stack.length,
+    stack[stack.length - 1]?.id ?? "",
+  ].join("|");
 }
 
 /** Whether this client may pass the window on screen now. */
@@ -97,6 +106,11 @@ export function endPassPress(source: PressSource): "tap" | "dropped" {
   clear();
   if (priorityWindowKey(useGameStore.getState()) !== current.window || !mayPassNow()) return "dropped";
   return "tap";
+}
+
+/** Whether a press (of either source) is down and has not ended or become a held pass. */
+export function isPassPressPending(): boolean {
+  return press != null;
 }
 
 /** Drops a press without acting: focus lost, or (for `source`) the pointer left the button. */
