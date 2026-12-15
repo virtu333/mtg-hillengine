@@ -34,14 +34,18 @@ import { StackColumn } from "./StackColumn.tsx";
 import { StepStrip, StopsEditor } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { StuckPrompt } from "./StuckPrompt.tsx";
+import { READ_RAIL_W, ReadRail } from "./read/ReadRail.tsx";
+import { useReadStore } from "./read/readStore.ts";
+import { useReadTracking } from "./read/useReadTracking.ts";
 
 /** The boards were drawn at 1440×900; the table scales to fit and widens on wide screens. */
+const DESIGN_W = 1440;
 const DESIGN_H = 900;
 const MIN_W = 1280;
 /** Space kept clear on each side of the battlefield rows: plates and peek on the left, stack on the right. */
 const SIDE = 290;
 
-function useStage(ref: React.RefObject<HTMLDivElement | null>) {
+function useStage(ref: React.RefObject<HTMLDivElement | null>, rail = 0) {
   const [box, setBox] = useState({ w: 1440, h: 900 });
   useLayoutEffect(() => {
     const el = ref.current;
@@ -53,9 +57,13 @@ function useStage(ref: React.RefObject<HTMLDivElement | null>) {
     return () => observer.disconnect();
   }, [ref]);
   // Fit the height; if that would make the stage narrower than MIN_W, fit the width.
+  // An open side panel (`rail` design pixels) takes its width from the stage, and
+  // the table shrinks rather than get narrower than it was drawn: below that the
+  // step strip runs into the event line.
+  const minW = rail > 0 ? DESIGN_W : MIN_W;
   let scale = box.h / DESIGN_H;
-  if (box.w / scale < MIN_W) scale = box.w / MIN_W;
-  return { scale, width: box.w / scale, height: box.h / scale };
+  if (box.w / scale - rail < minW) scale = box.w / (minW + rail);
+  return { scale, width: box.w / scale - rail, height: box.h / scale };
 }
 
 const LOG_DEFAULT_KEY = "phase-team-table-log-default";
@@ -100,15 +108,19 @@ export interface TeamTableProps {
  */
 export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSettings, holdOpening = false }: TeamTableProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const stage = useStage(ref);
   const gameState = useGameStore((s) => s.gameState);
   const me = usePerspectivePlayerId();
+  const { mode: assist, features: assistFeatures } = useAssist();
+  const readOn = assistFeatures.readPanel;
+  const readOpen = useReadStore((s) => s.open) && readOn;
+  const setReadOpen = useReadStore((s) => s.setOpen);
+  const rail = readOpen ? READ_RAIL_W : 0;
+  const stage = useStage(ref, rail);
   const display = useStateDisplay();
   const openPanel = useTableStore((s) => s.openPanel);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
-  const { mode: assist, features: assistFeatures } = useAssist();
   useFullControlPerTurn();
   useLogClosedByDefault();
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
@@ -148,12 +160,28 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     return () => window.removeEventListener("keydown", onKey, true);
   }, [setOpenPanel]);
 
+  // "R" opens and closes the read panel. Not while typing.
+  useEffect(() => {
+    if (!readOn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "r" && e.key !== "R") || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setReadOpen(!useReadStore.getState().open);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [readOn, setReadOpen]);
+
   const opponent = getBoardOpponentIds(gameState, me)[0] ?? (me === 0 ? 1 : 0);
   // Subscribe so names arriving from the server redraw the plates.
   useMultiplayerStore((s) => s.playerNames);
   const myName = useMultiplayerStore.getState().playerNames.get(me) ?? teamProfileName() ?? "You";
   const oppName = getPlayerDisplayName(opponent, me, "seat");
   const nameOf = (p: PlayerId) => (p === me ? "You" : getPlayerDisplayName(p, me, "seat"));
+  useReadTracking({ opponent, me, active: nameOf, enabled: readOn });
   const myTurn = gameState?.active_player === me;
   const turnLabel = gameState
     ? `${myTurn ? "Your" : `${oppName}'s`} turn ${gameState.turn_number}`
@@ -175,14 +203,19 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
 
   return (
     <div ref={ref} className="tt" data-team-table="">
+      {readOpen && (
+        <div className="tt-read-dock" style={{ height: stage.height, transform: `scale(${stage.scale})` }}>
+          <ReadRail opponent={opponent} me={me} oppName={oppName} height={stage.height} />
+        </div>
+      )}
       <div
         className="tt-stage"
-        style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
+        style={{ left: rail * stage.scale, width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
         onClick={(e) => {
           if (e.target === e.currentTarget && openPanel) setOpenPanel(null);
         }}
       >
-        <OpponentHand playerId={opponent} />
+        <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
         <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
@@ -226,6 +259,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         {openPanel === "more" && (
           <div className="tt-menu" style={{ top: 60, right: 28 }} role="menu">
             {assist !== "Practice" && <div className="tt-mi-note">{ASSIST_NOTE[assist]}</div>}
+            {readOn && (
+              <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); setReadOpen(!readOpen); }}>
+                {readOpen ? "Close the read" : "Read their hand"} <span className="tt-mk">R</span>
+              </button>
+            )}
             {onRequestTakeback && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onRequestTakeback(); }}>
                 Ask for a takeback
