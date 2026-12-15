@@ -98,7 +98,7 @@ export interface EventRead {
   player: string;
   at: string;
   model: string;
-  source: 'link' | 'image';
+  source: 'link' | 'image' | 'numbers';
   inputTokens: number;
   outputTokens: number;
   cost: number;
