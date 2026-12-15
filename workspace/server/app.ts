@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -219,6 +219,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
   };
+  /** A guide nobody has written in yet: no swaps and no notes in any matchup. */
+  const blankGuide = (g: Guide) => !g.frozen && g.branches.every((b) => !b.ins.length && !b.outs.length && !b.note?.trim() && !b.condition?.trim() && (b.opponent === 'unknown' || !b.opponent.trim()));
   const guideView = (g: Guide) => {
     const v = store.get<DeckVersion>('versions', g.deckVersionId);
     const deck = v && store.get<Deck>('decks', v.deckId);
@@ -322,7 +324,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/decks/:id', (c) => {
     const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
     const versions = versionsOf(deck.id).map((v) => versionView(v, deck));
-    const guides = store.all<Guide>('guides').filter((g) => versions.some((v) => v.id === g.deckVersionId)).map((g) => ({ id: g.id, deckVersionId: g.deckVersionId, frozen: g.frozen, updatedAt: g.updatedAt }));
+    const guides = store.all<Guide>('guides').filter((g) => !blankGuide(g) && versions.some((v) => v.id === g.deckVersionId)).map((g) => ({ id: g.id, deckVersionId: g.deckVersionId, frozen: g.frozen, updatedAt: g.updatedAt }));
     // Counted record of each version, from its own side of every complete match.
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
     const records: Record<string, { w: number; l: number; d: number }> = {};
@@ -677,7 +679,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => withNames(m, vs)) });
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })) });
   });
 
   /**
@@ -777,6 +779,19 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (m.modeOverride !== undefined && m.modeOverride !== null && !MODES.includes(m.modeOverride)) throw bad('Unknown mode override.');
     if (m.winner !== undefined && m.winner !== 'a' && m.winner !== 'b') throw bad('The match winner must be a or b.');
   };
+  /**
+   * Who may edit, uncount or delete a match: whoever logged it, either player in it, admins,
+   * and scripts with the service or admin token. With sign-in off, everyone.
+   */
+  const canChangeMatch = (c: Context, m: Match): boolean => {
+    if (!authRequired() || c.get('legacy') || c.get('service')) return true;
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    if (!p) return false;
+    return !!p.admin || [m.createdBy, m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name));
+  };
+  const mustChangeMatch = (c: Context, m: Match) => {
+    if (!canChangeMatch(c, m)) throw new HttpError(403, 'Only the players in this match, whoever logged it, or an admin can change it.');
+  };
   app.get('/api/matches', (c) => {
     const sid = c.req.query('sessionId');
     const all = store.all<Match>('matches');
@@ -790,6 +805,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, format: formatOfVersion(b.aVersionId), aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
       games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
       complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: typeof b.notes === 'string' ? b.notes.trim() : '', tags: b.tags ?? [], createdAt: now(),
+      createdBy: c.get('player')?.name,
     };
     const saved = store.transaction(() => {
       if (ladderDate && m.format) m.sessionId = ladderSession(ladderDate, m.format).id;
@@ -803,6 +819,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.patch('/api/matches/:id', async (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     m.format ??= formatOfMatch(m);
     const b = await readJson(c);
     // An older match whose decks disagree has no format. Notes, results and exclusions can still be
@@ -834,6 +851,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.delete('/api/matches/:id', (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     store.put('log', { id: store.newId(), at: now(), what: `Deleted match ${m.id}`, match: m });
     store.delete('matches', m.id);
     for (const n of store.all<VoiceNote>('voice')) if (n.matchId === m.id) deleteVoice(n);
@@ -1098,7 +1116,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.delete('/api/questions/:id', (c) => c.json({ ok: store.delete('questions', c.req.param('id')) }));
 
   // ---------- sideboard guides ----------
-  app.get('/api/guides', (c) => c.json(store.all<Guide>('guides').map(guideView)));
+  app.get('/api/guides', (c) => c.json(store.all<Guide>('guides').filter((g) => !blankGuide(g)).map(guideView)));
   app.get('/api/guides/:id', (c) => {
     const g = guideView(mustGet<Guide>('guides', c.req.param('id'), 'Guide'));
     const v = store.get<DeckVersion>('versions', g.deckVersionId)!;
@@ -1111,6 +1129,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (b.copyFrom) {
       const src = mustGet<Guide>('guides', b.copyFrom, 'Guide');
       branches = structuredClone(src.branches);
+    }
+    // A new empty guide stays out of lists until someone adds a swap or a note, so starting one and
+    // leaving shows teammates nothing. Starting again picks up that empty guide rather than add another.
+    if (!branches) {
+      const blank = store.all<Guide>('guides').find((x) => x.deckVersionId === v.id && blankGuide(x));
+      if (blank) return c.json(guideView(blank), 200);
     }
     const g: Guide = { id: store.newId(), deckVersionId: v.id, branches: branches ?? [{ id: store.newId(), opponent: 'unknown', side: 'either', ins: [], outs: [] }], frozen: false, createdAt: now(), updatedAt: now() };
     return c.json(guideView(store.put('guides', g)), 201);

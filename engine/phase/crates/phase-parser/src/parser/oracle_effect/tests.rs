@@ -76463,6 +76463,46 @@ fn teyo_minus_two_grants_temporary_attack_only_neighbor() {
     );
 }
 
+/// CR 601.2f + CR 611.2a: Ral, Leyline Prodigy's [+1] — "Until your next
+/// turn, instant and sorcery spells you cast cost {1} less to cast." — lowers
+/// to a grant of the printed-static cost reduction, lasting until the
+/// controller's next turn. It was `Effect::Unimplemented`.
+#[test]
+fn ral_plus_one_grants_cost_reduction_until_next_turn() {
+    let effect = parse_effect(
+        "Until your next turn, instant and sorcery spells you cast cost {1} less to cast.",
+    );
+    let Effect::GenericEffect {
+        static_abilities,
+        duration,
+        ..
+    } = &effect
+    else {
+        panic!("expected a GenericEffect grant, got {effect:?}");
+    };
+    assert_eq!(
+        duration.as_ref(),
+        Some(&Duration::UntilNextTurnOf {
+            player: PlayerScope::Controller,
+        })
+    );
+    let printed = crate::parser::oracle_static::parse_static_line(
+        "Instant and sorcery spells you cast cost {1} less to cast.",
+    )
+    .expect("printed static");
+    let granted: Vec<_> = static_abilities
+        .iter()
+        .flat_map(|s| s.modifications.iter())
+        .filter_map(|m| match m {
+            ContinuousModification::GrantStaticAbility { definition } => Some(definition),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(granted.len(), 1, "{static_abilities:?}");
+    assert_eq!(granted[0].mode, printed.mode);
+    assert_eq!(granted[0].affected, printed.affected);
+}
+
 // CR 701.20e + CR 608.2d: "Look at an opponent's hand" (Anointed Peacekeeper
 // ETB) is a private look at a non-targeted opponent — reveal:false, no card
 // filter, controller-scoped `Typed(Opponent)` target. The new possessive arm

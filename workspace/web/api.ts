@@ -10,17 +10,27 @@ export const setToken = (t: string) => localStorage.setItem(TOKEN_KEY, t);
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; text?: boolean } = {}): Promise<T> {
   const token = localStorage.getItem(TOKEN_KEY);
-  const res = await fetch(`/api${path}`, {
-    method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+  } catch {
+    throw new ApiError(0, "Couldn't reach the workspace. Try again in a moment.");
+  }
   // Sign-in calls report their own 401s (wrong password, signed out).
   if (res.status === 401 && !path.startsWith('/auth/')) { onAuthNeeded(); throw new ApiError(401, 'Sign in required.'); }
   if (opts.text && res.ok) return (await res.text()) as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status}).`, data);
+  if (!res.ok) throw new ApiError(res.status, data.error ?? (res.status >= 500 ? "The workspace didn't answer. Try again in a moment." : `Request failed (${res.status}).`), data);
   return data as T;
+}
+
+/** A failure that a retry may fix: no answer, or the server (or Railway's proxy during a deploy) failed. */
+export function isTransient(e: unknown): boolean {
+  return !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
 }
 
 /** Send or fetch raw bytes (audio) with the team password. */

@@ -146,7 +146,6 @@ function DeckNotes({ deckId, notes, editing, setEditing, onSaved }: { deckId: st
 interface DealDeck { cards: string[]; plan: { ins: Entry[]; outs: Entry[] } | null }
 
 function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionView; cards: Cards; opponents: string[]; knownTags: string[]; onSaved: () => void; extra: React.ReactNode }) {
-  const toast = useToast();
   const [opp, setOpp] = useState('unknown');
   const [side, setSide] = useState<Side>('play');
   const [game, setGame] = useState<1 | 2>(1);
@@ -157,7 +156,7 @@ function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionVi
   const [saved, setSaved] = useState<Hand | null>(null);
   const [busy, setBusy] = useState(false);
   const deck = deal.data?.cards;
-  const fresh = () => { setSaved(null); setBottoming(false); setBottom([]); setSeen(deck && deck.length >= 7 ? [dealSeven(deck, random)] : []); };
+  const fresh = () => { setSaveError(''); setSaved(null); setBottoming(false); setBottom([]); setSeen(deck && deck.length >= 7 ? [dealSeven(deck, random)] : []); };
   // A new deck (another version, or another plan after sideboarding) starts a new hand.
   const deckKey = deck?.join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,12 +165,13 @@ function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionVi
   const mulls = seen.length - 1;
   const seven = seen.at(-1) ?? [];
   const lands = seven.filter(isLandIn(cards)).length;
+  const [saveError, setSaveError] = useState('');
   const save = async (bottomNames: string[]) => {
-    setBusy(true);
+    setBusy(true); setSaveError('');
     try {
       const h = await api<Hand>('/hands', { body: { versionId: v.id, opponent: opp, side, game, mulligans: 0, seen, kept: true, bottom: bottomNames, source: 'dealt' } });
       setSaved(h); setBottoming(false); onSaved();
-    } catch (e: any) { toast(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setSaveError(e.message); } finally { setBusy(false); }
   };
   const keep = () => (mulls ? setBottoming(true) : save([]));
   const mulligan = () => { if (deck && mulls < MAX_MULLIGANS) setSeen([...seen, dealSeven(deck, random)]); };
@@ -210,6 +210,7 @@ function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionVi
               <button className="btn primary" disabled={busy || bottom.length !== mulls} onClick={() => save(bottom.map((i) => seven[i]))}>Done</button>
             </div>
           )}
+          {!saved && saveError && <div className="bad small" role="alert">{saveError} Your hand is still here.</div>}
           {saved && <HandPanel key={saved.id} hand={saved} cards={cards} knownTags={knownTags} onChange={(h) => { setSaved(h); onSaved(); }} onDelete={() => { onSaved(); fresh(); }} next={fresh} />}
         </>
       )}

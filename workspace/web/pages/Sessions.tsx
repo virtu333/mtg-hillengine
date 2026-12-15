@@ -13,7 +13,7 @@ import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 type SessionRow = Session & { matchCount: number; completeCount: number; formats?: string[] };
 const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Question test'], ['ladder', 'MTGO / Arena'], ['tournament', 'Tournament'], ['rehearsal', 'Mock tournament'], ['exploration', 'Not counted']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
-type MatchRow = Match & { aDeckName: string; bDeckName: string };
+type MatchRow = Match & { aDeckName: string; bDeckName: string; canChange?: boolean };
 
 export function SessionsPage({ id, sub }: { id?: string; sub?: string }) {
   if (id === 'event' && sub) return <SessionList eventId={sub} />;
@@ -155,11 +155,11 @@ function SessionView({ id }: { id: string }) {
                       return <td key={i}>{g ? <>{g.winner === 'a' ? 'W' : g.winner === 'b' ? 'L' : 'D'} <span className="muted small">{g.aOnPlay ? 'play' : 'draw'}</span>{g.lossReason && <div className="small muted">{lossReasonLabel(g.lossReason)}</div>}</> : ''}</td>;
                     })}
                     <td><strong className={r === 'a' ? 'good' : r === 'b' ? 'warn' : ''}>{a}–{b}</strong>{!m.complete && <div className="small muted">playing</div>}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{m.canChange !== false && <>
                       <button className="link small" onClick={() => setAdding(m)}>Edit</button>{' · '}
                       <Hint tip={m.modeOverride ? 'Put this match back into win rates.' : 'Keep this match, but leave it out of win rates.'}><button className="link small" onClick={() => exclude(m)}>{m.modeOverride ? 'Count' : "Don't count"}</button></Hint>{' · '}
                       <button className="link small" style={{ color: 'var(--bad)' }} onClick={() => remove(m)}>Delete</button>
-                    </td>
+                    </>}</td>
                   </tr>
                 );
               })}

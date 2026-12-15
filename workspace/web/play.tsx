@@ -349,17 +349,22 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           <span className="small muted"><Term tip={LISTS_TIP}>Lists</Term></span>
           <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
         </>}
+        {teammate && assist !== 'review' && <>
+          <span className="small muted">Counts</span>
+          <div className="col" style={{ gap: 6 }}>
+            <Seg value={mode === 'question' ? 'question' as const : mode} set={(k) => { if (k !== 'question') setMode(k); }}
+              opts={[['practice', 'Not counted'], ['counted', 'Counted'], ...(mode === 'question' ? [['question', 'A question'] as const] : [])]} />
+            <span className="small muted">{mode === 'counted' ? 'Goes into matchup win rates.' : mode === 'practice' ? 'Kept, but not in win rates.' : 'Counts toward the question below.'}{shownQs.length > 0 && mode !== 'question' ? ' Or pick a question below.' : ''}</span>
+          </div>
+        </>}
       </div>
-      {teammate && assist !== 'review' && <div className="col" style={{ gap: 2 }}>
-        <div className="small muted" style={{ paddingBottom: 6 }}>Counts</div>
-        <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Not counted" sub="Kept, but not in win rates" />
-        <Option on={mode === 'counted'} onPick={() => setMode('counted')} title="Counted" sub="Goes into matchup win rates" />
+      {teammate && assist !== 'review' && (mode === 'question' || shownQs.length > 0) && <div className="col" style={{ gap: 2 }}>
         {shownQs.map((q) => (
           <Option key={q.id} on={mode === 'question' && questionId === q.id} onPick={() => { setMode('question'); setQuestionId(q.id); }} title={q.title}
             sub={`Question ${q.number}${q.owner ? ` · ${q.owner}` : ''} · ${q.matchCount ?? 0} ${q.matchCount === 1 ? 'match' : 'matches'} so far`} />
         ))}
       </div>}
-      <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+      <div className="bar modal-foot">
         <span className="grow small muted">
           {!game ? "The game client isn't set up yet."
             : teammate ? (!signedIn ? 'Sign in with your own profile to host or join.' : mine ? 'Hosting again closes your open game.' : 'Teammates see your game here until someone joins.')

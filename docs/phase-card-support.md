@@ -335,6 +335,23 @@ group; the rest are listed below.
 
 Every item from the review is now fixed.
 
+## Modern review: back faces (Dec 15)
+
+- **Card report**: `build_phase.py` looked up only the named face. Transform,
+  MDFC and adventure faces are separate card-data records that share
+  `scryfall_oracle_id`, so a card's faces are now its oracle-id group. Before
+  the fixes below, that showed exactly two hidden gaps across the 14 Modern
+  and 17 Standard lists: Ral, Monsoon Mage and Tamiyo, Inquisitive Student.
+- **Tamiyo, Seasoned Scholar** [−3]: "If it's a green card, add one mana of
+  any color" added the mana with no check. The anaphoric color gate now takes
+  "a green card" (CR 105.2, 608.2c), so the mana comes only for a green card.
+- **Ral, Leyline Prodigy** [+1]: "Until your next turn, instant and sorcery
+  spells you cast cost {1} less to cast" was unimplemented. It now grants the
+  printed-static reduction until your next turn (CR 611.2a), like Urza's
+  "this turn" form. As with those, the grant sits on Ral, so it ends early if
+  Ral leaves the battlefield (a known gap shared with Urza and Rowan).
+- Card data regenerated: only these two cards changed support (both gained).
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
