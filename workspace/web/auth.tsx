@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api } from './api.ts';
 import { fmtDate, rec, useApi, useToast } from './ui.tsx';
+import { TableReports } from './reports.tsx';
 
 export interface Me { id?: string; name?: string; admin?: boolean; discord?: string | null; password?: boolean; legacy?: boolean }
 export interface AuthMeta { authRequired: boolean; discord: boolean; game: string | null }
@@ -234,6 +235,7 @@ function Admin() {
         ))}</tbody></table>
         {err && <div className="bad small">{err}</div>}
       </div>
+      <TableReports />
     </div>
   );
 }

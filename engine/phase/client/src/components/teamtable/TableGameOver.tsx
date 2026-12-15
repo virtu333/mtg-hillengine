@@ -5,6 +5,7 @@ import type { PlayerId } from "../../adapter/types.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { GameNotes, gameNotesKey } from "./GameNotes.tsx";
+import { canReport, ReportForm } from "./ReportProblem.tsx";
 
 interface TableGameOverProps {
   opponent: PlayerId;
@@ -24,6 +25,7 @@ export function TableGameOver({ opponent, opponentName }: TableGameOverProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [folded, setFolded] = useState(false);
+  const [reporting, setReporting] = useState(false);
   // Only a server game has a match the workspace will hear about. Kept from the
   // last render that had one: the session can be cleared once the game ends.
   const keyRef = useRef<string | null>(null);
@@ -77,7 +79,13 @@ export function TableGameOver({ opponent, opponentName }: TableGameOverProps) {
           <span className="tt-dig-sub">{sub}</span>
         </div>
         {matchKey && <GameNotes matchKey={matchKey} game={gameState.game_number ?? 1} lost={lost} />}
+        {reporting && <ReportForm viewer={me} matchKey={matchKey} onClose={() => setReporting(false)} />}
         <div className="tt-over-actions">
+          {canReport() && !reporting && (
+            <button type="button" className="tt-link" onClick={() => setReporting(true)}>
+              Report a problem
+            </button>
+          )}
           <button type="button" className="tt-btn tt-quiet" onClick={() => setFolded(true)}>
             Look at the board
           </button>

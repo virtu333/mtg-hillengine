@@ -167,19 +167,29 @@ export interface Match {
  * the match's game when both are there. The game keeps one line per player ("Sam: ...").
  */
 /**
- * A game table report: a prompt was waiting on the player with nothing on
- * screen to answer it (a hang), sent by the Phase client's watchdog.
+ * A game table report. A "hang" (the default, from before kinds) comes from the
+ * Phase client's watchdog: a prompt waited on the player with nothing on screen
+ * to answer it. A "player" report is someone pressing Report a problem: their
+ * note plus what their own screen showed (no hidden information).
  */
 export interface TableReport {
   id: Id;
+  kind?: 'hang' | 'player';
   player: string;
   /** Game code and generation, when the client knew it. */
   key?: string;
-  /** The engine's WaitingFor kind that had no control. */
-  prompt: string;
-  /** How long it had been waiting when reported, in seconds. */
-  waited: number;
+  /** The engine's WaitingFor kind: the one with no control (hang), or the one current when reported. */
+  prompt?: string;
+  /** Hang only: how long it had been waiting when reported, in seconds. */
+  waited?: number;
   table: 'new' | 'phase';
+  /** Player reports: the note, turn and step, the last lines of that player's log, client build, game mode. */
+  note?: string;
+  turn?: number;
+  step?: string;
+  log?: string[];
+  client?: string;
+  mode?: string;
   createdAt: string;
 }
 
