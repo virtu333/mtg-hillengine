@@ -13,7 +13,7 @@ import { isIP } from 'node:net';
 import { FORMATS } from '../shared/legality.ts';
 import { questionScore, type Deck, type DeckVersion, type Match, type Packet, type PinChange, type Player, type Question, type Session } from '../shared/model.ts';
 import {
-  DEFAULT_READING, ENTRIES, EVENT_KINDS, EVENT_SEED, eventPlan, isDate, readCost, similarEvents,
+  DEFAULT_READING, ENTRIES, EVENT_KINDS, EVENT_SEED, eventPlan, SEED_FIELDS, seedHash, isDate, readCost, similarEvents,
   type EventDraft, type EventRead, type EventResult, type Going, type Qualification, type ReadingSettings, type TourEvent,
 } from '../shared/events.ts';
 import { AuthError } from './auth.ts';
@@ -44,22 +44,38 @@ const MAX_IMAGE = 5 * 1024 * 1024;
 const MAX_PAGE_TEXT = 40_000;
 export const DEFAULT_READER_MODEL = 'claude-opus-5-5';
 
-/** Add the big events once each. One the team deletes is not added again. */
-export function seedEvents(store: Store): string[] {
-  const added: string[] = [];
+/**
+ * Add the big events once each. One the team deletes is not added again. A seeded event nobody
+ * has edited follows later corrections to the seed (dates, names); people's plans are kept.
+ */
+export function seedEvents(store: Store): { added: string[]; updated: string[] } {
+  const added: string[] = [], updated: string[] = [];
   store.transaction(() => {
     const record = store.get<{ id: string; seeded: string[]; updatedAt: string }>('seeds', 'events') ?? { id: 'events', seeded: [], updatedAt: now() };
     const done = new Set(record.seeded);
+    const bySeed = new Map(store.all<TourEvent>('events').filter((e) => e.seedKey).map((e) => [e.seedKey!, e]));
     for (const s of EVENT_SEED) {
-      if (done.has(s.seedKey!)) continue;
       const t = now();
-      store.put<TourEvent>('events', { ...s, id: store.newId(), people: {}, addedBy: 'Seed', createdAt: t, updatedAt: t });
-      record.seeded.push(s.seedKey!);
-      added.push(s.name);
+      const hash = seedHash(s);
+      if (!done.has(s.seedKey!)) {
+        store.put<TourEvent>('events', { ...s, seedHash: hash, id: store.newId(), people: {}, addedBy: 'Seed', createdAt: t, updatedAt: t });
+        record.seeded.push(s.seedKey!);
+        added.push(s.name);
+        continue;
+      }
+      const e = bySeed.get(s.seedKey!);
+      if (!e || e.seedHash === hash) continue;
+      // Events seeded before seedHash existed count as unedited only if never saved since.
+      const untouched = e.seedHash ? seedHash(e) === e.seedHash : e.updatedAt === e.createdAt;
+      if (!untouched) continue;
+      const next: TourEvent = { ...e, seedHash: hash };
+      for (const k of SEED_FIELDS) (next as unknown as Record<string, unknown>)[k] = s[k];
+      store.put('events', next);
+      updated.push(s.name);
     }
     if (added.length) { record.updatedAt = now(); store.put('seeds', record); }
   });
-  return added;
+  return { added, updated };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

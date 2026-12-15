@@ -29,7 +29,7 @@ if (process.env.SEED_DECKS !== '0') {
 }
 const env = (k: string) => process.env[k]?.trim() || undefined;
 // The big North American events, added once each.
-try { seedEvents(store); } catch (e) { console.error('Events not seeded:', e); }
+try { const r = seedEvents(store); if (r.added.length || r.updated.length) console.log(`Events: added ${r.added.length}, updated ${r.updated.length}.`); } catch (e) { console.error('Events not seeded:', e); }
 const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
   ? { clientId: env('DISCORD_CLIENT_ID')!, clientSecret: env('DISCORD_CLIENT_SECRET')!, guildId: env('DISCORD_GUILD_ID') }
   : undefined;

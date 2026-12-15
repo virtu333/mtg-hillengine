@@ -43,14 +43,39 @@ afterEach(() => vi.useRealTimers());
 
 describe('event list', () => {
   it('seeds the big events once, and never re-adds one the team deleted', async () => {
-    expect(seedEvents(store)).toHaveLength(EVENT_SEED.length);
+    expect(seedEvents(store).added).toHaveLength(EVENT_SEED.length);
     const list = (await call(ana, 'GET', '/api/events')).json as TourEvent[];
     const stl = list.find((e) => e.name === 'SCG CON St. Louis')!;
     expect(stl).toMatchObject({ start: '2027-01-22', end: '2027-01-24', format: 'standard', entry: 'invite', target: true });
     expect(list.map((e) => e.start)).toEqual([...list.map((e) => e.start)].sort());
     expect((await call(sam, 'DELETE', `/api/events/${list[0].id}`)).status).toBe(200);
-    expect(seedEvents(store)).toEqual([]);
+    expect(seedEvents(store)).toEqual({ added: [], updated: [] });
     expect((await call(ana, 'GET', '/api/events')).json).toHaveLength(EVENT_SEED.length - 1);
+  });
+
+  it('updates seeded events nobody edited when the seed changes, keeping plans', async () => {
+    seedEvents(store);
+    const all = () => store.all<TourEvent>('events');
+    const stl = all().find((e) => e.seedKey === 'scgcon-st-louis-2027')!;
+    const sd = all().find((e) => e.seedKey === 'scgcon-san-diego-2027')!;
+    const mpls = all().find((e) => e.seedKey === 'scgcon-minneapolis-2027')!;
+    await call(ana, 'PUT', `/api/events/${stl.id}/going`, { status: 'going' });
+    await call(ana, 'PATCH', `/api/events/${sd.id}`, { notes: 'Our notes' });
+    // An event seeded before seedHash existed, never saved since.
+    store.put<TourEvent>('events', { ...mpls, seedHash: undefined, name: 'SCG CON Minneapolis', start: '2027-01-08' });
+    const seed = EVENT_SEED.find((e) => e.seedKey === 'scgcon-st-louis-2027')!;
+    const was = seed.place;
+    seed.place = 'St. Louis, MO';
+    EVENT_SEED.find((e) => e.seedKey === 'scgcon-san-diego-2027')!.place = 'Somewhere else';
+    try {
+      const r = seedEvents(store);
+      expect(r.added).toEqual([]);
+      expect(r.updated.sort()).toEqual(['Magic Spotlight: Star Trek', 'SCG CON St. Louis']);
+      expect(store.get<TourEvent>('events', stl.id)).toMatchObject({ place: 'St. Louis, MO', people: { Ana: 'going' } });
+      expect(store.get<TourEvent>('events', sd.id)).toMatchObject({ place: 'San Diego, CA', notes: 'Our notes' });
+      expect(store.get<TourEvent>('events', mpls.id)).toMatchObject({ name: 'Magic Spotlight: Star Trek', start: '2027-01-09' });
+      expect(seedEvents(store).updated).toEqual([]);
+    } finally { seed.place = was; EVENT_SEED.find((e) => e.seedKey === 'scgcon-san-diego-2027')!.place = 'San Diego, CA'; }
   });
 
   it('adds, edits, marks going and maybe, and keeps past events apart', async () => {
