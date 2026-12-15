@@ -374,7 +374,9 @@ fn assess_pre_cast(ctx: &PolicyContext<'_>) -> GateDecision {
         return GateDecision::Allow;
     }
 
-    if is_redundant_creature_only_removal(ctx, &effects) {
+    if is_redundant_creature_only_removal(ctx, &effects)
+        || is_redundant_permanent_removal(ctx, &effects)
+    {
         return GateDecision::Reject;
     }
 
@@ -1858,6 +1860,81 @@ fn is_redundant_creature_only_removal(ctx: &PolicyContext<'_>, effects: &[&Effec
     }
 
     saw_creature_only_harm
+}
+
+/// Fork: [`is_redundant_creature_only_removal`] for removal whose targets are not only
+/// creatures (Get Lost: "creature, enchantment, or planeswalker"). Reported in a team game
+/// (2026-12-15): Seam Rip's enters trigger was exiling Spyglass Siren, and the AI cast Get Lost
+/// on the Siren in response. The same board showed the heuristic AI casting Get Lost on its own
+/// Seam Rip once the Siren was gone, which returns the Siren (CR 610.3).
+///
+/// It rejects a harmful targeted effect when no opponent's object it can target survives the
+/// stack, and either one of them is already dying to it, or the only targets left are the AI's
+/// own and the filter doesn't name them as its own ("target creature you control" is a choice
+/// the card is built for). Any player target, any target off the battlefield, or an effect that
+/// isn't harmful, fails open.
+fn is_redundant_permanent_removal(ctx: &PolicyContext<'_>, effects: &[&Effect]) -> bool {
+    let Some(source) = ctx.source_object() else {
+        return false;
+    };
+    // CR 700.2a + CR 601.2b: an unchosen mode can't prove the whole cast redundant.
+    if matches!(ctx.candidate.action, GameAction::CastSpell { .. }) && source.modal.is_some() {
+        return false;
+    }
+    if ctx.has_opposing_mass_population() {
+        return false;
+    }
+    let mut saw_doomed_opponent_target = false;
+    let mut saw_unnamed_own_target = false;
+    for effect in effects {
+        if !matches!(effect_polarity(effect), EffectPolarity::Harmful)
+            || targets_creatures_only(effect)
+        {
+            continue;
+        }
+        let Some(filter) = extract_target_filter(effect) else {
+            return false;
+        };
+        let names_own = filter_names_your_own(filter);
+        for target in find_legal_targets(ctx.state, filter, ctx.ai_player, source.id) {
+            let TargetRef::Object(id) = target else {
+                return false;
+            };
+            let Some(object) = ctx.state.objects.get(&id) else {
+                continue;
+            };
+            // Only permanents: a spell, or a card in a graveyard, is another question.
+            if object.zone != Zone::Battlefield {
+                return false;
+            }
+            if !engine::game::players::is_opponent(ctx.state, ctx.ai_player, object.controller) {
+                saw_unnamed_own_target |= !names_own;
+                continue;
+            }
+            if will_target_die_from_stack(ctx.state, id) {
+                saw_doomed_opponent_target = true;
+            } else {
+                return false;
+            }
+        }
+    }
+    saw_doomed_opponent_target || saw_unnamed_own_target
+}
+
+/// Whether `filter` names the controller's own objects in some branch ("you control").
+fn filter_names_your_own(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::Typed(typed) => {
+            matches!(
+                typed.controller,
+                Some(engine::types::ability::ControllerRef::You)
+            )
+        }
+        TargetFilter::Or { filters } | TargetFilter::And { filters } => {
+            filters.iter().any(filter_names_your_own)
+        }
+        _ => false,
+    }
 }
 
 fn pure_fixed_pump_bonus(effects: &[&Effect]) -> Option<(i32, i32)> {

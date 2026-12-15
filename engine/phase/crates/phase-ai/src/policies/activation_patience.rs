@@ -1110,6 +1110,43 @@ fn is_lethal_line(ctx: &PolicyContext<'_>) -> bool {
         .any(|&opponent| ctx.state.players[opponent.0 as usize].life <= damage)
 }
 
+/// Fork: [`super::end_step_hold`]'s hold, priced like any other hold. `None` when it does not
+/// apply, so the upstream windows answer.
+fn end_step_token_hold(
+    ctx: &PolicyContext<'_>,
+    source_id: ObjectId,
+    ability_index: usize,
+) -> Option<PolicyVerdict> {
+    if !super::end_step_hold::holds_for_end_step(ctx.state, ctx.ai_player)
+        || !activation_is_deferrable(ctx.state, source_id, ability_index)
+        || !super::end_step_hold::is_end_step_token_maker(ctx.state, source_id, ability_index)
+    {
+        return None;
+    }
+    // CR 500.5: mana it may spend empties as the step ends (escape hatch 1).
+    if engine::game::casting::pool_has_expiring_mana_for_activation(
+        ctx.state,
+        ctx.ai_player,
+        source_id,
+        ability_index,
+    ) {
+        return None;
+    }
+    // A blocker made now can matter more than mana held up.
+    if matches!(
+        ctx.strategic_intent(),
+        crate::eval::StrategicIntent::Stabilize
+    ) {
+        return None;
+    }
+    let patience = ctx.config.profile.interaction_patience;
+    Some(PolicyVerdict::score(
+        -PATIENCE_PENALTY_BASE * (0.5 + patience),
+        PolicyReason::new("activation_patience_hold_for_end_step")
+            .with_fact("phase", ctx.state.phase as i64),
+    ))
+}
+
 impl TacticalPolicy for ActivationPatiencePolicy {
     fn id(&self) -> PolicyId {
         PolicyId::ActivationPatience
@@ -1139,6 +1176,12 @@ impl TacticalPolicy for ActivationPatiencePolicy {
         else {
             return na();
         };
+
+        // Fork: an instant-speed creature-token maker waits for the opponent's end step
+        // (`end_step_hold`), in any window, not just the upkeep and draw step.
+        if let Some(verdict) = end_step_token_hold(ctx, *source_id, *ability_index) {
+            return verdict;
+        }
 
         let Some(window) = patient_window(ctx.state, ctx.ai_player) else {
             return na();
