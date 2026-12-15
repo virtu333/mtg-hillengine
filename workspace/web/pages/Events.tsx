@@ -2,12 +2,13 @@ import { useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { api } from '../api.ts';
 import { useMe } from '../auth.tsx';
 import {
-  addDays, daysBetween, ENTRY_LABEL, EVENT_KINDS, KIND_LABEL, testingWindow,
+  addDays, daysBetween, ENTRY_LABEL, eventVariant, EVENT_KINDS, KIND_LABEL, testingWindow,
   type EventDraft, type EventKind, type EventPlan, type EventResult, type Going, type Qualification, type TourEvent,
 } from '../../shared/events.ts';
-import { Explainer, fmtDate, go, Hint, Modal, pct, Term, useApi, useHint, useToast } from '../ui.tsx';
-import { PacketForm } from './Packets.tsx';
-import type { DeckSummary } from '../types.ts';
+import { Explainer, fmtDate, go, Hint, Modal, pct, Term, today, useApi, useHint, useToast } from '../ui.tsx';
+import { EventDay, QuickAdd, TodayCard } from './EventDay.tsx';
+import type { DeckSummary, Match, VersionRef } from '../types.ts';
+import { matchResult } from '../../shared/analytics.ts';
 import { played, winRate } from '../../shared/stats.ts';
 
 const FORMAT_NAMES: Record<string, string> = { standard: 'Standard', pioneer: 'Pioneer', modern: 'Modern', limited: 'Limited', other: 'Other' };
@@ -21,7 +22,8 @@ function dates(e: Pick<TourEvent, 'start' | 'end'>) {
 }
 const monthName = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
-export function EventsPage({ id }: { id?: string }) {
+export function EventsPage({ id, sub }: { id?: string; sub?: string }) {
+  if (id && sub === 'day') return <EventDay key={id} id={id} />;
   return id ? <EventView key={id} id={id} /> : <EventList />;
 }
 
@@ -36,6 +38,7 @@ function EventList() {
   const [format, setFormat] = useState('');
   const [mine, setMine] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [here, setHere] = useState(false);
   const [limits, setLimits] = useState(false);
   const shown = (events.data ?? []).filter((e) =>
     (!kinds.length || kinds.includes(e.kind)) && (!format || e.format === format) && (!mine || Object.keys(e.people).length > 0));
@@ -50,15 +53,20 @@ function EventList() {
     const next = await api<TourEvent>(`/events/${e.id}/going`, { method: 'PUT', body: { status } });
     events.setData((list) => list?.map((x) => (x.id === e.id ? next : x)));
   };
+  const start = async (e: TourEvent) => {
+    if (me?.name && e.people[me.name] !== 'going') await mark(e, 'going');
+    go('events', e.id, 'day');
+  };
   return (
     <>
       <div className="bar">
         <h1>Events</h1>
         <div className="grow" />
         {me?.admin && <button className="btn ghost small" onClick={() => setLimits(true)}>Reading limits</button>}
-        <a className="btn ghost small" href="#/packets" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>Packets</a>
+        <button className="btn" onClick={() => setHere(true)}>Add the event I'm at</button>
         <button className="btn primary" onClick={() => setAdding(true)}>Add event</button>
       </div>
+      {!past && events.data && <TodayCard events={events.data} me={me?.name} onStart={start} />}
       <div className="bar" style={{ gap: 8 }}>
         {EVENT_KINDS.map((k) => <button key={k} className={`btn small ${kinds.includes(k) ? 'seg-on' : ''}`} aria-pressed={kinds.includes(k)} onClick={() => toggleKind(k)}>{KIND_LABEL[k]}</button>)}
         <select className="select" style={{ height: 32, fontSize: 13 }} value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Format">
@@ -89,6 +97,7 @@ function EventList() {
         <Qualified quals={quals.data ?? []} events={events.data ?? []} onChange={quals.reload} />
       </div>
       {adding && <AddEvent onClose={() => setAdding(false)} onSaved={(e) => { setAdding(false); events.reload(); go('events', e.id); }} />}
+      {here && <QuickAdd onClose={() => setHere(false)} onPaste={() => { setHere(false); setAdding(true); }} />}
       {limits && <ReadingLimits onClose={() => setLimits(false)} />}
     </>
   );
@@ -363,8 +372,8 @@ function ReadingLimits({ onClose }: { onClose: () => void }) {
 
 // ---------------------------------------------------------------- event page
 
-interface ListRow { id: string; pilot: string; release: number; createdAt: string; deck: string; deckId?: string; version: string; guide: boolean }
-interface EventDetail { event: TourEvent; plan: EventPlan | null; lists: ListRow[]; questions: { id: string; title: string; score: number }[]; qualified: string[] }
+interface ListRow { key: string; pilot: string; deck: string; deckId?: string; variant?: string; versionId?: string; version: string; final?: { id: string; lineage: string; versionId: string; version: string; current: boolean; guide: boolean } }
+interface EventDetail { event: TourEvent; plan: EventPlan | null; lists: ListRow[]; questions: { id: string; title: string; score: number; forEvent: boolean }[]; qualified: string[]; session: string | null }
 type Tab = 'plan' | 'lists' | 'results';
 
 function EventView({ id }: { id: string }) {
@@ -390,6 +399,7 @@ function EventView({ id }: { id: string }) {
           <div className="grow" />
           <Faces people={e.people} max={8} />
           {me?.name && <MyPlan mine={mine} onMark={mark} />}
+          {e.start <= today() && (data.session || e.end >= addDays(today(), -3)) && <a className="btn small primary" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} href={`#/events/${e.id}/day`}>Log rounds</a>}
           <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
         </div>
         <div className="muted">
@@ -407,8 +417,8 @@ function EventView({ id }: { id: string }) {
         ))}
       </div>
       {t === 'plan' && <PlanTab d={data} onEdit={() => setEditing(true)} />}
-      {t === 'lists' && <ListsTab d={data} />}
-      {t === 'results' && <ResultsTab e={e} onSaved={reload} />}
+      {t === 'lists' && <ListsTab d={data} onChange={reload} />}
+      {t === 'results' && <ResultsTab e={e} session={data.session} onSaved={reload} />}
       {editing && <EditEvent e={e} canDelete={canDelete} onDelete={remove} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}
     </>
   );
@@ -431,19 +441,19 @@ function PlanTab({ d, onEdit }: { d: EventDetail; onEdit: () => void }) {
     <div className="col" style={{ gap: 20, maxWidth: 900 }}>
       <div className="card col" style={{ gap: 14 }}>
         <div className="bar">
-          <span><Term tip="Which decks were pinned as focus decks on each day, from the pin history. Games count from matches in this format, by session date.">Testing</Term> {fmtDate(from)} – {fmtDate(to)}</span>
+          <span><Term tip="Which decks were focus decks on each day. Games count from matches in this format, by session date.">Testing</Term> {fmtDate(from)} – {fmtDate(to)}</span>
           {e.listsDue && <span className="muted">Lists due {fmtDate(e.listsDue)}</span>}
           <div className="grow" />
-          <span className="muted small">{plan.games} game{plan.games === 1 ? '' : 's'}, {plan.players} player{plan.players === 1 ? '' : 's'}</span>
+          <a className="small" href={`#/sessions/event/${e.id}`}>{plan.games} game{plan.games === 1 ? '' : 's'}, {plan.players} player{plan.players === 1 ? '' : 's'}</a>
         </div>
-        {!plan.rows.length && <div className="muted">No focus decks in this window yet. Pin decks on the Decks page.</div>}
+        {!plan.rows.length && <div className="muted">No focus decks in this window yet. Mark decks as focus on the Decks page.</div>}
         {plan.rows.length > 0 && (
           <div className="col" style={{ gap: 6 }}>
             <div className="ev-axis"><span>{fmtDate(from)}</span><span>{fmtDate(addDays(from, Math.floor(total / 2)))}</span><span>{fmtDate(to)}</span></div>
             {plan.rows.map((r) => (
               <div key={r.deckId} className="ev-plan-row">
                 <a href={`#/decks/${r.deckId}`} className="ev-plan-name">{r.name}</a>
-                <div className="ev-track" aria-label={`${r.name} pinned ${r.spans.map(([a, b]) => `${fmtDate(a)} to ${fmtDate(b)}`).join(', ') || 'from now'}`}>
+                <div className="ev-track" aria-label={`${r.name} focus ${r.spans.map(([a, b]) => `${fmtDate(a)} to ${fmtDate(b)}`).join(', ') || 'from now'}`}>
                   {r.spans.map(([a, b]) => <i key={a} style={{ left: `${at(a)}%`, width: `${at(addDays(b, 1)) - at(a)}%` }} />)}
                   {r.now && todayPct !== null && <i className="ahead" style={{ left: `${todayPct}%`, width: `${100 - todayPct}%` }} />}
                   {todayPct !== null && <b style={{ left: `${todayPct}%` }} />}
@@ -456,45 +466,101 @@ function PlanTab({ d, onEdit }: { d: EventDetail; onEdit: () => void }) {
         )}
         {plan.changes.length > 0 && (
           <div className="col small" style={{ gap: 2 }}>
-            {plan.changes.slice(-6).reverse().map((c, i) => <div key={i} className="muted">{fmtDate(c.at)}: {c.focus ? 'pinned' : 'unpinned'} {c.deck}{c.by ? ` (${c.by})` : ''}</div>)}
+            {plan.changes.slice(-6).reverse().map((c, i) => <div key={i} className="muted">{fmtDate(c.at)}: {c.deck} {c.focus ? 'made a focus deck' : 'no longer a focus deck'}{c.by ? ` (${c.by})` : ''}</div>)}
           </div>
         )}
       </div>
       {d.questions.length > 0 && (
         <div className="card col" style={{ gap: 8 }}>
-          <div className="bar"><h3 style={{ fontSize: 15 }}>Open questions</h3><div className="grow" /><a className="small" href="#/questions">All questions</a></div>
-          {d.questions.map((q) => <div key={q.id}>{q.title}</div>)}
+          <div className="bar"><h3 style={{ fontSize: 15 }}>{d.questions.some((q) => q.forEvent) ? 'Questions for this event' : 'Open questions'}</h3><div className="grow" /><a className="small" href="#/questions">All questions</a></div>
+          {d.questions.map((q) => <div key={q.id} className={q.forEvent || !d.questions.some((x) => x.forEvent) ? '' : 'muted'}>{q.title}</div>)}
         </div>
       )}
     </div>
   );
 }
 
-function ListsTab({ d }: { d: EventDetail }) {
+function ListsTab({ d, onChange }: { d: EventDetail; onChange: () => void }) {
   const me = useMe();
+  const toast = useToast();
+  const guides = useApi<{ id: string; deckVersionId: string; frozen: boolean; updatedAt: string }[]>('/guides');
   const [starting, setStarting] = useState(false);
   const e = d.event;
+  const mark = async (l: ListRow) => {
+    // A final holds the list and, when the version has one, its newest locked sideboard guide.
+    const guide = (guides.data ?? []).filter((g) => g.deckVersionId === l.versionId && g.frozen).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0];
+    try {
+      await api('/packets', { body: { event: e.name, date: e.start, pilot: l.pilot, deckVersionId: l.versionId, guideId: guide?.id, lineage: l.final?.lineage, eventId: e.id } });
+      toast(`${l.version} is final`); onChange();
+    } catch (x: any) { toast(x.message); }
+  };
   return (
     <div className="col" style={{ gap: 12, maxWidth: 900 }}>
       {d.lists.length ? (
         <div className="card scroll" style={{ padding: '8px 20px' }}>
           <table className="t">
-            <thead><tr><th>Pilot</th><th>Deck</th><th style={{ width: '14%' }}>Release</th><th style={{ width: '14%' }}>Guide</th></tr></thead>
+            <thead><tr><th style={{ width: '14%' }}>Pilot</th><th>List</th><th style={{ width: '30%' }}>Final</th></tr></thead>
             <tbody>{d.lists.map((l) => (
-              <tr key={l.id} className="click" onClick={() => go('packets', l.id)}><td>{l.pilot}</td><td>{l.deck} <span className="muted">{l.version}</span></td><td>{l.release}</td><td>{l.guide ? 'Yes' : <span className="muted">No</span>}</td></tr>
+              <tr key={l.key}>
+                <td>{l.pilot}</td>
+                <td>{l.deckId ? <a href={`#/decks/${l.deckId}`}>{l.deck}</a> : l.deck} <span className="muted">{l.version}</span></td>
+                <td>
+                  {l.final && <a href={`#/packets/${l.final.id}`}>{l.final.current ? 'Final' : `Final is ${l.final.version}`}</a>}
+                  {l.final && !l.final.guide && <span className="small muted"> · no guide</span>}
+                  {l.versionId && !l.final?.current && <> {l.final && ' · '}<button className="link" onClick={() => mark(l)}>{l.final ? `Mark ${l.version.split(' · ').pop()} final` : 'Mark final'}</button></>}
+                </td>
+              </tr>
             ))}</tbody>
           </table>
         </div>
-      ) : <div className="card muted">No lists for this event yet. Each pilot's packet holds the exact 75, the sideboard guide, keeps and risks.</div>}
-      <div className="bar"><button className="btn" onClick={() => setStarting(true)}>Start my list</button></div>
-      {starting && <PacketForm event={{ id: e.id, name: e.name, start: e.start }} pilot={me?.name} onClose={() => setStarting(false)} />}
+      ) : <div className="card muted">No lists for this event yet.</div>}
+      {me?.name && <div className="bar"><button className="btn" onClick={() => setStarting(true)}>Start my list</button></div>}
+      {starting && <StartList e={e} pilot={me!.name!} onClose={() => setStarting(false)} />}
     </div>
   );
 }
 
-function ResultsTab({ e, onSaved }: { e: TourEvent; onSaved: () => void }) {
+/** Start a pilot's list: a new variant of a deck, named for the event and pilot. */
+function StartList({ e, pilot, onClose }: { e: TourEvent; pilot: string; onClose: () => void }) {
+  const versions = useApi<VersionRef[]>('/versions');
+  const inFormat = (versions.data ?? []).filter((v) => v.latest && (!e.format || e.format === 'other' || v.format === e.format))
+    .sort((x, y) => Number(y.focus) - Number(x.focus) || x.deckName.localeCompare(y.deckName) || Number(!!x.variant) - Number(!!y.variant));
+  const decks = [...new Map(inFormat.map((v) => [v.deckId, v])).values()];
+  const [deckId, setDeckId] = useState('');
+  const deck = deckId || decks[0]?.deckId || '';
+  const lines = inFormat.filter((v) => v.deckId === deck);
+  const [from, setFrom] = useState('');
+  const start = from && lines.some((v) => v.id === from) ? from : lines[0]?.id ?? '';
+  const [err, setErr] = useState('');
+  const save = async () => {
+    setErr('');
+    try { await api(`/events/${e.id}/lists`, { body: { deckVersionId: start } }); onClose(); go('decks', deck); } catch (x: any) { setErr(x.message); }
+  };
+  return (
+    <Modal title={`Start my list for ${e.name}`} onClose={onClose}>
+      <div className="bar">
+        <label className="field grow">Deck<select className="select" value={deck} onChange={(x) => { setDeckId(x.target.value); setFrom(''); }}>{decks.map((v) => <option key={v.deckId} value={v.deckId}>{v.deckName}{v.focus ? ' (focus)' : ''}</option>)}</select></label>
+        <label className="field grow">Start from<select className="select" value={start} onChange={(x) => setFrom(x.target.value)}>{lines.map((v) => <option key={v.id} value={v.id}>{v.variant ?? 'Current'} v{v.number}</option>)}</select></label>
+      </div>
+      <div className="small muted">Makes a variant called “{eventVariant(e.name, pilot)}” on the deck. Change it like any variant, then mark it final.</div>
+      {err && <div className="bad">{err}</div>}
+      <div className="bar"><div className="grow" /><button className="btn primary" disabled={!start} onClick={save}>Start</button></div>
+    </Modal>
+  );
+}
+
+function ResultsTab({ e, session, onSaved }: { e: TourEvent; session: string | null; onSaved: () => void }) {
   const me = useMe();
   const decks = useApi<DeckSummary[]>('/decks');
+  const rounds = useApi<Match[]>(session ? `/matches?sessionId=${session}` : null, [session]);
+  const deckName = new Map((decks.data ?? []).map((d) => [d.id, d.name]));
+  // Rounds logged on event day, by player, in the order they were played.
+  const byPlayer = new Map<string, Match[]>();
+  for (const m of [...(rounds.data ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) if (m.complete && m.aPlayer) byPlayer.set(m.aPlayer, [...(byPlayer.get(m.aPlayer) ?? []), m]);
+  const autoRecord = (player: string) => {
+    const rs = (byPlayer.get(player) ?? []).map(matchResult);
+    return rs.length ? `${rs.filter((r) => r === 'a').length}–${rs.filter((r) => r === 'b').length}${rs.some((r) => r === 'draw') ? `–${rs.filter((r) => r === 'draw').length}` : ''}` : '';
+  };
   const toast = useToast();
   const [rows, setRows] = useState<EventResult[]>(() => e.results?.length ? e.results : Object.entries(e.people).filter(([, s]) => s === 'going').map(([player]) => ({ player, record: '', finish: '', notes: '' })));
   const [takeaways, setTakeaways] = useState(e.takeaways ?? '');
@@ -517,7 +583,7 @@ function ResultsTab({ e, onSaved }: { e: TourEvent; onSaved: () => void }) {
               <tr key={i}>
                 <td><input className="input" value={r.player} onChange={(x) => set(i, { player: x.target.value })} aria-label="Player" /></td>
                 <td><select className="select" value={r.deckId ?? ''} onChange={(x) => set(i, { deckId: x.target.value || undefined })} aria-label="Deck"><option value="" />{options.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></td>
-                <td><input className="input" value={r.record} placeholder="7-2" onChange={(x) => set(i, { record: x.target.value })} aria-label="Record" /></td>
+                <td><input className="input" value={r.record} placeholder={autoRecord(r.player) || '7-2'} onChange={(x) => set(i, { record: x.target.value })} aria-label="Record" /></td>
                 <td><input className="input" value={r.finish} placeholder="Day 2" onChange={(x) => set(i, { finish: x.target.value })} aria-label="Finish" /></td>
                 <td><input className="input" value={r.notes} onChange={(x) => set(i, { notes: x.target.value })} aria-label="Notes" /></td>
                 <td><button className="btn ghost small" aria-label="Remove row" onClick={() => { setRows(rows.filter((_, j) => j !== i)); setDirty(true); }}>×</button></td>
@@ -527,6 +593,20 @@ function ResultsTab({ e, onSaved }: { e: TourEvent; onSaved: () => void }) {
         </table>
         <div className="bar" style={{ padding: '8px 0' }}><button className="link small" onClick={() => { setRows([...rows, { player: rows.some((r) => r.player === me?.name) ? '' : me?.name ?? '', record: '', finish: '', notes: '' }]); setDirty(true); }}>Add a player</button></div>
       </div>
+      {byPlayer.size > 0 && (
+        <div className="card col" style={{ gap: 10 }}>
+          <h3 style={{ fontSize: 15 }}>Rounds</h3>
+          {[...byPlayer].map(([player, ms]) => (
+            <div key={player} className="col" style={{ gap: 2 }}>
+              <b>{player} <span className="muted" style={{ fontWeight: 400 }}>{autoRecord(player)}</span></b>
+              {ms.map((m, i) => {
+                const r = matchResult(m);
+                return <div key={m.id} className="small">{i + 1}. {deckName.get(m.bDeckId ?? '') ?? ''} <span className={r === 'a' ? 'good' : r === 'b' ? 'bad' : 'muted'}>{r === 'a' ? 'won' : r === 'b' ? 'lost' : 'drew'} {m.games.filter((g) => g.winner === 'a').length}–{m.games.filter((g) => g.winner === 'b').length}</span>{m.notes ? <span className="muted"> · {m.notes}</span> : null}</div>;
+              })}
+            </div>
+          ))}
+        </div>
+      )}
       <label className="field">What we learned<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={4} value={takeaways} onChange={(x) => { setTakeaways(x.target.value); setDirty(true); }} /></label>
       <label className="field"><span><Term tip="Paste the metagame breakdown or top decks from coverage.">The field</Term></span><textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={4} value={field} onChange={(x) => { setField(x.target.value); setDirty(true); }} /></label>
       {err && <div className="bad">{err}</div>}

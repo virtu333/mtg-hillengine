@@ -100,7 +100,7 @@ export function applyFormatBackfill(store: Store): FormatPlan {
 
 /** Every source the Matchups page offers, with and without older versions. */
 const GRIDS: { modes: SessionMode[]; currentOnly: boolean }[] = [
-  ['counted'], ['controlled'], ['ladder'], ['rehearsal'], ['exploration'], ['counted', 'controlled', 'ladder', 'rehearsal'],
+  ['counted'], ['controlled'], ['ladder'], ['tournament'], ['rehearsal'], ['exploration'], ['counted', 'controlled', 'ladder', 'tournament', 'rehearsal'],
 ].flatMap((modes) => [true, false].map((currentOnly) => ({ modes: modes as SessionMode[], currentOnly })));
 
 export interface Reconciliation {
