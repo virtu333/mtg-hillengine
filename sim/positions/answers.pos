@@ -1,0 +1,49 @@
+# Threats and answers: which answer goes to which threat.
+
+position "the removal for the creature that grows, not the bigger one" {
+  principle threats and answers
+  source Reid Duke, Level One (threats and answers)
+  why The Hydra doubles with every land they play: 1, 2, 4, 8, with trample. The Courser stays a 3/3.
+  battlefield A: 3 "Swamp"
+  hand A: "Murder"
+  library A: 20 "Swamp", 20 "Murder"
+  battlefield B: "Mossborn Hydra" with 1 +1/+1, "Centaur Courser", 3 "Forest"
+  hand B: 2 "Forest", "Grizzly Bears"
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 6 A precombat_main
+  until turn 7
+  want cast "Murder" at "Mossborn Hydra"
+}
+
+position "the counterspell for the big spell, not the mana creature" {
+  principle threats and answers
+  source Reid Duke, Level One (threats and answers)
+  why One Counterspell, and they have seven lands and two cards. The Elves change nothing; the next spell is the one that matters.
+  battlefield A: 4 "Island"
+  hand A: "Counterspell"
+  library A: 20 "Island", 10 "Counterspell", 10 "Divination"
+  battlefield B: 7 "Forest"
+  hand B: "Llanowar Elves", "Craw Wurm"
+  library B: 20 "Forest", 10 "Craw Wurm", 10 "Llanowar Elves"
+  start turn 14 B precombat_main
+  foe cast "Llanowar Elves"
+  foe cast "Craw Wurm"
+  avoid cast "Counterspell" at "Llanowar Elves"
+  want cast "Counterspell" at "Craw Wurm"
+}
+
+position "the damage spell for the small creature, the hard removal kept" {
+  principle threats and answers
+  source Reid Duke, Level One (threats and answers)
+  why Shock kills the Piker as well as Murder does. Murder is the only card in hand that kills a Dragon.
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  hand A: "Shock", "Murder"
+  library A: 10 "Mountain", 10 "Swamp", 10 "Shock", 10 "Murder"
+  battlefield B: "Goblin Piker", 3 "Mountain"
+  hand B: 2 "Mountain", "Shivan Dragon"
+  library B: 20 "Mountain", 10 "Shivan Dragon", 10 "Hill Giant"
+  start turn 8 A precombat_main
+  until turn 9
+  want cast "Shock" at "Goblin Piker"
+  avoid cast "Murder" at "Goblin Piker"
+}

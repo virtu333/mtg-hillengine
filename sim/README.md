@@ -134,6 +134,10 @@ The decks were split once, before any tuning. Six are held out: `azorius-control
 
 Results so far are in `results/2026-12-14-skilled-pilot.md`. No pilot passes.
 
+## Test positions
+
+`hillsim positions positions` plays the pilot from set boards and says whether it made the play a strong player makes there: 63 positions on tempo, card advantage, roles, threats and answers, sequencing, combat, instant speed, mulligans and card selection, from strategy articles and from our worst matchup. It answers a different question from calibration: which plays the pilot gets wrong, not how often it wins. `--pilot NAME` tests another pilot, `--only TEXT --verbose` shows what it did in one position, `--show` prints the boards, and `--check` (also run by `cargo test`) makes sure every position can be passed. The format is in `positions/README.md` and the first results in `results/2026-12-15-test-positions.md`.
+
 ## Diagnostics
 
 - `hillsim trace A B --seed S` prints one game turn by turn. `--explain` adds what each lookahead weighed, `--verbose` adds passes and taps, `--on-play 0|1` fixes who starts. S is a game's own seed (`game_seed` in the games CSV, or a study's `base_seed` plus the pair's number); `--second` prints the second game of that pair, where B has the first seat.

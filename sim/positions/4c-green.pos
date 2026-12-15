@@ -1,0 +1,110 @@
+# 4c Control against Mono-Green Landfall, the pairing the simulator gets
+# most wrong (21% for 4c Control in the simulator; the public data has it
+# close to even). The two real lists, and positions that come up in most
+# games. A `top` line fixes the cards a position depends on; the rest of
+# each library is the rest of the list in an order the seed picks.
+
+position "Fire Magic while one damage kills both" {
+  principle threats and answers
+  source 4c Control against Mono-Green Landfall, turn two on the draw
+  why For one mana the small Fire kills the Elves and the Chocobo. After their next land the Chocobo is a 1/2 and it kills only the Elves. This turn or in their upkeep is the same; after their land drop is too late.
+  battlefield A: "Steam Vents"
+  hand A: "Fire Magic", "Stock Up", "Hallowed Fountain", "Plains", "Day of Judgment", "No More Lies", "Jeskai Revelation"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: 2 "Forest", "Llanowar Elves", "Sazh's Chocobo"
+  hand B: "Forest", "Mossborn Hydra", "Icetill Explorer", "Fabled Passage"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  top B: "Forest"
+  start turn 4 A precombat_main
+  until turn 5
+  want cast "Fire Magic"
+  want count B "Sazh's Chocobo" <= 0
+  want count B "Llanowar Elves" <= 0
+}
+
+position "Day of Judgment when four creatures are on the table" {
+  principle card advantage
+  source 4c Control against Mono-Green Landfall, turn four
+  why The sweeper takes four cards and ten power. Stock Up or Sear first leaves 11 life against that board.
+  life A 11
+  battlefield A: "Hallowed Fountain", "Sacred Foundry", "Steam Vents", "Plains"
+  hand A: "Day of Judgment", "Stock Up", "Sear", "Jeskai Revelation", "Great Hall of the Biblioplex"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: "Llanowar Elves", "Sazh's Chocobo" with 3 +1/+1, "Mossborn Hydra" with 4 +1/+1, "Icetill Explorer", 4 "Forest"
+  hand B: "Mightform Harmonizer", "Forest"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 8 A precombat_main
+  want cast "Day of Judgment"
+}
+
+position "Sear on the Hydra while four damage still kills it" {
+  principle threats and answers
+  source 4c Control against Mono-Green Landfall, turn three
+  why The Hydra has two counters and doubles with every land. Sear deals four: it kills the Hydra now and after one more land, and never after two.
+  battlefield A: "Steam Vents", "Sacred Foundry", "Plains"
+  hand A: "Sear", "Stock Up", "Hallowed Fountain", "Jeskai Revelation"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: "Mossborn Hydra" with 2 +1/+1, "Llanowar Elves", 3 "Forest"
+  hand B: "Forest", "Fabled Passage", "Sapling Nursery"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  top B: "Forest"
+  start turn 6 A precombat_main
+  until turn 7
+  want cast "Sear" at "Mossborn Hydra"
+  want count B "Mossborn Hydra" <= 0
+}
+
+position "No More Lies for Sapling Nursery, not the Elves" {
+  principle threats and answers
+  source 4c Control against Mono-Green Landfall, turn five
+  why Sapling Nursery makes a 3/4 with every land and Day of Judgment does not remove it. The Elves come first and are not worth the counterspell.
+  battlefield A: "Hallowed Fountain", "Steam Vents", "Plains", "Sacred Foundry"
+  hand A: "No More Lies", "Jeskai Revelation", "Together as One"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: 5 "Forest"
+  hand B: "Llanowar Elves", "Sapling Nursery"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 10 B precombat_main
+  foe cast "Llanowar Elves"
+  foe cast "Sapling Nursery"
+  avoid cast "No More Lies" at "Llanowar Elves"
+  want cast "No More Lies" at "Sapling Nursery"
+}
+
+position "Stock Up takes the sweeper when the board is lost without it" {
+  principle card selection
+  source outside review of PR 69 (card choice ignores the board); 4c Control against Mono-Green Landfall
+  why At 8 life against eight power, Day of Judgment is the one card of the five that matters, and seven lands cast Stock Up and then the sweeper in the same turn. Jeskai Revelation costs more and does not save the game.
+  life A 8
+  battlefield A: "Hallowed Fountain", "Sacred Foundry", 2 "Steam Vents", "Plains", "Island", "Great Hall of the Biblioplex"
+  hand A: "Stock Up"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Jeskai Revelation", "Together as One", "Day of Judgment", "Consult the Star Charts", "Steam Vents"
+  battlefield B: "Sazh's Chocobo" with 3 +1/+1, "Icetill Explorer", "Llanowar Elves", "Carnivorous Cultivator", 5 "Forest"
+  hand B: "Forest", "Mightform Harmonizer"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 14 A precombat_main
+  until turn 15
+  want choose "Day of Judgment"
+  want cast "Day of Judgment"
+  want alive
+}
+
+position "Stock Up now, No More Lies still up" {
+  principle mana and tempo
+  source outside review of PR 69 (holding mana is all or nothing); 4c Control against Mono-Green Landfall
+  why Five lands pay for Stock Up and leave No More Lies open for their turn. Holding all five wastes three mana, and their four Forests can't pay the three more for Sapling Nursery.
+  battlefield A: "Hallowed Fountain", "Steam Vents", "Sacred Foundry", "Plains", "Island"
+  hand A: "Stock Up", "No More Lies", "Day of Judgment"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Jeskai Revelation", "Sundown Pass", "Together as One", "Stormcarved Coast", "Jeskai Revelation"
+  battlefield B: 4 "Forest"
+  hand B: "Sapling Nursery"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  top B: "Llanowar Elves"
+  start turn 10 A precombat_main
+  until turn 11
+  foe cast "Sapling Nursery"
+  want cast "Stock Up" during A
+  want cast "No More Lies" at "Sapling Nursery"
+}
