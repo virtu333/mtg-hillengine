@@ -256,10 +256,20 @@ class PhaseData:
             self.sup[n] = self.sup.get(n, False) or c["supported"]
             if not c["supported"]:
                 self.why[n] = "; ".join(g["handler"] for g in c.get("gap_details", []))
-        # every face of a card, keyed by any face name, and legality by face
+        # every face of a card, keyed by any face name, and legality by face.
+        # Transform, MDFC and adventure faces are separate records sharing
+        # scryfall_oracle_id, so a card's faces are its oracle-id group.
+        cards = json.loads(self.card_bytes)
+        by_oracle = collections.defaultdict(list)
+        for card in cards.values():
+            if card.get("scryfall_oracle_id"):
+                by_oracle[card["scryfall_oracle_id"]].append(fold(card["name"]))
         self.faces, self.legal = {}, {}
-        for key, card in json.loads(self.card_bytes).items():
+        for key, card in cards.items():
             names = [fold(f["name"]) for f in card.get("faces", [])] or [fold(card["name"])]
+            for n in by_oracle.get(card.get("scryfall_oracle_id"), []):
+                if n not in names:
+                    names.append(n)
             for n in names + [fold(key)]:
                 self.faces.setdefault(n, names)
                 self.legal.setdefault(n, card.get("legalities", {}))

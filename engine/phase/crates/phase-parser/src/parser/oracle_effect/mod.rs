@@ -7934,21 +7934,38 @@ fn try_parse_cast_only_from_zones_restriction(tp: TextPair<'_>) -> Option<Parsed
 /// installs it on the source's `static_definitions` where
 /// `collect_battlefield_cost_modifiers` reads it at cast time.
 fn try_parse_temporary_spell_cost_modification(tp: TextPair<'_>) -> Option<ParsedEffectClause> {
-    // The "this turn" subject duration is the structural discriminator that
-    // separates this temporary effect from a printed cost-mod static. The
-    // subject is "spells you cast this turn ..." (a duration on the affected
-    // SET, CR 611.2a), so require the marker on the cost-modify subject before
-    // delegating to the static authority.
-    if !scan_contains_phrase(tp.lower, "spells you cast this turn") {
-        return None;
-    }
     if !scan_contains_phrase(tp.lower, "less to cast")
         && !scan_contains_phrase(tp.lower, "more to cast")
     {
         return None;
     }
+    // CR 611.2a: "Until your next turn, instant and sorcery spells you cast
+    // cost {1} less to cast." (Ral, Leyline Prodigy [+1]) — the leading
+    // duration makes the printed-static wording a resolved effect that lasts
+    // until the controller's next turn (as Teyo's [−2] below).
+    let until_next_turn = nom_on_lower(tp.original, tp.lower, |input| {
+        value((), tag::<_, _, OracleError<'_>>("until your next turn, ")).parse(input)
+    });
+    let (static_text, duration) = match until_next_turn {
+        Some((_, rest)) if scan_contains_phrase(tp.lower, "spells you cast") => (
+            rest,
+            Duration::UntilNextTurnOf {
+                player: PlayerScope::Controller,
+            },
+        ),
+        Some(_) => return None,
+        // The "this turn" subject duration is the structural discriminator that
+        // separates this temporary effect from a printed cost-mod static. The
+        // subject is "spells you cast this turn ..." (a duration on the affected
+        // SET, CR 611.2a), so require the marker on the cost-modify subject
+        // before delegating to the static authority.
+        None if scan_contains_phrase(tp.lower, "spells you cast this turn") => {
+            (tp.original, Duration::UntilEndOfTurn)
+        }
+        None => return None,
+    };
 
-    let static_def = super::oracle_static::parse_static_line(tp.original)?;
+    let static_def = super::oracle_static::parse_static_line(static_text)?;
     if !matches!(static_def.mode, StaticMode::ModifyCost { .. }) {
         return None;
     }
@@ -7970,13 +7987,13 @@ fn try_parse_temporary_spell_cost_modification(tp: TextPair<'_>) -> Option<Parse
                 .modifications(vec![ContinuousModification::GrantStaticAbility {
                     definition: Box::new(static_def.resolution_installed()),
                 }])],
-            duration: Some(Duration::UntilEndOfTurn),
+            duration: Some(duration.clone()),
             target: Some(TargetFilter::SelfRef),
             end_cost: None,
         },
         distribute: None,
         multi_target: None,
-        duration: Some(Duration::UntilEndOfTurn),
+        duration: Some(duration),
         sub_ability: None,
         condition: None,
         optional: false,

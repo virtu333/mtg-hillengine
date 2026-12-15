@@ -2757,6 +2757,9 @@ fn parse_target_color_condition(
     // with the creature card type on the same anaphoric object.
     let (rest, creature_only) =
         map(opt(tag(" creature")), |suffix| suffix.is_some()).parse(rest)?;
+    // CR 105.2 + CR 608.2c: "if it's a green card" (Tamiyo, Seasoned Scholar)
+    // names the same object as a card; the noun adds no type.
+    let (rest, _) = opt(tag(" card")).parse(rest)?;
     let mut filters: Vec<_> = std::iter::once(first_color)
         .chain(second_color)
         .map(|color| {
@@ -16128,6 +16131,29 @@ mod tests {
         assert!(filter.properties.contains(&FilterProp::HasColor {
             color: ManaColor::Green
         }));
+    }
+
+    /// CR 105.2 + CR 608.2c: Tamiyo, Seasoned Scholar's -3 ("If it's a green
+    /// card, add one mana of any color.") gates the mana on the returned card's
+    /// color; the noun "card" adds no type.
+    #[test]
+    fn leading_its_a_green_card_checks_parent_target_color() {
+        let (condition, body) =
+            strip_card_type_conditional("If it's a green card, add one mana of any color.");
+        assert_eq!(body, "add one mana of any color.");
+        let Some(AbilityCondition::TargetMatchesFilter { filter, .. }) = condition else {
+            panic!("expected target-relative color condition, got {condition:?}");
+        };
+        let TargetFilter::Typed(filter) = filter else {
+            panic!("expected typed target filter, got {filter:?}");
+        };
+        assert!(filter.type_filters.is_empty());
+        assert_eq!(
+            filter.properties,
+            vec![FilterProp::HasColor {
+                color: ManaColor::Green
+            }]
+        );
     }
 
     #[test]
