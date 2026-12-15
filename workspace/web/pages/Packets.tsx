@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.ts';
 import { transition, type GuideBranch, type GuideResult } from '../../shared/guide.ts';
 import type { DeckLists } from '../../shared/decklist.ts';
-import { Explainer, fmtDate, go, Modal, useApi } from '../ui.tsx';
+import { Explainer, fmtDate, go, Hint, Modal, Term, useApi } from '../ui.tsx';
 import type { GuideView, Packet, VersionRef, VersionView } from '../types.ts';
 
 type PacketRow = Packet & { superseded: boolean };
@@ -12,13 +12,15 @@ export function PacketsPage({ id }: { id?: string }) {
   return id ? <PacketView id={id} /> : <PacketList />;
 }
 
+const RELEASE_TIP = 'A release freezes the packet. Changes go out as a new release.';
+
 function PacketList() {
   const { data } = useApi<PacketRow[]>('/packets');
   const [creating, setCreating] = useState(false);
   const live = (data ?? []).filter((p) => !p.superseded);
   return (
     <>
-      <div className="bar"><h1>Events</h1><div className="grow" /><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></div>
+      <div className="bar"><h1>Packets</h1><div className="grow" /><Hint tip="The exact 75, the sideboard guide, keeps and risks for one pilot at one event."><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></Hint></div>
       {data && !live.length && (
         <Explainer title="What each pilot takes to a tournament.">
           A packet holds the exact 75, the sideboard guide for that build, hands to keep, and the risks. Releasing it freezes everything, so the list a pilot printed is the list they play. Changes go out as a new release.
@@ -27,7 +29,7 @@ function PacketList() {
       {!!live.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
           <table className="t">
-            <thead><tr><th>Event</th><th style={{ width: '18%' }}>Pilot</th><th style={{ width: '14%' }}>Date</th><th style={{ width: '12%' }}>Release</th></tr></thead>
+            <thead><tr><th>Event</th><th style={{ width: '18%' }}>Pilot</th><th style={{ width: '14%' }}>Date</th><th style={{ width: '12%' }}><Term tip={RELEASE_TIP}>Release</Term></th></tr></thead>
             <tbody>{live.map((p) => <tr key={p.id} className="click" onClick={() => go('packets', p.id)}><td>{p.event}</td><td>{p.pilot}</td><td>{p.date ? fmtDate(p.date) : ''}</td><td>{p.release}</td></tr>)}</tbody>
           </table>
         </div>
@@ -37,19 +39,20 @@ function PacketList() {
   );
 }
 
-function PacketForm({ base, onClose }: { base?: PacketFull; onClose: () => void }) {
+/** `event` starts a packet for a tracked event: its name, date and id are filled in. */
+export function PacketForm({ base, event, pilot, onClose }: { base?: PacketFull; event?: { id: string; name: string; start: string }; pilot?: string; onClose: () => void }) {
   const versions = useApi<VersionRef[]>('/versions');
   const guides = useApi<GuideView[]>('/guides');
-  const [f, setF] = useState({ event: base?.event ?? '', date: base?.date ?? '', pilot: base?.pilot ?? '', deckVersionId: base?.deckVersionId ?? '', guideId: base?.guideId ?? '', hardKeeps: base?.hardKeeps ?? '', risks: base?.risks ?? '', minorityView: base?.minorityView ?? '' });
+  const [f, setF] = useState({ event: base?.event ?? event?.name ?? '', date: base?.date ?? event?.start ?? '', pilot: base?.pilot ?? pilot ?? '', deckVersionId: base?.deckVersionId ?? '', guideId: base?.guideId ?? '', hardKeeps: base?.hardKeeps ?? '', risks: base?.risks ?? '', minorityView: base?.minorityView ?? '' });
   const [err, setErr] = useState('');
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
-  const ours = (versions.data ?? []).filter((v) => v.kind === 'ours').sort((a, b) => Number(b.latest) - Number(a.latest) || a.deckName.localeCompare(b.deckName) || b.number - a.number);
+  const ours = [...(versions.data ?? [])].sort((a, b) => Number(b.focus) - Number(a.focus) || Number(b.latest) - Number(a.latest) || a.deckName.localeCompare(b.deckName) || b.number - a.number);
   const vid = f.deckVersionId || ours[0]?.id || '';
   const guideOptions = (guides.data ?? []).filter((g) => g.deckVersionId === vid && g.frozen);
   const save = async () => {
     setErr('');
     try {
-      const p = await api<Packet>('/packets', { body: { ...f, deckVersionId: vid, guideId: f.guideId || undefined, lineage: base?.lineage } });
+      const p = await api<Packet>('/packets', { body: { ...f, deckVersionId: vid, guideId: f.guideId || undefined, lineage: base?.lineage, eventId: base?.eventId ?? event?.id } });
       onClose(); go('packets', p.id);
     } catch (e: any) { setErr(e.message); }
   };
@@ -62,11 +65,11 @@ function PacketForm({ base, onClose }: { base?: PacketFull; onClose: () => void 
       </div>
       <div className="bar">
         <label className="field grow">Deck<select className="select" value={vid} onChange={(e) => set({ deckVersionId: e.target.value, guideId: '' })}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}</option>)}</select></label>
-        <label className="field grow">Sideboard guide<select className="select" value={f.guideId} onChange={(e) => set({ guideId: e.target.value })}><option value="">{guideOptions.length ? 'None' : 'No frozen guide for this version'}</option>{guideOptions.map((g) => <option key={g.id} value={g.id}>Frozen {fmtDate(g.updatedAt)}</option>)}</select></label>
+        <label className="field grow"><span><Term tip="Only frozen guides for this build can go in a packet. Freeze one on the deck's Sideboard guide tab.">Sideboard guide</Term></span><select className="select" value={f.guideId} onChange={(e) => set({ guideId: e.target.value })}><option value="">{guideOptions.length ? 'None' : 'No frozen guide for this version'}</option>{guideOptions.map((g) => <option key={g.id} value={g.id}>Frozen {fmtDate(g.updatedAt)}</option>)}</select></label>
       </div>
-      <label className="field">Keeps<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={f.hardKeeps} onChange={(e) => set({ hardKeeps: e.target.value })} /></label>
+      <label className="field"><span><Term tip="Close-call opening hands, and whether to keep them.">Keeps</Term></span><textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={f.hardKeeps} onChange={(e) => set({ hardKeeps: e.target.value })} /></label>
       <label className="field">Risks<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={f.risks} onChange={(e) => set({ risks: e.target.value })} /></label>
-      <label className="field">Minority view<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={2} value={f.minorityView} onChange={(e) => set({ minorityView: e.target.value })} /></label>
+      <label className="field"><span><Term tip="The case for the choice the team didn't make.">Minority view</Term></span><textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={2} value={f.minorityView} onChange={(e) => set({ minorityView: e.target.value })} /></label>
       {err && <div className="bad">{err}</div>}
       <div className="bar"><div className="grow" /><button className="btn primary" onClick={save} disabled={!f.event.trim() || !f.pilot.trim() || !vid}>Save</button></div>
     </Modal>
@@ -84,7 +87,7 @@ function PacketView({ id }: { id: string }) {
   return (
     <>
       <div className="bar">
-        <h1>{data.event}{data.date ? ` · ${fmtDate(data.date)}` : ''} · {data.pilot}</h1>
+        <h1>{data.eventId ? <a href={`#/events/${data.eventId}`} style={{ color: 'inherit' }}>{data.event}</a> : data.event}{data.date ? ` · ${fmtDate(data.date)}` : ''} · {data.pilot}</h1>
         <span className="muted">Release {data.release}</span>
         {data.superseded && <span className="warn">Replaced by a newer release</span>}
         <div className="grow" />

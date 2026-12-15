@@ -681,6 +681,8 @@ fn answer_and_drain(runner: &mut GameRunner) {
                     cards: pool.into_iter().take(keep_count).collect(),
                 }
             }
+            // The rest goes to the bottom in any order: keep the offered order.
+            WaitingFor::DigRestSplitChoice { cards, .. } => GameAction::SelectCards { cards },
             WaitingFor::Priority { .. } if runner.state().stack.is_empty() => return,
             WaitingFor::Priority { .. } => GameAction::PassPriority,
             other => panic!("unexpected prompt while answering: {other:?}"),

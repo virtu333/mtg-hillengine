@@ -13,8 +13,11 @@ antikythera-agents = { path = "../engine/antikythera/crates/antikythera-agents" 
 antikythera-dsl = { path = "../engine/antikythera/crates/antikythera-dsl" }
 antikythera-formats = { path = "../engine/antikythera/crates/antikythera-formats" }
 antikythera-match = { path = "../engine/antikythera/crates/antikythera-match" }
+# Test positions (`hillsim positions`) are set up with the engine's scenario syntax.
+antikythera-scenario = { path = "../engine/antikythera/crates/antikythera-scenario" }
 clap = { version = "4", features = ["derive"] }
 rayon = "1"
+mimalloc = { version = "0.1", default-features = false }
 regex = "1"
 unicode-normalization = "0.1"
 serde = { version = "1", features = ["derive"] }
@@ -22,6 +25,9 @@ serde_json = "1"
 sha2 = "0.10"
 hex = "0.4"
 
-# Policy tests set positions up with the engine's scenario syntax.
-[dev-dependencies]
-antikythera-scenario = { path = "../engine/antikythera/crates/antikythera-scenario" }
+# Cargo reads [profile] only from the package being built, so the engine's
+# own release settings don't reach hillsim: set them here. Cross-crate
+# inlining into the engine matters, since the lookahead lives in engine calls.
+[profile.release]
+lto = "thin"
+codegen-units = 1

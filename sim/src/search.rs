@@ -446,6 +446,8 @@ impl Skilled {
             cands.push(Cand::Hold(pass));
             prefer.push(-0.5);
         }
+        #[cfg(test)]
+        tests::SEEN.with(|seen| *seen.borrow_mut() = cands.clone());
         let values = self.evaluate(engine, d, &cands, self.cfg.samples);
         let k = self.best(&values, &prefer);
         self.explain(state, d, "what to do", &cands, &values, &prefer, k);
@@ -853,9 +855,15 @@ impl Agent for Skilled {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
     use std::sync::Arc;
 
     use super::*;
+
+    thread_local! {
+        /// The candidates of the last priority decision this thread looked ahead at.
+        pub(super) static SEEN: RefCell<Vec<Cand>> = const { RefCell::new(Vec::new()) };
+    }
 
     const A: PlayerId = PlayerId(0);
 
@@ -865,6 +873,84 @@ mod tests {
         let text = format!("scenario \"lookahead\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("scenario parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
+    }
+
+    fn hand_pilot(budget: u32) -> Skilled {
+        Skilled::new(7, Config { scoring: Scoring::Hand, budget, ..Config::default() })
+    }
+
+    #[test]
+    fn best_takes_the_top_score_and_settles_ties_by_the_policy() {
+        let p = hand_pilot(10);
+        assert_eq!(p.tie(), TIE_HAND);
+        // A clear winner wins whatever the policy prefers.
+        assert_eq!(p.best(&[1.0, 2.0, 0.0], &[9.0, 0.0, 9.0]), 1);
+        // Within the tie of the best, the policy's favourite.
+        assert_eq!(p.best(&[1.0, 1.0 + TIE_HAND * 0.9, 0.5], &[0.0, -1.0, 5.0]), 0);
+        // Just outside the tie, the score decides.
+        assert_eq!(p.best(&[1.0, 1.0 + TIE_HAND * 1.1], &[5.0, 0.0]), 1);
+        // Equal scores and preferences: the first, so the order of candidates is the last word.
+        assert_eq!(p.best(&[0.3, 0.3, 0.3], &[1.0, 1.0, 1.0]), 0);
+        // A candidate that couldn't be tried (no sample) loses to any that was.
+        assert_eq!(p.best(&[f64::NEG_INFINITY, -5.0], &[9.0, 0.0]), 1);
+        // None tried: the policy's favourite.
+        assert_eq!(p.best(&[f64::NEG_INFINITY, f64::NEG_INFINITY], &[0.0, 1.0]), 1);
+    }
+
+    /// The first decision of player A in the position, and the pilot's
+    /// answer to it at priority.
+    fn first_priority(setup: &str) -> (Option<ChoiceId>, Vec<Cand>, Decision) {
+        let engine = position(setup);
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        assert_eq!(d.player.index(), 0, "player A decides first");
+        SEEN.with(|s| s.borrow_mut().clear());
+        let mut p = hand_pilot(10);
+        let c = p.priority(&engine, &d);
+        (c, SEEN.with(|s| s.borrow().clone()), d)
+    }
+
+    #[test]
+    fn keeping_the_mana_open_is_tried_only_with_a_fast_card_in_hand() {
+        // A flash creature in hand at its own main phase: passing, casting it, or holding the turn.
+        let (c, cands, d) = first_priority("  battlefield A: 2 \"Island\"\n  hand A: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        assert!(cands.iter().any(|c| matches!(c, Cand::Hold(_))), "{cands:?}");
+        assert!(matches!(cands[0], Cand::Option(i) if d.options[i] == Choice::Pass), "passing is the first candidate: {cands:?}");
+        assert!(c.is_some_and(|c| (c as usize) < d.options.len()));
+        // Only sorcery-speed cards: nothing to hold for.
+        let (_, cands, _) = first_priority("  battlefield A: 2 \"Forest\"\n  hand A: \"Grizzly Bears\"\n  start turn 1 A precombat_main");
+        assert!(!cands.is_empty(), "the bears are worth a look");
+        assert!(!cands.iter().any(|c| matches!(c, Cand::Hold(_))), "{cands:?}");
+    }
+
+    #[test]
+    fn the_budget_caps_lookaheads_and_the_policy_plays_on() {
+        for budget in [0, 2] {
+            let mut e = position("  battlefield A: 3 \"Island\", \"Grizzly Bears\"\n  battlefield B: 3 \"Forest\", \"Grizzly Bears\"\n  hand A: \"Floodpits Drowner\", \"Opt\"\n  hand B: \"Grizzly Bears\"\n  start turn 1 A precombat_main");
+            let mut pilots = [hand_pilot(budget), hand_pilot(budget)];
+            let mut steps = 0;
+            while let StepResult::Decision(d) = e.current() {
+                let d = d.clone();
+                let c = pilots[d.player.index()].choose_in(&e, &d);
+                e.step(c).expect("a legal choice");
+                steps += 1;
+                if e.state().turn_number > 4 || steps > 2000 {
+                    break;
+                }
+            }
+            assert!(steps > 20, "the game went on ({steps} decisions)");
+            for p in &pilots {
+                assert!(p.looks <= budget, "{} lookaheads with a budget of {budget}", p.looks);
+            }
+            if budget > 0 {
+                assert_eq!(pilots[0].looks, budget, "player A had more than {budget} decisions worth a look");
+            }
+            for p in &mut pilots {
+                p.quiet = true;
+            }
+        }
     }
 
     /// Play turn 1 with the named pilot in both seats.

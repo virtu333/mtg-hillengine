@@ -1,6 +1,6 @@
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,11 @@ import { createApp } from './app.ts';
 import { Store } from './store.ts';
 import { loadCards } from './cards.ts';
 import { seedDecks, seedResults } from './seed.ts';
+import { seedEvents } from './events.ts';
+import Anthropic from '@anthropic-ai/sdk';
 import { startBackups } from './backups.ts';
+import { META_FORMATS, weeklyDue, type MetaRefresh } from './meta.ts';
+import type { Deck } from '../shared/model.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = process.env.DATA_DIR ?? path.join(root, 'data');
@@ -24,9 +28,19 @@ if (process.env.SEED_DECKS !== '0') {
   try { seedDecks(store, cards, path.join(root, 'seed', 'standard-meta.json')); } catch (e) { console.error('Starting decks not loaded:', e); }
 }
 const env = (k: string) => process.env[k]?.trim() || undefined;
+// The big North American events, added once each.
+try { const r = seedEvents(store); if (r.added.length || r.updated.length) console.log(`Events: added ${r.added.length}, updated ${r.updated.length}.`); } catch (e) { console.error('Events not seeded:', e); }
 const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
   ? { clientId: env('DISCORD_CLIENT_ID')!, clientSecret: env('DISCORD_CLIENT_SECRET')!, guildId: env('DISCORD_GUILD_ID') }
   : undefined;
+// Starting decks' archetype links, by "format:name", so a meta refresh knows which archetype each one is.
+const seedUrls = new Map<string, string>();
+for (const f of ['standard-meta.json', 'modern-meta.json']) {
+  try {
+    const m = JSON.parse(readFileSync(path.join(root, 'seed', f), 'utf8'));
+    for (const d of m.decks ?? []) if (d.name && d.url) seedUrls.set(`${m.format ?? 'standard'}:${String(d.name).toLowerCase()}`, String(d.url));
+  } catch { /* no manifest */ }
+}
 // The server's own requests (start-up seeding) authenticate with this; it never leaves the process.
 const internalToken = randomUUID();
 const app = createApp({
@@ -38,6 +52,9 @@ const app = createApp({
   },
   // Blind review asks the Phase server to replay logs. Its PHASE_WORKSPACE_TOKEN is the team password.
   phase: { url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD') },
+  meta: { seedUrls },
+  // Reading pasted event links and screenshots. Off without a key; spend limits are in the app.
+  events: env('ANTHROPIC_API_KEY') ? { client: new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') }), model: env('EVENT_READER_MODEL') } : undefined,
 });
 
 if (process.env.NODE_ENV === 'production') {
@@ -49,6 +66,23 @@ if (process.env.NODE_ENV === 'production') {
 // After every route is registered: a request builds the router, and no route can be added after that.
 if (process.env.SEED_DECKS !== '0') {
   seedResults(app, store, cards, path.join(root, 'seed', 'results'), internalToken).catch((e) => console.error('Starting results not loaded:', e));
+}
+
+// Weekly meta shares from MTGGoldfish, for each format that has decks. META_REFRESH=0 turns it off.
+if (process.env.META_REFRESH !== '0') {
+  const check = async () => {
+    const decks = store.all<Deck>('decks').filter((d) => !d.archived);
+    for (const format of META_FORMATS) {
+      if (!decks.some((d) => d.format === format)) continue;
+      const last = store.all<MetaRefresh>('metaRefreshes').filter((r) => r.format === format).sort((a, b) => b.at.localeCompare(a.at))[0];
+      if (!weeklyDue(last)) continue;
+      const res = await app.request('/api/admin/meta-refresh', { method: 'POST', headers: { authorization: `Bearer ${internalToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ format, weekly: true }) });
+      const r = await res.json().catch(() => ({}));
+      console.log(res.ok ? `Meta shares (${format}): ${r.updated} updated, ${r.added?.length ?? 0} added, ${r.dropped?.length ?? 0} dropped.` : `Meta shares (${format}) not updated: ${r.error ?? res.status}`);
+    }
+  };
+  // First look a few minutes after start, then hourly; a run happens only when the last is a week old.
+  setTimeout(() => { void check().catch((e) => console.error('Meta refresh:', e)); setInterval(() => void check().catch((e) => console.error('Meta refresh:', e)), 3_600_000).unref(); }, 5 * 60_000).unref();
 }
 
 const port = Number(process.env.PORT ?? 8787);

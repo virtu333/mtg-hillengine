@@ -1,0 +1,31 @@
+# Thinking in probabilities: a read on their hand is one input, what each
+# play wins and loses is the other.
+
+position "the good exchange even if they may hold the burn spell" {
+  principle thinking in probabilities
+  source Reid Duke, How to Think Probabilistically in MTG (the Lava Axe example)
+  why Six damage for two is a good exchange at 9 life against 18, and Lava Axe after their attack still leaves 2. Duke attacks once and looks again next turn.
+  life A 9
+  life B 18
+  battlefield A: "Colossal Dreadmaw", 6 "Forest"
+  library A: 20 "Forest", 20 "Grizzly Bears"
+  battlefield B: "Gray Ogre", 5 "Mountain"
+  hand B: "Lava Axe"
+  library B: 20 "Mountain", 4 "Lava Axe", 16 "Gray Ogre"
+  start turn 11 A precombat_main
+  want attack "Colossal Dreadmaw"
+}
+
+position "attack the planeswalker into the card that would wreck you" {
+  principle thinking in probabilities
+  source Reid Duke, How to Think Probabilistically in MTG (the Settle the Wreckage example)
+  why Teferi untapping wins them nearly every game, so the attack is right even when Settle the Wreckage is more likely than not: the careful play loses anyway. It takes both creatures to remove five loyalty.
+  battlefield A: "Graveyard Trespasser", "Sheoldred, the Apocalypse", 4 "Swamp"
+  library A: 20 "Swamp", 20 "Graveyard Trespasser"
+  battlefield B: "Teferi, Hero of Dominaria" with 5 loyalty, 2 "Plains", 2 "Island"
+  hand B: "Settle the Wreckage", "Cancel", "Plains"
+  library B: 10 "Plains", 10 "Island", 2 "Settle the Wreckage", 6 "Cancel", 6 "Divination", 6 "Day of Judgment"
+  start turn 9 A precombat_main
+  want attack "Sheoldred, the Apocalypse" at "Teferi, Hero of Dominaria"
+  want attack "Graveyard Trespasser" at "Teferi, Hero of Dominaria"
+}

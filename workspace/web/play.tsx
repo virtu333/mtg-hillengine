@@ -2,9 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from './api.ts';
 import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
-import { Modal, useApi, useToast } from './ui.tsx';
+import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
-import { ASSIST_INFO, ASSIST_MODES, type AssistMode, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
+import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
 export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string }
@@ -36,6 +36,7 @@ export function waited(createdAt: string): string {
   const minutes = Math.floor((Date.now() - Date.parse(createdAt)) / 60_000);
   return minutes < 1 ? 'just now' : `${minutes} min`;
 }
+const LISTS_TIP = "Open: your opponent knows which deck you're on. Closed: they don't, as at a tournament.";
 const inviteLink = (id: string) => `${window.location.origin}${window.location.pathname}#/join/${id}`;
 
 function useLobbyPoll() {
@@ -122,7 +123,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const toast = useToast();
   const lobby = useLobby();
   const last = useMemo(readLast, []);
-  const [showGauntlet, setShowGauntlet] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [deckId, setDeckId] = useState(start.deckId ?? last.deckId);
   const [versionId, setVersionId] = useState(start.versionId);
   const [mode, setMode] = useState<Mode>(start.questionId ? 'question' : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
@@ -141,10 +142,11 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   useEffect(() => { lobby.refresh(); }, [lobby.refresh]);
 
   const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === 'standard');
-  const ours = all.filter((d) => d.kind === 'ours').sort((a, b) => Number(b.id === last.deckId) - Number(a.id === last.deckId) || a.name.localeCompare(b.name));
-  const gauntlet = all.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0));
-  const deck = all.find((d) => d.id === deckId) ?? ours[0];
-  const shown = showGauntlet || deck?.kind === 'gauntlet' ? [...ours, ...gauntlet] : ours;
+  // Focus decks first, the one played last on top; the rest by meta share, a tap away.
+  const focus = all.filter(isFocus).sort((a, b) => Number(b.id === last.deckId) - Number(a.id === last.deckId) || a.name.localeCompare(b.name));
+  const rest = all.filter((d) => !isFocus(d)).sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
+  const deck = all.find((d) => d.id === deckId) ?? focus[0] ?? rest[0];
+  const shown = showAll || !focus.length || (deck && !isFocus(deck)) ? [...focus, ...rest] : focus;
   const builds = deck ? [{ id: deck.latest!.id, label: `Main v${deck.latest!.number}` }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}` }))] : [];
   const build = builds.find((b) => b.id === versionId) ?? builds[0];
   const open = (questions.data ?? []).filter((q) => q.status === 'open' || q.status === 'testing');
@@ -194,16 +196,15 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           <button key={d.id} className={`opt${d.id === deck?.id ? ' on' : ''}`} onClick={() => { setDeckId(d.id); setVersionId(undefined); }} aria-pressed={d.id === deck?.id}>
             <span style={{ width: 62, display: 'inline-flex' }}><ColorPips colors={d.colors} /></span>
             <span className="grow" style={{ fontWeight: d.id === deck?.id ? 600 : 400 }}>{d.name}</span>
-            {d.kind === 'gauntlet' && <span className="small muted">Gauntlet</span>}
           </button>
         ))}
-        {gauntlet.length > 0 && deck?.kind !== 'gauntlet' && (
-          <button className="link small" style={{ padding: '8px 12px', textAlign: 'left' }} onClick={() => setShowGauntlet(!showGauntlet)}>{showGauntlet ? 'Hide gauntlet decks' : 'Gauntlet decks'}</button>
+        {rest.length > 0 && focus.length > 0 && !(deck && !isFocus(deck)) && (
+          <button className="link small" style={{ padding: '8px 12px', textAlign: 'left' }} onClick={() => setShowAll(!showAll)}>{showAll ? 'Focus decks only' : 'All decks'}</button>
         )}
       </div>
       {builds.length > 1 && (
         <div className="bar" style={{ gap: 6 }}>
-          <span className="small muted" style={{ width: 70 }}>Build</span>
+          <span className="small muted" style={{ width: 70 }}><Term tip="Main is the deck's current list. The others are variants.">Build</Term></span>
           {builds.map((b) => <button key={b.id} className={`btn small ${b.id === build?.id ? 'on' : ''}`} onClick={() => setVersionId(b.id)} aria-pressed={b.id === build?.id}>{b.label}</button>)}
         </div>
       )}
@@ -288,7 +289,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           </div>
         </>}
         {(teammate || opponent === 'bot') && <>
-          <span className="small muted">Lists</span>
+          <span className="small muted"><Term tip={LISTS_TIP}>Lists</Term></span>
           <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
         </>}
       </div>

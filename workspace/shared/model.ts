@@ -26,13 +26,30 @@ export interface Deck {
   id: Id;
   name: string;
   format: string;
-  /** "ours" for lists the team may register; "gauntlet" for opponents' lists. */
+  /**
+   * Where the deck came from: "ours" for the team's own lists, "gauntlet" for the meta's.
+   * It only names the deck in the game client ("(team)" / "(gauntlet)"); every deck has the same
+   * features, and what the team is working on is `focus`.
+   */
   kind: 'ours' | 'gauntlet';
-  /** Expected share of the field, 0..1, for gauntlet decks. Used to weight matchups. */
+  /** Pinned to the top as a deck the team is putting time into now. Unset means it follows `kind`. */
+  focus?: boolean;
+  /** Share of the metagame, 0..1. Used to weight matchups. */
   fieldShare?: number;
+  /** The MTGGoldfish archetype whose share this deck takes in a meta refresh (server/meta.ts). */
+  metaSlug?: string;
   archived?: boolean;
   createdAt: string;
 }
+
+/**
+ * One pin or unpin, so the team can see which decks were its focus while testing for an event.
+ * The first change also writes a `baseline` entry for every deck that was a focus deck before history began.
+ */
+export interface PinChange { id: Id; deckId: Id; format: string; focus: boolean; by?: string; baseline?: boolean; at: string }
+
+/** Whether the deck is pinned as a focus deck. Decks from before pins follow their kind. */
+export const isFocus = (d: Pick<Deck, 'focus' | 'kind'>): boolean => d.focus ?? d.kind === 'ours';
 
 export interface DeckVersion extends DeckLists {
   id: Id;
@@ -132,12 +149,13 @@ export interface LobbyEntry {
 /** How a session's results may be used. See the spec's "Session modes and evidence labels". */
 export type SessionMode = 'exploration' | 'counted' | 'controlled' | 'rehearsal' | 'ladder';
 
-export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean }> = {
-  exploration: { label: 'Practice', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false },
-  counted: { label: 'Counted', allows: 'Normal play, no coaching or takebacks', counts: 'Team games that count toward win rates without a set question', isData: true },
-  controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true },
-  rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true },
-  ladder: { label: 'Leagues and ladder', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true },
+/** `tip` is the one line a new teammate sees on hover. */
+export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean; tip: string }> = {
+  exploration: { label: 'Practice', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false, tip: 'Takebacks and coaching allowed. Kept, but not in win rates.' },
+  counted: { label: 'Counted', allows: 'Normal play, no coaching or takebacks', counts: 'Team games that count toward win rates without a set question', isData: true, tip: 'Normal play between teammates. Counts toward win rates.' },
+  controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true, tip: 'Played to answer a question, with lists and guides frozen. Counts.' },
+  rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true, tip: 'Tournament conditions: event clock, no help. Counts.' },
+  ladder: { label: 'Leagues and ladder', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true, tip: 'Our decks against real opponents on MTGO or Arena. Counts.' },
 };
 
 /** Loss reasons the team already uses in its sheets. Free text is allowed too. */
@@ -222,7 +240,8 @@ export interface Match {
  * A game table report. A "hang" (the default, from before kinds) comes from the
  * Phase client's watchdog: a prompt waited on the player with nothing on screen
  * to answer it. A "player" report is someone pressing Report a problem: their
- * note plus what their own screen showed (no hidden information).
+ * note plus what their own screen showed (no hidden information). Feedback
+ * from workspace pages is a "player" report with table "workspace" and the page.
  */
 export interface TableReport {
   id: Id;
@@ -234,7 +253,9 @@ export interface TableReport {
   prompt?: string;
   /** Hang only: how long it had been waiting when reported, in seconds. */
   waited?: number;
-  table: 'new' | 'phase';
+  table: 'new' | 'phase' | 'workspace';
+  /** Workspace feedback: the page it was sent from (the hash route). */
+  page?: string;
   /** Player reports: the note, turn and step, the last lines of that player's log, client build, game mode. */
   note?: string;
   turn?: number;
@@ -305,6 +326,8 @@ export interface Guide {
 export interface Packet {
   id: Id;
   event: string;
+  /** The tracked event it is for (shared/events.ts). Older packets have only the name. */
+  eventId?: Id;
   date: string;
   pilot: string;
   deckVersionId: Id;

@@ -9,6 +9,7 @@ mod compare;
 mod diag;
 mod eval;
 mod policy;
+mod positions;
 mod profile;
 mod search;
 mod train;
@@ -18,14 +19,23 @@ mod pilot;
 mod stats;
 mod study;
 mod trust;
+#[cfg(test)]
+mod seam;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
 use clap::{Parser, Subcommand};
+use rayon::prelude::*;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+
+// Lookaheads copy and drop game states by the million across threads;
+// mimalloc's per-thread heaps beat the system allocator there. Allocation
+// order decides no result, so studies replay the same.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 use study::{Control, ENGINE_REV, Side, Study};
 use trust::Trust;
@@ -68,6 +78,11 @@ enum Cmd {
         /// Matches (or games) in each deck's identical-list control (0 to skip).
         #[arg(long, default_value_t = 400)]
         controls: u32,
+        /// At most this many pairs per study in the replay check (by
+        /// default a tenth of the pairs, up to 50 in game 1 and 20 in best
+        /// of three). 0 skips it; the digest still lets a rerun check.
+        #[arg(long = "replay-pairs")]
+        replay_pairs: Option<usize>,
         /// Card trust file (tab-separated name, status, note).
         #[arg(long)]
         trust: Option<PathBuf>,
@@ -163,6 +178,47 @@ enum Cmd {
         boarded: u32,
         #[arg(long, default_value = "value-weights.tsv")]
         out: PathBuf,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Play test positions and say where the pilot made the right play
+    /// (`positions/README.md`).
+    Positions {
+        /// Position files, or directories of `.pos` files.
+        #[arg(required = true, num_args = 1..)]
+        paths: Vec<PathBuf>,
+        /// The pilot in the seat under test.
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        /// The pilot in the other seat, where a position doesn't script it.
+        #[arg(long, default_value = "skilled")]
+        foe: String,
+        /// Seeds each position is played on.
+        #[arg(long, default_value_t = 20)]
+        seeds: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Play the seat with a guide that makes the wanted plays: a
+        /// position the guide fails asks for something that can't be done.
+        #[arg(long)]
+        check: bool,
+        /// Only positions whose name contains this.
+        #[arg(long)]
+        only: Option<String>,
+        /// Also print what the pilot did where it passed.
+        #[arg(long)]
+        verbose: bool,
+        /// Also print what each lookahead of a skilled pilot weighed (use
+        /// with --only, --seeds 1 and --threads 1).
+        #[arg(long)]
+        explain: bool,
+        /// Print the board each position starts from and play nothing:
+        /// what the engine made of the setup lines.
+        #[arg(long)]
+        show: bool,
+        /// Write the results as JSON.
+        #[arg(long)]
+        out: Option<PathBuf>,
         #[arg(long)]
         threads: Option<usize>,
     },
@@ -280,7 +336,10 @@ fn main() {
 
 fn real_main() -> Result<(), String> {
     let (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs) = match Cli::parse().cmd {
-        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs } => {
+        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, replay_pairs, trust, out, games_csv, threads, board, guides, core_outs } => {
+            if let Some(n) = replay_pairs {
+                study::set_replay_limit(n);
+            }
             (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs)
         }
         Cmd::Board { decks, board, guides, core_outs } => return print_boards(&decks, &board, &guides, core_outs),
@@ -375,6 +434,37 @@ fn real_main() -> Result<(), String> {
             println!("wrote {} ({:.1}s)", out.display(), start.elapsed().as_secs_f64());
             return Ok(());
         }
+        Cmd::Positions { paths, pilot, foe, seeds, seed, check, only, verbose, explain, show, out, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            search::EXPLAIN.store(explain, std::sync::atomic::Ordering::Relaxed);
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            pilot::check(&pilot, &pool)?;
+            pilot::check(&foe, &pool)?;
+            let mut all = positions::load(&paths)?;
+            if let Some(o) = &only {
+                all.retain(|p| p.name.contains(o.as_str()));
+                if all.is_empty() {
+                    return Err(format!("no position is named like \"{o}\""));
+                }
+            }
+            positions::validate(&pool, &all)?;
+            if show {
+                return positions::show(&pool, &all, seed);
+            }
+            let seat = if check { positions::Seat::Guide } else { positions::Seat::Pilot(&pilot) };
+            let report = positions::run(&pool, &all, &seat, &foe, seeds, seed);
+            positions::print(&report, verbose);
+            if let Some(path) = out {
+                let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                std::fs::write(&path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+            if check && report.always != report.positions {
+                return Err("the guide could not make the wanted play in every position".into());
+            }
+            return Ok(());
+        }
         Cmd::Cards { decks } => {
             let pool = antikythera_dsl::builtin_pool();
             let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
@@ -399,9 +489,14 @@ fn real_main() -> Result<(), String> {
     if !guides.is_empty() && (unit != "bo3" || mode != board::Mode::Guides) {
         eprintln!("hillsim: --guides is only used with --unit bo3 and --board guides; ignoring it");
     }
-    if let Some(n) = threads {
-        rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
-    }
+    // A worker waiting on its own games steals other pairings' games and
+    // plays them inside its wait, so games can run nested on one stack:
+    // give the workers room (0 threads means all cores).
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads.unwrap_or(0))
+        .stack_size(64 << 20)
+        .build_global()
+        .map_err(|e| e.to_string())?;
     // Engine panics are caught and counted per game; keep stderr quiet.
     std::panic::set_hook(Box::new(|_| {}));
 
@@ -425,44 +520,72 @@ fn real_main() -> Result<(), String> {
 
     let bo3 = unit == "bo3";
     let plan = |me: usize, opp: usize| bo3.then(|| board::plan(&pool, &library, mode, core_outs, &loaded[me], &loaded[opp]));
-    let mut studies = Vec::new();
-    for i in 0..sides.len() {
-        for j in i + 1..sides.len() {
-            let first = pairing_seed(seed, &sides[i].deck.name, &sides[j].deck.name);
-            let s = if bo3 {
-                let (pi, pj) = (plan(i, j), plan(j, i));
-                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], first, pairs, &trust)
-            } else {
-                study::run_matchup(&pool, &sides[i], &sides[j], first, pairs, &trust)
-            };
-            print_study(&s);
-            studies.push(s);
-        }
+    // Every pairing and every control goes on the pool at once, one game or
+    // match per task, so no core waits at the end of one study for its
+    // slowest game while others are queued. Results come back in order and
+    // don't depend on the schedule.
+    let pairings: Vec<(usize, usize)> = (0..sides.len()).flat_map(|i| (i + 1..sides.len()).map(move |j| (i, j))).collect();
+    let plans: Vec<[Option<board::Plan>; 2]> = pairings.iter().map(|&(i, j)| [plan(i, j), plan(j, i)]).collect();
+    let mirror: Vec<Option<board::Plan>> = (0..sides.len()).map(|k| if controls > 0 { plan(k, k) } else { None }).collect();
+    let total = pairings.len() + if controls > 0 { sides.len() } else { 0 };
+    let done = std::sync::atomic::AtomicUsize::new(0);
+    let tick = |what: &str| {
+        let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        eprintln!("hillsim: {n} of {total} done ({what}, {:.0}s)", start.elapsed().as_secs_f64());
+    };
+    let (studies, ctl): (Vec<Study>, Vec<Control>) = rayon::join(
+        || {
+            pairings
+                .par_iter()
+                .zip(&plans)
+                .map(|(&(i, j), [pi, pj])| {
+                    let first = pairing_seed(seed, &sides[i].deck.name, &sides[j].deck.name);
+                    let s = if bo3 {
+                        matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], first, pairs, &trust)
+                    } else {
+                        study::run_matchup(&pool, &sides[i], &sides[j], first, pairs, &trust)
+                    };
+                    tick(&format!("{} vs {}", s.a.name, s.b.name));
+                    s
+                })
+                .collect()
+        },
+        || {
+            if controls == 0 {
+                return Vec::new();
+            }
+            sides
+                .par_iter()
+                .zip(&mirror)
+                .map(|(s, p)| {
+                    let c = if bo3 {
+                        matches::run_control(&pool, s, p.as_ref(), seed, controls)
+                    } else {
+                        study::run_control(&pool, s, seed, controls)
+                    };
+                    tick(&format!("control {}", c.deck));
+                    c
+                })
+                .collect()
+        },
+    );
+    for s in &studies {
+        print_study(s);
     }
-    let mut ctl = Vec::new();
-    if controls > 0 {
-        for (k, s) in sides.iter().enumerate() {
-            let c = if bo3 {
-                let p = plan(k, k);
-                matches::run_control(&pool, s, p.as_ref(), seed, controls)
-            } else {
-                study::run_control(&pool, s, seed, controls)
-            };
-            println!(
-                "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {} {}  {}  on the play in game 1 won {:.1}%{}",
-                c.deck,
-                c.pilot,
-                c.seat0_rate.p * 100.0,
-                c.seat0_rate.lo * 100.0,
-                c.seat0_rate.hi * 100.0,
-                c.seat0.n(),
-                if c.unit == "bo3" { "matches" } else { "games" },
-                if c.pass { "pass" } else { "FAIL" },
-                c.on_play_rate.p * 100.0,
-                if c.unresolved.total() > 0 { format!("  unresolved {}", c.unresolved.total()) } else { String::new() }
-            );
-            ctl.push(c);
-        }
+    for c in &ctl {
+        println!(
+            "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {} {}  {}  on the play in game 1 won {:.1}%{}",
+            c.deck,
+            c.pilot,
+            c.seat0_rate.p * 100.0,
+            c.seat0_rate.lo * 100.0,
+            c.seat0_rate.hi * 100.0,
+            c.seat0.n(),
+            if c.unit == "bo3" { "matches" } else { "games" },
+            if c.pass { "pass" } else { "FAIL" },
+            c.on_play_rate.p * 100.0,
+            if c.unresolved.total() > 0 { format!("  unresolved {}", c.unresolved.total()) } else { String::new() }
+        );
     }
     if games_csv {
         let path = out.with_extension("games.csv");
@@ -538,7 +661,7 @@ fn print_study(s: &Study) {
         if r.n() == 0 { "-".to_string() } else { format!("{:.1}%", i.p * 100.0) }
     };
     println!(
-        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; seeds from {}; {:.1}s",
+        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; seeds from {}; {:.1} core-s",
         s.a.name,
         s.a.pilot,
         s.b.name,

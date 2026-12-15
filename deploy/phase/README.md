@@ -7,7 +7,9 @@ Two Railway services run the vendored Phase engine (`engine/phase`) next to the 
 | `phase-server` | `ghcr.io/virtu333/phase-server:latest` | 9374 | Game server (WebSocket at `/ws`). Posts finished matches to the workspace. |
 | `phase-web` | `ghcr.io/virtu333/phase-web:latest` | 8080 | Browser client on nginx, behind the workspace sign-in (or the team password, user `team`). |
 
-The images are built by `.github/workflows/phase-images.yml` on every push to `main` that touches `engine/phase/` or this folder, and can be run by hand from the Actions tab. The release WASM build needs more memory than Railway's builders reliably give, so it runs on GitHub and Railway only pulls the images. A full build takes a while (Rust server, card data from MTGJSON, release WASM, Vite).
+The images are built by `.github/workflows/phase-images.yml` on every push to `main` that touches `engine/phase/` or this folder, and can be run by hand from the Actions tab. The release WASM build needs more memory than Railway's builders reliably give, so it runs on GitHub and Railway only pulls the images. Card data, the server binaries and the release WASM build as parallel jobs with layer caching (see the comments in the workflow and `Dockerfile`). A change to the Rust sources takes about 45 minutes; a change that leaves them alone (client, deploy files) reuses all three and takes about 10. Pull requests build the images without pushing them.
+
+If a build warns that `crates/phase-ast/data/known-tokens.toml` (or `oracle-subtypes.json`) was regenerated, MTGJSON changed the token or subtype data. That build still ships matching images but rebuilds the server and WASM a second time (about 95 minutes). Commit the regenerated file (the run's `catalog` artifact) to get back to the fast path.
 
 ## One-time setup
 

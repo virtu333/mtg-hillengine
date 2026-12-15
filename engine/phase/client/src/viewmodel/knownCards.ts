@@ -14,7 +14,10 @@ export interface KnownPileCard {
   id: ObjectId;
   /** Position in the pile: hand order, or 0 for the top of a library. */
   index: number;
-  /** Revealed to all players (Duress, Courser of Kruphix), not only to this viewer. */
+  /**
+   * Known to all players (Duress, Courser of Kruphix, a card Subtlety put on
+   * top), not only to this viewer.
+   */
   shared: boolean;
   /**
    * The rules show it to this viewer right now: a reveal still in effect
@@ -46,11 +49,12 @@ export function knownCardsIn(
     pile === "library" && viewer === player && gameState.players[player]?.can_look_at_top_of_library === true;
   const known: KnownPileCard[] = [];
   ids.forEach((id, index) => {
-    if (gameState.objects[id]?.display_visible_to_viewer !== true) return;
+    const object = gameState.objects[id];
+    if (object?.display_visible_to_viewer !== true) return;
     known.push({
       id,
       index,
-      shared: publicIds.has(id),
+      shared: publicIds.has(id) || object.display_known_to_every_seat === true,
       shownNow: revealedNow.has(id) || lookingNow.has(id) || (ownTopLook && index === 0),
     });
   });

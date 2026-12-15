@@ -12,7 +12,7 @@
 //! lookahead doesn't cover (mulligans, scry, what to discard).
 
 use antikythera_agents::ActivationGuard;
-use antikythera_core::card::{AbilityDef, CardDef, CardPool, Keyword, Layout, Supertype, TargetSpec};
+use antikythera_core::card::{AbilityDef, CardDef, CardPool, CardRef, Keyword, Layout, Supertype, TargetSpec};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::{Characteristics, GameState, ObjKind, Target, Zone};
@@ -294,15 +294,8 @@ fn best_use(state: &GameState, me: PlayerId, hand: &[ObjId], mana: u32) -> u32 {
 }
 
 /// Colours of the coloured mana symbols in a cost, as a WUBRG bit set.
-fn cost_colors(def: &CardDef) -> u8 {
-    let text = format!("{}", def.mana_cost).to_lowercase();
-    let mut out = 0u8;
-    for (i, c) in ['w', 'u', 'b', 'r', 'g'].iter().enumerate() {
-        if text.contains(*c) {
-            out |= 1 << i;
-        }
-    }
-    out
+fn cost_colors(state: &GameState, card: CardRef) -> u8 {
+    pf::land(&state.pool, card).cost_colors
 }
 
 /// Whether lands that make `colors` can pay the coloured symbols of the
@@ -1024,23 +1017,23 @@ impl Policy {
     }
 
     /// Whether a land played now enters untapped.
-    fn enters_untapped(state: &GameState, me: PlayerId, def: &CardDef) -> (bool, bool) {
+    fn enters_untapped(state: &GameState, me: PlayerId, card: CardRef) -> (bool, bool) {
         let (lands, _) = lands_of(state, me);
+        let land = pf::land(&state.pool, card);
         // A land sacrificed for a basic brings it in tapped, unless its
         // text untaps it late in the game.
-        let text = def.oracle_text.to_lowercase();
-        if text.contains("sacrifice this land: search your library for a basic land") {
-            return (text.contains("four or more lands, untap that land") && lands >= 3, false);
+        if land.sac_for_basic {
+            return (land.sac_untaps_late && lands >= 3, false);
         }
-        let mine = || state.permanents_of(me).map(|id| state.pool.get(state.objects[id].def)).filter(|d| d.is_land());
-        match pf::land_entry(def) {
+        let mine = || state.permanents_of(me).map(|id| state.objects[id].def).filter(|r| state.pool.get(*r).is_land());
+        match land.entry {
             Entry::Untapped => (true, false),
             Entry::Tapped => (false, false),
             Entry::PayLife => (true, true),
             Entry::FewLands => (lands <= 2, false),
             Entry::ManyLands => (lands >= 2, false),
-            Entry::WithBasic => (mine().any(|d| d.supertypes.contains(Supertype::Basic)), false),
-            Entry::WithType(types) => (mine().any(|d| pf::land_colors(d) & types != 0 && !d.subtypes.is_empty()), false),
+            Entry::WithBasic => (mine().any(|r| state.pool.get(r).supertypes.contains(Supertype::Basic)), false),
+            Entry::WithType(types) => (mine().any(|r| pf::land(&state.pool, r).colors & types != 0 && !state.pool.get(r).subtypes.is_empty()), false),
             Entry::EarlyTurns => (state.player(me).turns_begun <= 3, false),
         }
     }
@@ -1054,18 +1047,24 @@ impl Policy {
     }
 
     /// Colours the lands in play make, with `extra` beside them if given.
-    fn land_colors_in_play(state: &GameState, me: PlayerId, extra: Option<&CardDef>) -> u8 {
-        let mine: Vec<&CardDef> = state.permanents_of(me).map(|id| state.pool.get(state.objects[id].def)).filter(|d| d.is_land()).chain(extra).collect();
-        pf::colors_together(mine.iter().copied())
+    fn land_colors_in_play(state: &GameState, me: PlayerId, extra: Option<CardRef>) -> u8 {
+        let mine: Vec<pf::Land> = state
+            .permanents_of(me)
+            .map(|id| state.objects[id].def)
+            .filter(|r| state.pool.get(*r).is_land())
+            .chain(extra)
+            .map(|r| pf::land(&state.pool, r))
+            .collect();
+        pf::colors_of_lands(mine.iter().copied())
     }
 
     /// Colours the hand's spells need.
     fn hand_colors(state: &GameState, me: PlayerId) -> u8 {
         let mut need = 0u8;
         for id in &state.player(me).hand {
-            if let Some(def) = state.def_of(*id)
-                && !def.is_land() {
-                    need |= cost_colors(def);
+            if let Some(o) = state.objects.get(*id)
+                && !state.pool.get(o.def).is_land() {
+                    need |= cost_colors(state, o.def);
                 }
         }
         need
@@ -1077,8 +1076,8 @@ impl Policy {
     }
 
     fn land_score(state: &GameState, me: PlayerId, id: ObjId) -> f64 {
-        let Some(def) = state.def_of(id) else { return 0.0 };
-        let (untapped, pays) = Self::enters_untapped(state, me, def);
+        let Some(card) = state.objects.get(id).map(|o| o.def) else { return 0.0 };
+        let (untapped, pays) = Self::enters_untapped(state, me, card);
         let now = Self::wants_mana_now(state, me);
         let mut s = 0.0;
         if now {
@@ -1092,11 +1091,11 @@ impl Policy {
         // Colours the hand needs that this land brings: its own, and any
         // it unlocks on a land already in play (an Island beside a Verge).
         let before = Self::land_colors_in_play(state, me, None);
-        let after = Self::land_colors_in_play(state, me, Some(def));
+        let after = Self::land_colors_in_play(state, me, Some(card));
         let new = after & !before & Self::hand_colors(state, me);
         s += 4.0 * f64::from(new.count_ones());
         s += 0.5 * f64::from((after & !before).count_ones().min(2));
-        s += 0.25 * f64::from(pf::land_colors(def).count_ones().min(2));
+        s += 0.25 * f64::from(pf::land(&state.pool, card).colors.count_ones().min(2));
         // A fetch land is two lands entering: twice the landfall.
         if state.objects.get(id).is_some_and(|o| pf::of(&state.pool, o.def).is(pf::FETCH)) {
             let payoffs = state.permanents_of(me).filter(|x| pf::of(&state.pool, state.objects[*x].def).is(pf::LANDFALL)).count().min(3);
@@ -2098,11 +2097,11 @@ impl Policy {
             // and the lands in play make least.
             let mut need = [0.0f64; 5];
             for id in p.hand.iter().chain(p.library.iter()) {
-                let Some(def) = state.def_of(*id) else { continue };
-                if def.is_land() {
+                let Some(card) = state.objects.get(*id).map(|o| o.def) else { continue };
+                if state.pool.get(card).is_land() {
                     continue;
                 }
-                let colors = cost_colors(def);
+                let colors = cost_colors(state, card);
                 let in_hand = state.objects.get(*id).is_some_and(|o| o.zone == Zone::Hand);
                 for (i, n) in need.iter_mut().enumerate() {
                     if colors & (1 << i) != 0 {

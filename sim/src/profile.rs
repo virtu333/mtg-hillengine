@@ -806,10 +806,79 @@ pub fn land_types(def: &CardDef) -> u8 {
 /// The colours a set of lands makes together: a conditional colour
 /// counts once one of the lands has a type that unlocks it.
 pub fn colors_together<'a>(lands: impl Iterator<Item = &'a CardDef> + Clone) -> u8 {
-    let types = lands.clone().fold(0u8, |t, d| t | land_types(d));
-    lands.fold(0u8, |c, d| {
-        let (cond, unlock) = land_condition(d);
-        c | (land_colors(d) & !cond) | if types & unlock != 0 { cond } else { 0 }
+    colors_of_lands(lands.map(Land::read))
+}
+
+/// `colors_together` from lands already read.
+pub fn colors_of_lands(lands: impl Iterator<Item = Land> + Clone) -> u8 {
+    let types = lands.clone().fold(0u8, |t, l| t | l.types);
+    lands.fold(0u8, |c, l| c | (l.colors & !l.cond) | if types & l.unlock != 0 { l.cond } else { 0 })
+}
+
+/// What the land rules read from a card's text, read once per card: the
+/// policy asks for it at every land and colour check of every lookahead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Land {
+    /// `land_colors`.
+    pub colors: u8,
+    /// `land_condition`: colours made only beside a land type, and the
+    /// types that unlock them.
+    pub cond: u8,
+    pub unlock: u8,
+    /// `land_types`.
+    pub types: u8,
+    pub entry: Entry,
+    /// "Sacrifice this land: search your library for a basic land", and
+    /// whether it untaps that land once four or more lands are out.
+    pub sac_for_basic: bool,
+    pub sac_untaps_late: bool,
+    /// Colours of the coloured mana symbols in its cost, as a WUBRG bit
+    /// set (any card, not only lands).
+    pub cost_colors: u8,
+}
+
+impl Land {
+    pub fn read(def: &CardDef) -> Land {
+        let (cond, unlock) = land_condition(def);
+        let text = def.oracle_text.to_lowercase();
+        let cost = format!("{}", def.mana_cost).to_lowercase();
+        let mut cost_colors = 0u8;
+        for (i, c) in ['w', 'u', 'b', 'r', 'g'].iter().enumerate() {
+            if cost.contains(*c) {
+                cost_colors |= 1 << i;
+            }
+        }
+        Land {
+            colors: land_colors(def),
+            cond,
+            unlock,
+            types: land_types(def),
+            entry: land_entry(def),
+            sac_for_basic: text.contains("sacrifice this land: search your library for a basic land"),
+            sac_untaps_late: text.contains("four or more lands, untap that land"),
+            cost_colors,
+        }
+    }
+}
+
+thread_local! {
+    static LANDS: RefCell<Vec<Option<Land>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `Land::read` of a card, cached per thread by card reference like `of`.
+pub fn land(pool: &CardPool, card: CardRef) -> Land {
+    LANDS.with(|c| {
+        let mut c = c.borrow_mut();
+        let i = card.0 as usize;
+        if c.len() <= i {
+            c.resize(i + 1, None);
+        }
+        if let Some(l) = c[i] {
+            return l;
+        }
+        let l = Land::read(pool.get(card));
+        c[i] = Some(l);
+        l
     })
 }
 

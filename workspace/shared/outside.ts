@@ -7,7 +7,7 @@
  * with the report, because archetype names differ between sites and the mapping is a judgment call.
  * A report can also carry a deck pick computed from it (sim/analysis/pick.py), shown under the grid.
  */
-import type { Deck, Id } from './model.ts';
+import { isFocus, type Deck, type Id } from './model.ts';
 import { FORMATS } from './legality.ts';
 import { wilson } from './stats.ts';
 import type { Interval } from './sim.ts';
@@ -112,7 +112,7 @@ export function buildOutsideMatrix(decksAll: Deck[], studiesAll: OutsideStudy[],
   const overall = new Map<Id, OutsideCell>();
   for (const o of chosen.overall ?? []) { const d = find(o.deck); if (d) overall.set(d.id, cell(o.wins, o.n)); }
   const ids = [...new Set([...cells.keys(), ...overall.keys()])].map((x) => decks.find((d) => d.id === x)!)
-    .sort((x, y) => (x.kind === y.kind ? (y.fieldShare ?? 0) - (x.fieldShare ?? 0) || x.name.localeCompare(y.name) : x.kind === 'ours' ? -1 : 1));
+    .sort((x, y) => (isFocus(x) === isFocus(y) ? (y.fieldShare ?? 0) - (x.fieldShare ?? 0) || x.name.localeCompare(y.name) : isFocus(x) ? -1 : 1));
   const rows = ids.map((deck) => {
     const cs = cells.get(deck.id) ?? {};
     let w = 0, share = 0, total = 0;

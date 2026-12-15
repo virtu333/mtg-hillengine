@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../server/app.ts';
+import { Store } from '../server/store.ts';
+import { manualWait, parseMetagame, planRefresh, weeklyDue, type MetaRefresh } from '../server/meta.ts';
+import type { Deck } from '../shared/model.ts';
+import { cards, izzet } from './fixtures.ts';
+
+/** One archetype tile, as MTGGoldfish's metagame page draws it. */
+const tile = (slug: string, name: string, pct: number, n: number) => `<div class='archetype-tile' id='x'>
+<div class='archetype-tile-title'>
+<span class='deck-price-online'>
+<a href="/archetype/${slug}#online">${name}</a>
+</span>
+<span class='deck-price-paper'>
+<a href="/archetype/${slug}#paper">${name}</a>
+</span>
+</div>
+<div class='archetype-tile-statistic-value'>
+${pct}%
+<span class='archetype-tile-statistic-value-extra-data'>
+(${n})
+</span>
+</div></div>`;
+const page = (tiles: [string, string, number, number][]) => `<html>${tiles.map((t) => tile(...t)).join('\n')}</html>`;
+const deck = (over: Partial<Deck>): Deck => ({ id: over.name!, format: 'standard', kind: 'gauntlet', createdAt: '2026-12-01', ...over } as Deck);
+
+describe('parsing and matching', () => {
+  it('reads name, slug, share and count from each tile', () => {
+    expect(parseMetagame(page([['standard-4c-control-woe', '4c Control', 10.5, 139], ['standard-boros-momo', 'Boros Momo', 2.8, 37]]))).toEqual([
+      { slug: 'standard-4c-control-woe', name: '4c Control', share: 0.105, decks: 139 },
+      { slug: 'standard-boros-momo', name: 'Boros Momo', share: 0.028, decks: 37 },
+    ]);
+  });
+
+  it('matches by earlier slug, then starting-list link, then name; clears only matched decks; adds big new archetypes', () => {
+    const decks = [
+      deck({ name: 'Boros Pixie', fieldShare: 0.03 }), // starting list came from Boros Momo
+      deck({ name: '4c Control', kind: 'ours', fieldShare: 0.098 }), // by name
+      deck({ name: 'Old Thing', metaSlug: 'standard-old-thing', fieldShare: 0.02 }), // left the page
+      deck({ name: 'Brew', fieldShare: 0.01 }), // typed by hand, never matched: kept
+      deck({ name: 'Modern Deck', format: 'modern', fieldShare: 0.05 }),
+    ];
+    const p = planRefresh(decks, 'standard', parseMetagame(page([
+      ['standard-4c-control-woe', '4c Control', 10.5, 139], ['standard-boros-momo', 'Boros Momo', 2.8, 37],
+      ['standard-new-hotness', 'New Hotness', 3.1, 40], ['standard-tiny', 'Tiny', 0.4, 5],
+    ])), new Map([['standard:boros pixie', 'https://www.mtggoldfish.com/archetype/standard-boros-momo'], ['modern:4c control', 'https://www.mtggoldfish.com/archetype/modern-4c']]));
+    expect(p.updates).toEqual([{ deckId: 'Boros Pixie', share: 0.028, slug: 'standard-boros-momo' }, { deckId: '4c Control', share: 0.105, slug: 'standard-4c-control-woe' }]);
+    expect(p.dropped.map((d) => d.name)).toEqual(['Old Thing']);
+    expect(p.adds.map((a) => a.name)).toEqual(['New Hotness']);
+  });
+
+  it('limits manual runs to one a day and weekly runs to one a week', () => {
+    const last = { at: '2026-12-15T00:00:00Z' } as MetaRefresh;
+    expect(manualWait(undefined)).toBe(0);
+    expect(manualWait(last, Date.parse('2026-12-15T23:00:00Z'))).toBe(3_600_000);
+    expect(manualWait(last, Date.parse('2026-12-16T00:00:01Z'))).toBe(0);
+    expect(weeklyDue(last, Date.parse('2026-12-21T00:00:00Z'))).toBe(false);
+    expect(weeklyDue(last, Date.parse('2026-12-22T00:00:00Z'))).toBe(true);
+  });
+});
+
+describe('refresh route', () => {
+  let app: ReturnType<typeof createApp>;
+  let store: Store;
+  const fetched: string[] = [];
+  const pages: Record<string, string> = {
+    '/metagame/standard/full': page([
+      ['standard-izzet', 'Izzet', 12, 100], ['standard-a', 'A', 0.5, 1], ['standard-b', 'B', 0.5, 1], ['standard-c', 'C', 0.5, 1],
+      ['standard-new-hotness', 'New Hotness', 5, 40],
+    ]),
+    '/archetype/standard-new-hotness': '<a href="/deck/download/123">Download</a>',
+    '/deck/download/123': izzet,
+  };
+  const call = async (method: string, path: string, body?: unknown, admin = true) => {
+    const res = await app.request(path, { method, headers: { 'content-type': 'application/json', ...(admin ? { authorization: 'Bearer adm' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: res.status, json: await res.json() as any };
+  };
+  beforeEach(() => {
+    fetched.length = 0;
+    store = new Store(':memory:');
+    app = createApp({
+      store, cards, teamPassword: 'team', auth: { adminToken: 'adm' },
+      meta: { fetchText: async (url) => { fetched.push(url); const p = pages[new URL(url).pathname]; if (p === undefined) throw new Error('404'); return p; } },
+    });
+  });
+
+  it('updates shares, adds new archetypes unpinned with their list, and then waits a day', async () => {
+    const ours = (await call('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
+    expect((await call('POST', '/api/admin/meta-refresh', { format: 'standard' }, false)).status).toBe(401);
+    const r = await call('POST', '/api/admin/meta-refresh', { format: 'standard' });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ updated: 1, added: ['New Hotness'], dropped: [], skipped: [] });
+    const decks = (await call('GET', '/api/decks')).json;
+    expect(decks.find((d: any) => d.id === ours.deck.id)).toMatchObject({ fieldShare: 0.12, metaSlug: 'standard-izzet' });
+    const hot = decks.find((d: any) => d.name === 'New Hotness');
+    expect(hot).toMatchObject({ focus: false, fieldShare: 0.05, kind: 'gauntlet' });
+    expect(hot.latest.number).toBe(1);
+    expect((await call('POST', '/api/admin/meta-refresh', { format: 'standard' })).status).toBe(429);
+    expect((await call('GET', '/api/meta-refresh?format=standard')).json.wait).toBeGreaterThan(0);
+    expect((await call('POST', '/api/admin/meta-refresh', { format: 'limited' })).status).toBe(400);
+  });
+
+  it('writes nothing when the page cannot be read', async () => {
+    pages['/metagame/standard/full'] = '<html>redesigned</html>';
+    const r = await call('POST', '/api/admin/meta-refresh', { format: 'standard' });
+    expect(r.status).toBe(502);
+    expect(store.all('metaRefreshes')).toEqual([]);
+  });
+});
