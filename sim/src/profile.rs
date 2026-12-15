@@ -610,23 +610,43 @@ fn pump_of(text: &str) -> (i8, i8) {
     (0, 0)
 }
 
+/// Whether a line of (lowercase) rules text counts lands or asks whether
+/// one entered this turn, so that it does more with the land played.
+fn counts_lands(line: &str) -> bool {
+    any(line, &["lands you control", "land you control", "landfall", "land enter", "lands enter", "played a land", "more lands"])
+}
+
 /// Whether a line of (lowercase) rules text may hand its controller a card
 /// to play: it draws, takes a card from the top of the library or out of
-/// it into the hand, or lets a card be played from where it was put. A
-/// line that counts lands is left out: it does more with the land played.
+/// it into the hand, or lets a card be played from where it was put. Not
+/// a line that counts lands, and not a draw that is only another
+/// player's.
 pub fn finds_line(line: &str) -> bool {
-    !line.contains("lands you control")
-        && (line.contains("draw")
-            || (line.contains("into your hand") && any(line, &["look at the top", "search your library", "reveal the top"]))
-            || any(line, &["you may play that card", "you may play those cards", "you may play it"]))
+    if counts_lands(line) {
+        return false;
+    }
+    let mut mine = line.to_string();
+    for theirs in ["opponent draws", "opponents draw", "that player draws", "that player shuffles, then draws", "its controller draws", "its owner draws", "their controller draws", "their owner draws"] {
+        mine = mine.replace(theirs, "");
+    }
+    mine.contains("draw")
+        || (line.contains("into your hand") && any(line, &["look at the top", "search your library", "reveal the top"]))
+        || any(line, &["you may play that card", "you may play those cards", "you may play it"])
 }
 
 /// Whether casting the card may find its controller a card to play this
 /// turn (`finds_line`): anywhere in an instant or sorcery, and in an
-/// ability that goes off as it enters for a permanent.
+/// ability that goes off as it enters for a permanent. An instant or
+/// sorcery that counts lands anywhere is left out (Mysteries of the Deep
+/// draws its third card only after the land); a permanent with landfall
+/// is not, since it is better down before the land.
 pub fn finds_cards(def: &CardDef) -> bool {
+    let text = def.oracle_text.to_lowercase();
     let permanent = def.is_permanent_card();
-    def.oracle_text.to_lowercase().lines().any(|l| finds_line(l) && (!permanent || (l.starts_with("when ") && l.split(',').next().is_some_and(|head| head.ends_with(" enters")))))
+    if !permanent && text.lines().any(counts_lands) {
+        return false;
+    }
+    text.lines().any(|l| finds_line(l) && (!permanent || (l.starts_with("when ") && l.split(',').next().is_some_and(|head| head.ends_with(" enters")))))
 }
 
 fn any(text: &str, needles: &[&str]) -> bool {
@@ -979,6 +999,17 @@ mod tests {
         for name in ["Consult the Star Charts", "Lumbering Worldwagon", "Mightform Harmonizer", "Day of Judgment", "Kaito, Bane of Nightmares"] {
             assert!(!finds(name), "{name}");
         }
+        // A spell that asks whether a land entered wants the land first,
+        // wherever in its text it asks. A permanent with landfall does not.
+        for name in ["Mysteries of the Deep", "Flow of Ideas", "Tragic Lesson"] {
+            assert!(!finds(name), "{name}");
+        }
+        assert!(finds("Boughside Wanderers"));
+        // Another player's draw finds nothing; one's own beside it does.
+        for name in ["Deadly Cover-Up", "Call to Heel", "Baleful Mastery"] {
+            assert!(!finds(name), "{name}");
+        }
+        assert!(finds("Dream Fracture") && finds("Together as One"));
         assert!(finds_line("{3}{r}, {t}: exile the top card of your library. until the end of your next turn, you may play that card."));
         assert!(!finds_line("look at the top x cards of your library, where x is the number of lands you control. put one of those cards into your hand."));
     }

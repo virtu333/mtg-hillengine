@@ -258,7 +258,10 @@ fn finds_cards(state: &GameState, c: &Choice) -> bool {
 }
 
 /// Whether the player could cast a counterspell now, as far as the table
-/// shows: one of their untapped lands makes blue mana.
+/// shows: one of their untapped lands makes blue mana. A rough reading,
+/// on the careful side for lands: a land that makes blue only beside
+/// another land, or by a type chosen as it entered, counts. Blue mana
+/// from anything else (a Treasure, a creature) does not.
 fn blue_open(state: &GameState, p: PlayerId) -> bool {
     const BLUE: u8 = 1 << 1;
     state.permanents_of(p).any(|id| {
@@ -512,7 +515,9 @@ impl Skilled {
                 self.planned = Some(plan);
             }
         }
-        if when == Timing::Other {
+        // An answer kept from before the budget ran out stood above; no
+        // new lookahead past it.
+        if when == Timing::Other || self.looks >= self.cfg.budget {
             return None;
         }
         let holding = self.policy.hold_turn == state.turn_number && state.active_player == me;
@@ -622,9 +627,8 @@ impl Skilled {
         }
     }
 
-    /// Which land to play, when the hand offers different ones and the
-    /// policy means to play one now: each is tried.
-    /// Which land to play, where there is more than one. A play that
+    /// Which land to play, where the hand offers different ones and the
+    /// policy means to play one now: each is tried. A play that
     /// gains from seeing the land enter (`sees_land`) is weighed beside the
     /// lands, and made first where that is clearly better than the best
     /// land; in a tie the land goes first, as the policy has it.
@@ -747,10 +751,20 @@ impl Skilled {
         let chosen = pick.map_or_else(|| self.policy_pick(sim.state(), &next) as usize, |c| c as usize);
         // Whatever follows, the answer stands when the land is played.
         let plan = Plan { digest: state_digest(sim.state()), turn: state.turn_number, pick: pick.and_then(|c| Some((c, next.options.get(c as usize)?.clone()))), hold: if pick.is_some() { hold } else { held } };
-        let first = self.first(engine, d, &sim, &next, chosen, &finds);
+        let mut first = self.first(engine, d, &sim, &next, chosen, &finds);
+        // `chosen` may be the pick of a policy with nothing activated yet
+        // this turn; the pilot's own may refuse it.
+        if first.is_some_and(|now| !self.policy.allows(state, &d.options[now as usize])) {
+            first = None;
+        }
         if first.is_none() {
             self.planned = Some(plan);
-        } else if !self.quiet && EXPLAIN.load(Ordering::Relaxed) {
+            return None;
+        }
+        // "This play, then keep the mana open" keeps its second half: the
+        // turn is held from here, as it would be with the land played.
+        self.policy.hold_turn = plan.hold;
+        if !self.quiet && EXPLAIN.load(Ordering::Relaxed) {
             println!("      P{}: what is in play pays for it the same way, so it comes before the land", me.0 + 1);
         }
         first
@@ -1144,7 +1158,10 @@ impl Agent for Skilled {
                 Cards::File(path) => value::from_file(path, pool).and_then(Model::strat),
             };
         }
-        if self.cfg.search && self.looks < self.cfg.budget {
+        // The question asked with the land played (`sooner`) may have used
+        // up the budget; its answer is still followed.
+        let planned = self.planned.is_some() && d.kind == DecisionKind::PriorityAction;
+        if self.cfg.search && (self.looks < self.cfg.budget || planned) {
             let held = self.policy.hold_turn;
             if let Some(c) = self.searched(engine, d) {
                 if (c as usize) < d.options.len() && self.policy.allows(engine.state(), &d.options[c as usize]) {
@@ -1165,6 +1182,8 @@ impl Agent for Skilled {
 mod tests {
     use std::cell::RefCell;
     use std::sync::Arc;
+
+    use antikythera_core::turn::Step;
 
     use super::*;
 
@@ -1289,8 +1308,14 @@ mod tests {
         assert_eq!(answer(&stock_up(3, "\"Forest\" tapped"), 0).2, "cast Stock Up");
         // Without the order rule, as the policy has it: the land first.
         assert_eq!(answer(&stock_up(3, "\"Forest\" tapped"), SKIP_ORDER).2, "play Island");
-        // Two Islands don't pay for it: the land first.
+        // With two Islands it can't be cast yet: the land first.
         assert_eq!(answer(&stock_up(2, "\"Forest\" tapped"), 0).2, "play Island");
+        // A spell that finds nothing stays behind the land, though it is
+        // what the pilot casts next and the same lands pay for it.
+        let giant = stock_up(4, "\"Forest\" tapped").replace("\"Stock Up\"", "\"Wind Drake\"");
+        let (p, _, said) = answer(&giant, 0);
+        assert_eq!(said, "play Island");
+        assert!(p.planned.is_none(), "nothing was asked");
         // With blue mana open across the table and enough of its own, the
         // new land could pay for "counter unless you pay": the land first.
         assert_eq!(answer(&stock_up(4, "\"Island\""), 0).2, "play Island");
@@ -1327,6 +1352,18 @@ mod tests {
         assert_eq!(d.describe_option(c as usize, engine.state()), "cast Stock Up");
         assert_eq!(p.looks, looks, "no second lookahead");
         assert!(p.planned.is_none());
+        // The answer stands when asking it used up the budget, and nothing
+        // more is looked at after it.
+        let (mut p, mut engine, _) = answer(&stock_up(4, "\"Island\""), 0);
+        p.cfg.budget = p.looks;
+        engine.step(u32::try_from(land).unwrap()).expect("a legal choice");
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        let c = p.choose_in(&engine, &d);
+        assert_eq!(d.describe_option(c as usize, engine.state()), "cast Stock Up");
+        assert!(p.planned.is_none() && p.looks == p.cfg.budget);
         // An answer for another state is dropped, and the pilot looks again.
         let (mut p, mut engine, _) = answer(&stock_up(4, "\"Island\""), 0);
         p.planned.as_mut().expect("an answer is kept").digest ^= 1;
@@ -1339,6 +1376,56 @@ mod tests {
         p.choose_in(&engine, &d);
         assert!(p.planned.is_none());
         assert!(p.looks > looks, "a lookahead of its own");
+    }
+
+    /// The pilot's plays over its main phase from the position, with
+    /// `skip` taken away from it, and whether it ends the phase holding
+    /// its mana.
+    fn main_phase(setup: &str, skip: u8) -> (Vec<String>, bool) {
+        let mut engine = position(setup);
+        let turn = engine.state().turn_number;
+        let mut p = Skilled::new(7, Config { skip, ..Config::default() });
+        p.quiet = true;
+        let mut other = Policy::fresh(0);
+        let mut said = Vec::new();
+        for _ in 0..60 {
+            let d = match engine.current() {
+                StepResult::Decision(d) => d.clone(),
+                _ => break,
+            };
+            if engine.state().step != Step::PrecombatMain || engine.state().turn_number != turn {
+                break;
+            }
+            let c = if d.player == A { p.choose_in(&engine, &d) } else { other.choose(engine.state(), &d) };
+            if d.player == A && d.kind == DecisionKind::PriorityAction && d.options[c as usize] != Choice::Pass {
+                said.push(d.describe_option(c as usize, engine.state()));
+            }
+            engine.step(c).expect("a legal choice");
+        }
+        (said, p.policy.hold_turn == turn)
+    }
+
+    /// "This play, then keep the mana open" is one answer. When the play
+    /// moves before the land, the turn is still held after it: the land
+    /// is played and nothing else is cast.
+    #[test]
+    fn a_play_moved_before_the_land_keeps_the_mana_open_after_it() {
+        // A counterspell to hold, and a second draw spell the rules would
+        // cast with the mana left.
+        let setup = "  battlefield A: 6 \"Island\"\n  hand A: \"Stock Up\", \"Island\", \"Cancel\", \"Divination\"\n  library A: 4 \"Island\", 4 \"Cancel\", 4 \"Divination\"\n  battlefield B: 5 \"Mountain\" tapped\n  hand B: 4 \"Hill Giant\"\n  library B: 6 \"Mountain\", 6 \"Hill Giant\"\n  start turn 9 A precombat_main";
+        // As before the order rule: the land, Stock Up, and the rest held.
+        let (plays, held) = main_phase(setup, SKIP_ORDER);
+        assert_eq!(plays, ["play Island", "cast Stock Up"]);
+        assert!(held);
+        // With it: Stock Up first, and the turn is held from that answer
+        // on, not from a second look after the land.
+        let (p, engine, said) = answer(setup, 0);
+        assert_eq!(said, "cast Stock Up");
+        assert_eq!(p.policy.hold_turn, engine.state().turn_number);
+        let (plays, held) = main_phase(setup, 0);
+        assert_eq!(plays.first().map(String::as_str), Some("cast Stock Up"));
+        assert!(plays.len() == 2 && plays[1].starts_with("play "), "{plays:?}");
+        assert!(held);
     }
 
     #[test]
