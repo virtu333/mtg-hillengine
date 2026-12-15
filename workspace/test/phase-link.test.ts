@@ -19,6 +19,13 @@ describe('Play link into the game client', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ deck: 'Dimir Control (team)', format: 'Standard', version: 'v1', vs: 'bot', match: 'bo1' });
   });
 
+  it('passes the bot hand-reading strength only for bot games', () => {
+    const bot = new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'bot', match: 'bo3', read: 'full' }));
+    expect(bot.searchParams.get('read')).toBe('full');
+    const mate = new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'teammate', match: 'bo3', read: 'full' }));
+    expect(mate.searchParams.get('read')).toBeNull();
+  });
+
   it('only offers decks the feed carries', () => {
     expect(playableInPhase({ format: 'standard' }, true)).toBe(true);
     expect(playableInPhase({ format: 'standard', archived: true }, true)).toBe(false);

@@ -26,6 +26,19 @@ function readOpponent(value: string | null): Opponent {
   return value === "bot" || value === "goldfish" ? value : "teammate";
 }
 
+/**
+ * The team bot's AI label. The bot does not see hidden cards: it reads hands
+ * from what the table can see (engine `phase_ai::hand_reading`), at the
+ * strength the workspace asks for (?read=counts|standard|full, default
+ * standard). `?read=perfect` is upstream Phase's bot, which sees every card.
+ */
+export function teamBotDifficulty(read: string | null): string {
+  const level = read?.toLowerCase();
+  if (level === "perfect") return "Medium";
+  const strength = level === "counts" || level === "full" ? level : "standard";
+  return `Medium+read=${strength}`;
+}
+
 function readMatch(value: string | null): MatchType {
   return value?.toLowerCase() === "bo1" ? "Bo1" : "Bo3";
 }
@@ -93,17 +106,17 @@ export function TeamStart() {
   }, [deckName, deckReady]);
 
   const playBot = useCallback(() => {
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : "Medium";
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
     const gameId = crypto.randomUUID();
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${difficulty}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType, assist]);
+  }, [navigate, opponent, matchType, params, assist]);
 
   useEffect(() => {
     if (deckReady && opponent !== "teammate") playBot();

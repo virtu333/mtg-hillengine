@@ -11,12 +11,14 @@ export interface PlayStart { deckId?: string; versionId?: string; questionId?: s
 type Mode = 'practice' | 'counted' | 'question';
 type Opponent = 'teammate' | 'bot' | 'goldfish';
 type Match = 'bo1' | 'bo3';
+/** How much the bot infers about your hand from your plays. It never sees your cards unless 'perfect'. */
+type Read = 'counts' | 'standard' | 'full' | 'perfect';
 
 const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
 
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; read?: Read } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 
 export function PlayProvider({ children }: { children: ReactNode }) {
   const [start, setStart] = useState<PlayStart | null>(null);
@@ -46,6 +48,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [opponent, setOpponent] = useState<Opponent>(last.opponent ?? 'teammate');
   const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
+  const [read, setRead] = useState<Read>(last.read ?? 'standard');
   const [busy, setBusy] = useState(false);
 
   const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === 'standard');
@@ -64,8 +67,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     const tab = window.open('', '_blank');
     setBusy(true);
     try {
-      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined, opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist } });
-      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId, opponent, match, assist })); } catch { /* storage blocked */ }
+      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined, opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, read } });
+      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId, opponent, match, assist, read })); } catch { /* storage blocked */ }
       if (r.url && tab) tab.location.href = r.url; else tab?.close();
       if (opponent === 'teammate' && !r.recorded) toast('Sign in with your own profile so this game is filed.');
       onClose();
@@ -116,6 +119,15 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         {opponent === 'teammate' && <div className="small muted">Joins a teammate who is waiting, or opens a game and waits for one.</div>}
         {opponent !== 'teammate' && <div className="small muted">{opponent === 'bot' ? 'Against the computer.' : 'The computer keeps its hand and does nothing: practice your draws and curve.'} Not saved to the workspace.</div>}
       </div>
+      {opponent === 'bot' && <div className="col" style={{ gap: 8 }}>
+        <div className="small muted">Hand reading</div>
+        <div className="bar" style={{ gap: 6 }}>
+          {([['counts', 'Counts'], ['standard', 'Standard'], ['full', 'Full'], ['perfect', 'Sees all']] as const).map(([k, label]) => (
+            <button key={k} className={`btn small ${read === k ? 'on' : ''}`} onClick={() => setRead(k)} aria-pressed={read === k}>{label}</button>
+          ))}
+        </div>
+        <div className="small muted">{read === 'perfect' ? 'Sees your hand and both libraries, as Phase ships.' : read === 'counts' ? 'Knows your list, not your hand. Reads nothing into your plays.' : read === 'full' ? 'Knows your list, not your hand. Reads your plays and passes fully.' : 'Knows your list, not your hand. Reads your plays and passes, cautiously.'}</div>
+      </div>}
       {opponent !== 'goldfish' && <div className="col" style={{ gap: 8 }}>
         <div className="small muted">Table</div>
         <div className="bar" style={{ gap: 6 }}>

@@ -106,6 +106,9 @@ pub struct AiSession {
     /// Scoring drafts awaiting root selection. These are never durable routes:
     /// selection atomically transfers only the chosen root's certificate.
     pub(crate) pact_proposals: Arc<RwLock<PactPlanProposals>>,
+    /// Fork: public observations of each player's turns, read by hand reading
+    /// (`crate::hand_reading`). Holds only what every player at the table sees.
+    pub hand_observations: Arc<RwLock<crate::hand_reading::ObservationLog>>,
     #[cfg(test)]
     pub(crate) policy_registry_override: Option<Arc<PolicyRegistry>>,
 }
@@ -133,6 +136,7 @@ impl std::fmt::Debug for AiSession {
             )
             .field("pact_routes", &self.pact_routes)
             .field("pact_proposals", &self.pact_proposals)
+            .field("hand_observations", &self.hand_observations)
             .finish()
     }
 }
@@ -184,6 +188,7 @@ impl AiSession {
             prospective_fetch_proposals: Arc::default(),
             pact_routes: Arc::default(),
             pact_proposals: Arc::default(),
+            hand_observations: Arc::default(),
             #[cfg(test)]
             policy_registry_override: None,
             #[cfg(test)]
