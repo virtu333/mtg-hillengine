@@ -14,7 +14,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type GuideSave, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
@@ -207,6 +207,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     return ['W', 'U', 'B', 'R', 'G'].filter((col) => n.has(col)).map((col) => ({ color: col, cards: n.get(col)! }));
   };
+  /** Every card in a list with its main and side copies, for finding decks by card on the Decks page. */
+  const cardCounts = (lists?: DeckLists): [string, number, number][] => {
+    const n = new Map<string, [number, number]>();
+    for (const [zone, i] of [['main', 0], ['side', 1]] as const) {
+      for (const e of lists?.[zone] ?? []) { const x = n.get(e.name) ?? [0, 0]; x[i] += e.qty; n.set(e.name, x); }
+    }
+    return [...n].map(([name, [m, sd]]) => [name, m, sd]);
+  };
   const versionView = (v: DeckVersion, deck: Deck) => {
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
@@ -287,7 +295,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const latest = latestOf(d.id);
       const lv = latest && versionView(latest, d);
       const onLatest = latest ? matches.filter((m) => m.aVersionId === latest.id || m.bVersionId === latest.id).length : 0;
-      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message, gaps: lv.gaps.map((g) => g.name) }, matchesOnLatest: onLatest, colors: colorsOf(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant!, ...variantGaps(v) })) };
+      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message, gaps: lv.gaps.map((g) => g.name) }, matchesOnLatest: onLatest, colors: colorsOf(latest), cards: cardCounts(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant!, ...variantGaps(v) })) };
     });
     return c.json(decks);
   });
@@ -1107,17 +1115,74 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const g: Guide = { id: store.newId(), deckVersionId: v.id, branches: branches ?? [{ id: store.newId(), opponent: 'unknown', side: 'either', ins: [], outs: [] }], frozen: false, createdAt: now(), updatedAt: now() };
     return c.json(guideView(store.put('guides', g)), 201);
   });
+  /** One kept state per editing spell: a player's saves within this long of their last one join it. */
+  const GUIDE_SPELL_MS = 5 * 60_000;
+  const GUIDE_HISTORY_MAX = 50;
+  const sameBranch = (a: GuideBranch | undefined, b: GuideBranch | undefined) => JSON.stringify(a) === JSON.stringify(b);
+  /** Keep the guide's current state before a change, unless the same player is still in the spell of edits that made it. */
+  function keepGuideState(g: Guide, by: string | undefined) {
+    const spell = !!by && sameName(g.updatedBy, by) && Date.now() - msOf(g.updatedAt) < GUIDE_SPELL_MS;
+    if (spell) return;
+    store.put('guideHistory', { id: store.newId(), guideId: g.id, branches: structuredClone(g.branches), ...(g.updatedBy ? { by: g.updatedBy } : {}), at: g.updatedAt } satisfies GuideSave);
+    const saves = store.all<GuideSave>('guideHistory').filter((s) => s.guideId === g.id).reverse();
+    for (const old of saves.slice(GUIDE_HISTORY_MAX)) store.delete('guideHistory', old.id);
+  }
+  /**
+   * Change a guide. `branch` (with `base`, the matchup as the editor last had it, or null for a new one)
+   * and `removeBranch` (with `base`) change one matchup and refuse with 409 when someone else has
+   * changed that matchup since; `branches` replaces the whole guide.
+   */
   app.patch('/api/guides/:id', async (c) => {
     const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
     const b = await readJson(c);
+    const by = c.get('player')?.name as string | undefined;
     if (g.frozen && b.frozen !== false) throw new HttpError(409, 'This guide is frozen. Make a copy to change it.');
-    if (b.branches !== undefined) g.branches = cleanBranches(b.branches);
+    const changed = (current: GuideBranch | undefined) => {
+      const who = g.updatedBy && !sameName(g.updatedBy, by) ? g.updatedBy : 'Someone';
+      return c.json({ error: `${who} changed this matchup since you opened it.`, conflict: true, branch: current ?? null, guide: guideView(g) }, 409);
+    };
+    let next: GuideBranch[] | undefined;
+    if (b.branch !== undefined) {
+      const [branch] = cleanBranches([b.branch]);
+      const current = g.branches.find((x) => x.id === branch.id);
+      const base = b.base == null ? undefined : cleanBranches([b.base])[0];
+      if (!sameBranch(current, base)) return changed(current);
+      next = current ? g.branches.map((x) => (x.id === branch.id ? branch : x)) : [...g.branches, branch];
+    } else if (b.removeBranch !== undefined) {
+      const current = g.branches.find((x) => x.id === b.removeBranch);
+      if (b.base != null && !sameBranch(current, cleanBranches([b.base])[0])) return changed(current);
+      next = g.branches.filter((x) => x.id !== b.removeBranch);
+    } else if (b.branches !== undefined) next = cleanBranches(b.branches);
+    if (next) {
+      keepGuideState(g, by);
+      g.branches = next;
+      g.updatedBy = by;
+    }
     if (b.frozen === true) {
       const view = guideView(g);
       if (!view.compiled?.ok) throw bad('Fix the errors before freezing the guide.');
       g.frozen = true;
     }
     if (b.frozen === false) g.frozen = false;
+    g.updatedAt = now();
+    return c.json(guideView(store.put('guides', g)));
+  });
+  /** Earlier states of a guide, newest first. */
+  app.get('/api/guides/:id/history', (c) => {
+    const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
+    return c.json(store.all<GuideSave>('guideHistory').filter((s) => s.guideId === g.id).reverse());
+  });
+  /** Put an earlier state back. What the guide held before is kept too, so a restore can be undone. */
+  app.post('/api/guides/:id/restore', async (c) => {
+    const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
+    const b = await readJson(c);
+    const save = mustGet<GuideSave>('guideHistory', b.saveId, 'Saved state');
+    if (save.guideId !== g.id) throw bad('That saved state is from another guide.');
+    if (g.frozen) throw new HttpError(409, 'This guide is frozen. Make a copy to change it.');
+    const by = c.get('player')?.name as string | undefined;
+    store.put('guideHistory', { id: store.newId(), guideId: g.id, branches: structuredClone(g.branches), ...(g.updatedBy ? { by: g.updatedBy } : {}), at: g.updatedAt } satisfies GuideSave);
+    g.branches = structuredClone(save.branches);
+    g.updatedBy = by;
     g.updatedAt = now();
     return c.json(guideView(store.put('guides', g)));
   });
@@ -1388,6 +1453,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       // The match is already in when the note is written after the last game.
       const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
       if (m) {
+        // A reason the player took back comes off the game, unless someone has since set another.
+        const g = m.games.find((x) => x.number === b.game);
+        if (g && existing?.lossReason && !n.lossReason && g.lossReason === existing.lossReason) delete g.lossReason;
         applyGameNotes(m);
         store.put('matches', m);
       }

@@ -265,6 +265,60 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: 16px; background: #E9EEF9; color: #24417F; font-size: 13px; }
 .chip button { border: none; background: none; color: #24417F; font-size: 15px; padding: 0 6px; cursor: pointer; }
 
+/* Decks page: color filter, search hits, deck stats */
+.color-filter { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); }
+.color-filter button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 6px; background: transparent; cursor: pointer; opacity: .55; }
+.color-filter button:hover { opacity: 1; }
+.color-filter button.on { background: var(--ink); opacity: 1; }
+.color-filter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.list .filter-count { display: flex; gap: 10px; padding: 0 14px 6px; font-size: 13px; color: var(--muted); }
+.list .hit { font-size: 12px; color: var(--muted); font-weight: 400; }
+.stats-line { display: inline-flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-left: 10px; }
+.stats-line span { display: inline-flex; align-items: center; gap: 4px; }
+.stats-line .warn { color: var(--warn); }
+.stats-h { font-size: 16px; margin: 0; }
+.stat-figures { display: flex; flex-wrap: wrap; gap: 36px; }
+.stat-figures > div { display: flex; flex-direction: column; gap: 2px; }
+.stat-figures strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat-figures strong .muted { font-size: 15px; font-weight: 500; }
+.stats-row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.stats-legend { display: inline-flex; gap: 12px; }
+.stats-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.stats-legend .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw.cre, .curve-chart .cre { background: #3A3D45; }
+.sw.oth, .curve-chart .oth { background: #B9B7B0; }
+.curve-chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; border-bottom: 1px solid var(--line); }
+.curve-chart button { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 6px; border: none; border-radius: 6px 6px 0 0; background: transparent; cursor: pointer; font: inherit; }
+.curve-chart button:hover { background: #F5F4F0; }
+.curve-chart button.on { background: var(--tint-good); }
+.curve-chart button.on .cre { background: var(--accent); }
+.curve-chart button.on .oth { background: #8FA6DB; }
+.curve-chart .n { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.curve-chart button.on .n { color: var(--ink); font-weight: 600; }
+.curve-chart .oth, .curve-chart .cre { display: block; }
+.curve-chart .stack { display: flex; flex-direction: column; border-radius: 3px 3px 0 0; overflow: hidden; }
+.curve-axis { display: flex; gap: 6px; }
+.curve-axis span { flex: 1; text-align: center; }
+.type-row { display: flex; align-items: center; gap: 10px; }
+.type-row > span:first-child { width: 100px; }
+.num { font-variant-numeric: tabular-nums; }
+.type-row .num { width: 24px; text-align: right; }
+.track, .meter { position: relative; flex: 1; height: 8px; background: #F0EFEA; border-radius: 4px; }
+.track i { display: block; height: 8px; border-radius: 4px; background: #9C9A94; }
+.meter { max-width: 80px; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #9C9A94; }
+.meter i.short { background: #D9895B; }
+.meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.src-grid { display: grid; grid-template-columns: 80px 130px 112px minmax(0, 1fr) 70px; gap: 0 12px; align-items: center; white-space: nowrap; }
+.src-head { padding: 0 8px 4px; }
+.src-row { border-top: 1px solid var(--line); }
+.src-row > button { width: 100%; min-height: 44px; padding: 0 8px; border: none; background: transparent; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; }
+.src-row > button:hover { background: #F5F4F0; }
+.src-detail { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 4px 8px 14px 110px; }
+.src-detail > div { flex: 1 1 200px; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 640px) { .src-detail { padding-left: 8px; } .src-grid { grid-template-columns: 80px minmax(0, 1fr) 96px 52px; } .src-grid > :nth-child(4) { display: none; } }
+
 /* Mulligan practice (web/hands.tsx) */
 .modal.wide { max-width: 1040px; }
 .hand { display: grid; gap: 10px; }

@@ -126,7 +126,9 @@ export function NamedChoiceModal({ data }: { data: OptionChoice["data"] }) {
   if (freeEntry?.kind === "Number") {
     return <NumberEntry contract={freeEntry} />;
   }
-  return <ButtonGrid data={data} typeKey={typeKey} />;
+  // mtg-hillengine fork: each prompt gets a fresh grid, so an answer picked for
+  // the last one ("choose a different opponent" per permanent) is not reused.
+  return <ButtonGrid key={JSON.stringify(data)} data={data} typeKey={typeKey} />;
 }
 
 /** CR 107.1a/b: free-entry numeric prompt, rendered and bounded entirely from

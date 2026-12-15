@@ -12,6 +12,8 @@ export interface DeckSummary extends Deck {
   matchesOnLatest: number;
   /** Colors of the main line's nonland cards, with how many cards carry each. */
   colors?: DeckColor[];
+  /** Cards in the main line's newest list: [name, main copies, side copies]. */
+  cards?: [string, number, number][];
   /** Newest version of each variant. */
   variants?: { id: string; number: number; name: string; gaps?: string[] }[];
 }
