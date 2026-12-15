@@ -75,6 +75,11 @@ enum Cmd {
         /// Matches (or games) in each deck's identical-list control (0 to skip).
         #[arg(long, default_value_t = 400)]
         controls: u32,
+        /// At most this many pairs per study in the replay check (by
+        /// default a tenth of the pairs, up to 50 in game 1 and 20 in best
+        /// of three). 0 skips it; the digest still lets a rerun check.
+        #[arg(long = "replay-pairs")]
+        replay_pairs: Option<usize>,
         /// Card trust file (tab-separated name, status, note).
         #[arg(long)]
         trust: Option<PathBuf>,
@@ -287,7 +292,10 @@ fn main() {
 
 fn real_main() -> Result<(), String> {
     let (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs) = match Cli::parse().cmd {
-        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs } => {
+        Cmd::Run { decks, unit, pairs, seed, pilot, pilot_for, controls, replay_pairs, trust, out, games_csv, threads, board, guides, core_outs } => {
+            if let Some(n) = replay_pairs {
+                study::set_replay_limit(n);
+            }
             (decks, unit, pairs, seed, pilot, pilot_for, controls, trust, out, games_csv, threads, board, guides, core_outs)
         }
         Cmd::Board { decks, board, guides, core_outs } => return print_boards(&decks, &board, &guides, core_outs),
@@ -573,7 +581,7 @@ fn print_study(s: &Study) {
         if r.n() == 0 { "-".to_string() } else { format!("{:.1}%", i.p * 100.0) }
     };
     println!(
-        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; seeds from {}; {:.1}s",
+        "{} ({}) vs {} ({}): {:.1}% [{:.1}-{:.1}] {}; games on the play {}, on the draw {}; {:.1} turns; seeds from {}; {:.1} core-s",
         s.a.name,
         s.a.pilot,
         s.b.name,

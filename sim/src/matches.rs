@@ -203,16 +203,12 @@ fn board_counts(ms: &[(u64, Result<MatchRecord, String>)]) -> ([[u32; 2]; 2], u3
 #[allow(clippy::too_many_arguments)]
 pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u32, trust: &Trust) -> Study {
     // The study and the replay check of its first pairs, played at once.
-    let k = (pairs as usize / 10).clamp(1, REPLAY_PAIRS).min(pairs as usize);
+    let k = crate::study::replay_pairs(pairs, REPLAY_PAIRS);
     let ((ms, seconds), (again, _)) = rayon::join(
         || play_pairs(pool, a, b, plans, base_seed, u64::from(pairs)),
         || play_pairs(pool, a, b, plans, base_seed, k as u64),
     );
-    let replay_check = if digest_of(&again) == digest_of(&ms[..2 * k]) {
-        format!("ok: first {k} pairs replayed identically")
-    } else {
-        format!("FAILED: first {k} pairs differ on replay")
-    };
+    let replay_check = crate::study::replay_verdict(k, digest_of(&again) == digest_of(&ms[..2 * k]));
 
     let mut matches = Record3::default();
     let (mut games, mut game1, mut post) = (Record3::default(), Record3::default(), Record3::default());

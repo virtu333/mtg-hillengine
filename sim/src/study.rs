@@ -35,6 +35,31 @@ pub const MAX_DECISIONS: u32 = 50_000;
 /// to check the results repeat.
 const REPLAY_PAIRS: usize = 50;
 
+/// A cap on the replay check's pairs (`--replay-pairs`), below the tenth
+/// of a study it replays by default. 0 skips the check.
+static REPLAY_LIMIT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
+
+pub fn set_replay_limit(n: usize) {
+    REPLAY_LIMIT.store(n, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Pairs the replay check plays again: the first tenth of `pairs`, at most
+/// `most` (and at most `--replay-pairs`).
+pub(crate) fn replay_pairs(pairs: u32, most: usize) -> usize {
+    (pairs as usize / 10).clamp(1, most).min(pairs as usize).min(REPLAY_LIMIT.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// The replay check's verdict on the first `k` pairs.
+pub(crate) fn replay_verdict(k: usize, same: bool) -> String {
+    if k == 0 {
+        "skipped (--replay-pairs 0)".to_string()
+    } else if same {
+        format!("ok: first {k} pairs replayed identically")
+    } else {
+        format!("FAILED: first {k} pairs differ on replay")
+    }
+}
+
 pub const ENGINE_REV: &str = env!("ENGINE_REV");
 
 #[derive(Clone)]
@@ -474,16 +499,12 @@ pub fn study_id(a: &Side, b: &Side, base_seed: u64, pairs: u32, unit: &str, boar
 
 pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, base_seed: u64, pairs: u32, trust: &Trust) -> Study {
     // The study and the replay check of its first pairs, played at once.
-    let k = (pairs as usize / 10).clamp(1, REPLAY_PAIRS).min(pairs as usize);
+    let k = replay_pairs(pairs, REPLAY_PAIRS);
     let ((rows, seconds), (again, _)) = rayon::join(
         || play_rows(pool, a, b, base_seed, u64::from(pairs)),
         || play_rows(pool, a, b, base_seed, k as u64),
     );
-    let replay_check = if digest(&again) == digest(&rows[..2 * k]) {
-        format!("ok: first {k} pairs replayed identically")
-    } else {
-        format!("FAILED: first {k} pairs differ on replay")
-    };
+    let replay_check = replay_verdict(k, digest(&again) == digest(&rows[..2 * k]));
 
     let mut games = Record3::default();
     let (mut on_play, mut on_draw) = (Record3::default(), Record3::default());
