@@ -27,6 +27,7 @@ import {
   manaGroupTooltip,
 } from "../../viewmodel/manaPoolGroups.ts";
 import type { ManaRestriction, ManaSpellGrant } from "../../adapter/types.ts";
+import { manaPenaltyText } from "../../viewmodel/manaPenalty.ts";
 
 const MANA_ORDER: ManaType[] = ["White", "Blue", "Black", "Red", "Green", "Colorless"];
 
@@ -751,6 +752,10 @@ export function ManaSourceSelectionUI() {
                   {selection.penalty === "Sacrifices" ? (
                     <span className="text-xs text-amber-200">
                       {t("manaSourceSelection.sacrifice")}
+                    </span>
+                  ) : manaPenaltyText(t, selection.penalty) ? (
+                    <span className="text-xs text-amber-200">
+                      {manaPenaltyText(t, selection.penalty)}
                     </span>
                   ) : null}
                 </button>

@@ -239,6 +239,9 @@ pub struct Model {
     scalars: [f32; SCALARS],
     /// Per card definition and zone.
     cards: Vec<[f32; ZONES]>,
+    /// A file of the strategic model (`strat`) holds these weights and
+    /// none of the above.
+    strat: Option<crate::strat::Model>,
 }
 
 impl Model {
@@ -246,6 +249,9 @@ impl Model {
     /// against `pool`. Cards the file doesn't name get the file's
     /// fallback for their kind and cost.
     pub fn parse(text: &str, pool: &CardPool) -> Result<Model, String> {
+        if text.lines().next().is_some_and(|l| l.trim() == crate::strat::HEADER) {
+            return Ok(Model { scalars: [0.0; SCALARS], cards: Vec::new(), strat: Some(crate::strat::Model::parse(text)?) });
+        }
         let mut scalars = [0.0f32; SCALARS];
         let mut by_key: HashMap<&str, [Option<f32>; ZONES]> = HashMap::new();
         // Fallbacks by zone, creature or not, and mana value up to 7.
@@ -291,11 +297,19 @@ impl Model {
                 cards[r.0 as usize][z] = named[z].unwrap_or(fallback);
             }
         }
-        Ok(Model { scalars, cards })
+        Ok(Model { scalars, cards, strat: None })
+    }
+
+    /// The strategic model, when the weights are of that kind.
+    pub fn strat(&self) -> Option<&crate::strat::Model> {
+        self.strat.as_ref()
     }
 
     /// The chance that `me` wins from here, as the model sees it.
     pub fn win_probability(&self, state: &GameState, me: PlayerId) -> f64 {
+        if let Some(m) = &self.strat {
+            return m.win_probability(state, me);
+        }
         let mut logit = 0.0f32;
         visit(state, |i, v| {
             let i = i as usize;

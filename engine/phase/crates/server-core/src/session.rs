@@ -8422,6 +8422,7 @@ mod tests {
             counter_type: None,
             available: vec![(CounterType::Plus1Plus1, 3)],
             max_total: None,
+            exact: false,
             pending_effect: Box::new(pending),
         };
         mgr.try_session(&code).unwrap().state = state;
@@ -9138,6 +9139,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
 
         // Non-canonical permutation [c, a, b] — not an enumerated candidate.

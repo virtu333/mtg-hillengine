@@ -351,6 +351,45 @@ describe("gameLoopController auto-pass authorization", () => {
     controller.dispose();
   });
 
+  it("holds the player's own spell and the triggers it makes, until the stack empties", async () => {
+    const { usePriorityHold } = await import("../../priorityHold");
+    usePriorityHold.getState().arm();
+    const waitingFor = priority(0);
+    const withStack = (ids: number[], phase = "PreCombatMain") => ({
+      ...stateFor(waitingFor, 0),
+      phase,
+      stack: ids.map((id) => buildStackEntry({ id, controller: 0 })),
+    }) as GameState;
+    const notifyAll = () => { for (const notify of [...storeSubscribers]) notify(); };
+    const passes = () => dispatchAction.mock.calls.length;
+    storeState = { waitingFor, gameState: withStack([5]), autoPassRecommended: true };
+    const controller = createGameLoopController({ mode: "local" });
+    controller.start();
+
+    // The armed hold takes the first window that would pass by itself: the spell.
+    await vi.advanceTimersByTimeAsync(500);
+    const spellWindow = passes();
+    // The spell resolved; its two triggers are on the stack. Still held.
+    storeState = { waitingFor, gameState: withStack([7, 8]), autoPassRecommended: true };
+    notifyAll();
+    await vi.advanceTimersByTimeAsync(500);
+    const triggerWindow = passes();
+    // The stack is empty again: the hold ends and the next window passes.
+    storeState = { waitingFor, gameState: withStack([]), autoPassRecommended: true };
+    notifyAll();
+    await vi.advanceTimersByTimeAsync(1000);
+    const afterEmpty = passes();
+    const holdState = usePriorityHold.getState();
+    usePriorityHold.getState().cancel();
+    controller.dispose();
+
+    expect(spellWindow).toBe(0);
+    expect(triggerWindow).toBe(0);
+    expect(afterEmpty).toBeGreaterThan(0);
+    expect(holdState.armed).toBe(false);
+    expect(holdState.active).toBeNull();
+  });
+
   it("holds auto-pass while a card gesture is held and resumes on release", async () => {
     const waitingFor = priority(0);
     storeState = { waitingFor, gameState: stateFor(waitingFor, 0), autoPassRecommended: true };

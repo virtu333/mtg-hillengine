@@ -391,10 +391,9 @@ fn heartmender_upkeep_removes_one_counter_from_each_of_your_creatures() {
 const THRULL_PARASITE: &str = "{T}, Pay 2 life: Remove a counter from target nonland permanent.";
 
 /// F2 (CR 608.2d): a finite untyped single removal ("Remove a counter from target
-/// nonland permanent", Thrull Parasite) removes exactly one counter, of one of
-/// the kinds present. Which kind is left to the counters' read order (the
-/// ordering rule itself is unit-tested beside `order_untyped_removal_kinds`),
-/// so this asserts only the invariants every run satisfies.
+/// nonland permanent", Thrull Parasite) removes exactly one counter. With two
+/// kinds present the ability's controller chooses which (audit B-09), and the
+/// other kind stays.
 #[test]
 fn thrull_parasite_finite_removal_removes_exactly_one_counter() {
     let mut scenario = GameScenario::new();
@@ -410,13 +409,35 @@ fn thrull_parasite_finite_removal_removes_exactly_one_counter() {
     assert_eq!(count_of(&runner, victim, &CounterType::Plus1Plus1), 1);
     assert_eq!(count_of(&runner, victim, &ice()), 1);
 
-    runner.activate(parasite, 0).target_object(victim).resolve();
+    let outcome = runner.activate(parasite, 0).target_object(victim).resolve();
+    let WaitingFor::RemoveCountersChoice {
+        player,
+        max_total,
+        exact,
+        ..
+    } = outcome.final_waiting_for().clone()
+    else {
+        panic!(
+            "two kinds on the target: the controller picks one, got {:?}",
+            outcome.final_waiting_for()
+        );
+    };
+    assert_eq!((player, max_total, exact), (P0, Some(1), true));
+    runner
+        .act(GameAction::ChooseCountersToRemove {
+            selections: vec![engine::types::game_state::CounterRemoveChoice {
+                counter_type: ice(),
+                count: 1,
+            }],
+        })
+        .expect("remove the ice counter");
+    runner.advance_until_stack_empty();
     let plus1 = count_of(&runner, victim, &CounterType::Plus1Plus1);
     let ice_left = count_of(&runner, victim, &ice());
-    assert_eq!(plus1 + ice_left, 1, "exactly one counter is removed");
-    assert!(
-        (plus1, ice_left) == (1, 0) || (plus1, ice_left) == (0, 1),
-        "the survivor is one of the two kinds: +1/+1={plus1}, ice={ice_left}"
+    assert_eq!(
+        (plus1, ice_left),
+        (1, 0),
+        "exactly the chosen counter is removed"
     );
 }
 

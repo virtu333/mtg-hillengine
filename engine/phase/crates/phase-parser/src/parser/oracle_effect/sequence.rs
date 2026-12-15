@@ -7083,6 +7083,7 @@ pub(super) fn apply_clause_continuation(
                                 rest_split_top_count: None,
                                 rest_order: DigRestOrder::Preserve,
                                 reveal: false,
+                                reveal_kept_only: false,
                                 enter_tapped: false,
                                 enters_attacking: false,
                                 source: DigSource::PriorLook,
@@ -7111,6 +7112,7 @@ pub(super) fn apply_clause_continuation(
                                 rest_split_top_count: None,
                                 rest_order: continuation_rest_order,
                                 reveal: false,
+                                reveal_kept_only: false,
                                 enter_tapped,
                                 enters_attacking,
                                 source: DigSource::PriorLook,
@@ -7165,6 +7167,7 @@ pub(super) fn apply_clause_continuation(
                 rest_split_top_count,
                 rest_order,
                 reveal,
+                reveal_kept_only,
                 enter_tapped: dig_enter_tapped,
                 enters_attacking: dig_enters_attacking,
                 enter_with_counters: dig_enter_with_counters,
@@ -7260,6 +7263,15 @@ pub(super) fn apply_clause_continuation(
                     // Applies to either keep: a second reveal-verb clause re-opens
                     // the public window for the shared pile.
                     if kept_dest.is_none() || reveal_verb {
+                        // CR 701.20a + CR 701.20e: after a private look, "you
+                        // may reveal a [quality] card from among them" reveals
+                        // the picked card only (Narset, Parter of Veils;
+                        // Ancient Stirrings). `reveal` stays the antecedent
+                        // marker for "revealed this way"; the resolver keeps
+                        // the rest of the pile private.
+                        if reveal_verb && !*reveal {
+                            *reveal_kept_only = true;
+                        }
                         *reveal = true;
                     }
                 }
@@ -15811,6 +15823,7 @@ mod tests {
             rest_split_top_count: None,
             rest_order: crate::types::ability::DigRestOrder::Preserve,
             reveal: false,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source: DigSource::Library,
@@ -20925,6 +20938,7 @@ mod tests {
             rest_split_top_count: None,
             rest_order: DigRestOrder::Preserve,
             reveal: false,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source: DigSource::Library,

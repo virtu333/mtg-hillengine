@@ -2543,6 +2543,7 @@ mod tests {
                     counter_type: None,
                     available: vec![(CounterType::Plus1Plus1, 2)],
                     max_total: None,
+                    exact: false,
                     pending_effect: effect(source),
                 },
                 Optional,

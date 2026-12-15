@@ -164,7 +164,9 @@ function BottomCards({ count, excluded, oppLine }: { count: number; excluded?: O
     if (id === excluded) return;
     if (bottom.includes(id)) setBottom(bottom.filter((b) => b !== id));
     else if (bottom.length < count) setBottom([...bottom, id]);
-    else setBottom([...bottom.slice(1), id]);
+    // With one to choose, a new click moves the choice; with more, a full
+    // pick list never drops a card the player chose.
+    else if (count === 1) setBottom([id]);
   };
   const ready = bottom.length === count;
   const done = () => {

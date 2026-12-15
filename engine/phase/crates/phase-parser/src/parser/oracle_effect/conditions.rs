@@ -7932,6 +7932,7 @@ pub(crate) fn try_parse_dig_instead_alternative(
         rest_split_top_count: alt_rest_split_top_count,
         rest_order: alt_effective_rest_order,
         reveal: *prev_reveal,
+        reveal_kept_only: false,
         enter_tapped: alt_enter_tapped,
         enters_attacking: alt_enters_attacking,
         source: DigSource::Library,

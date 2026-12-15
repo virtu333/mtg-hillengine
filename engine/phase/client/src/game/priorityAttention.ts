@@ -1,6 +1,7 @@
 import type { GameState, PlayerId, WaitingFor } from "../adapter/types";
 import { getPlayerId } from "../hooks/usePlayerId";
 import { shouldAutoPass } from "./autoPass";
+import { isPriorityWindowHeld } from "./priorityHold.ts";
 
 /**
  * Presentation-only timing for the priority-attention cues (glow, chime, tab
@@ -113,7 +114,8 @@ export function observeLocalDecision(
   if (!gameState || !waitingFor || !canActNow) return { kind: "away" };
   if (gameState.priority_player !== getPlayerId()) return { kind: "away" };
   if (waitingFor.type !== "Priority") return { kind: "engaged" };
-  if (shouldAutoPass(gameState, waitingFor, fullControl, autoPassRecommended)) {
+  // mtg-hillengine fork: a window held by "stop at my next priority" is the player's to answer.
+  if (shouldAutoPass(gameState, waitingFor, fullControl, autoPassRecommended) && !isPriorityWindowHeld(gameState)) {
     return { kind: "away" };
   }
   // Engine-published seats only: the pending priority seat against the active

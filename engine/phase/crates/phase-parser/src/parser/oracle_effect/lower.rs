@@ -21294,6 +21294,7 @@ mod where_x_tests {
                                 rest_split_top_count: None,
                                 rest_order: crate::types::ability::DigRestOrder::Preserve,
                                 reveal: true,
+                                reveal_kept_only: false,
                                 enter_tapped: false,
                                 enters_attacking: false,
                                 source: DigSource::Library,
