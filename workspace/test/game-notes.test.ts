@@ -90,6 +90,21 @@ describe('notes from the game table', () => {
     expect((await sam('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'x', lossReason: 'Bad luck' })).status).toBe(400);
   });
 
+  // Outside review 2026-12-15: a table whose first read of the saved note
+  // failed (a 502 mid-deploy) sent the picked reason with an empty note.
+  it('keeps the saved field a save leaves out', async () => {
+    const { app, sam, ana } = await setup();
+    await ana('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'Flooded.', lossReason: 'Matchup' });
+    await ana('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, lossReason: 'Mulligans and draws' });
+    expect((await ana('GET', '/api/auth/game-notes?key=ABCD-3')).json[0]).toMatchObject({ note: 'Flooded.', lossReason: 'Mulligans and draws' });
+    await ana('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'Flooded twice.' });
+    expect((await ana('GET', '/api/auth/game-notes?key=ABCD-3')).json[0]).toMatchObject({ note: 'Flooded twice.', lossReason: 'Mulligans and draws' });
+    const { matchId } = await engine(app, '/api/ingest/match', record('ABCD-3-9f2c'));
+    const m = (await sam('GET', '/api/matches')).json.find((x: any) => x.id === matchId);
+    expect(m.games[0]).toMatchObject({ note: 'Ana: Flooded twice.', lossReason: 'Mulligans and draws' });
+    expect((await ana('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1 })).status).toBe(400);
+  });
+
   it('takes a loss reason the player cleared off the filed game', async () => {
     const { app, sam, ana } = await setup();
     const { matchId } = await engine(app, '/api/ingest/match', { engine: { name: 'phase-rs', version: '0.1' }, recordId: 'ABCD-3-9f', complete: true, seats: [{ player: 'Sam', deck: izzet }, { player: 'Ana', deck: izzet }], games: [{ onPlay: 0, winner: 0 }] });

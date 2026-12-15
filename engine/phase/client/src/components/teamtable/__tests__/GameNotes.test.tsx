@@ -13,8 +13,8 @@ vi.mock("../../../services/multiplayerSession.ts", () => ({ loadWsSession: () =>
 interface Put {
   key: string;
   game: number;
-  note: string;
-  lossReason: string;
+  note?: string;
+  lossReason?: string;
 }
 
 /** The workspace: the GET answers when the test says so; PUTs are recorded. */
@@ -34,6 +34,26 @@ function workspace(saved: { game: number; note: string; lossReason?: string }[])
     }),
   );
   return { puts, load: () => answer(saved) };
+}
+
+/** The workspace mid-deploy: the first read of the saved notes fails with a 502, later reads work. */
+function flakyWorkspace(saved: { game: number; note: string; lossReason?: string }[]) {
+  const puts: Put[] = [];
+  let reads = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        puts.push(JSON.parse(init.body as string) as Put);
+        return Promise.resolve({ ok: true });
+      }
+      reads += 1;
+      return Promise.resolve(
+        reads === 1 ? { ok: false, status: 502 } : { ok: true, json: () => Promise.resolve(saved) },
+      );
+    }),
+  );
+  return { puts, reads: () => reads };
 }
 
 describe("game notes", () => {
@@ -61,6 +81,27 @@ describe("game notes", () => {
     });
     expect(screen.getByRole("textbox")).toHaveValue("Kept a one-lander");
     expect(ws.puts).toEqual([{ key: "ABCD-3", game: 1, note: "Kept a one-lander", lossReason: "Mulligans and draws" }]);
+  });
+
+  // Outside review 2026-12-15: a 502 on the first read read as "no note", and
+  // picking a reason then saved an empty note over the one already written.
+  it("never blanks a saved note it couldn't read", async () => {
+    const ws = flakyWorkspace([{ game: 1, note: "Kept a one-lander", lossReason: "Matchup" }]);
+    render(<GameNotes matchKey="ABCD-12" game={1} lost />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(ws.reads()).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts).toEqual([{ key: "ABCD-12", game: 1, lossReason: "Mulligans and draws" }]);
+
+    // The read is tried again and the saved note shows; the picked reason stays.
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(ws.reads()).toBe(2);
+    expect(screen.getByRole("textbox")).toHaveValue("Kept a one-lander");
+    expect(screen.getByRole("button", { name: "Mulligans and draws" })).toHaveAttribute("aria-pressed", "true");
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.at(-1)).toEqual({ key: "ABCD-12", game: 1, note: "Kept a one-lander", lossReason: "Mulligans and draws" });
   });
 
   it("keeps what was typed before the saved note loads", async () => {

@@ -9,6 +9,8 @@ const LOSS_REASONS = ["Matchup", "Correct lines", "Sideboarding", "Op deck famil
 /** What players see for a stored reason (workspace LOSS_REASON_LABELS). */
 const LOSS_REASON_LABELS: Record<string, string> = { "Correct lines": "Play mistakes", "Op deck familiarity": "Didn't know their deck", "Mana utilization": "Mana use" };
 const SAVE_DELAY_MS = 800;
+/** Waits before reading the saved note again after a failed read (a deploy's 502s pass in seconds). */
+const LOAD_RETRY_MS = [3000, 10000, 30000];
 
 /**
  * The workspace's key for this match: game code and server generation, the
@@ -91,6 +93,9 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   // (or can't be read): an earlier save would blank the field not yet loaded.
   // What the player changed before then wins over it, field by field.
   const loaded = useRef(false);
+  // Whether the saved copy was read. Until it is, a save sends only the fields
+  // this page wrote, and the workspace keeps the others as they are.
+  const read = useRef(false);
   const edited = useRef({ note: false, reason: false });
   const current = useRef({ note: written.get(id)?.note ?? "", reason: written.get(id)?.reason ?? "" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -110,7 +115,13 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
     // The reason is sent as it stands even when this screen doesn't think the
     // game was lost: a save never clears a reason recorded earlier. The
     // workspace files a reason only for the player who lost the game.
-    const body = JSON.stringify({ key: matchKey, game, note: current.current.note, lossReason: current.current.reason });
+    const ours = written.get(id);
+    const body = JSON.stringify({
+      key: matchKey,
+      game,
+      ...(read.current || ours?.note !== undefined ? { note: current.current.note } : {}),
+      ...(read.current || ours?.reason !== undefined ? { lossReason: current.current.reason } : {}),
+    });
     pending.current = body;
     timer.current = setTimeout(() => {
       pending.current = null;
@@ -135,10 +146,14 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   // Pick up what this player already wrote for this game (the screen can reopen).
   useEffect(() => {
     let live = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     loaded.current = false;
-    const finish = (saved?: { note: string; lossReason?: string }) => {
+    read.current = false;
+    // `saved` is the saved copy (undefined: none yet); `ok` is false when it couldn't be read.
+    const finish = (saved: { note: string; lossReason?: string } | undefined, ok: boolean) => {
       if (!live) return;
       loaded.current = true;
+      read.current = ok;
       // Per field: this mount's edit, else this page's last write, else the saved copy.
       const ours = written.get(id);
       const next = {
@@ -151,12 +166,27 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       // This mount's edits, or text an earlier box showed but never got sent.
       if (edited.current.note || edited.current.reason || ours?.unsent) schedule();
     };
-    fetch(`/api/auth/game-notes?key=${encodeURIComponent(matchKey)}`, { credentials: "same-origin", headers: { accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: { game: number; note: string; lossReason?: string }[]) => finish(Array.isArray(rows) ? rows.find((r) => r.game === game) : undefined))
-      .catch(() => finish());
+    const load = (attempt: number) => {
+      fetch(`/api/auth/game-notes?key=${encodeURIComponent(matchKey)}`, { credentials: "same-origin", headers: { accept: "application/json" } })
+        .then((r) => {
+          if (!r.ok) throw new Error(`notes read ${r.status}`);
+          return r.json();
+        })
+        .then((rows: { game: number; note: string; lossReason?: string }[]) => {
+          if (!Array.isArray(rows)) throw new Error("notes read: not a list");
+          finish(rows.find((r) => r.game === game), true);
+        })
+        .catch(() => {
+          if (!live) return;
+          // Edits save meanwhile, field by field; the saved copy fills the rest once read.
+          if (!loaded.current) finish(undefined, false);
+          if (attempt < LOAD_RETRY_MS.length) retry = setTimeout(() => load(attempt + 1), LOAD_RETRY_MS[attempt]);
+        });
+    };
+    load(0);
     return () => {
       live = false;
+      clearTimeout(retry);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- schedule reads refs; reload only for another game
   }, [matchKey, game, id]);
