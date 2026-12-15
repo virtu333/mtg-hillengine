@@ -117,8 +117,8 @@ function contrast(a: string, b: string): number {
 /** The `--tt-*` colours the table's stylesheet sets on `.tt`. */
 function baseVars(): Record<string, string> {
   const tableCss = readFileSync(resolve(__dirname, "../teamTable.css"), "utf8");
-  const block = /\n\.tt \{([^}]*)\}/.exec(tableCss)?.[1] ?? "";
   const vars: Record<string, string> = {};
+  const block = [...tableCss.matchAll(/\n\.tt \{([^}]*)\}/g)].map((m) => m[1]).join("\n");
   for (const m of block.matchAll(/(--tt-[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) vars[m[1]] = m[2];
   return vars;
 }
@@ -141,6 +141,8 @@ describe("every board keeps the table's signals readable", () => {
   it("reads the table's own colours", () => {
     expect(base["--tt-gold"]).toMatch(/^#/);
     expect(base["--tt-muted"]).toMatch(/^#/);
+    expect(base["--tt-exile-edge"]).toMatch(/^#/);
+    expect(base["--tt-yard-edge"]).toMatch(/^#/);
   });
   for (const board of BOARDS) {
     it(board.name, () => {
