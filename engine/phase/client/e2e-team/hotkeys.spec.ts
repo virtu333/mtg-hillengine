@@ -29,26 +29,39 @@ async function holdSpace(page: Page, ms: number, shift = false): Promise<void> {
   if (shift) await page.keyboard.up("Shift");
 }
 
+/** Ana's passing loops still going: a failed test leaves one behind, so each test ends them. */
+const loops = new Set<() => Promise<void>>();
+test.afterEach(async () => {
+  await Promise.all([...loops].map((stop) => stop()));
+});
+
 /**
  * Ana passes whenever she has priority, until stopped. `act` runs first; when
  * it returns true she has acted herself, or holds priority, and does not pass.
+ * Every turn of the loop waits at least a moment, so it can never spin.
  */
 function hostKeepsPassing(t: Table, act?: () => Promise<boolean>): { stop: () => Promise<void> } {
   let running = true;
   const loop = (async () => {
     while (running) {
+      const revision = t.host.revision;
       if (t.host.mine() && t.host.state?.waiting_for.type === "Priority") {
-        const revision = t.host.revision;
         const acted = act ? await act().catch(() => false) : false;
         if (!acted) await t.host.play({ type: "PassPriority" }).catch(() => undefined);
-        // Holding (or acted): wait for the game to move before looking again.
-        else await t.host.until("a change", () => !running || t.host.revision > revision, 500).catch(() => undefined);
-      } else {
-        await t.host.until("Ana's priority", () => !running || t.host.mine(), 1_000).catch(() => undefined);
       }
+      if (!running) break;
+      // Wait for the game to move (or a moment) before looking again.
+      await t.host.until("a change", () => !running || t.host.revision > revision, 500).catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 20));
     }
   })();
-  return { stop: async () => { running = false; await loop; } };
+  const stop = async () => {
+    running = false;
+    loops.delete(stop);
+    await loop;
+  };
+  loops.add(stop);
+  return { stop };
 }
 
 /** Ana casts two rituals on her own turn and passes: Ben has priority with both on the stack. */
