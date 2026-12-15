@@ -511,6 +511,20 @@ function saveWasmAiResumePointer(
   });
 }
 
+/**
+ * Keep the deck each AI seat actually plays on this game's saved pointer, so
+ * the table can name the bot's list (the pick may have been Random).
+ */
+function recordAiSeatDeckNames(gameId: string, names: readonly (string | null)[]): void {
+  if (names.length === 0) return;
+  const meta = loadActiveGame();
+  if (meta?.id !== gameId || !meta.aiSeats) return;
+  saveActiveGame({
+    ...meta,
+    aiSeats: meta.aiSeats.map((seat, index) => ({ ...seat, deckName: names[index] ?? seat.deckName ?? null })),
+  });
+}
+
 function nativeFallbackReason(error: unknown): string {
   return error instanceof NativeEngineVersionMismatchError
     ? "server_version_mismatch"
@@ -545,6 +559,8 @@ export async function buildLocalAiDeckList(
   seats: readonly LocalAiSeatPlan[],
   launchDeck?: LaunchDeckSnapshot,
   localSleeves?: GameSleeveBindings,
+  /** Filled with each AI seat's deck name (index 0 = first AI opponent). */
+  aiDeckNames?: (string | null)[],
 ): Promise<DeckListPayload> {
   const presentation = launchDeck?.presentation ?? (deck && !(formatConfig && formatSuppliesDeck(formatConfig.format))
     ? captureActiveDeckSleeve()
@@ -745,6 +761,7 @@ export async function buildLocalAiDeckList(
     excludeIds,
   });
 
+  aiDeckNames?.splice(0, aiDeckNames.length, ...picks.map((pick) => pick.name));
   const snapshot = captureSubmissionArtPreferences();
   const [playerSubmitted, ...aiSubmitted] = await Promise.all([
     submitParsedDeck(playerDeck, snapshot, presentation),
@@ -1892,6 +1909,7 @@ export function GameProvider({
     activateGameSleeve(gameId);
     const buildLocalDeckList = async () => {
       const localSleeves: GameSleeveBindings = { 0: localSelection.localSleeve };
+      const aiDeckNames: (string | null)[] = [];
       const list = await buildLocalAiDeckList(
         tRef.current,
         randomPlayerDeck ? null : (localSelection.parsedDeck ?? EMPTY_PARSED_DECK),
@@ -1904,8 +1922,10 @@ export function GameProvider({
         resolveLocalAiSeatPlan(gameId, playerCount ?? 2),
         localSelection,
         localSleeves,
+        aiDeckNames,
       );
       if (!cancelled) activateGameSleeve(gameId, localSleeves);
+      if (!cancelled) recordAiSeatDeckNames(gameId, aiDeckNames);
       return list;
     };
 
@@ -2546,10 +2566,13 @@ export function GameProvider({
                     id: gameId,
                     mode: "ai",
                     difficulty: difficulty ?? "Medium",
+                    // Keep each seat's chosen deck and dealt deck name (saved at setup).
                     aiSeats: deckList
-                      ? nativeAiSeatsFromDeckList(deckList).map((seat) => ({
-                          difficulty: seat.difficulty,
-                        }))
+                      ? nativeAiSeatsFromDeckList(deckList).map((seat, index) => {
+                          const prior = loadActiveGame();
+                          const priorSeat = prior?.id === gameId ? prior.aiSeats?.[index] : undefined;
+                          return priorSeat ? { ...priorSeat, difficulty: seat.difficulty } : { difficulty: seat.difficulty };
+                        })
                       : undefined,
                     formatConfig,
                     nativeSession: session,

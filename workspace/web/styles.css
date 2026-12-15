@@ -318,3 +318,65 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .src-detail > div { flex: 1 1 200px; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 640px) { .src-detail { padding-left: 8px; } .src-grid { grid-template-columns: 80px minmax(0, 1fr) 96px 52px; } .src-grid > :nth-child(4) { display: none; } }
+
+/* Metagame page */
+.mg-layout { flex-wrap: nowrap; align-items: flex-start; }
+.mg-main { min-width: 0; gap: 24px; }
+.mg-card { padding: 20px 24px; }
+.mg-format { height: 34px; }
+.mg-btnlink { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
+.mg-count { font-size: 12px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--line); display: inline-flex; align-items: center; justify-content: center; }
+.mg-table th, .mg-table td { white-space: nowrap; vertical-align: middle; }
+.mg-table thead th { vertical-align: bottom; }
+.mg-table .num, .mg-vs .num, .t .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mg-sort { color: inherit; font-weight: 500; text-decoration: none; }
+.mg-sort[aria-pressed='true'] { color: var(--ink); font-weight: 600; }
+.mg-sub { font-size: 12px; font-weight: 400; color: var(--muted); }
+.mg-deck { display: flex; align-items: center; gap: 8px; }
+.mg-deck a { color: var(--ink); text-decoration: none; font-weight: 500; }
+.mg-table tr.mg-on td { background: var(--tint-good); }
+.mg-share { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.mg-share i { display: inline-block; height: 4px; border-radius: 2px; background: var(--accent); opacity: .55; min-width: 2px; }
+.mg-share span { min-width: 44px; }
+.mg-other td { color: var(--muted); }
+.mg-other a { color: var(--muted); }
+.mg-foot { padding-top: 12px; }
+.mg-lists { flex-wrap: nowrap; }
+.mg-lists > .card { flex: 2 1 0; gap: 14px; }
+.mg-lists > .card:first-child { flex: 3 1 0; }
+.mg-line { display: flex; flex-direction: column; gap: 4px; }
+.mg-linehead { gap: 10px; flex-wrap: nowrap; align-items: baseline; }
+.mg-linehead > a, .mg-linehead > span:nth-child(2) { font-weight: 500; }
+.mg-facts { white-space: nowrap; }
+.mg-date { color: var(--muted); font-size: 13px; width: 48px; flex-shrink: 0; }
+.mg-top { padding-left: 58px; line-height: 1.5; }
+.mg-top a, .mg-vs a, .mg-linehead a { color: var(--ink); text-decoration: none; }
+.mg-top a:hover, .mg-vs a:hover, .mg-linehead a:hover { text-decoration: underline; }
+.mg-add { align-self: flex-start; }
+.mg-panel { width: 320px; flex-shrink: 0; position: sticky; top: 24px; gap: 18px; padding: 20px 22px; }
+.mg-panelhead { flex-wrap: nowrap; gap: 10px; }
+.mg-stat { gap: 4px; }
+.mg-label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.mg-big { font-size: 24px; font-weight: 600; font-family: 'Space Grotesk', Inter, sans-serif; }
+.mg-range { position: relative; height: 10px; margin-top: 6px; background: var(--line); border-radius: 5px; }
+.mg-range .mg-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.mg-range b { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .35; border-radius: 5px; }
+.mg-range em { position: absolute; top: -2px; width: 4px; height: 14px; margin-left: -2px; background: var(--accent); border-radius: 2px; }
+.mg-axis { display: flex; justify-content: space-between; font-size: 11px; }
+.mg-vs { width: 100%; border-collapse: collapse; }
+.mg-vs td { padding: 4px 0; }
+.mg-vs td + td { padding-left: 10px; }
+.mg-gap { height: 6px; border-top: 1px dashed var(--line); }
+.mg-kinds { gap: 6px; flex-wrap: nowrap; }
+.mg-kinds .opt { width: auto; }
+.mg-paste { height: auto; min-height: 110px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 13px; }
+.mg-shot { max-width: 240px; max-height: 160px; border-radius: 6px; border: 1px solid var(--line); }
+.mg-pick { height: 32px; min-width: 200px; }
+.mg-check td { vertical-align: middle; }
+.mg-names td { min-width: 120px; }
+.mg-names a, .mg-unmatched a { color: var(--ink); text-decoration: none; }
+.mg-names a:hover { text-decoration: underline; }
+.mg-unmatched td { vertical-align: middle; }
+.mg-diff { color: var(--warn); }
+.mg-x { margin-left: 6px; color: var(--muted); text-decoration: none; }
+@media (max-width: 1100px) { .mg-layout { flex-wrap: wrap; } .mg-panel { width: 100%; position: static; } .mg-lists { flex-wrap: wrap; } .mg-card { overflow-x: auto; } }

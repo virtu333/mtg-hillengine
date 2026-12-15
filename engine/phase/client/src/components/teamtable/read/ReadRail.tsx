@@ -3,7 +3,8 @@ import { useMemo, useRef, useState } from "react";
 import type { GameState, PlayerId } from "../../../adapter/types.ts";
 import { TEAM_DECKS_FEED_ID } from "../../../config/teamMode.ts";
 import { getCachedFeed } from "../../../services/feedPersistence.ts";
-import { useGameStore } from "../../../stores/gameStore.ts";
+import { wantsClosedDecklists } from "../../../adapter/aiHandReading.ts";
+import { loadActiveGame, useGameStore } from "../../../stores/gameStore.ts";
 import type { Feed, FeedDeck } from "../../../types/feed.ts";
 import { knownPileCards } from "../../../viewmodel/knownCards.ts";
 import { ManaCostSymbols } from "../../mana/ManaCostSymbols.tsx";
@@ -75,6 +76,18 @@ function teamDecks(feed: Feed | null): FeedDeck[] {
   });
 }
 
+/**
+ * The bot's list in a bot game with open lists: the deck its seat was dealt,
+ * saved with the game when it started. Null in any other game.
+ */
+function openBotDeckName(gameId: string | null, opponent: PlayerId): string | null {
+  const meta = loadActiveGame();
+  if (!gameId || meta?.id !== gameId || meta.mode !== "ai") return null;
+  const seat = meta.aiSeats?.[opponent - 1];
+  if (!seat?.deckName || wantsClosedDecklists(seat.difficulty)) return null;
+  return seat.deckName;
+}
+
 function Chevron({ up }: { up: boolean }) {
   return (
     <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true">
@@ -133,7 +146,10 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
     [gameState, shown, opponent, me, listed],
   );
   const ranked = useMemo(() => rankDecks(decks, evidence), [decks, evidence]);
-  const deckName = read.deck && decks.some((d) => d.name === read.deck) ? read.deck : evidence.size > 0 ? ranked[0] ?? null : null;
+  const gameId = useGameStore((s) => s.gameId);
+  const botDeck = useMemo(() => openBotDeckName(gameId, opponent), [gameId, opponent]);
+  const onList = (name: string | null) => !!name && decks.some((d) => d.name === name);
+  const deckName = onList(read.deck) ? read.deck : onList(botDeck) ? botDeck : evidence.size > 0 ? ranked[0] ?? null : null;
   const deck = decks.find((d) => d.name === deckName) ?? null;
   const names = useMemo(
     () => [...(deck?.main ?? []), ...(deck?.sideboard ?? [])].map((entry) => entry.name).concat([...evidence.values()].map((c) => c.name)),

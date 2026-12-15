@@ -21,6 +21,7 @@ import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './fo
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
+import { mountMetagame } from './metagame.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
 
 export interface AppOptions {
@@ -36,7 +37,7 @@ export interface AppOptions {
   /** The Phase server that replays logs for blind review (server/reviews.ts). */
   phase?: PhaseReviewOptions;
   /** Meta share refresh: how to fetch a page, and each starting deck's archetype link by "format:lowercase name". */
-  meta?: { fetchText?: (url: string) => Promise<string>; seedUrls?: Map<string, string> };
+  meta?: { fetchText?: (url: string) => Promise<string>; seedUrls?: Map<string, string>; /** Pins the Metagame page's date (tests). */ today?: () => string };
   /** Reading pasted event links and screenshots with Claude (server/events.ts). Off without a client. */
   events?: EventReaderOptions;
 }
@@ -505,6 +506,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const read = PLAY_READS.find((r) => r === b.read);
     const style = PLAY_STYLES.find((s) => s === b.style);
     const lists = b.lists === 'closed' ? 'closed' : 'open';
+    // The bot's deck: any list the game client offers in this format. Unset plays a random one.
+    let bot: string | undefined;
+    if (opponent === 'bot' && b.botVersionId) {
+      const pick = feedEntries(deck.format).find((e) => e.v.id === b.botVersionId);
+      if (!pick) throw bad("The game client doesn't offer that bot deck.");
+      bot = pick.name;
+    }
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
 
     if (opponent === 'teammate' && b.host === true) {
@@ -526,7 +534,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------
@@ -983,7 +991,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
   });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
-  mountEvents(app, { store, isAdmin, reader: events });
+  const reading = mountEvents(app, { store, isAdmin, reader: events });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
@@ -1256,7 +1264,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         addVersion(deck, lists, `Starting list: MTGGoldfish featured list, fetched ${day}. ${url}`, 'mtgo', by);
         added.push(a.name);
       }
-      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: fresh.updates.length, added, dropped: fresh.dropped.map((d) => d.name), skipped };
+      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: fresh.updates.length, added, dropped: fresh.dropped.map((d) => d.name), skipped, page };
       return store.put('metaRefreshes', r);
     });
     return record;
@@ -1264,7 +1272,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/meta-refresh', (c) => {
     const format = c.req.query('format') ?? 'standard';
     const last = lastRefresh(format);
-    return c.json({ last: last ?? null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? 'MTGGoldfish' : null });
+    return c.json({ last: last ? { ...last, page: undefined } : null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? 'MTGGoldfish' : null });
   });
   app.post('/api/admin/meta-refresh', async (c) => {
     adminOnly(c);
@@ -1276,9 +1284,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (weekly ? !weeklyDue(last) : manualWait(last) > 0) throw new HttpError(429, 'Shares were updated in the last day. Try again tomorrow.');
     if (refreshing.has(format)) throw new HttpError(409, 'An update is already running.');
     refreshing.add(format);
-    try { return c.json(await refreshMeta(format, c.get('player')?.name)); }
+    try { return c.json({ ...(await refreshMeta(format, c.get('player')?.name)), page: undefined }); }
     finally { refreshing.delete(format); }
   });
+
+  mountMetagame(app, { store, isAdmin, fetchText, reading, today: meta?.today });
 
   // ---------- backups (admins) ----------
   // A consistent copy of the whole database, made now (SQLite VACUUM INTO). Decision logs and
