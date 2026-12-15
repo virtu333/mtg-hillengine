@@ -231,7 +231,7 @@ pub fn features(state: &GameState, me: PlayerId) -> [f32; N] {
     let op = state.opponent(me);
     let a = sum(state, me);
     let b = sum(state, op);
-    let (mine, theirs) = eval::threats(state, me);
+    let (value, (mine, theirs)) = eval::evaluate_with_threats(state, me);
     let cap = |x: u32, at: u32, over: f32| x.min(at) as f32 / over;
     let capf = |x: f64, at: f64, over: f64| (x.min(at) / over) as f32;
     let mana = |s: &Sum| (eval::mana_value(f64::from(s.lands) + 0.7 * f64::from(s.other_mana)) / 10.0) as f32;
@@ -264,7 +264,7 @@ pub fn features(state: &GameState, me: PlayerId) -> [f32; N] {
     let own_turn = turn.div_ceil(2);
     [
         1.0,
-        (eval::evaluate(state, me) / 20.0).clamp(-3.0, 3.0) as f32,
+        (value / 20.0).clamp(-3.0, 3.0) as f32,
         (eval::life_value(a.life) / 10.0) as f32,
         (eval::life_value(b.life) / 10.0) as f32,
         capf(a.board, 40.0, 10.0),
