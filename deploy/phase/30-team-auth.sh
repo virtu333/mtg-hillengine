@@ -16,7 +16,8 @@
 # Otherwise, with TEAM_PASSWORD: HTTP basic auth, user "team".
 #
 # With PHASE_WORKSPACE_URL it also serves the team's decks at /feeds/team.json
-# from the workspace. The player's cookie or basic-auth header goes along, so
+# (Standard), /feeds/team-modern.json and /feeds/team-pioneer.json from the
+# workspace. The player's cookie or basic-auth header goes along, so
 # no secret is written here. PHASE_TEAM_DECKS_URL (set in the image) points the
 # client there.
 #
@@ -106,19 +107,26 @@ else
   echo "30-team-auth.sh: no TEAM_SIGN_IN or TEAM_PASSWORD, client is open" >&2
 fi
 
+# One feed per format: Standard at /feeds/team.json, the others beside it
+# (/feeds/team-modern.json), where the client's feed registry looks for them.
+team_feeds="team.json:standard team-modern.json:modern team-pioneer.json:pioneer"
 if [ -n "$workspace" ] && { [ -n "$profiles" ] || [ -n "${TEAM_PASSWORD:-}" ]; }; then
-  {
-    printf 'location = /feeds/team.json {\n'
-    printf '  set $team_feed "%s/api/phase/feed?format=standard";\n' "$workspace"
-    printf '  proxy_pass $team_feed;\n'
-    # Signed in with a profile, the session cookie is what the workspace checks.
-    [ -n "$profiles" ] || printf '  proxy_set_header Cookie "";\n'
-    printf '  add_header Cache-Control "no-store" always;\n'
-    printf '}\n'
-  } >> "$conf"
-  echo "30-team-auth.sh: team decks at /feeds/team.json from $workspace"
+  for feed in $team_feeds; do
+    {
+      printf 'location = /feeds/%s {\n' "${feed%%:*}"
+      printf '  set $team_feed "%s/api/phase/feed?format=%s";\n' "$workspace" "${feed#*:}"
+      printf '  proxy_pass $team_feed;\n'
+      # Signed in with a profile, the session cookie is what the workspace checks.
+      [ -n "$profiles" ] || printf '  proxy_set_header Cookie "";\n'
+      printf '  add_header Cache-Control "no-store" always;\n'
+      printf '}\n'
+    } >> "$conf"
+  done
+  echo "30-team-auth.sh: team decks at /feeds/team.json (and team-modern.json, team-pioneer.json) from $workspace"
 else
-  printf 'location = /feeds/team.json { return 404; }\n' >> "$conf"
+  for feed in $team_feeds; do
+    printf 'location = /feeds/%s { return 404; }\n' "${feed%%:*}" >> "$conf"
+  done
 fi
 
 if [ -n "$upstream" ]; then

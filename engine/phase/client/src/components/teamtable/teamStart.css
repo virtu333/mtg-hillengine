@@ -5,6 +5,7 @@
 .tt-start-deck span { font-weight: 400; color: var(--tt-muted); }
 .tt-start h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
 .tt-start-sub { margin: -6px 0 0; color: var(--tt-muted); font-size: 14px; }
+.tt-start-gaps { color: var(--tt-gold); }
 .tt-start-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tt-start-games li { display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 14px; background: var(--tt-panel-2); border: 1px solid var(--tt-line); font-size: 16px; }
 .tt-start-games .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
