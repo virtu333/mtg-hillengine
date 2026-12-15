@@ -20,7 +20,9 @@
 # The web image already live. Its hashed assets are carried into the new image
 # (see the "carried" stage), so a browser still running the previous build can
 # fetch them after a deploy.
-ARG PREVIOUS_WEB_IMAGE=ghcr.io/virtu333/phase-web:latest
+# CI passes ghcr.io/virtu333/phase-web:latest. The default, the empty stage
+# "no-previous-web", keeps fresh, local and fork builds from pulling it.
+ARG PREVIOUS_WEB_IMAGE=no-previous-web
 
 FROM rust:1-bookworm AS toolchain
 ARG NODE_VERSION=24.22.1
@@ -118,33 +120,21 @@ EXPOSE 9374
 # PHASE_ALLOWED_ORIGIN (the web client's https origin) limits which site may open game sockets.
 CMD ["sh", "-c", "mkdir -p \"$PHASE_DATA_DIR\" && cp /opt/phase/card-data.json \"$PHASE_DATA_DIR/card-data.json\" && exec phase-server ${PHASE_ALLOWED_ORIGIN:+--allowed-origin \"$PHASE_ALLOWED_ORIGIN\"}"]
 
-# A returning browser runs the previous build from its service worker until the
-# new one takes over. That build asks for its own hashed files (engine WASM, JS
-# chunks, card-data-<hash>.json); without them nginx answers 404 or index.html
-# and the game fails to start ("WebAssembly compile: HTTP status code is not
-# ok", "Failed to parse card database"). So the new image also serves files the
-# live image served: all of the live build's own files (listed in
-# /usr/share/nginx/build-files.txt; an image without that list keeps
-# everything), and older generations' files only while under two weeks old.
+# A returning browser runs an earlier build from its service worker until the
+# new one takes over, and that build asks for its own hashed files. Without them
+# nginx answers 404 or index.html and the game fails to start ("WebAssembly
+# compile: HTTP status code is not ok", "Failed to parse card database"). So the
+# new image also serves the files of the two builds before it, taken from the
+# live image (deploy/phase/carry-web-assets.sh).
+FROM alpine:3.20 AS no-previous-web
+RUN mkdir -p /usr/share/nginx/html
 FROM ${PREVIOUS_WEB_IMAGE} AS previous-web
 FROM alpine:3.20 AS carried
 COPY --from=previous-web /usr/share/nginx/ /prev/
-RUN mkdir -p /keep && cd /prev/html \
- && if [ -f /prev/build-files.txt ]; then \
-      cat /prev/build-files.txt; \
-      find assets -type f -mtime -14 2>/dev/null; \
-      find . -maxdepth 1 -type f -name 'card-data-*.json*' -mtime -14; \
-    else \
-      find assets -type f 2>/dev/null; \
-      find . -maxdepth 1 -type f -name 'card-data-*.json*'; \
-    fi | sed 's#^\./##' | sort -u | while read -r f; do [ ! -f "$f" ] || echo "$f"; done > /tmp/keep.txt \
- && if [ -s /tmp/keep.txt ]; then tar -cf - -T /tmp/keep.txt | tar -xpf - -C /keep; fi \
- && echo "carried from the live image: $(wc -l < /tmp/keep.txt) files"
-
-# This build's own hashed files, so the next image knows to keep them whatever their age.
-FROM alpine:3.20 AS build-files
 COPY --from=client /src/client/dist/ /dist/
-RUN cd /dist && { find assets -type f 2>/dev/null; find . -maxdepth 1 -type f -name 'card-data-*.json*' | sed 's#^\./##'; } | sort > /build-files.txt
+COPY --chmod=0755 --from=deploy carry-web-assets.sh /usr/local/bin/
+RUN cd /dist && { find assets -type f 2>/dev/null; find . -maxdepth 1 -type f -name 'card-data-*.json*' | sed 's#^\./##'; } | sort > /own.txt \
+ && carry-web-assets.sh /prev /own.txt /out
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS web
 LABEL org.opencontainers.image.source=https://github.com/virtu333/mtg-hillengine
@@ -156,8 +146,8 @@ COPY --chmod=0755 client/deploy/phase-web/40-phase-web-config.sh /docker-entrypo
 COPY --chmod=0755 --from=deploy 30-team-auth.sh /docker-entrypoint.d/
 # The team-deck feed 30-team-auth.sh serves when PHASE_WORKSPACE_URL is set.
 ENV PHASE_TEAM_DECKS_URL=/feeds/team.json
-COPY --from=carried /keep/ /usr/share/nginx/html/
-COPY --from=build-files /build-files.txt /usr/share/nginx/build-files.txt
+COPY --from=carried /out/html/ /usr/share/nginx/html/
+COPY --from=carried /out/builds/ /usr/share/nginx/builds/
 COPY --from=client /src/client/dist/ /usr/share/nginx/html/
 # Trimmed team client (client/src/config/teamMode.ts): Standard, Bo3, team decks.
 ENV PHASE_TEAM_MODE=1
