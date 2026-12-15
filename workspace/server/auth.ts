@@ -68,10 +68,12 @@ const PENDING_COOKIE = 'cw_pending';
 const OAUTH_COOKIE = 'cw_oauth';
 const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
-const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/table-reports', '/api/auth/spectate-ticket', '/api/phase/feed']);
+const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/table-reports', '/api/auth/lobby', '/api/auth/spectate-ticket', '/api/phase/feed']);
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 7;
 const INVITE_MAX_DAYS = 90;
+/** Codes made by players who aren't admins last this long. */
+const MEMBER_INVITE_DAYS = 3;
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const token = () => randomBytes(32).toString('base64url');
@@ -507,20 +509,25 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   });
 
   // ---------- admin ----------
+  // Anyone signed in can make invites. Admins see and revoke all of them and pick how long they last;
+  // everyone else sees their own, which last MEMBER_INVITE_DAYS.
+  const isAdmin = (c: Context) => !!c.get('legacy') || !!me(c).admin;
+  const mine = (c: Context, i: Invite) => isAdmin(c) || i.createdBy === me(c).name;
   app.get('/api/auth/invites', (c) => {
-    admin(c);
-    return c.json(store.all<Invite>('invites').filter((i) => !i.usedBy && i.expiresAt > nowIso()));
+    const all = isAdmin(c);
+    return c.json(store.all<Invite>('invites').filter((i) => !i.usedBy && i.expiresAt > nowIso() && (all || mine(c, i))));
   });
   app.post('/api/auth/invites', (c) => {
-    admin(c);
     const asked = Number(c.req.query('days'));
-    const days = Number.isFinite(asked) && asked > 0 ? Math.min(Math.round(asked), INVITE_MAX_DAYS) || 1 : INVITE_DAYS;
+    const days = !isAdmin(c) ? MEMBER_INVITE_DAYS
+      : Number.isFinite(asked) && asked > 0 ? Math.min(Math.round(asked), INVITE_MAX_DAYS) || 1 : INVITE_DAYS;
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const code = Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join('');
     return c.json(store.put<Invite>('invites', { id: code, createdBy: c.get('player')?.name ?? 'team', createdAt: nowIso(), expiresAt: inDays(days), joined: [] }), 201);
   });
   app.delete('/api/auth/invites/:code', (c) => {
-    admin(c);
+    const inv = store.get<Invite>('invites', c.req.param('code'));
+    if (inv && !mine(c, inv)) throw new AuthError(403, 'You can only revoke your own invites.');
     store.delete('invites', c.req.param('code'));
     return c.json({ ok: true });
   });

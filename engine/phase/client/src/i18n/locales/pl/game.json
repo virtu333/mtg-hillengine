@@ -1401,6 +1401,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Skontruj, chyba że zapłacisz",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Wybierz koszt",
       "title": "{{effect}}, chyba że zapłacisz",
       "titleChooseOne": "{{effect}}, chyba że zapłacisz jeden",

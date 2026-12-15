@@ -107,7 +107,7 @@ describe('profiles', () => {
     expect(JSON.stringify(ps)).not.toContain('scrypt');
   });
 
-  it('lets anyone join with an invite until it expires or is revoked, and only admins make them', async () => {
+  it('lets anyone join with an invite until it expires or is revoked', async () => {
     const app = make();
     const admin = browser(app);
     await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
@@ -117,7 +117,6 @@ describe('profiles', () => {
     expect(week).toBeLessThan(7.1 * 864e5);
     const sam = browser(app);
     expect((await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: inv.id.toLowerCase() })).status).toBe(201);
-    expect((await sam.req('POST', '/api/auth/invites')).status).toBe(403);
     const kim = browser(app);
     expect((await kim.req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: inv.id })).status).toBe(201);
     expect((await admin.req('GET', '/api/auth/invites')).json).toEqual([expect.objectContaining({ id: inv.id, joined: ['Sam', 'Kim'] })]);
@@ -125,6 +124,25 @@ describe('profiles', () => {
     expect((await browser(app).req('POST', '/api/auth/signup', { name: 'SAM', password: 'long enough', invite: inv.id })).status).toBe(409);
     await admin.req('DELETE', `/api/auth/invites/${inv.id}`);
     expect((await browser(app).req('POST', '/api/auth/signup', { name: 'Lee', password: 'long enough', invite: inv.id })).status).toBe(400);
+  });
+
+  it('lets players make 3-day invites and manage only their own', async () => {
+    const app = make();
+    const admin = browser(app);
+    await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const adminCode = (await admin.req('POST', '/api/auth/invites')).json.id;
+    const sam = browser(app);
+    await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: 'team-secret' });
+    const made = await sam.req('POST', '/api/auth/invites?days=30');
+    expect(made.status).toBe(201);
+    expect(Math.round((Date.parse(made.json.expiresAt) - Date.now()) / 864e5)).toBe(3);
+    expect((await sam.req('GET', '/api/auth/invites')).json.map((i: any) => i.id)).toEqual([made.json.id]);
+    expect((await sam.req('DELETE', `/api/auth/invites/${adminCode}`)).status).toBe(403);
+    expect((await browser(app).req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: made.json.id })).status).toBe(201);
+    expect((await admin.req('GET', '/api/auth/invites')).json).toHaveLength(2);
+    expect((await admin.req('DELETE', `/api/auth/invites/${made.json.id}`)).status).toBe(200);
+    expect((await sam.req('GET', '/api/auth/invites')).json).toEqual([]);
+    expect((await browser(app).req('POST', '/api/auth/invites')).status).toBe(401);
   });
 
   it('lets admins pick how long an invite lasts', async () => {

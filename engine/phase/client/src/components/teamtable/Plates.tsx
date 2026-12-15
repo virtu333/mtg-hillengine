@@ -14,6 +14,7 @@ import { ManaSymbol } from "../mana/ManaSymbol.tsx";
 import { descriptionOf } from "../zone/CommandZone.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { clickObject } from "./objectClick.ts";
+import { plateDelayedTriggers } from "./objectMarks.ts";
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
@@ -139,10 +140,19 @@ function PlayerMarks({ playerId }: { playerId: PlayerId }) {
     () => new Set<ObjectId>(canAct ? getWaitingForObjectChoiceIds(waitingFor) : []),
     [canAct, waitingFor],
   );
+  const gameState = useGameStore((s) => s.gameState);
+  const waits = useMemo(() => plateDelayedTriggers(gameState, playerId), [gameState, playerId]);
 
-  if (marks.length === 0) return null;
+  if (marks.length === 0 && waits.length === 0) return null;
   return (
     <div className="tt-pmarks">
+      {/* CR 603.7: delayed triggers this player is waiting on, from cards no longer on the battlefield. */}
+      {waits.map((wait, index) => (
+        <span key={`wait-${index}`} className="tt-pwait" title={wait.text} aria-label={wait.text}>
+          <b>{wait.source_name}</b>
+          {wait.label}
+        </span>
+      ))}
       {marks.map(({ obj, label, text }) => (
         <button
           key={obj.id}

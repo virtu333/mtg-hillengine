@@ -1236,11 +1236,19 @@ fn format_segments(event: &GameEvent, state: &GameState) -> Vec<LogSegment> {
             controller,
             object_id,
             ..
-        } => vec![
-            player_seg(state, *controller),
-            text(" casts "),
-            card_seg(state, *object_id),
-        ],
+        } => {
+            let mut segments = vec![
+                player_seg(state, *controller),
+                text(" casts "),
+                card_seg(state, *object_id),
+            ];
+            // CR 601.2b + CR 601.2f: what was announced stays on the record.
+            let announced = crate::game::derived_views::cast_announcement(state, *object_id);
+            if !announced.is_empty() {
+                segments.push(text(&format!(" ({})", announced.join(", "))));
+            }
+            segments
+        }
 
         GameEvent::SpellCopied {
             controller,

@@ -441,7 +441,10 @@ export function StackEntry({ entry, choiceObjectId = entry.id, groupedObjectIds,
   const paidLabels =
     details?.paid
       ?.filter((fact) => fact.type !== "XValue" && !(manaOffChipRow && fact.type === "ManaSpent"))
-      .map((fact) => formatPaidFact(fact, t)) ??
+      // A named additional cost ("bargained") says more than the generic chip.
+      .filter((fact, _i, all) => fact.type !== "AdditionalCostPaid" || !all.some((other) => other.type === "AdditionalCost"))
+      .map((fact) => formatPaidFact(fact, t))
+      .filter((label) => label !== "") ??
     [];
   const contextLabels = details?.trigger_context?.map((context) => context.label) ?? [];
   const stormCopyCount = details?.provenance?.type === "Storm"
@@ -1431,9 +1434,11 @@ function formatPaidFact(fact: StackPaidFactView, t: TFunction<"game">): string {
     case "AdditionalCostPaid":
       return t("stack.paidAdditionalCost");
     case "CastVariant":
-      return fact.data.variant;
+      return fact.data.label || fact.data.variant;
     case "Convoked":
       return t("stack.paidConvoked", { count: fact.data.count });
+    case "AdditionalCost":
+      return fact.data.label ?? "";
     default:
       return "";
   }
