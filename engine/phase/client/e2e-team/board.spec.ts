@@ -1,0 +1,95 @@
+import { test } from "@playwright/test";
+
+import { cardShowing, closeTable, create, expect, sandboxGame, setPhase } from "./harness/game";
+import { copies } from "./harness/seat";
+import { startServer, type RunningServer } from "./harness/server";
+
+/*
+ * Board themes: the room behind the table. Whatever the board, the table must
+ * take every click it took on Felt, the room must hold still unless Motion is
+ * Full, and the room's sound must not break the game.
+ */
+
+const deck = { main: copies([60, "Forest"]) };
+let server: RunningServer;
+
+test.beforeAll(async () => { server = await startServer(); });
+test.afterAll(async () => { await server?.stop(); });
+
+async function pickBoard(page: import("@playwright/test").Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: "Game menu" }).click();
+  const option = page.getByRole("menuitemradio", { name, exact: true });
+  if (!(await option.isVisible())) await page.getByRole("menuitem", { name: /^Board/ }).click();
+  await option.click();
+}
+
+test.describe("board themes", () => {
+  test("every board leaves cards, piles and buttons clickable", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const page = t.guest.page;
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await setPhase(t, "PreCombatMain", t.me);
+      const [land] = await create(t, "Forest", t.me, "Battlefield", 1);
+      for (const name of ["Grid", "Temple", "Night sky", "Forest", "Felt"]) {
+        await pickBoard(page, name);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("menu")).toHaveCount(0);
+        const id = { Grid: "grid", Temple: "temple", "Night sky": "night", Forest: "forest", Felt: "felt" }[name];
+        await expect(page.locator(".tt").first()).toHaveAttribute("data-board", id!);
+        // What sits under the middle of a card, the main button and the menu button is that control, not the room.
+        for (const target of [cardShowing(page, land), page.getByRole("button", { name: "Game menu" }), page.getByRole("button", { name: "More ways to pass" })]) {
+          const box = await target.boundingBox();
+          expect(box, `${name}: control on screen`).not.toBeNull();
+          const hit = await page.evaluate(([x, y]) => {
+            const el = document.elementFromPoint(x, y);
+            return el ? { inRoom: el.closest(".tt-board") !== null, inStage: el.closest(".tt-stage") !== null } : null;
+          }, [box!.x + box!.width / 2, box!.y + box!.height / 2]);
+          expect(hit, `${name}: hit test`).toEqual({ inRoom: false, inStage: true });
+        }
+      }
+      // A real click still works on a themed board: tapping the Forest for mana.
+      await pickBoard(page, "Grid");
+      await page.keyboard.press("Escape");
+      await cardShowing(page, land).click();
+      await t.host.until("the Forest tapped", () => t.host.state?.objects[String(land)]?.tapped === true);
+      expect(errors).toEqual([]);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("the room moves only at Motion: Full, and its sound starts and stops cleanly", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const page = t.guest.page;
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await pickBoard(page, "Night sky");
+      const motion = page.getByRole("group", { name: "Motion" });
+      const running = () => page.evaluate(() =>
+        [...document.querySelectorAll(".tt-board .tb-amb")].filter((el) => getComputedStyle(el).animationName !== "none").length);
+
+      await motion.getByRole("button", { name: "Full" }).click();
+      expect(await running()).toBeGreaterThan(0);
+      await motion.getByRole("button", { name: "Off" }).click();
+      expect(await running()).toBe(0);
+      await motion.getByRole("button", { name: "Reduced" }).click();
+      expect(await running()).toBe(0);
+      await motion.getByRole("button", { name: "Full" }).click();
+      expect(await running()).toBeGreaterThan(0);
+
+      const sound = page.getByRole("menuitemcheckbox", { name: /Board sound/ });
+      await sound.click();
+      await expect(sound).toHaveAttribute("aria-checked", "true");
+      // Switching boards with the sound on rebuilds the room's sound; back to Felt, it stops.
+      await page.getByRole("menuitemradio", { name: "Forest", exact: true }).click();
+      await page.getByRole("menuitemradio", { name: "Felt", exact: true }).click();
+      await expect(page.getByRole("menuitemcheckbox", { name: /Board sound/ })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    } finally {
+      await closeTable(t);
+    }
+  });
+});
