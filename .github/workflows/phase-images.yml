@@ -13,9 +13,13 @@ permissions:
   contents: read
   packages: write
 
+# On main a newer push waits for the running build instead of cancelling it:
+# with cancel-in-progress, a busy day of merges cancelled every build and
+# nothing reached Railway for hours. GitHub keeps at most one waiting run (the
+# newest), so main still ends on its latest commit.
 concurrency:
-  group: phase-images
-  cancel-in-progress: true
+  group: phase-images-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
