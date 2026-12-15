@@ -16,7 +16,11 @@ const QUERY_PARAM = "table";
 
 type Choice = "new" | "phase";
 
+/** The choice made on this page. It wins over storage, which may have refused it (private mode, a full quota). */
+let pageChoice: Choice | null = null;
+
 function storedChoice(): Choice | null {
+  if (pageChoice) return pageChoice;
   try {
     const value = localStorage.getItem(STORAGE_KEY);
     return value === "new" || value === "phase" ? value : null;
@@ -40,10 +44,11 @@ export function applyTableQueryParam(): void {
 }
 
 export function setTeamTableChoice(choice: Choice): void {
+  pageChoice = choice;
   try {
     localStorage.setItem(STORAGE_KEY, choice);
   } catch {
-    // Private mode: the choice lasts for this page only.
+    // Private mode: the choice lasts for this page only (`pageChoice`).
   }
   listeners.forEach((listener) => listener());
 }

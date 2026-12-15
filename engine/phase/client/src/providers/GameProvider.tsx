@@ -116,6 +116,7 @@ import type { AISeatBinding } from "../game/controllers/aiController";
 import { useMultiplayerStore } from "../stores/multiplayerStore";
 import { fetchSpectatorTicket } from "../stores/teamProfile";
 import { teamProfileName } from "../stores/teamIdentity";
+import { rememberGameCode, seatBelongsTo } from "../components/teamtable/gameAddress";
 import { useMultiplayerDraftStore, type DraftMatchPodReturn } from "../stores/multiplayerDraftStore";
 import { isCoherentUnresolvedDraftStage, matchPayload } from "../stores/draftStore";
 import {
@@ -1044,7 +1045,11 @@ export function GameProvider({
         useMultiplayerStore.setState({ playerNames: new Map(), playerAvatars: new Map() });
       }
     }
-    const savedSession = loadWsSession();
+    const storedSession = loadWsSession();
+    // Team builds: this browser keeps one seat at a time. A game known to be
+    // another server game than the saved seat's (a newer game took the slot)
+    // must not reconnect with that seat.
+    const savedSession = storedSession && isTeamMode() && !seatBelongsTo(gameId, storedSession.gameCode) ? null : storedSession;
     const hasSession = savedSession !== null;
     // A refreshed join page still carries its join code. When this browser
     // already holds a seat in that game, take the seat back instead of
@@ -1733,6 +1738,7 @@ export function GameProvider({
           if (event.type === "sessionChanged") {
             if (event.session) {
               bindFreshJoinSleeve(event.session.playerId);
+              if (isTeamMode()) rememberGameCode(gameId, event.session.gameCode);
               const previousSession = adapterSession;
               adapterSession = event.session;
               saveWsSession(event.session, event.session.terminalOnly

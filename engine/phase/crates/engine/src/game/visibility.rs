@@ -777,10 +777,14 @@ pub(crate) fn identity_projection_for_viewer(
 
     let private_look_visible = privately_looked_at_ids(state, viewer, &can_view_private_for_player);
 
-    let opponents = players::opponents(state, viewer);
-    let opp_hand_ids: Vec<ObjectId> = opponents
+    // CR 400.2: a hand stays hidden after its owner loses or concedes. The game ends
+    // (or, in a match, moves on to sideboarding) with that hand still a hidden zone, so
+    // eliminated opponents count here even though `players::opponents` leaves them out.
+    let opp_hand_ids: Vec<ObjectId> = state
+        .players
         .iter()
-        .copied()
+        .map(|player| player.id)
+        .filter(|&opp| players::is_opponent(state, viewer, opp))
         .filter(|&opp| !can_view_private_for_player(opp))
         .flat_map(|opp| state.players[opp.0 as usize].hand.iter().copied())
         .collect();

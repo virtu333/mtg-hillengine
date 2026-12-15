@@ -88,7 +88,7 @@ function QuestionForm({ q, events, onClose, onDone }: { q?: Q; events: TourEvent
     <Modal title={q ? 'Question' : 'Ask a question'} onClose={onClose}>
       <label className="field">Question<input className="input" value={f.title} onChange={(e) => set({ title: e.target.value })} autoFocus={!q} /></label>
       <div className="bar">
-        <label className="field grow">Decision it informs<input className="input" value={f.decision} onChange={(e) => set({ decision: e.target.value })} /></label>
+        <label className="field grow">Decision<input className="input" value={f.decision} onChange={(e) => set({ decision: e.target.value })} /></label>
         <label className="field" style={{ width: 220 }}>Needed for<select className="select" value={f.eventId} onChange={(e) => set({ eventId: e.target.value })}>
           <option value="">No event</option>
           {events.filter((e) => e.id === f.eventId || e.target || Object.keys(e.people).length).map((e) => <option key={e.id} value={e.id}>{e.name}, {fmtDate(e.start)}</option>)}
@@ -96,7 +96,7 @@ function QuestionForm({ q, events, onClose, onDone }: { q?: Q; events: TourEvent
       </div>
       <div className="bar">
         <label className="field grow">Owner<input className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} /></label>
-        <label className="field" style={{ width: 110 }}><span><Term tip="How likely testing is to change the decision.">Changes it %</Term></span><input className="input" inputMode="numeric" value={f.pChange} onChange={(e) => set({ pChange: e.target.value })} /></label>
+        <label className="field" style={{ width: 110 }}><span><Term tip="How likely testing is to change the decision.">Chance it changes %</Term></span><input className="input" inputMode="numeric" value={f.pChange} onChange={(e) => set({ pChange: e.target.value })} /></label>
         <label className="field" style={{ width: 120 }}><span><Term tip="How much it hurts to get this decision wrong.">Cost if wrong</Term></span><select className="select" value={f.cost} onChange={(e) => set({ cost: Number(e.target.value) })}>{COST.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="field" style={{ width: 80 }}><span><Term tip="Hours of testing it will take to answer.">Hours</Term></span><input className="input" inputMode="decimal" value={f.hours} onChange={(e) => set({ hours: e.target.value })} /></label>
       </div>

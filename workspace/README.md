@@ -1,4 +1,4 @@
-# Clayton's Wizards workspace
+# Clayton's Wizards' Workshop
 
 The team's testing workspace: decklists with versions, sessions and match results, matchup numbers, sideboard guides, the question backlog, and event packets. It needs no rules engine. Whichever engine wins the bake-off reports games to it through one endpoint (see [docs/engine-adapter.md](docs/engine-adapter.md)).
 

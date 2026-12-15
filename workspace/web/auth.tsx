@@ -52,7 +52,7 @@ export function Login({ meta, onDone }: { meta: AuthMeta | null; onDone: () => v
 
   return (
     <form onSubmit={submit} style={{ maxWidth: 320, margin: '18vh auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h1>Clayton's Wizards</h1>
+      <h1>Clayton's Wizards' Workshop</h1>
       {mode === 'discord' && pending && <div className="small muted">Discord: {pending.discordName}</div>}
       <input className="input" aria-label="Name" placeholder="Name" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoFocus />
       {mode !== 'discord' && <input className="input" type="password" aria-label="Password" placeholder="Password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} />}

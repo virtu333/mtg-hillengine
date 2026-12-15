@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GameObject, ObjectId, WaitingFor } from "../../../adapter/types.ts";
@@ -8,7 +8,7 @@ import { usePreferencesStore } from "../../../stores/preferencesStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { setFullControl } from "../ActionCorner.tsx";
-import { type GhostMemory, orderLandPiles, placeGhostSlots } from "../Battlefield.tsx";
+import { BattlefieldSide, type GhostMemory, orderLandPiles, placeGhostSlots } from "../Battlefield.tsx";
 import { Plate } from "../Plates.tsx";
 import { movedTooRecently, SETTLE_MS, type SettleMemory, stampMoves } from "../settle.ts";
 import { TableCard } from "../TableCard.tsx";
@@ -156,6 +156,10 @@ describe("team table: clicks on cards that move", () => {
 });
 
 describe("team table: ghost slots", () => {
+  afterEach(() => {
+    cleanup();
+    useGameStore.setState({ gameState: null, waitingFor: null, gameId: null });
+  });
   const bear = (id: ObjectId) => buildGameObject({ id, name: `Bear ${id}`, zone: "Battlefield" }) as GameObject;
   const kinds = (slots: ReturnType<typeof placeGhostSlots>) => slots.map((s) => `${s.kind}:${s.obj.id}`);
 
@@ -172,6 +176,52 @@ describe("team table: ghost slots", () => {
     placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), "1:3");
     // Flickered: same id, back on the battlefield.
     expect(kinds(placeGhostSlots(memory, [bear(1), bear(3), bear(2)], new Set([1, 2, 3]), "1:3"))).toEqual(["card:1", "card:2", "card:3"]);
+  });
+
+  // E2E bo3 "game 1's permanents leave no outlines": the engine counts game 2
+  // as soon as game 1 ends, while game 1's permanents are still on the board.
+  it("leaves no outlines of the last game's permanents on the next game's board", () => {
+    const creature = (id: ObjectId, controller: number) =>
+      buildGameObject({
+        id,
+        name: `Bear ${id}`,
+        zone: "Battlefield",
+        controller,
+        owner: controller,
+        card_types: { supertypes: [], core_types: ["Creature"], subtypes: [] },
+      }) as GameObject;
+    const board = [creature(1, 0), creature(2, 0)];
+    const at = (game: number, phase: "InGame" | "BetweenGames", onBoard: GameObject[], turn: number) => {
+      const waitingFor = (phase === "BetweenGames"
+        ? { type: "BetweenGamesSideboard", data: { pending: [], game_number: game, score: { p0_wins: 0, p1_wins: 1, draws: 0 } } }
+        : { type: "Priority", data: { player: 0 } }) as unknown as WaitingFor;
+      useGameStore.setState({
+        gameMode: "online",
+        gameId: "bo3",
+        gameState: buildGameState({
+          players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+          waiting_for: waitingFor,
+          objects: Object.fromEntries(onBoard.map((o) => [o.id, o])),
+          battlefield: onBoard.map((o) => o.id),
+          turn_number: turn,
+          game_number: game,
+          match_phase: phase,
+        } as Parameters<typeof buildGameState>[0]),
+        waitingFor,
+        legalActions: [],
+      });
+    };
+    at(1, "InGame", board, 7);
+    const { container } = render(<BattlefieldSide playerId={0} near stageWidth={1600} sideInset={200} />);
+    expect(container.querySelectorAll(".tt-ghost")).toHaveLength(0);
+    act(() => at(2, "BetweenGames", board, 7));
+    act(() => at(2, "InGame", [], 1));
+    expect(container.querySelectorAll(".tt-ghost")).toHaveLength(0);
+    // A permanent that dies in the new game still leaves its outline.
+    const bear = creature(10, 0);
+    act(() => at(2, "InGame", [bear, creature(11, 0)], 3));
+    act(() => at(2, "InGame", [creature(11, 0)], 3));
+    expect(container.querySelectorAll(".tt-ghost")).toHaveLength(1);
   });
 
   it("leaves no outline for a permanent that only left the row", () => {

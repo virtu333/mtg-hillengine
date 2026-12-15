@@ -14,7 +14,7 @@ export function SimGrid({ format = 'standard' }: { format?: string }) {
   return (
     <>
       {data.pilots.length > 1 && (
-        <div className="bar"><Hint tip="Which computer player piloted the decks."><select className="select" aria-label="Pilots" value={data.pilot} onChange={(e) => { setPilot(e.target.value); setSel(null); }}>{data.pilots.map((p) => <option key={p} value={p}>{p}</option>)}</select></Hint></div>
+        <div className="bar"><Hint tip="Which bot played the decks."><select className="select" aria-label="Bot" value={data.pilot} onChange={(e) => { setPilot(e.target.value); setSel(null); }}>{data.pilots.map((p) => <option key={p} value={p}>{p}</option>)}</select></Hint></div>
       )}
       <div className="card scroll" style={{ padding: '8px 16px' }}>
         <table className="t" style={{ minWidth: 160 * (data.columns.length + 1) }}>
@@ -54,7 +54,7 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
   return (
     <section className="card col" style={{ gap: 16, maxWidth: 900 }}>
       <h2>{title}</h2>
-      <div className="small muted">{s.label === 'exploratory simulation' ? 'Exploratory simulation' : s.label}, {s.unit === 'game1' ? 'game 1 only' : 'best of three'}. {c.pilot} vs {c.oppPilot}. {fmtDate(s.receivedAt)}.</div>
+      <div className="small muted">{s.label === 'exploratory simulation' ? 'Rough simulation' : s.label}, {s.unit === 'game1' ? 'game 1 only' : 'best of three'}. {c.pilot} vs {c.oppPilot}. {fmtDate(s.receivedAt)}.</div>
       <div className="bar" style={{ gap: 32 }}>
         {([...(c.matches ? [['Matches', c.matches], ['Game 1', c.game1], ['Games 2–3', c.postBoard]] : [['Games', c.games]]), ['Play', c.onPlay], ['Draw', c.onDraw]] as [string, SimCell['games'] | undefined][]).map(([l, r]) => r && (
           <div key={l}><div className="small muted">{l}</div><div className="stat">{rec(r)}</div></div>
@@ -70,7 +70,7 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
           : <div>Nobody sideboarded: games 2 and 3 are main-deck games.</div>)}
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
         {s.replayCheck.startsWith('FAILED') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
-        {s.replayCheck.startsWith('skipped') && <div className="muted">Replay check skipped; the digest still lets a rerun check.</div>}
+        {s.replayCheck.startsWith('skipped') && <div className="muted">Not replayed to check.</div>}
         {unresolved > 0 && <div>{unresolved} {s.unit === 'bo3' ? 'matches' : 'games'} ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}
         {c.unverified + c.oppUnverified > 0 && <div>Unverified cards: {c.unverified} in this deck, {c.oppUnverified} in the opponent's.</div>}
         <div className="muted">{s.engine.name} {s.engine.version.slice(0, 9)} · {s.pairs * 2} {s.unit === 'bo3' ? 'matches' : 'games'} from seed {s.baseSeed} · {s.meanTurns.toFixed(1)} turns a game · {s.digest.slice(0, 12)}</div>

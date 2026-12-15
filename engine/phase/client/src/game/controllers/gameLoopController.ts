@@ -7,7 +7,7 @@ import { effectiveStackPressure } from "../../utils/stackThroughput";
 import { currentPass, needsBoundPass } from "../../viewmodel/passAdmission";
 import { shouldAutoPass } from "../autoPass";
 import { isAutomaticPassHeld } from "../automaticPassHold";
-import { endPriorityHold, holdsPriorityWindow } from "../priorityHold.ts";
+import { endPriorityHold, followPriorityHold, holdsPriorityWindow } from "../priorityHold.ts";
 import { dispatchAction } from "../dispatch";
 import { createAIController, type AISeatBinding } from "./aiController";
 import { createStaleStateWatchdog } from "../staleStateWatchdog";
@@ -125,6 +125,8 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
 
   function onWaitingForChanged(): void {
     if (!active) return;
+    const shown = useGameStore.getState().gameState;
+    if (shown) followPriorityHold(shown);
     // A held card gesture owns the priority decision until it settles. The offer
     // and its attempt count are left alone, so releasing the card resumes them.
     if (isCardGestureHeld(useUiStore.getState())) {

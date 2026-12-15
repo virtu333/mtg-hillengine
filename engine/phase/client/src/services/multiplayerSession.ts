@@ -3,7 +3,8 @@ import { notifyActiveGameChange } from "./activeGameChange";
 import { sameFullSessionKey } from "./fullSessionKey";
 
 export const WS_SESSION_STORAGE_KEY = "phase-ws-session";
-export const WS_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+// Fork: two days, so a team match a player left can be picked up the next day (the team server keeps the seat for a day).
+export const WS_SESSION_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
 export interface HostedAiSleeveBinding {
   identityKey: string;

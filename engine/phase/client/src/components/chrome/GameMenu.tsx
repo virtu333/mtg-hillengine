@@ -49,6 +49,17 @@ interface GameMenuProps {
   menuTriggerRef?: RefObject<HTMLButtonElement | null>;
   onHelpClick: () => void;
   onConcede?: () => void;
+  /**
+   * Switches back to the team table (mtg-hillengine fork, team builds only):
+   * the team table's menu offers Phase's table, and this is the way back.
+   */
+  onUseTeamTable?: () => void;
+  /**
+   * Concede opens the confirmation dialog (`onConcede`) instead of leaving at
+   * once. Online games always ask; a best-of-three against a bot asks too
+   * (mtg-hillengine fork), because a conceded game leads to sideboarding.
+   */
+  concedeAsks?: boolean;
   /** The game has ended. The menu stays open for the log and the replay
    *  export, but offers no way out of a live game: no Concede, since there is
    *  nothing left to concede, and no draft exit, since a live draft exit
@@ -95,6 +106,8 @@ export function GameMenu({
   menuTriggerRef,
   onHelpClick,
   onConcede,
+  onUseTeamTable,
+  concedeAsks = isOnlineMode,
   gameOver = false,
   onRequestTakeback,
   takebackAudience = "table",
@@ -320,6 +333,15 @@ export function GameMenu({
             shortcut="?"
             onClick={() => openSurfaceFromMenu(onHelpClick)}
           />
+          {onUseTeamTable && (
+            <MenuButton
+              label="Use the team table"
+              onClick={() => {
+                setOpen(false);
+                onUseTeamTable();
+              }}
+            />
+          )}
           {isAiMode && (
             <MenuButton
               label={showAiHand ? t("gameMenu.hideAiHand") : t("gameMenu.showAiHand")}
@@ -351,11 +373,11 @@ export function GameMenu({
               label={t("gameMenu.concede")}
               variant="danger"
               onClick={() => {
-                // Online concedes route through the confirmation dialog
-                // (`onConcede` opens it). All other modes go straight through
+                // Online concedes (and a bot best-of-three) route through the
+                // confirmation dialog (`onConcede` opens it). All other modes go straight through
                 // the unified concede hook, which dispatches `Concede` to the
                 // engine before clearing local state — see useConcedeHandler.
-                if (isOnlineMode && onConcede) {
+                if (concedeAsks && onConcede) {
                   openSurfaceFromMenu(onConcede);
                   return;
                 }

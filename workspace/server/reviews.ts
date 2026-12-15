@@ -88,7 +88,9 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   const answersOf = (reviewId: string) => store.all<ReviewAnswer>('reviewAnswers').filter((a) => a.reviewId === reviewId);
   const answerOf = (reviewId: string, playerId?: string) => (playerId ? store.get<ReviewAnswer>('reviewAnswers', `${reviewId}:${playerId}`) : undefined);
   const nameOf = (playerId?: string) => (playerId ? store.get<Player>('players', playerId)?.name ?? '' : '');
-  const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.recordId === recordId);
+  // Logs are replayed on the Phase server, so they are Phase logs; another engine's match can
+  // share the record id.
+  const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
 
   /** Card data for every name the person may see, for images. */
   const cardsFor = (prompt: ReviewPrompt) => {
@@ -166,7 +168,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // ---------- picking a decision (curator) ----------
   /** Recorded matches that have a decision log. */
   app.get('/api/review/logs', (c) => {
-    const logs = store.all<{ recordId: string; receivedAt: string }>('decisionLogs');
+    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
     const out = logs.map((l) => {
       const m = matchOf(l.recordId);
       return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players: [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'], games: m?.games.length ?? 0 };
