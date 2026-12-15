@@ -432,7 +432,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
       <div className="tt-sb-foot">
         <div className="tt-sb-sum">
           <div>
-            <span className={legal ? "tt-sb-total" : "tt-sb-total bad"}>{totalLine}</span>
+            <span className={legal ? "tt-sb-total" : "tt-sb-total bad"}>{showTheirs ? `Your deck · ${totalLine}` : totalLine}</span>
             <span className="tt-dig-sub">{nIn + nOut > 0 ? `+${nIn} −${nOut}` : "Same deck as game 1"}</span>
           </div>
         </div>
@@ -441,7 +441,8 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
           <button type="button" className="tt-btn tt-quiet" onClick={withdraw} disabled={sent}>
             Change
           </button>
-        ) : (
+        ) : showTheirs ? null : (
+          // Hidden while their list is up, so it can't be taken for resetting theirs.
           <button type="button" className="tt-btn tt-quiet" onClick={reset} disabled={sent}>
             Reset to game 1
           </button>

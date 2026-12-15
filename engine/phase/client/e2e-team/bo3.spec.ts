@@ -189,6 +189,9 @@ test.describe("open decklists", () => {
       await expect(theirs.locator(".tt-sb-bar", { hasText: "Hill Giant" })).toHaveCount(0);
       await expect(theirs.getByText(/sideboard · 15/)).toBeVisible();
       await expect(theirs.locator(".tt-sb-card", { hasText: "×3" })).toHaveCount(1);
+      // The footer is still Ben's deck, and offers no reset while her list is up.
+      await expect(dialog.getByText(/^Your deck · 60 cards/)).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Reset to game 1" })).toHaveCount(0);
       // Back to Ben's own deck: his board and Ready are where he left them.
       await dialog.getByRole("button", { name: "Their list" }).click();
       await expect(theirs).toHaveCount(0);
