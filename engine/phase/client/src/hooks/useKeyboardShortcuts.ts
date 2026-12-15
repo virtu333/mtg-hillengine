@@ -258,7 +258,9 @@ export function useKeyboardShortcuts({
           // on top) waits for you instead.
           if (isSpectatorModeNow()) break;
           if (!document.documentElement.hasAttribute("data-team-table")) break;
-          if (e.ctrlKey || e.metaKey || e.altKey) break;
+          if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
+          // Full control already stops everywhere; its menu hides this too.
+          if (holdsFullControl(usePreferencesStore.getState())) break;
           e.preventDefault();
           togglePriorityHold();
           break;

@@ -59,6 +59,7 @@ import { isCardGestureHeld, useUiStore } from "../stores/uiStore";
 import { recordStackResolutions } from "../utils/stackThroughput";
 import { applySpellPaymentPreference } from "./castPaymentMode";
 import { currentPass, currentPassTurn, needsBoundPass } from "../viewmodel/passAdmission";
+import { endPriorityHold } from "./priorityHold.ts";
 
 /** Localized, upper-cased turn-banner headline. The whole template goes
  *  through i18n so a translated player name never lands inside an English
@@ -2243,6 +2244,8 @@ async function recoverFromEngineFailure(err: unknown, reason: string): Promise<b
  * browser never drains a Ready prefix or selects which future entries pass.
  */
 export async function dispatchResolveAll(requester: number): Promise<void> {
+  // mtg-hillengine fork: resolving everything replaces a "stop at my next priority" hold.
+  endPriorityHold();
   await dispatchAction(
     // CR 117.3d: the button is the requester's own pre-commitment. `Own` cannot
     // be blocked by a seat that declines or an AI seat that never answers;

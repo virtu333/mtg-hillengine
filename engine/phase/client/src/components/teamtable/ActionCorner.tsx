@@ -111,7 +111,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const cancelSeats = useGameStore((s) => s.viewerInteraction?.passTurnCancelSeats?.length ?? null);
   const actionPending = useMultiplayerStore((s) => s.actionPending);
   const fullControl = usePreferencesStore(holdsFullControl);
-  const holdArmed = usePriorityHold((s) => s.armed);
+  const holdArmed = usePriorityHold((s) => s.armed || s.active != null);
+  const holding = usePriorityHold((s) => s.active != null);
   const cancelHold = usePriorityHold((s) => s.cancel);
   const canAct = useCanActForWaitingState();
   const display = useStateDisplay();
@@ -134,7 +135,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
 
   const pills: { text: string; off: () => void }[] = [];
   if (fullControl) pills.push({ text: "Full control this turn", off: () => setFullControl(false) });
-  else if (holdArmed) pills.push({ text: "Stop at my next priority", off: cancelHold });
+  else if (holdArmed) pills.push({ text: holding ? "Holding priority" : "Stop at my next priority", off: cancelHold });
   if ((endingTurn || resolving) && canCancel) {
     pills.push({
       text: resolving ? "Resolving the stack" : "Passing to end of turn",

@@ -51,7 +51,7 @@ export function buildObjectMarks(gameState: GameState | null | undefined): Map<O
       if (obj.is_token && obj.display_source !== "Token") add(id, "Token", `Token copy of ${obj.name}.`);
       else if (!obj.is_token && copied.has(id)) add(id, "Copy", `A copy: it has ${obj.name}'s copiable values.`);
     }
-    if (obj.prepared) {
+    if (obj.prepared && !obj.face_down) {
       const spell = preparedCopies.get(id);
       add(id, "Prepared", spell ? `Prepared: ${spell} waits in exile and can be cast.` : "Prepared.");
     }
