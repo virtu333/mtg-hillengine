@@ -17,6 +17,11 @@
 # Locally, BuildKit also runs them in parallel; the release WASM link alone needs
 # about 12 GB, so give the builder plenty of memory or build one target at a time.
 
+# The web image already live. Its hashed assets are carried into the new image
+# (see the "carried" stage), so a browser still running the previous build can
+# fetch them after a deploy.
+ARG PREVIOUS_WEB_IMAGE=ghcr.io/virtu333/phase-web:latest
+
 FROM rust:1-bookworm AS toolchain
 ARG NODE_VERSION=24.22.1
 ARG WASM_BINDGEN_VERSION=0.2.121
@@ -113,6 +118,20 @@ EXPOSE 9374
 # PHASE_ALLOWED_ORIGIN (the web client's https origin) limits which site may open game sockets.
 CMD ["sh", "-c", "mkdir -p \"$PHASE_DATA_DIR\" && cp /opt/phase/card-data.json \"$PHASE_DATA_DIR/card-data.json\" && exec phase-server ${PHASE_ALLOWED_ORIGIN:+--allowed-origin \"$PHASE_ALLOWED_ORIGIN\"}"]
 
+# A returning browser runs the previous build from its service worker until the
+# new one takes over. That build asks for its own hashed files (engine WASM, JS
+# chunks, card-data-<hash>.json); without them nginx answers 404 or index.html
+# and the game fails to start ("WebAssembly compile: HTTP status code is not
+# ok", "Failed to parse card database"). So the new image also serves the files
+# the live image served, dropping any older than two weeks so they don't pile up.
+FROM ${PREVIOUS_WEB_IMAGE} AS previous-web
+FROM alpine:3.20 AS carried
+COPY --from=previous-web /usr/share/nginx/html/ /prev/
+RUN mkdir -p /keep && cd /prev \
+ && { find assets -type f -mtime -14 2>/dev/null; find . -maxdepth 1 -type f -name 'card-data-*.json*' -mtime -14; } > /tmp/keep.txt \
+ && if [ -s /tmp/keep.txt ]; then tar -cf - -T /tmp/keep.txt | tar -xpf - -C /keep; fi \
+ && echo "carried from the live image: $(wc -l < /tmp/keep.txt) files"
+
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS web
 LABEL org.opencontainers.image.source=https://github.com/virtu333/mtg-hillengine
 COPY --chmod=0644 client/deploy/phase-web/nginx.conf /etc/nginx/nginx.conf
@@ -123,6 +142,7 @@ COPY --chmod=0755 client/deploy/phase-web/40-phase-web-config.sh /docker-entrypo
 COPY --chmod=0755 --from=deploy 30-team-auth.sh /docker-entrypoint.d/
 # The team-deck feed 30-team-auth.sh serves when PHASE_WORKSPACE_URL is set.
 ENV PHASE_TEAM_DECKS_URL=/feeds/team.json
+COPY --from=carried /keep/ /usr/share/nginx/html/
 COPY --from=client /src/client/dist/ /usr/share/nginx/html/
 # Trimmed team client (client/src/config/teamMode.ts): Standard, Bo3, team decks.
 ENV PHASE_TEAM_MODE=1
