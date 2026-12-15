@@ -637,9 +637,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   /** The host stops waiting from the workspace. Their game page sees it at its next check-in. */
   app.delete('/api/lobby/:id', (c) => {
     const g = mustGet<OpenGame>('openGames', c.req.param('id'), 'Game');
-    if (!sameName(g.host, c.get('player')?.name)) throw new HttpError(403, 'Only the host can close a game.');
-    if (g.status === 'open') store.put('openGames', { ...g, status: 'closed' });
+    const admin = isAdmin(c);
+    if (!admin && !sameName(g.host, c.get('player')?.name)) throw new HttpError(403, 'Only the host can close a game.');
+    // An admin can also close a started game that never filed a result, which takes it off its players' Rejoin strip.
+    if (g.status === 'open' || (admin && g.status === 'started' && !g.filedAt)) store.put('openGames', { ...g, status: 'closed' });
     return c.json({ ok: true });
+  });
+  /** Admins: every lobby game, newest first, to find stale ones to close. */
+  app.get('/api/admin/open-games', (c) => {
+    adminOnly(c);
+    return c.json(store.all<OpenGame>('openGames').sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((g) => ({ id: g.id, host: g.host, joiner: g.joiner ?? null, status: g.status, createdAt: g.createdAt, startedAt: g.startedAt ?? null, filedAt: g.filedAt ?? null })));
   });
   /**
    * The host's game page (game site session): `waiting` every 15 s while it waits, `started` when
@@ -1114,6 +1122,18 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   const reading = mountEvents(app, { store, isAdmin, reader: events });
   const { fileTableHands } = mountHands(app, { store, cards, isAdmin });
+  /** Admins remove a test recording: the log file and its row, so it leaves Review's decision picker. */
+  app.delete('/api/admin/decisions/:recordId', (c) => {
+    adminOnly(c);
+    const recordId = c.req.param('recordId');
+    const engine = c.req.query('engine') ?? PHASE_ENGINE;
+    const log = RECORD_ID.test(recordId) && ENGINE_NAME.test(engine) ? findDecisionLog(engine, recordId) : undefined;
+    if (!log) throw notFound('Decision log');
+    store.put('log', { id: store.newId(), at: now(), what: `Deleted decision log ${engine}:${recordId}`, decisionLog: log });
+    store.delete('decisionLogs', log.id);
+    if (decisionsDir) rmSync(decisionLogPath(log), { force: true });
+    return c.json({ ok: true });
+  });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
