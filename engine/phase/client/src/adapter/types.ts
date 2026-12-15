@@ -2768,6 +2768,12 @@ export interface ThisTurnChanges {
   changed?: ThisTurnChange[];
   /** Kinds of keywords granted until end of turn or end of combat (e.g. "Flying", "Ward"). */
   keywords?: KeywordKind[];
+  /** Of `keywords`, the kinds that end with combat rather than the turn. */
+  keywords_until_combat?: KeywordKind[];
+  /** Power now minus power without the effects that end this turn or with combat. */
+  power_change?: number;
+  /** Toughness now minus toughness without those effects. */
+  toughness_change?: number;
 }
 
 export interface DelayedTriggerView {

@@ -14,7 +14,7 @@ Archon of Cruelty	supported			grixis-reanimator	4+0	legal	4	declared
 Arena of Glory	supported			boros-energy	3+0	legal	1	declared
 Arid Mesa	supported			boros-energy izzet-prowess jeskai-energy rakdos-midrange ruby-storm	15+0	legal	1	declared
 Artist's Talent	supported			ruby-storm	1+0	legal	3	declared
-Atraxa, Grand Unifier	gap		census wrong_object: Misparse:wrong_object	neobrand	1+0	legal	4	declared
+Atraxa, Grand Unifier	supported			neobrand	1+0	legal	4	declared
 Ba Sing Se	checked		crates/engine/tests/integration/team_matchup_landfall.rs m14, m15	amulet-titan:sb	0+1	legal	3	declared
 Blackcleave Cliffs	supported			rakdos-midrange	1+0	legal	2	declared
 Blood Crypt	supported			grixis-reanimator rakdos-midrange ruby-storm	5+0	legal	2	declared
@@ -43,7 +43,7 @@ Cori-Steel Cutter	supported			izzet-prowess	4+0	legal	2	declared
 Counterspell	supported			dimir-midrange	3+0	legal	3	declared
 Crumbling Vestige	supported			amulet-titan	4+0	legal	3	declared
 Cultivator Colossus	supported			amulet-titan	1+0	legal	3	declared
-Damping Sphere	gap		Effect:effect_structure	affinity:sb esper-blink:sb grixis-reanimator:sb	0+6	legal	1	missing
+Damping Sphere	supported			affinity:sb esper-blink:sb grixis-reanimator:sb	0+6	legal	1	missing
 Dark Matter Manipulator	supported			rakdos-midrange	4+0	legal	2	declared
 Day's Undoing	supported			jeskai-energy	4+0	legal	4	declared
 Desperate Ritual	supported			ruby-storm	4+0	legal	3	declared
@@ -162,7 +162,7 @@ Pest Control	supported			esper-blink	2+0	legal	4	declared
 Phelia, Exuberant Shepherd	supported			esper-blink	4+0	legal	4	declared
 Pinnacle Emissary	supported			affinity	4+0	legal	1	declared
 Pithing Needle	supported			affinity goryo-s-vengeance:sb	1+1	legal	1	declared
-Planar Genesis	gap		census missing_effect: Effect:dig_conditional_second_keep_unsupported_shape; Misparse:missing_effect	neobrand	4+0	legal	4	declared
+Planar Genesis	supported			neobrand	4+0	legal	4	declared
 Polluted Delta	supported			dimir-midrange esper-blink goryo-s-vengeance grixis-reanimator neobrand	14+0	legal	3	declared
 Preordain	supported			affinity izzet-prowess	6+0	legal	1	declared
 Primeval Titan	supported			amulet-titan	3+0	legal	3	declared
@@ -181,7 +181,7 @@ Ruby Medallion	supported			ruby-storm	4+0	legal	3	declared
 Sacred Foundry	supported			boros-energy jeskai-energy living-end ruby-storm	6+0	legal	1	declared
 Salvage Titan	supported			affinity	1+0	legal	1	declared
 Sanctifier en-Vec	fixed		the graveyard redirect dropped 'black or red' and exiled every card; now black or red permanents, spells and cards not on the battlefield only (CR 614.1a, 105.2). modern_meta_triage.rs sanctifier_*	boros-energy:sb esper-blink:sb jeskai-energy:sb	0+6	legal	1	missing
-Sanctum Prelate	gap		Swallow:DynamicQty	jeskai-energy:sb	0+2	legal	4	declared
+Sanctum Prelate	supported			jeskai-energy:sb	0+2	legal	4	declared
 Scalding Tarn	supported			goryo-s-vengeance grixis-reanimator izzet-prowess jeskai-energy neobrand ruby-storm	10+0	legal	2	declared
 Scapeshift	supported			amulet-titan	4+0	legal	3	declared
 Seasoned Cryomancer	fixed		the reflexive 'tap up to that many target creatures and stun them' after discarding wasn't parsed; 'that many' counts nonland discards (CR 603.12). team_meta_triage.rs seasoned_cryomancer_*	living-end	2+0	legal	4	declared
@@ -211,7 +211,7 @@ Street Wraith	supported			living-end rakdos-midrange	8+0	legal	2	declared
 Striped Riverwinder	supported			living-end	2+0	legal	4	declared
 Subtlety	supported			dimir-midrange living-end	7+0	legal	3	declared
 Summoner's Pact	supported			amulet-titan neobrand	6+0	legal	3	declared
-Surgical Extraction	gap		census target_wrong: Misparse:target_wrong; ParseWarning:target-fallback	grixis-reanimator:sb	0+1	legal	4	declared
+Surgical Extraction	supported			grixis-reanimator:sb	0+1	legal	4	declared
 Swan Song	supported			affinity:sb	0+1	legal	1	declared
 Tamiyo, Inquisitive Student	supported			dimir-midrange goryo-s-vengeance	6+0	legal	3	declared
 Teferi, Hero of Dominaria	supported			jeskai-energy	1+0	legal	4	declared
@@ -222,7 +222,7 @@ The Mind Stone	supported			jeskai-energy	1+0	legal	4	declared
 The Stone Brain	supported			eldrazi-tron:sb	0+1	legal	3	declared
 The Underworld Cookbook	supported			goryo-s-vengeance	1+0	legal	4	declared
 The Wandering Emperor	supported			jeskai-energy:sb	0+1	legal	4	declared
-The Wandering Minstrel	gap		census wrong_object: Misparse:wrong_object	amulet-titan:sb	0+1	legal	3	declared
+The Wandering Minstrel	supported			amulet-titan:sb	0+1	legal	3	declared
 Theorist's Sanctum	supported			dimir-midrange	1+0	legal	3	declared
 Thought Scour	supported			grixis-reanimator	3+0	legal	4	declared
 Thought-Knot Seer	supported			eldrazi-tron	2+0	legal	3	declared

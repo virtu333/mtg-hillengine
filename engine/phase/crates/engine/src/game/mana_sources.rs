@@ -1017,6 +1017,23 @@ fn live_base_mana_output(
     else {
         return Vec::new();
     };
+    // CR 106.12b + CR 614.1a: under Damping Sphere the activation adds one
+    // mana whatever color or combination the row replays.
+    if let Some(mana_type) =
+        damped_tap_production(state, option.object_id, player, ability_def, produced, &ability)
+    {
+        return vec![LiveManaOutputUnit {
+            mana_type,
+            source_color_capability: source_could_produce_two_or_more_colors.into(),
+            supertype: source_is_snow(state, option.object_id)
+                .then_some(crate::types::mana::ManaSupertype::Snow),
+            restrictions: super::effects::mana::resolve_restrictions(
+                restrictions,
+                state,
+                option.object_id,
+            ),
+        }];
+    }
     let production_override =
         super::casting_costs::production_override_for_option(&ability.effect, option);
     live_mana_output_units(
@@ -1154,6 +1171,15 @@ fn largest_sizing_resolution(
                 return None;
             };
             let gross = planned_gross_mana(produced, state, &resolved);
+            // CR 106.12b + CR 614.1a: Damping Sphere makes it one mana.
+            let gross = if gross >= 2
+                && damped_tap_production(state, object_id, controller, ability, produced, &resolved)
+                    .is_some()
+            {
+                1
+            } else {
+                gross
+            };
             Some((resolved, gross))
         })
         .max_by_key(|(_, gross)| *gross)
@@ -3870,6 +3896,43 @@ fn resolved_production_count(
     super::effects::mana::resolve_mana_types_for_ability(produced, state, resolved).len() as u32
 }
 
+/// CR 106.12b + CR 614.1a: the one mana a `{T}` mana ability of `object_id`
+/// makes instead of its whole production while a replacement reads that
+/// production's amount ("If a land is tapped for two or more mana, it produces
+/// {C} instead of any other type and amount.", Damping Sphere). `None` when no
+/// such replacement applies, so capacity, profiles and auto-tap rows keep the
+/// printed production. The amount is the largest the activation could add
+/// (filter lands' longest combination, Nykthos's best color).
+fn damped_tap_production(
+    state: &GameState,
+    object_id: ObjectId,
+    controller: PlayerId,
+    ability: &AbilityDefinition,
+    produced: &ManaProduction,
+    resolved: &crate::types::ability::ResolvedAbility,
+) -> Option<ManaType> {
+    if !has_tap_component(&ability.cost)
+        || !super::replacement::whole_mana_production_replacement_active(state)
+    {
+        return None;
+    }
+    let amount = match produced {
+        ManaProduction::ChoiceAmongCombinations { options } => {
+            options.iter().map(Vec::len).max().unwrap_or(0) as u32
+        }
+        _ => planned_gross_mana(produced, state, resolved),
+    };
+    super::replacement::whole_mana_production_replacement(
+        state,
+        object_id,
+        controller,
+        true,
+        ManaType::Colorless,
+        amount,
+    )
+    .map(|(mana_type, _)| mana_type)
+}
+
 /// CR 106.1 + CR 605.3b + CR 608.2d: Gross mana one activation could add, for
 /// capacity planning. An any-one-color amount that reads the color chosen for
 /// it is sized by its best color.
@@ -3915,6 +3978,12 @@ fn profile_kind_from_production(
     produced: &ManaProduction,
     resolved: &crate::types::ability::ResolvedAbility,
 ) -> Option<ActivatableManaProfileKind> {
+    // CR 106.12b + CR 614.1a: Damping Sphere makes it one mana.
+    if let Some(mana_type) =
+        damped_tap_production(state, object_id, controller, ability, produced, resolved)
+    {
+        return Some(ActivatableManaProfileKind::Exact(vec![mana_type]));
+    }
     match produced {
         ManaProduction::ChoiceAmongCombinations { options } => {
             Some(ActivatableManaProfileKind::CombinationChoices(
@@ -5039,6 +5108,18 @@ fn emit_source_rows(
     };
     let concrete_restrictions =
         super::effects::mana::resolve_restrictions(restrictions, state, object_id);
+    // CR 106.12b + CR 614.1a: a replacement that reads the whole production
+    // (Damping Sphere) turns it into one mana, so the planner must not count
+    // the printed amount or colors.
+    if let Some(mana_type) =
+        damped_tap_production(state, object_id, controller, ability, produced, &resolved)
+    {
+        return vec![SourceRow {
+            mana_type,
+            atomic_combination: None,
+            restrictions: concrete_restrictions,
+        }];
+    }
     match produced {
         // CR 605.3b + CR 106.1a: Filter-land combinations. Emit one row per
         // combination so the auto-tap shard assigner can pick whichever

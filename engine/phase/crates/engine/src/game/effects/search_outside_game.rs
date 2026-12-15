@@ -2,6 +2,7 @@ use crate::game::deck_loading;
 use crate::game::effects::change_zone::{self, ZoneMoveResult};
 use crate::game::printed_cards::apply_card_face_to_object;
 use crate::game::quantity::resolve_quantity_with_targets;
+use crate::game::game_object::ObjectIncarnationRefExt;
 use crate::game::zones;
 use crate::types::ability::TargetFilter;
 use crate::types::ability::{Effect, EffectError, EffectKind, LibraryShuffleMode, ResolvedAbility};
@@ -157,6 +158,13 @@ pub fn resolve(
         destination: *destination,
         distinct_names: *distinct_names,
         pick_step,
+        // CR 400.11b: "You may play a card you own from outside the game this
+        // turn" (Wish) parses as a search to hand for this turn only.
+        play_this_turn: *destination == Zone::Hand
+            && matches!(
+                ability.duration,
+                Some(crate::types::ability::Duration::UntilEndOfTurn)
+            ),
     };
     events.push(GameEvent::EffectResolved {
         kind: EffectKind::SearchOutsideGame,
@@ -265,6 +273,70 @@ pub(crate) fn put_face_up_exile_into(
     ))
 }
 
+/// CR 400.11b: record that `object_id`, just brought in from sideboard entry
+/// `sideboard_index`, may be played this turn only (Wish).
+pub(crate) fn mark_playable_this_turn(
+    state: &mut GameState,
+    player: PlayerId,
+    sideboard_index: usize,
+    object_id: ObjectId,
+) {
+    let Some(object) = state.objects.get(&object_id) else {
+        return;
+    };
+    let reference = crate::types::identifiers::ObjectIncarnationRef::from_object(object);
+    if let Some(used) = state
+        .outside_game_cards_brought_in
+        .iter_mut()
+        .find(|used| used.player == player && used.sideboard_index == sideboard_index)
+    {
+        used.playable_this_turn.push(reference);
+    }
+}
+
+/// CR 400.11b + CR 514.2: a card Wish let its owner play "this turn" that is
+/// still in hand at cleanup was never played, so the permission ends and it
+/// goes back outside the game (the sideboard) before hand size is checked
+/// (CR 514.1). Phase models the permission by putting the card into hand, so
+/// this undoes that: the card leaves the game and its sideboard copy is free
+/// again. Runs at every cleanup; the record is cleared either way.
+///
+/// Known gaps of the hand model: while it waits in hand the card can be
+/// discarded, pitched, cycled or shuffled away, which real Wish doesn't allow;
+/// it then stays in the game (it is no longer the recorded incarnation in
+/// hand). A revealed companion or a face-up exile card taken by Wish is not
+/// recorded, so it stays in hand.
+pub(crate) fn return_unplayed_wished_cards(state: &mut GameState) {
+    let mut returning = Vec::new();
+    for used in &mut state.outside_game_cards_brought_in {
+        for reference in std::mem::take(&mut used.playable_this_turn) {
+            returning.push((used.player, used.sideboard_index, reference));
+        }
+    }
+    for (player, sideboard_index, reference) in returning {
+        let still_in_hand = state.objects.get(&reference.object_id).is_some_and(|object| {
+            crate::types::identifiers::ObjectIncarnationRef::from_object(object) == reference
+                && object.zone == Zone::Hand
+                && object.owner == player
+        });
+        if !still_in_hand {
+            continue;
+        }
+        zones::cease_object(state, reference.object_id, Zone::Hand, player);
+        if let Some(position) = state
+            .outside_game_cards_brought_in
+            .iter()
+            .position(|used| used.player == player && used.sideboard_index == sideboard_index)
+        {
+            let used = &mut state.outside_game_cards_brought_in[position];
+            used.count = used.count.saturating_sub(1);
+            if used.count == 0 && used.playable_this_turn.is_empty() {
+                state.outside_game_cards_brought_in.remove(position);
+            }
+        }
+    }
+}
+
 pub(crate) fn put_sideboard_entry_into_game(
     state: &mut GameState,
     player: PlayerId,
@@ -324,6 +396,7 @@ pub(crate) fn put_sideboard_entry_into_game(
                 player,
                 sideboard_index,
                 count: 1,
+                playable_this_turn: Vec::new(),
             });
     }
 
@@ -655,6 +728,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
 
         let result = crate::game::apply_as_current(
@@ -683,6 +757,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
 
         crate::game::apply_as_current(
@@ -722,6 +797,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
 
         let result = crate::game::apply_as_current(
@@ -756,6 +832,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
 
         let actions = crate::ai_support::legal_actions(&state);
@@ -784,6 +861,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
 
         let actions = crate::ai_support::legal_actions(&state);
@@ -958,6 +1036,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
         state
             .outside_game_cards_brought_in
@@ -965,6 +1044,7 @@ mod tests {
                 player: PlayerId(0),
                 sideboard_index: 0,
                 count: 1,
+                playable_this_turn: Vec::new(),
             });
 
         let self_view = crate::game::filter_state_for_viewer(&state, PlayerId(0));

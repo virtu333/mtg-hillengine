@@ -402,25 +402,22 @@ pub fn resolve(
     // every other production is not.
     let tapped_for_mana = ability.context.mana_tap_state.tapped_for_mana();
     // CR 106.4: When an effect instructs a player to add mana, that mana goes
-    // into that player's mana pool.
+    // into that player's mana pool. CR 106.12b + CR 614.1a: a replacement that
+    // reads the whole production's amount (Damping Sphere) applies before the
+    // units are deposited.
     let produced_mana = !mana_types.is_empty();
-    let mut total = 0_u32;
-    for &mana_type in &mana_types {
-        // CR 614.1a: Count the units deposited after mana replacements.
-        let deposited = mana_payment::produce_mana_with_attributes_from_source_quality(
-            state,
-            ability.source_id,
-            mana_type,
-            recipient,
-            tapped_for_mana,
-            source_could_produce_two_or_more_colors,
-            &concrete_restrictions,
-            grants,
-            expiry,
-            events,
-        );
-        total = total.saturating_add(u32::try_from(deposited.len()).unwrap_or(u32::MAX));
-    }
+    let (mana_types, total) = mana_payment::produce_whole_mana_production(
+        state,
+        ability.source_id,
+        mana_types,
+        recipient,
+        tapped_for_mana,
+        source_could_produce_two_or_more_colors,
+        &concrete_restrictions,
+        grants,
+        expiry,
+        events,
+    );
     complete_triggered_mana_production(
         state,
         ability,
@@ -553,22 +550,20 @@ pub fn handle_choose_mana_effect(
     let tapped_for_mana = ability.context.mana_tap_state.tapped_for_mana();
     let mut total = 0_u32;
     if let Some(recipient) = recipient {
-        for &mana_type in &mana_types {
-            // CR 614.1a: Count the units deposited after mana replacements.
-            let deposited = mana_payment::produce_mana_with_attributes_from_source_quality(
-                state,
-                ability.source_id,
-                mana_type,
-                recipient,
-                tapped_for_mana,
-                source_could_produce_two_or_more_colors,
-                &concrete_restrictions,
-                grants,
-                *expiry,
-                events,
-            );
-            total = total.saturating_add(u32::try_from(deposited.len()).unwrap_or(u32::MAX));
-        }
+        // CR 106.12b + CR 614.1a: as in `resolve` above.
+        let (mana_types, deposited) = mana_payment::produce_whole_mana_production(
+            state,
+            ability.source_id,
+            mana_types,
+            recipient,
+            tapped_for_mana,
+            source_could_produce_two_or_more_colors,
+            &concrete_restrictions,
+            grants,
+            *expiry,
+            events,
+        );
+        total = deposited;
         complete_triggered_mana_production(
             state,
             ability,
