@@ -13,7 +13,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
@@ -279,9 +279,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     checkDeckName(body.name, format);
     const { lists, source } = listsFromBody(body);
     if (!lists.main.length) throw bad('No cards found in that list.');
-    const deck: Deck = { id: store.newId(), name: body.name.trim(), format, kind: body.kind === 'gauntlet' ? 'gauntlet' : 'ours', fieldShare: typeof body.fieldShare === 'number' ? body.fieldShare : undefined, createdAt: now() };
+    const deck: Deck = { id: store.newId(), name: body.name.trim(), format, kind: body.kind === 'gauntlet' ? 'gauntlet' : 'ours', ...(typeof body.focus === 'boolean' ? { focus: body.focus } : {}), fieldShare: typeof body.fieldShare === 'number' ? body.fieldShare : undefined, createdAt: now() };
     const v = store.transaction(() => { checkDeckName(deck.name, format); store.put('decks', deck); return addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name); });
     return c.json({ deck, version: versionView(v, deck) }, 201);
+  });
+
+  /** Pin history, oldest first, optionally for one format. */
+  app.get('/api/pins', (c) => {
+    const format = c.req.query('format');
+    return c.json(store.all<PinChange>('pins').filter((p) => !format || p.format === format).sort((a, b) => a.at.localeCompare(b.at)));
   });
 
   app.get('/api/decks/:id', (c) => {
@@ -313,6 +319,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       deck.name = String(body.name).trim();
     }
     if (body.kind === 'ours' || body.kind === 'gauntlet') deck.kind = body.kind;
+    if (typeof body.focus === 'boolean' && body.focus !== isFocus(deck)) {
+      const at = now();
+      if (!store.all<PinChange>('pins').length) {
+        for (const d of store.all<Deck>('decks')) if (isFocus(d) && !d.archived) store.put('pins', { id: store.newId(), deckId: d.id, format: d.format, focus: true, baseline: true, at } satisfies PinChange);
+      }
+      store.put('pins', { id: store.newId(), deckId: deck.id, format: deck.format, focus: body.focus, by: c.get('player')?.name, at } satisfies PinChange);
+    }
+    if (typeof body.focus === 'boolean') deck.focus = body.focus;
     if (body.fieldShare === null || typeof body.fieldShare === 'number') deck.fieldShare = body.fieldShare ?? undefined;
     if (typeof body.archived === 'boolean') deck.archived = body.archived;
     return c.json(store.put('decks', deck));
@@ -344,7 +358,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
   app.get('/api/versions', (c) => {
     const decks = new Map(store.all<Deck>('decks').map((d) => [d.id, d]));
-    return c.json(store.all<DeckVersion>('versions').map((v) => ({ id: v.id, deckId: v.deckId, number: v.number, variant: v.variant, deckName: decks.get(v.deckId)?.name, kind: decks.get(v.deckId)?.kind, format: decks.get(v.deckId)?.format, checksum: v.hash.slice(0, 12), latest: latestOf(v.deckId, v.variant)?.id === v.id })));
+    return c.json(store.all<DeckVersion>('versions').map((v) => ({ id: v.id, deckId: v.deckId, number: v.number, variant: v.variant, deckName: decks.get(v.deckId)?.name, kind: decks.get(v.deckId)?.kind, focus: decks.has(v.deckId) && isFocus(decks.get(v.deckId)!), format: decks.get(v.deckId)?.format, checksum: v.hash.slice(0, 12), latest: latestOf(v.deckId, v.variant)?.id === v.id })));
   });
 
   app.get('/api/versions/:id', (c) => {

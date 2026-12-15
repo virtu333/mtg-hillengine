@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SimCell, SimMatrix } from '../../shared/sim.ts';
-import { pct, rec, useApi, fmtDate } from '../ui.tsx';
+import { Hint, pct, rec, useApi, fmtDate } from '../ui.tsx';
 
 /** Simulated matchups. Separate from the human grid: never merged with played matches. */
 export function SimGrid({ format = 'standard' }: { format?: string }) {
@@ -14,7 +14,7 @@ export function SimGrid({ format = 'standard' }: { format?: string }) {
   return (
     <>
       {data.pilots.length > 1 && (
-        <div className="bar"><select className="select" aria-label="Pilots" value={data.pilot} onChange={(e) => { setPilot(e.target.value); setSel(null); }}>{data.pilots.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+        <div className="bar"><Hint tip="Which computer player piloted the decks."><select className="select" aria-label="Pilots" value={data.pilot} onChange={(e) => { setPilot(e.target.value); setSel(null); }}>{data.pilots.map((p) => <option key={p} value={p}>{p}</option>)}</select></Hint></div>
       )}
       <div className="card scroll" style={{ padding: '8px 16px' }}>
         <table className="t" style={{ minWidth: 160 * (data.columns.length + 1) }}>

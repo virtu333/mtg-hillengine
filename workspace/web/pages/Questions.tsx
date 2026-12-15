@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.ts';
-import { Explainer, Modal, useApi, useToast } from '../ui.tsx';
+import { Explainer, Modal, Term, useApi, useToast } from '../ui.tsx';
 import { usePlay } from '../play.tsx';
 import type { Question } from '../types.ts';
 import { useMe } from '../auth.tsx';
@@ -25,7 +25,7 @@ export function QuestionsPage() {
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 960 }}>
           <table className="t stack">
-            <thead><tr><th>Question</th><th style={{ width: '13%' }}>Owner</th><th style={{ width: '12%' }}>Matches</th><th style={{ width: '10%' }}>Priority</th><th style={{ width: '12%' }}>Status</th><th style={{ width: 70 }} /></tr></thead>
+            <thead><tr><th>Question</th><th style={{ width: '13%' }}>Owner</th><th style={{ width: '12%' }}>Matches</th><th style={{ width: '10%' }}><Term tip="Chance it changes the decision, times the cost of getting it wrong, divided by hours. Highest first.">Priority</Term></th><th style={{ width: '12%' }}>Status</th><th style={{ width: 70 }} /></tr></thead>
             <tbody>
               {data.map((q) => {
                 const done = q.status === 'answered' || q.status === 'dropped';
@@ -82,9 +82,9 @@ function QuestionForm({ q, onClose, onDone }: { q?: Q; onClose: () => void; onDo
       <label className="field">Decision it informs<input className="input" value={f.decision} onChange={(e) => set({ decision: e.target.value })} /></label>
       <div className="bar">
         <label className="field grow">Owner<input className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} /></label>
-        <label className="field" style={{ width: 110 }}>Changes it %<input className="input" inputMode="numeric" value={f.pChange} onChange={(e) => set({ pChange: e.target.value })} /></label>
-        <label className="field" style={{ width: 120 }}>Cost if wrong<select className="select" value={f.cost} onChange={(e) => set({ cost: Number(e.target.value) })}>{COST.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label className="field" style={{ width: 80 }}>Hours<input className="input" inputMode="decimal" value={f.hours} onChange={(e) => set({ hours: e.target.value })} /></label>
+        <label className="field" style={{ width: 110 }}><span><Term tip="How likely testing is to change the decision.">Changes it %</Term></span><input className="input" inputMode="numeric" value={f.pChange} onChange={(e) => set({ pChange: e.target.value })} /></label>
+        <label className="field" style={{ width: 120 }}><span><Term tip="How much it hurts to get this decision wrong.">Cost if wrong</Term></span><select className="select" value={f.cost} onChange={(e) => set({ cost: Number(e.target.value) })}>{COST.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="field" style={{ width: 80 }}><span><Term tip="Hours of testing it will take to answer.">Hours</Term></span><input className="input" inputMode="decimal" value={f.hours} onChange={(e) => set({ hours: e.target.value })} /></label>
       </div>
       {q && (
         <div className="bar">
@@ -92,7 +92,7 @@ function QuestionForm({ q, onClose, onDone }: { q?: Q; onClose: () => void; onDo
           <label className="field grow">Answer<input className="input" value={f.answer} onChange={(e) => set({ answer: e.target.value })} /></label>
         </div>
       )}
-      <label className="bar small" style={{ gap: 6 }}><input type="checkbox" checked={f.pinned} onChange={(e) => set({ pinned: e.target.checked })} />Move to the top</label>
+      <label className="bar small" style={{ gap: 6 }}><input type="checkbox" checked={f.pinned} onChange={(e) => set({ pinned: e.target.checked })} /><Term tip="Put it above the priority order. Say why.">Move to the top</Term></label>
       {f.pinned && <input className="input" placeholder="Reason" aria-label="Reason" value={f.captainReason} onChange={(e) => set({ captainReason: e.target.value })} />}
       {err && <div className="bad">{err}</div>}
       <div className="bar">{q && <button className="link" style={{ color: 'var(--bad)' }} onClick={del}>Delete</button>}<div className="grow" /><button className="btn primary" onClick={save}>Save</button></div>

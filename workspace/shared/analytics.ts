@@ -1,4 +1,4 @@
-import type { AssistMode, Deck, DeckVersion, Match, Session, SessionMode } from './model.ts';
+import { isFocus, type AssistMode, type Deck, type DeckVersion, type Match, type Session, type SessionMode } from './model.ts';
 import { emptyRecord, played, wilson, winRate, type Record3 } from './stats.ts';
 
 export interface CellStats {
@@ -103,8 +103,8 @@ export interface MatrixOptions {
 }
 
 /**
- * Matchup matrix from our decks' point of view. Every complete match in the chosen modes
- * counts once for each side that is one of our decks. Exploration is never counted unless asked.
+ * Matchup matrix from the focus decks' point of view (every deck that played, when none is pinned).
+ * Every complete match in the chosen modes counts once for each side that has a row. Exploration is never counted unless asked.
  */
 export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Session[], matches: Match[], opts: MatrixOptions): Matrix {
   const vById = new Map(versions.map((v) => [v.id, v]));
@@ -115,8 +115,10 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
   for (const v of versions) if (!v.variant) latest.set(v.deckId, Math.max(latest.get(v.deckId) ?? 0, v.number));
 
   const inFormat = (d?: Deck) => !!d && (opts.format === undefined || d.format === opts.format);
-  const ours = decks.filter((d) => d.kind === 'ours' && !d.archived && inFormat(d));
+  const ours = decks.filter((d) => isFocus(d) && !d.archived && inFormat(d));
   const rows = new Map<string, MatrixRow>(ours.map((d) => [d.id, { deck: d, cells: {} }]));
+  // With nothing pinned, every deck that has played gets a row.
+  const anyRow = !ours.length;
   const colIds = new Set<string>();
   let excluded = 0;
 
@@ -131,7 +133,9 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
       const me = side === 'a' ? vById.get(m.aVersionId) : m.bVersionId ? vById.get(m.bVersionId) : undefined;
       const oppDeck = side === 'a' ? opponentDeckId(m, vById) : vById.get(m.aVersionId)?.deckId;
       if (!me || !oppDeck || !inFormat(dById.get(oppDeck))) continue;
-      const row = rows.get(me.deckId);
+      let row = rows.get(me.deckId);
+      const meDeck = dById.get(me.deckId);
+      if (!row && anyRow && meDeck && !meDeck.archived && inFormat(meDeck)) rows.set(me.deckId, row = { deck: meDeck, cells: {} });
       if (!row) continue;
       if (opts.currentOnly && me.number !== latest.get(me.deckId)) continue;
       if (me.deckId === oppDeck) continue; // mirrors of the same deck say nothing about it
