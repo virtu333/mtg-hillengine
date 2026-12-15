@@ -465,6 +465,14 @@ mod tests {
         let gain = |yard: &str| total(&format!("{both}\n  graveyard {yard}")) - total(both);
         assert!(gain("B: \"Craw Wurm\"").abs() < 1e-9);
         assert!(gain("B: \"Divination\"") > 0.0);
+        // On the battlefield a card counts while it can dig again: the
+        // Overlord with every attack, Superior Spider-Man only as he enters.
+        let board = |card: &str| total(&format!("  battlefield A: \"{card}\"\n  graveyard A: \"Craw Wurm\"")) - total(&format!("  battlefield A: \"{card}\""));
+        assert!(board("Overlord of the Balemurk") > 2.0);
+        assert!(board("Superior Spider-Man").abs() < 1e-9);
+        // Two cards that dig count the best of what either takes, once.
+        let two = total(&format!("{six}  hand A: 2 \"Superior Spider-Man\"\n  graveyard A: \"Craw Wurm\"")) - total(&format!("{six}  hand A: 2 \"Superior Spider-Man\""));
+        assert!((two - mine).abs() < 1e-9, "{two} {mine}");
         // A limit in mana value: Lively Dirge returns four mana of
         // creatures, so a Craw Wurm is beyond it.
         let dirge = |card: &str| total(&format!("{six}  hand A: \"Lively Dirge\"\n  graveyard A: \"{card}\"")) - total(&format!("{six}  hand A: \"Lively Dirge\""));

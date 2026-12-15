@@ -547,16 +547,17 @@ impl Skilled {
         let (rest, most): (Vec<usize>, usize) = match d.kind {
             _ if n <= 6 => ((0..n).collect(), n),
             DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => {
-                // Of many targets, the ones the policy likes most; six
-                // options with declining, which keeps its place at the
-                // end, and five where there is no declining.
+                // Of many targets, the pick and the ones the policy likes
+                // most, five targets in all, and declining where it is
+                // offered. Declining comes last unless it is the pick, so
+                // among options that score alike a target goes first.
                 let scores = Policy::target_scores(state, d, spell, index);
                 let mut order: Vec<usize> = (0..n).filter(|i| Some(*i) != done).collect();
                 order.sort_by(|a, b| scores[*b].partial_cmp(&scores[*a]).unwrap_or(std::cmp::Ordering::Equal));
-                (order, 5)
+                (order, if d.options[liked] == Choice::Done { 6 } else { 5 })
             }
             // Of many other options, the first and the last three beside
-            // the pick.
+            // the pick (and declining, should it be none of those).
             _ => (vec![0, 1, 2, n - 3, n - 2, n - 1], 7),
         };
         for i in rest {
@@ -939,6 +940,10 @@ mod tests {
         with_done.options.push(Choice::Done);
         let idx = Skilled::inner_options(e.state(), &with_done, 3);
         assert_eq!((idx[0], idx.len(), idx.last()), (3, 6, Some(&n)), "{idx:?}");
+        // With declining as the pick: it first, and five targets.
+        let idx = Skilled::inner_options(e.state(), &with_done, n);
+        assert_eq!((idx[0], idx.len()), (n, 6), "{idx:?}");
+        assert!(idx[1..].iter().all(|i| *i < n));
         // Nine values of X with the fifth picked: it, the first three and
         // the last three.
         let DecisionKind::ChooseTarget { spell, .. } = target.kind else { unreachable!() };

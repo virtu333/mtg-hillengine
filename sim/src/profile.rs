@@ -93,11 +93,13 @@ pub struct Profile {
 
 /// Brings back, copies or recasts a creature card from a graveyard.
 pub const DIG_CREATURE: u8 = 1;
-/// Recasts an instant or sorcery card from its controller's graveyard.
+/// Recasts or copies an instant or sorcery card from a graveyard.
 pub const DIG_SPELL: u8 = 2;
 /// From any graveyard, not only its controller's.
 pub const DIG_ANY: u8 = 4;
-/// Again and again while it is on the battlefield, not once on entering.
+/// From the battlefield, for as long as it stays there: a trigger that
+/// can come again, an ability with a cost, a standing permission. Not a
+/// dig done once as the card enters.
 pub const DIG_REPEATS: u8 = 8;
 
 /// A cost reduction a card gives itself.
@@ -242,11 +244,16 @@ fn again_of(text: &str, mv: u8) -> u8 {
 /// What a card with this (lowercase) text takes out of a graveyard to use
 /// (`DIG_*`), and the most mana value it can take (0 for no limit it
 /// states as a number). Cards taken as a cost or only counted are not
-/// uses, nor is exiling an opponent's; lands are left out.
+/// uses, nor is exiling a card with nothing done with it after; lands are
+/// left out.
 fn digs_of(text: &str) -> (u8, u8) {
     const USES: [&str; 11] =
         ["return", "onto the battlefield", "copy", "you may play", "you may cast", "cast any number of", "gains flashback", "gain flashback", "has flashback", "have flashback", "have sneak"];
     const STANDING: [&str; 5] = ["you may play", "you may cast", "has flashback", "have flashback", "have sneak"];
+    // How a later sentence speaks of the card an earlier one took.
+    const BACK: [&str; 10] = [" it ", " it.", " it,", "that card", "those cards", " them", "the cop", "exiled card", "chosen card", "this way"];
+    const OWN: [&str; 2] = ["from your graveyard", "in your graveyard"];
+    const ANYONE: [&str; 7] = ["in a graveyard", "from a graveyard", "from any graveyard", "opponent's graveyard", "player's graveyard", "from graveyards", "from all graveyards"];
     let mut out = 0u8;
     let mut cap = 0u8;
     for line in text.lines() {
@@ -255,50 +262,77 @@ fn digs_of(text: &str) -> (u8, u8) {
         // gives away (in quotes) is not this ability's.
         let head = line.split('"').next().unwrap_or(line);
         let effect = head.find(": ").map_or(line, |at| &line[at + 2..]);
-        let own = any(effect, &["from your graveyard", "in your graveyard"]);
-        let anyone = any(effect, &["in a graveyard", "from a graveyard", "from any graveyard", "opponent's graveyard", "player's graveyard", "from graveyards"]);
         // The card's own second use is not a dig; one it gives to other
         // cards (in quotes) is.
-        if !(own || anyone) || !any(effect, &USES) || unquoted(effect).contains("this card from your graveyard") {
+        if !effect.contains("graveyard") || !any(effect, &USES) || unquoted(effect).contains("this card from your graveyard") {
             continue;
         }
+        // Without its ability word or chapter number: "raid — when this
+        // creature enters, ...", "iii — return target creature card ...".
+        let (mark, body) = effect.split_once(" — ").unwrap_or(("", effect));
+        let chapter = !mark.is_empty() && mark.chars().all(|c| "iv, ".contains(c));
+        let condition = body.split(", ").next().unwrap_or(body);
+        let comes_again = any(condition, &["whenever ", "at the beginning of "]);
+        let once = chapter || (body.starts_with("when ") && !comes_again);
+        let sentences: Vec<&str> = effect.split(". ").collect();
         let mut kinds = 0u8;
-        let mut stands = false;
-        for sentence in effect.split(". ") {
+        let mut limit: Option<Option<u8>> = None;
+        for (i, raw) in sentences.iter().enumerate() {
             // Cards that are only counted, or that go back to the library,
             // are not taken to use.
-            let sentence = uncounted(sentence);
+            let sentence = uncounted(raw);
             let sentence = sentence.as_str();
-            if !sentence.contains("graveyard") || any(sentence, &["of your library", "of their library", "owner's library"]) {
+            let anyone = any(sentence, &ANYONE);
+            if !(anyone || any(sentence, &OWN)) || any(sentence, &["of your library", "of their library", "owner's library"]) {
+                continue;
+            }
+            // Used in this sentence, or in a later one that speaks of
+            // what this one took ("exile target creature card from a
+            // graveyard. create a token that's a copy of it").
+            let later = || sentences[i + 1..].iter().filter(|s| any(s, &BACK) || s.ends_with(" it"));
+            if !any(sentence, &USES) && !later().any(|s| any(s, &USES)) {
                 continue;
             }
             let all = any(sentence, &["nonland card", "cast spells from", "target card from your graveyard", "target cards from your graveyard"]);
+            let mut found = 0u8;
             if all || names_card(sentence, "creature") || names_card(sentence, "permanent") || casts_spell(sentence, "creature") || casts_spell(sentence, "permanent") {
-                kinds |= DIG_CREATURE;
+                found |= DIG_CREATURE;
             }
             if all || names_card(sentence, "instant") || names_card(sentence, "sorcery") || casts_spell(sentence, "sorcery") || any(sentence, &["noncreature card", "nonpermanent card"]) {
-                kinds |= DIG_SPELL;
+                found |= DIG_SPELL;
             }
-            stands |= any(sentence, &STANDING) && !sentence.starts_with("when ");
+            if found == 0 {
+                continue;
+            }
+            if anyone {
+                found |= DIG_ANY;
+            }
+            // From the battlefield for as long as it stays: a standing
+            // permission ("you may cast creature spells from your
+            // graveyard").
+            if !once && any(sentence, &STANDING) {
+                found |= DIG_REPEATS;
+            }
+            kinds |= found;
+            // "with mana value 3 or less", "with total mana value 4 or
+            // less", here or where a later sentence uses the cards. Of
+            // several ways to dig, the widest limit stands.
+            let here = std::iter::once(sentence).chain(later().copied()).find_map(|s| s.split("mana value ").skip(1).find_map(|rest| rest.split_once(" or less").and_then(|(n, _)| n.parse::<u8>().ok())));
+            limit = Some(match (limit, here) {
+                (None, n) => n,
+                (Some(Some(a)), Some(b)) => Some(a.max(b)),
+                _ => None,
+            });
         }
         if kinds == 0 {
             continue;
         }
-        if anyone {
-            kinds |= DIG_ANY;
-        }
-        // Again and again from the battlefield: a trigger that can come
-        // more than once, an ability with a cost, or a standing permission
-        // ("you may cast creature spells from your graveyard"); not a
-        // saga's chapter.
-        let chapter = line.split_once(" — ").is_some_and(|(mark, _)| !mark.is_empty() && mark.chars().all(|c| "iv, ".contains(c)));
-        if any(line, &["whenever ", "at the beginning of "]) || head.contains(": ") || (stands && !chapter) {
+        // From the battlefield again: a trigger that can come more than
+        // once, or an ability with a cost.
+        if comes_again || head.contains(": ") {
             kinds |= DIG_REPEATS;
         }
-        // "with mana value 3 or less", "with total mana value 4 or less".
-        let limit = effect.split("mana value ").skip(1).find_map(|rest| rest.split_once(" or less").and_then(|(n, _)| n.parse::<u8>().ok()));
-        // Of several ways to dig, the widest limit stands.
-        cap = match (out, limit) {
+        cap = match (out, limit.flatten()) {
             (0, Some(n)) => n,
             (_, Some(n)) if cap != 0 => cap.max(n),
             _ => 0,
@@ -313,15 +347,26 @@ fn digs_of(text: &str) -> (u8, u8) {
 /// each creature card in your graveyard", "the number of creature cards
 /// in your graveyard".
 fn uncounted(sentence: &str) -> String {
+    const ENDS: [&str; 4] = ["in your graveyard", "in a graveyard", "in all graveyards", "in their graveyard"];
     let mut out = sentence.to_string();
     for mark in ["for each", "the number of", "there are", "if you have"] {
-        while let Some(at) = out.find(mark) {
-            let Some(len) = out[at..].find("graveyard").map(|g| g + "graveyard".len()) else { break };
-            let clause = &out[at..at + len];
-            if clause.contains(',') || !clause.contains("card") {
-                break;
+        let mut from = 0;
+        while let Some(at) = out[from..].find(mark).map(|i| i + from) {
+            // The clause runs to the first graveyard it names; it counts
+            // when the cards are "in" that graveyard and nothing else is
+            // said between.
+            let clause = out[at..].find("graveyard").and_then(|g| {
+                let rest = &out[at + g..];
+                let len = g + if rest.starts_with("graveyards") { "graveyards".len() } else { "graveyard".len() };
+                Some(len).filter(|len| {
+                    let c = &out[at..at + len];
+                    !c.contains(',') && c.contains("card") && ENDS.iter().any(|e| c.ends_with(e))
+                })
+            });
+            match clause {
+                Some(len) => out.replace_range(at..at + len, ""),
+                None => from = at + mark.len(),
             }
-            out.replace_range(at..at + len, "");
         }
     }
     out
@@ -952,7 +997,25 @@ mod tests {
         assert_eq!(digs_of("during each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard."), (DIG_CREATURE | DIG_REPEATS, 0));
         assert_eq!(digs_of("when this creature enters, exile target instant or sorcery card from an opponent's graveyard. you may cast it this turn, and mana of any type can be spent to cast that spell."), (DIG_SPELL | DIG_ANY, 0));
         assert_eq!(digs_of("return target card from your graveyard to your hand."), (DIG_CREATURE | DIG_SPELL, 0));
-        // A limit in mana value, where the text gives a number.
+        assert_eq!(digs_of("put all creature cards from all graveyards onto the battlefield under your control."), (DIG_CREATURE | DIG_ANY, 0));
+        // Each sentence by its own graveyard and its own use: a card only
+        // exiled from the other side's is not taken, and one returned
+        // from the controller's own does not reach the other side's.
+        assert_eq!(digs_of("exile target creature card from an opponent's graveyard. return target creature you control to its owner's hand."), (0, 0));
+        assert_eq!(digs_of("when this creature enters, you may put a card an opponent owns from exile into that player's graveyard. if you do, return target instant or sorcery card from your graveyard to your hand."), (DIG_SPELL, 0));
+        // Taken in one sentence and used in a later one that speaks of it.
+        assert_eq!(digs_of("when this creature enters, exile target creature card with mana value 3 or less from your graveyard. create a token that's a copy of it."), (DIG_CREATURE, 3));
+        assert_eq!(digs_of("{2}{u}{b}: exile target creature card from a graveyard. create a token that's a copy of it, except it's a 4/4 black zombie."), (DIG_CREATURE | DIG_ANY | DIG_REPEATS, 0));
+        // Done once on entering, whatever comes at a later step or under
+        // an ability word; a saga's chapter comes once too.
+        assert_eq!(digs_of("when this creature enters, return target creature card from your graveyard to the battlefield. sacrifice it at the beginning of the next end step."), (DIG_CREATURE, 0));
+        assert_eq!(digs_of("raid — when this creature enters, if you attacked this turn, you may cast target instant or sorcery card from your graveyard this turn."), (DIG_SPELL, 0));
+        assert_eq!(digs_of("iii — you may cast target creature card from your graveyard."), (DIG_CREATURE, 0));
+        // A count beside a take, and a count of something else.
+        assert_eq!(digs_of("you gain life equal to the number of creatures you control and return target creature card from your graveyard to your hand."), (DIG_CREATURE, 0));
+        // A limit in mana value, where the text gives a number: of the
+        // cards taken, not of something else the line names.
+        assert_eq!(digs_of("destroy target creature with mana value 3 or less. then return target creature card from your graveyard to your hand."), (DIG_CREATURE, 0));
         assert_eq!(digs_of("+ {2} — return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield."), (DIG_CREATURE, 4));
         assert_eq!(
             digs_of("infusion — at the beginning of your end step, if you gained life this turn, return up to one target creature card with mana value x or less from your graveyard to the battlefield, where x is the amount of life you gained this turn."),

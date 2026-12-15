@@ -307,10 +307,12 @@ fn cost_colors(def: &CardDef) -> u8 {
 
 /// Whether lands that make `colors` can pay the coloured symbols of the
 /// card's cost or of another way to cast it from hand: an adventure, an
-/// omen, a half of a split card, the other face of a modal card.
+/// omen, a half of a split card, the other face of a modal card. (A
+/// prepare spell is never cast from hand, and an aftermath half only from
+/// the graveyard; the second is not told apart here.)
 fn pays_card(pool: &CardPool, def: &CardDef, colors: u8) -> bool {
     pays_colors(def, colors)
-        || (matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc | Layout::Prepare)
+        || (matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc)
             && def.faces.iter().map(|f| pool.get(*f)).any(|f| !f.is_land() && f.mana_cost.mana_value() > 0 && pays_colors(f, colors)))
 }
 
@@ -2210,6 +2212,10 @@ mod tests {
         // Callous Sell-Sword is black, its Burn Together red.
         let e = position("  hand A: 3 \"Mountain\", 4 \"Callous Sell-Sword\"\n  library A: 20 \"Mountain\", 33 \"Callous Sell-Sword\"");
         assert!(Policy::keeps(e.state(), A, 0));
+        // A prepare spell is never cast from hand: Blossom-Blessed Angel
+        // is white, whatever its Seed Suture costs.
+        let e = position("  hand A: 3 \"Forest\", 4 \"Blossom-Blessed Angel\"\n  library A: 20 \"Forest\", 33 \"Blossom-Blessed Angel\"");
+        assert!(!Policy::keeps(e.state(), A, 0));
     }
 
     #[test]
@@ -2234,6 +2240,11 @@ mod tests {
         assert!(Policy::keeps(hand("20 \"Forest\"").state(), A, 0));
         // With only Plains to find, the hand casts nothing.
         assert!(!Policy::keeps(hand("20 \"Plains\"").state(), A, 0));
+        // Two fetch lands in a deck heavy in lands keep on a cheap spell
+        // the basics they find can cast.
+        let two = |basics: &str| position(&format!("  hand A: 2 \"Fabled Passage\", \"Llanowar Elves\", 4 \"Craw Wurm\"\n  library A: {basics}, 28 \"Craw Wurm\""));
+        assert!(Policy::keeps(two("25 \"Forest\"").state(), A, 0));
+        assert!(!Policy::keeps(two("25 \"Plains\"").state(), A, 0));
         // At the bottom a fetch land is no more spare than the Forest it
         // finds, and less so when it can find a second colour.
         let score = |basics: &str, name: &str| {
