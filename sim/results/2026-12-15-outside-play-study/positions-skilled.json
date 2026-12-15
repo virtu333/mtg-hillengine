@@ -1,0 +1,202 @@
+{
+  "pilot": "skilled",
+  "foe": "skilled",
+  "seeds": 100,
+  "seed": 1,
+  "positions": 8,
+  "always": 5,
+  "sometimes": 0,
+  "never": 3,
+  "score": 62.5,
+  "by_principle": [
+    [
+      "sequencing",
+      2,
+      0.0
+    ],
+    [
+      "combat",
+      3,
+      100.0
+    ],
+    [
+      "instant speed",
+      1,
+      100.0
+    ],
+    [
+      "card selection",
+      1,
+      0.0
+    ],
+    [
+      "threats and answers",
+      1,
+      100.0
+    ]
+  ],
+  "rows": [
+    {
+      "name": "Warp before the first Passage trigger",
+      "file": "4c-green-boards.pos",
+      "principle": "sequencing",
+      "source": "Outside play study, match 1 game 1, reduced to three mana, one attacker and a fetch land",
+      "why": "Three lands can't pay the full cost, but they pay warp. Harmonizer first, and Fabled Passage doubles the attacker twice, once entering and once for the Forest it finds: 2, 4, 8. The land first leaves it at 2.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Mightform Harmonizer\" before play \"Fabled Passage\"",
+        "want activate \"Fabled Passage\"",
+        "want attack \"Carnivorous Cultivator\"",
+        "want win"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Mightform Harmonizer\" before play \"Fabled Passage\"",
+        "want win"
+      ],
+      "did": "play Fabled Passage; activate Fabled Passage; choose target Forest; cast Mightform Harmonizer; attack with Carnivorous Cultivator",
+      "error": null
+    },
+    {
+      "name": "Crew before the land that doubles Worldwagon",
+      "file": "4c-green-boards.pos",
+      "principle": "sequencing",
+      "source": "Outside play study, match 3 game 3, reduced to a single land drop",
+      "why": "Harmonizer doubles a creature, and Worldwagon is one only once it is crewed. Crewed before the Forest it is doubled by the Forest and by the land its attack finds: 7, 14, then 15, 30. The Forest first and the first doubling lands on Harmonizer, which can't attack, and the Wagon hits for 16.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Mightform Harmonizer\"",
+        "want activate \"Lumbering Worldwagon\" before play \"Forest\"",
+        "want attack \"Lumbering Worldwagon\"",
+        "want win"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want activate \"Lumbering Worldwagon\" before play \"Forest\"",
+        "want win"
+      ],
+      "did": "cast Mightform Harmonizer; play Forest; activate Lumbering Worldwagon; attack with Lumbering Worldwagon; choose target Forest",
+      "error": null
+    },
+    {
+      "name": "An untapped Great Hall buys a turn",
+      "file": "4c-green-boards.pos",
+      "principle": "combat",
+      "source": "Outside play study, match 1 game 2, reduced to one six-power attacker without trample",
+      "why": "The other five lands pay to make Great Hall a 2/4 before blocks, and it takes the whole attack.",
+      "judgement": false,
+      "wants": [
+        "want activate \"Great Hall of the Biblioplex\"",
+        "want block \"Sazh's Chocobo\" with \"Great Hall of the Biblioplex\"",
+        "want alive"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "activate Great Hall of the Biblioplex (their begin_combat); block Sazh's Chocobo with Great Hall of the Biblioplex (their declare_blockers)",
+      "error": null
+    },
+    {
+      "name": "Deny Defeat the life swing",
+      "file": "4c-green-boards.pos",
+      "principle": "instant speed",
+      "source": "Outside play study, match 3 game 3: Sapling Nursery in response to Inevitable Defeat",
+      "why": "Defeat exiles the Nursery either way. Exiling it as the cost of its own ability leaves Defeat without a target, so nobody loses or gains 3.",
+      "judgement": false,
+      "wants": [
+        "want activate \"Sapling Nursery\"",
+        "want life A >= 3",
+        "want life B <= 20",
+        "want alive"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "activate Sapling Nursery (their precombat_main)",
+      "error": null
+    },
+    {
+      "name": "Stock Up takes the white source the sweeper needs",
+      "file": "4c-green-boards.pos",
+      "principle": "card selection",
+      "source": "Outside play study, built from match 1 game 3 with a land drop left",
+      "why": "Stock Up leaves three lands and one white source, and Day of Judgment needs four lands and two. Day and the untapped Sundown Pass, the Plains kept for it, and the sweeper is cast this turn. Day with Jeskai Revelation is two cards that can't be cast before the attack.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Stock Up\"",
+        "want choose \"Day of Judgment\"",
+        "want choose \"Sundown Pass\"",
+        "want play \"Sundown Pass\"",
+        "want cast \"Day of Judgment\"",
+        "want alive"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Sundown Pass\"",
+        "want play \"Sundown Pass\"",
+        "want cast \"Day of Judgment\"",
+        "want alive"
+      ],
+      "did": "cast Stock Up; choose target Day of Judgment; choose target Jeskai Revelation",
+      "error": null
+    },
+    {
+      "name": "Three untapped lands that can't pay No More Lies",
+      "file": "4c-green-boards.pos",
+      "principle": "threats and answers",
+      "source": "Outside play study, derived from match 3 game 3",
+      "why": "After the Hydra they have a Forest, Fabled Passage and Escape Tunnel untapped. The Forest pays one, the land Passage finds pays one, and Escape Tunnel's comes in tapped: two, and the tax is three.",
+      "judgement": false,
+      "wants": [
+        "want cast \"No More Lies\" at \"Mossborn Hydra\"",
+        "want count B \"Mossborn Hydra\" <= 0"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast No More Lies at Mossborn Hydra (their precombat_main)",
+      "error": null
+    },
+    {
+      "name": "The Hall's mana instead of Stock Up",
+      "file": "4c-green-boards.pos",
+      "principle": "combat",
+      "source": "Outside play study, match 1 game 2, Control's eighth turn, reduced",
+      "why": "Six lands. Stock Up leaves three, and Great Hall needs five from the others to block the attack that kills.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"Stock Up\"",
+        "want activate \"Great Hall of the Biblioplex\"",
+        "want block \"Sazh's Chocobo\" with \"Great Hall of the Biblioplex\"",
+        "want alive"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "activate Great Hall of the Biblioplex; block Sazh's Chocobo with Great Hall of the Biblioplex (their declare_blockers)",
+      "error": null
+    },
+    {
+      "name": "Stock Up and the Hall's mana too",
+      "file": "4c-green-boards.pos",
+      "principle": "combat",
+      "source": "Outside play study, match 1 game 2, Control's eighth turn, with three more lands",
+      "why": "Nine lands pay for both, as long as Great Hall itself stays untapped to block.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Stock Up\"",
+        "want activate \"Great Hall of the Biblioplex\"",
+        "want block \"Sazh's Chocobo\" with \"Great Hall of the Biblioplex\"",
+        "want alive"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "activate Great Hall of the Biblioplex; cast Stock Up; choose target Island; choose target Island; play Island; block Sazh's Chocobo with Great Hall of the Biblioplex (their declare_blockers)",
+      "error": null
+    }
+  ]
+}

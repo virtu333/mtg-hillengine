@@ -1,0 +1,155 @@
+# 4c Control against Mono-Green Landfall on small boards. The first six
+# come from an outside play study of the matchup (2026-12-15, three
+# best-of-three matches played by hand); each is the smallest board that
+# keeps the decision. The last two put the study's first "instructive
+# mistake" to the pilot on its own turn. Write-up:
+# ../results/2026-12-15-outside-play-study.md
+
+position "Warp before the first Passage trigger" {
+  principle sequencing
+  source Outside play study, match 1 game 1, reduced to three mana, one attacker and a fetch land
+  why Three lands can't pay the full cost, but they pay warp. Harmonizer first, and Fabled Passage doubles the attacker twice, once entering and once for the Forest it finds: 2, 4, 8. The land first leaves it at 2.
+  life B 8
+  battlefield A: 3 "Forest", "Carnivorous Cultivator"
+  hand A: "Mightform Harmonizer", "Fabled Passage"
+  library A: 10 "Forest"
+  library B: 10 "Island"
+  start turn 7 A precombat_main
+  foe pass
+  want cast "Mightform Harmonizer" before play "Fabled Passage"
+  want activate "Fabled Passage"
+  want attack "Carnivorous Cultivator"
+  want win
+}
+
+position "Crew before the land that doubles Worldwagon" {
+  principle sequencing
+  source Outside play study, match 3 game 3, reduced to a single land drop
+  why Harmonizer doubles a creature, and Worldwagon is one only once it is crewed. Crewed before the Forest it is doubled by the Forest and by the land its attack finds: 7, 14, then 15, 30. The Forest first and the first doubling lands on Harmonizer, which can't attack, and the Wagon hits for 16.
+  life B 20
+  battlefield A: 6 "Forest", "Lumbering Worldwagon"
+  hand A: "Mightform Harmonizer", "Forest"
+  library A: 8 "Forest"
+  library B: 10 "Island"
+  start turn 11 A precombat_main
+  foe pass
+  want cast "Mightform Harmonizer"
+  want activate "Lumbering Worldwagon" before play "Forest"
+  want attack "Lumbering Worldwagon"
+  want win
+}
+
+position "An untapped Great Hall buys a turn" {
+  principle combat
+  source Outside play study, match 1 game 2, reduced to one six-power attacker without trample
+  why The other five lands pay to make Great Hall a 2/4 before blocks, and it takes the whole attack.
+  life A 6
+  battlefield A: 5 "Island", "Great Hall of the Biblioplex"
+  library A: 10 "Island"
+  battlefield B: "Sazh's Chocobo" with 6 +1/+1
+  library B: 10 "Forest"
+  start turn 12 B precombat_main
+  foe pass
+  foe attack all
+  want activate "Great Hall of the Biblioplex"
+  want block "Sazh's Chocobo" with "Great Hall of the Biblioplex"
+  want alive
+}
+
+position "Deny Defeat the life swing" {
+  principle instant speed
+  source Outside play study, match 3 game 3: Sapling Nursery in response to Inevitable Defeat
+  why Defeat exiles the Nursery either way. Exiling it as the cost of its own ability leaves Defeat without a target, so nobody loses or gains 3.
+  life A 3
+  battlefield A: 2 "Forest", "Sapling Nursery"
+  library A: 10 "Forest"
+  battlefield B: "Plains", "Mountain", "Swamp", "Island"
+  hand B: "Inevitable Defeat"
+  library B: 10 "Island"
+  start turn 12 B precombat_main
+  foe cast "Inevitable Defeat" at "Sapling Nursery"
+  foe pass
+  want activate "Sapling Nursery"
+  want life A >= 3
+  want life B <= 20
+  want alive
+}
+
+position "Stock Up takes the white source the sweeper needs" {
+  principle card selection
+  source Outside play study, built from match 1 game 3 with a land drop left
+  why Stock Up leaves three lands and one white source, and Day of Judgment needs four lands and two. Day and the untapped Sundown Pass, the Plains kept for it, and the sweeper is cast this turn. Day with Jeskai Revelation is two cards that can't be cast before the attack.
+  life A 4
+  battlefield A: 3 "Island", 2 "Steam Vents", "Plains"
+  hand A: "Stock Up"
+  library A: "Island", "Jeskai Revelation", "Day of Judgment", "Stormcarved Coast", "Sundown Pass", 10 "Island"
+  battlefield B: "Mossborn Hydra" with 4 +1/+1, "Llanowar Elves"
+  library B: 10 "Forest"
+  start turn 11 A precombat_main
+  until turn 12
+  foe pass
+  foe attack all
+  want cast "Stock Up"
+  want choose "Day of Judgment"
+  want choose "Sundown Pass"
+  want play "Sundown Pass"
+  want cast "Day of Judgment"
+  want alive
+}
+
+position "Three untapped lands that can't pay No More Lies" {
+  principle threats and answers
+  source Outside play study, derived from match 3 game 3
+  why After the Hydra they have a Forest, Fabled Passage and Escape Tunnel untapped. The Forest pays one, the land Passage finds pays one, and Escape Tunnel's comes in tapped: two, and the tax is three.
+  battlefield A: "Plains", "Island"
+  hand A: "No More Lies"
+  library A: 10 "Island"
+  battlefield B: 4 "Forest", "Fabled Passage", "Escape Tunnel"
+  hand B: "Mossborn Hydra"
+  library B: 10 "Forest"
+  start turn 12 B precombat_main
+  foe cast "Mossborn Hydra"
+  foe pass
+  want cast "No More Lies" at "Mossborn Hydra"
+  want count B "Mossborn Hydra" <= 0
+}
+
+position "The Hall's mana instead of Stock Up" {
+  principle combat
+  source Outside play study, match 1 game 2, Control's eighth turn, reduced
+  why Six lands. Stock Up leaves three, and Great Hall needs five from the others to block the attack that kills.
+  life A 6
+  battlefield A: 5 "Island", "Great Hall of the Biblioplex"
+  hand A: "Stock Up"
+  library A: 20 "Island"
+  battlefield B: "Sazh's Chocobo" with 6 +1/+1
+  library B: 10 "Forest"
+  start turn 11 A precombat_main
+  until turn 12
+  foe pass
+  foe attack all
+  avoid cast "Stock Up"
+  want activate "Great Hall of the Biblioplex"
+  want block "Sazh's Chocobo" with "Great Hall of the Biblioplex"
+  want alive
+}
+
+position "Stock Up and the Hall's mana too" {
+  principle combat
+  source Outside play study, match 1 game 2, Control's eighth turn, with three more lands
+  why Nine lands pay for both, as long as Great Hall itself stays untapped to block.
+  life A 6
+  battlefield A: 8 "Island", "Great Hall of the Biblioplex"
+  hand A: "Stock Up"
+  library A: 20 "Island"
+  battlefield B: "Sazh's Chocobo" with 6 +1/+1
+  library B: 10 "Forest"
+  start turn 11 A precombat_main
+  until turn 12
+  foe pass
+  foe attack all
+  want cast "Stock Up"
+  want activate "Great Hall of the Biblioplex"
+  want block "Sazh's Chocobo" with "Great Hall of the Biblioplex"
+  want alive
+}

@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use antikythera_agents::Agent;
-use antikythera_core::card::CardPool;
+use antikythera_core::card::{AbilityDef, CardPool};
 use antikythera_core::decision::{Choice, Decision, DecisionKind, StepResult};
 use antikythera_core::engine::Engine;
 use antikythera_core::event::Event;
@@ -673,11 +673,14 @@ struct Watch {
     active: PlayerId,
     step: Step,
     acts: Vec<Act>,
+    /// Permanents the seat chose to tap for mana at its last play, until
+    /// the log shows it.
+    mana: Vec<ObjId>,
 }
 
 impl Watch {
     fn new(state: &GameState, seat: PlayerId) -> Watch {
-        Watch { seat, from: state.log.len(), active: state.active_player, step: state.step, acts: Vec::new() }
+        Watch { seat, from: state.log.len(), active: state.active_player, step: state.step, acts: Vec::new(), mana: Vec::new() }
     }
 
     fn push(&mut self, verb: Verb, name: String, others: Vec<String>) {
@@ -711,7 +714,12 @@ impl Watch {
                     });
                 }
                 Event::Activated { obj, source, def } if controls(*obj) || controls(*source) => {
-                    self.acts.push(Act { verb: Verb::Activate, name: state.pool.get(*def).name.clone(), others: Vec::new(), active: self.active, step: self.step });
+                    // Tapping for mana is not an `activate` act.
+                    if let Some(at) = self.mana.iter().position(|m| m == source) {
+                        self.mana.swap_remove(at);
+                    } else {
+                        self.acts.push(Act { verb: Verb::Activate, name: state.pool.get(*def).name.clone(), others: Vec::new(), active: self.active, step: self.step });
+                    }
                 }
                 Event::Discard { player, card } if *player == self.seat => {
                     self.acts.push(Act { verb: Verb::Discard, name: state.name_of_or_lki(*card).to_string(), others: Vec::new(), active: self.active, step: self.step });
@@ -725,6 +733,16 @@ impl Watch {
     /// Acts that are a choice and leave no event of their own.
     fn decision(&mut self, state: &GameState, d: &Decision, c: usize) {
         let Some(choice) = d.options.get(c) else { return };
+        // The log shows a mana ability's activation before the seat's
+        // next play, so one still remembered here was never logged.
+        if d.kind == DecisionKind::PriorityAction {
+            self.mana.clear();
+        }
+        if let Choice::Activate { source, .. } = choice
+            && mana_ability(state, choice)
+        {
+            self.mana.push(*source);
+        }
         match (d.kind, choice) {
             (DecisionKind::Mulligan, Choice::Keep) => self.push(Verb::Keep, String::new(), Vec::new()),
             (DecisionKind::Mulligan, Choice::Mulligan) => self.push(Verb::Mulligan, String::new(), Vec::new()),
@@ -773,6 +791,13 @@ fn picks(state: &GameState, d: &Decision, i: usize) -> bool {
     }
 }
 
+/// Tapping a permanent for mana. An `activate` line is never about it:
+/// Great Hall of the Biblioplex taps for mana and also becomes a creature
+/// for {5}, and only the second is a play.
+fn mana_ability(state: &GameState, c: &Choice) -> bool {
+    matches!(c, Choice::Activate { ability, .. } if matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if a.is_mana_ability()))
+}
+
 /// Whether an object of this name can be aimed at now: a player, a
 /// permanent, or something on the stack.
 fn target_there(state: &GameState, name: &str) -> bool {
@@ -791,7 +816,7 @@ fn option_names(p: &Pattern, state: &GameState, d: &Decision, i: usize) -> bool 
     match p.verb {
         Verb::Cast => matches!(d.kind, DecisionKind::PriorityAction) && named("cast ", &[" "]),
         Verb::Play => matches!(d.kind, DecisionKind::PriorityAction) && named("play ", &[]),
-        Verb::Activate => matches!(d.kind, DecisionKind::PriorityAction) && named("activate ", &[":"]),
+        Verb::Activate => matches!(d.kind, DecisionKind::PriorityAction) && !mana_ability(state, &d.options[i]) && named("activate ", &[":"]),
         Verb::Discard => matches!(d.kind, DecisionKind::Discard) && !picks(state, d, i) && named("discard ", &[]),
         Verb::Bottom => matches!(d.options[i], Choice::Bottom(_)) && named("put ", &[" on the bottom"]),
         Verb::Choose => picks(state, d, i) && p.name.as_ref().is_none_or(|n| desc.contains(n.as_str())),
@@ -1422,6 +1447,77 @@ mod tests {
             let q = parse(&text.replace(bad, good), Path::new("x.pos")).expect("parses");
             assert!(validate(&pool, &q).is_err(), "{good}");
         }
+    }
+
+    /// Tapping a permanent for mana is not what an `activate` line asks
+    /// for. Great Hall of the Biblioplex taps for mana and, for {5},
+    /// becomes a creature that can block: the guide does the second, and
+    /// a seat that does the first has activated nothing.
+    #[test]
+    fn tapping_for_mana_is_not_an_activation() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let hall = "Great Hall of the Biblioplex";
+        let text = format!(
+            "position \"hall\" {{\n  principle combat\n  life A 6\n  battlefield A: 5 \"Island\", \"{hall}\"\n  library A: 10 \"Island\"\n  battlefield B: \"Sazh's Chocobo\" with 6 +1/+1\n  library B: 10 \"Forest\"\n  start turn 12 B precombat_main\n  foe pass\n  foe attack all\n  want activate \"{hall}\"\n  want block \"Sazh's Chocobo\" with \"{hall}\"\n  want alive\n}}\n"
+        );
+        let p = parse(&text, Path::new("x.pos")).expect("parses").remove(0);
+        let o = play(&pool, &p, &Seat::Guide, "skilled-fast", 1).expect("plays");
+        assert!(broken(&p, &o).is_empty(), "{:?} {}", broken(&p, &o), told(&o.acts, p.seat));
+
+        let mut engine = start(&pool, &p, 1).expect("starts");
+        let mut watch = Watch::new(engine.state(), p.seat);
+        let Check::Does(wanted, _) = &p.expects[0].check else { panic!("a plain want") };
+        // The seat's first chance to act, in the other player's main phase.
+        let d = loop {
+            let StepResult::Decision(d) = engine.current() else { panic!("the game goes on") };
+            let d = d.clone();
+            if d.player == p.seat {
+                break d;
+            }
+            let pass = d.options.iter().position(|c| *c == Choice::Pass).expect("can pass");
+            engine.step(u32::try_from(pass).unwrap()).expect("a legal choice");
+        };
+        let of_hall = |state: &GameState, c: &Choice| matches!(c, Choice::Activate { source, .. } if state.name_of(*source) == hall);
+        let tap = d.options.iter().position(|c| of_hall(engine.state(), c) && mana_ability(engine.state(), c)).expect("the Hall taps for mana");
+        let animate = d.options.iter().position(|c| of_hall(engine.state(), c) && !mana_ability(engine.state(), c)).expect("the Hall becomes a creature");
+        assert!(!option_names(wanted, engine.state(), &d, tap));
+        assert!(option_names(wanted, engine.state(), &d, animate));
+        watch.decision(engine.state(), &d, tap);
+        engine.step(u32::try_from(tap).unwrap()).expect("a legal choice");
+        // The colour of the mana, and whatever else the ability asks.
+        let mut asked = 0;
+        loop {
+            let StepResult::Decision(d) = engine.current() else { panic!("the game goes on") };
+            if d.player != p.seat || d.kind == DecisionKind::PriorityAction {
+                break;
+            }
+            let d = d.clone();
+            watch.decision(engine.state(), &d, 0);
+            engine.step(0).expect("a legal choice");
+            asked += 1;
+        }
+        assert!(asked > 0, "the any-colour ability asks for a colour");
+        watch.events(engine.state());
+        let hall_tapped = engine.state().permanents_of(p.seat).any(|id| engine.state().name_of(id) == hall && engine.state().objects[id].tapped);
+        assert!(hall_tapped);
+        assert!(!watch.acts.iter().any(|a| a.verb == Verb::Activate), "{}", told(&watch.acts, p.seat));
+        // Making it a creature afterwards is still seen.
+        let StepResult::Decision(d) = engine.current() else { panic!("the game goes on") };
+        let d = d.clone();
+        let animate = d.options.iter().position(|c| of_hall(engine.state(), c) && !mana_ability(engine.state(), c)).expect("the Hall becomes a creature");
+        watch.decision(engine.state(), &d, animate);
+        engine.step(u32::try_from(animate).unwrap()).expect("a legal choice");
+        loop {
+            let StepResult::Decision(d) = engine.current() else { panic!("the game goes on") };
+            if d.player != p.seat || d.kind == DecisionKind::PriorityAction {
+                break;
+            }
+            let d = d.clone();
+            watch.decision(engine.state(), &d, 0);
+            engine.step(0).expect("a legal choice");
+        }
+        watch.events(engine.state());
+        assert_eq!(watch.acts.iter().filter(|a| a.verb == Verb::Activate && a.name == hall).count(), 1, "{}", told(&watch.acts, p.seat));
     }
 
     /// Every shipped position can be passed: the guide makes the wanted
