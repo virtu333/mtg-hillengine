@@ -57,7 +57,8 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
   const canAct = useCanActForWaitingState();
   // While declaring attackers, a picked attacker can be sent at this player.
   const aiming = useTableStore((s) => s.aimingAttacker);
-  const aimable = canAct && waitingFor?.type === "DeclareAttackers" && canAimAtPlayer(useGameStore.getState().gameState, aiming, playerId);
+  const aimingAll = useTableStore((s) => s.aimingAll);
+  const aimable = canAct && waitingFor?.type === "DeclareAttackers" && canAimAtPlayer(useGameStore.getState().gameState, aiming, playerId, aimingAll);
   const targetable = (canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId)) || aimable;
   const targeted = useStackHighlights().players.get(playerId);
   const fresh = usePromptClickGuard();

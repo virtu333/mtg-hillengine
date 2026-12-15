@@ -61,6 +61,47 @@ function waitingAttackers(): ObjectId[] | null {
   return waitingFor?.type === "DeclareAttackers" ? (waitingFor.data.valid_attacker_ids ?? []) : null;
 }
 
+/** Every target at least one of `attackers` may attack, without repeats. */
+export function attackChoices(state: GameState | null, attackers: readonly ObjectId[]): AttackTarget[] {
+  const choices: AttackTarget[] = [];
+  for (const id of attackers) {
+    for (const target of attackerTargets(state, id)) {
+      if (!choices.some((t) => sameAttackTarget(t, target))) choices.push(target);
+    }
+  }
+  return choices;
+}
+
+/**
+ * Attack all, as in Arena: every creature the prompt offers attacks. When one
+ * of them could go at a planeswalker or battle, the table then asks where they
+ * all go, and the next click on one (or on a player) sends them there. Each
+ * attacker can still be picked and aimed, or taken out, on its own after.
+ */
+export function attackWithAll(): void {
+  const valid = waitingAttackers();
+  if (!valid || valid.length === 0) return;
+  const state = useGameStore.getState().gameState;
+  const table = useTableStore.getState();
+  useUiStore.getState().selectAllAttackers(valid);
+  table.clearAttackAims();
+  table.setAimingAll(attackChoices(state, valid).some((t) => t.type !== "Player"));
+}
+
+/** Sends every attacker that may attack `target` there; the rest keep their target. */
+function aimAll(target: AttackTarget): boolean {
+  const valid = waitingAttackers();
+  if (!valid) return false;
+  const state = useGameStore.getState().gameState;
+  const table = useTableStore.getState();
+  const attackers = useUiStore.getState().selectedAttackers.filter((id) => valid.includes(id));
+  for (const id of attackers) {
+    if (attackerTargets(state, id).some((t) => sameAttackTarget(t, target))) table.aimAttacker(id, target);
+  }
+  table.setAimingAll(false);
+  return true;
+}
+
 /**
  * A click on a permanent while declaring attackers. An attacker not yet in
  * goes in (and, with a choice of targets, stays picked so the next click can
@@ -74,6 +115,15 @@ export function clickWhileDeclaringAttackers(objectId: ObjectId): boolean {
   const state = useGameStore.getState().gameState;
   const ui = useUiStore.getState();
   const table = useTableStore.getState();
+  if (table.aimingAll) {
+    if (!valid.includes(objectId)) {
+      const attackers = ui.selectedAttackers.filter((id) => valid.includes(id));
+      const target = attackChoices(state, attackers).find((t) => t.type !== "Player" && t.data === objectId);
+      return target ? aimAll(target) : false;
+    }
+    // A click on an attacker goes back to choosing one at a time.
+    table.setAimingAll(false);
+  }
   if (valid.includes(objectId)) {
     const choices = attackerTargets(state, objectId).length;
     if (!ui.selectedAttackers.includes(objectId)) {
@@ -99,16 +149,22 @@ export function clickWhileDeclaringAttackers(objectId: ObjectId): boolean {
   return true;
 }
 
-/** Whether the picked attacker could be aimed at this player. */
-export function canAimAtPlayer(state: GameState | null, aiming: ObjectId | null, player: PlayerId): boolean {
+/**
+ * Whether the picked attacker could be aimed at this player, or, after
+ * Attack all asked where they go (`aimingAll`), any attacker could.
+ */
+export function canAimAtPlayer(state: GameState | null, aiming: ObjectId | null, player: PlayerId, aimingAll = false): boolean {
+  const atPlayer = (t: AttackTarget) => t.type === "Player" && t.data === player;
+  if (aimingAll) return attackChoices(state, useUiStore.getState().selectedAttackers).some(atPlayer);
   if (aiming == null) return false;
-  return attackerTargets(state, aiming).some((t) => t.type === "Player" && t.data === player);
+  return attackerTargets(state, aiming).some(atPlayer);
 }
 
 /** A click on a player's life total while an attacker is picked: send it at that player. */
 export function aimAtPlayer(player: PlayerId): boolean {
   const state = useGameStore.getState().gameState;
   const table = useTableStore.getState();
+  if (table.aimingAll && waitingAttackers()) return aimAll({ type: "Player", data: player });
   const aiming = table.aimingAttacker;
   if (!waitingAttackers() || !canAimAtPlayer(state, aiming, player) || aiming == null) return false;
   table.aimAttacker(aiming, { type: "Player", data: player });

@@ -8,7 +8,7 @@ import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multipla
 import { blockerAssignmentPairs, useUiStore } from "../../stores/uiStore.ts";
 import { getValidAttackTargets, getValidAttackTargetsByAttacker } from "../../utils/combat.ts";
 import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
-import { attackerTargets, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
+import { attackChoices, attackerTargets, attackWithAll, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
 import type { CardMark } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
 
@@ -26,6 +26,8 @@ export interface CombatPrompt {
   preview: string | null;
   /** `settling`: the button would send an empty declaration a click can't send yet (EMPTY_DECLARATION_SETTLE_MS). */
   button: { text: string; onClick: () => void; settling?: boolean };
+  /** A second button beside the main one (Attack all). */
+  side: { text: string; onClick: () => void } | null;
   menu: { text: string; onClick: () => void }[];
 }
 
@@ -127,6 +129,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   }, [mode]);
   const attackAims = useTableStore((s) => s.attackAims);
   const aimingAttacker = useTableStore((s) => s.aimingAttacker);
+  const aimingAll = useTableStore((s) => s.aimingAll);
   const names = useMultiplayerStore((s) => s.playerNames);
   const viewer = usePerspectivePlayerId();
 
@@ -217,10 +220,16 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     const others = aimed != null && aimedAt
       ? attackerTargets(gameState, aimed).filter((t) => !sameAttackTarget(t, aimedAt)).map((t) => targetName(gameState, t, viewer, playerName))
       : [];
+    // After Attack all, with a planeswalker or battle out: where do they all go?
+    const allChoices = aimingAll && n > 0 ? attackChoices(gameState, chosen).map((t) => targetName(gameState, t, viewer, playerName)) : [];
     prompt = {
       kind: "attackers",
-      prompt: aimed != null && aimedAt ? `${objectName(gameState, aimed)} attacks ${targetName(gameState, aimedAt, viewer, playerName)}` : "Choose attackers",
-      preview: aimed != null && others.length ? `click ${others.join(" or ")} to switch` : attackPreview,
+      prompt: allChoices.length
+        ? "Choose what they attack"
+        : aimed != null && aimedAt ? `${objectName(gameState, aimed)} attacks ${targetName(gameState, aimedAt, viewer, playerName)}` : "Choose attackers",
+      preview: allChoices.length
+        ? `click ${allChoices.join(" or ")}`
+        : aimed != null && others.length ? `click ${others.join(" or ")} to switch` : attackPreview,
       button: {
         text: n ? `Attack with ${n}` : "No attacks",
         settling: settling && n === 0,
@@ -243,10 +252,8 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
           void dispatchAction({ type: "DeclareAttackers", data: { attacks } });
         },
       },
-      menu: [
-        ...(valid.length > n ? [{ text: "Attack with everything", onClick: () => useUiStore.getState().selectAllAttackers(valid) }] : []),
-        ...(n > 0 ? [{ text: "Clear attackers", onClick: () => useUiStore.getState().selectAllAttackers([]) }] : []),
-      ],
+      side: valid.length > n ? { text: "Attack all", onClick: attackWithAll } : null,
+      menu: n > 0 ? [{ text: "Clear attackers", onClick: () => useUiStore.getState().selectAllAttackers([]) }] : [],
     };
   } else if (mode === "blockers") {
     // Only blocks this prompt allows: an assignment kept from an earlier
@@ -257,6 +264,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       kind: "blockers",
       prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
       preview: null,
+      side: null,
       button: {
         // A blocker picked but not yet given its attacker: the button takes the
         // pick back rather than sending the blocks without it.
@@ -316,6 +324,7 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
   const names = useMultiplayerStore((s) => s.playerNames);
   const attackAims = useTableStore((s) => s.attackAims);
   const aimingAttacker = useTableStore((s) => s.aimingAttacker);
+  const aimingAll = useTableStore((s) => s.aimingAll);
 
   return useCallback(
     (id, near) => {
@@ -337,6 +346,9 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
           marks.push("can");
         } else if (aiming != null && attackerTargets(gameState, aiming).some((t) => t.type !== "Player" && t.data === id)) {
           // A planeswalker or battle the picked attacker could go at instead.
+          marks.push("tgt");
+        } else if (aimingAll && attackChoices(gameState, selectedAttackers).some((t) => t.type !== "Player" && t.data === id)) {
+          // After Attack all: a planeswalker or battle they could all go at.
           marks.push("tgt");
         }
         // CR 508.1c + CR 508.1d: restrictions and requirements the engine reports for this creature.
@@ -403,6 +415,6 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
       }
       return { marks, chip };
     },
-    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker],
+    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker, aimingAll],
   );
 }

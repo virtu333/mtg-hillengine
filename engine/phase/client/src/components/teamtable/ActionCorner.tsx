@@ -347,6 +347,11 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
             Put back
           </button>
         )}
+        {combat?.side && (
+          <button type="button" className="tt-pill" style={{ height: 40 }} onClick={combat.side.onClick}>
+            {combat.side.text}
+          </button>
+        )}
         {pills.map((p, i) => (
           <button key={`${i}:${p.text}`} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
             {p.text}
