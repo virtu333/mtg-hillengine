@@ -181,7 +181,7 @@ describe('lobby', () => {
     expect(store.get<any>('openGames', h.json.game.id).status).toBe('started');
   });
 
-  it('lists a started game without a result for both players until it is filed or a day has passed', async () => {
+  it('lists a started game without a result for both players until it is filed or the game server has given it up', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
     const inProgress = async (jar: Jar) => (await call(jar, 'GET', '/api/lobby/in-progress')).json as any[];
@@ -195,8 +195,10 @@ describe('lobby', () => {
     expect(await inProgress(sam)).toEqual([{ id, code, opponent: 'Ana', match: 'bo3', mode: 'counted', assist: 'practice', startedAt: '2026-12-15T10:00:00.000Z' }]);
     expect((await inProgress(ana)).map((g) => g.opponent)).toEqual(['Sam']);
     expect(await inProgress(bo)).toEqual([]);
-    // A day later the game server has given the seat up, so it no longer shows.
-    vi.setSystemTime(new Date('2026-12-16T10:01:00Z'));
+    // A day after a player left, the game server has given the seat up, so it no longer shows.
+    vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
+    expect(await inProgress(sam)).toHaveLength(1);
+    vi.setSystemTime(new Date('2026-12-17T10:01:00Z'));
     expect(await inProgress(sam)).toEqual([]);
     // Filed: gone too.
     vi.setSystemTime(new Date('2026-12-15T11:00:00Z'));

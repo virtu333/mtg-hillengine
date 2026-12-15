@@ -530,8 +530,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const LOBBY_CLAIM_MS = 120_000;
   /** Games that ended (started, closed, gone quiet) are kept this long for filing, then dropped. */
   const LOBBY_KEEP_MS = 3 * 24 * 3600_000;
-  /** How long the game server keeps a seat for a player who left (phase-server PHASE_RECONNECT_GRACE_SECS). */
-  const IN_PROGRESS_MS = 24 * 3600_000;
+  /**
+   * How long an unfiled started game is offered for Rejoin. The game server keeps a seat a day from
+   * when the player left (PHASE_RECONNECT_GRACE_SECS) and saved games two days, so two days from
+   * the start covers a match played for up to a day before someone left.
+   */
+  const IN_PROGRESS_MS = 2 * 24 * 3600_000;
   const msOf = (iso?: string) => (iso ? Date.parse(iso) : 0);
   const sameName = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
@@ -1594,7 +1598,6 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const lobbyGame = lobbyGameFor(rec);
     // The engine doesn't say when the match began; the lobby game does.
     const startedAt = rec.startedAt ?? lobbyGame?.startedAt ?? now();
-    if (lobbyGame) store.put('openGames', { ...lobbyGame, status: lobbyGame.status === 'open' ? 'started' : lobbyGame.status, filedAt: lobbyGame.filedAt ?? now() });
     if (!sessionId && !existing) {
       const date = startedAt.slice(0, 10);
       const pick = lobbyPick(lobbyGame, rec, format, [a, b]) ?? intentFor(rec, format, [a, b]);
@@ -1627,6 +1630,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     m.bDeckId = b.deckId;
     applyGameNotes(m);
+    if (lobbyGame) store.put('openGames', { ...lobbyGame, status: lobbyGame.status === 'open' ? 'started' : lobbyGame.status, filedAt: lobbyGame.filedAt ?? now() });
     store.put('matches', m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };

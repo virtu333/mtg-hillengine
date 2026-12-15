@@ -238,7 +238,7 @@ export function TeamStart() {
       <div className="tt-start-box">
         <h1>You have a game in progress</h1>
         <p className="tt-start-sub">
-          {unfinished.against}. {unfinished.meta.mode === "online" ? "Starting a new game leaves it." : "Starting a new game replaces it."}
+          {unfinished.against}. {unfinished.meta.mode === "online" ? "Starting a new game leaves it unfinished." : "Starting a new game replaces it."}
         </p>
         <div className="tt-start-foot">
           <button type="button" className="tt-btn tt-go" onClick={() => back(unfinished.meta)}>Go back to it</button>
@@ -287,8 +287,12 @@ function TeamStartFlow() {
   const triedHost = useRef(false);
   // Set once the player leaves this page, so a game still being set up isn't opened after all.
   const left = useRef(false);
-  useEffect(() => () => {
-    left.current = true;
+  useEffect(() => {
+    // StrictMode mounts twice in development: reset after its trial unmount.
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
   }, []);
 
   // The team feed may still be loading the deck when the page opens.

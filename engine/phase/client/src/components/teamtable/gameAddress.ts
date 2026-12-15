@@ -20,6 +20,10 @@ function read(): Saved {
 /** Remember how game `id` was opened (its query string, "?mode=..."). */
 export function rememberGameAddress(id: string, search: string): void {
   if (!search.startsWith("?")) return;
+  // A room password in the address isn't kept.
+  const params = new URLSearchParams(search);
+  params.delete("password");
+  search = `?${params}`;
   try {
     const rest = read().filter((x) => x.id !== id);
     localStorage.setItem(KEY, JSON.stringify([{ id, search }, ...rest].slice(0, KEEP)));

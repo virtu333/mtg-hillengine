@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,6 +171,21 @@ describe("team start page", () => {
       expect(calls).toEqual([]);
     });
 
+    it("opens the game under React's development double mount", async () => {
+      render(
+        <StrictMode>
+          <MemoryRouter initialEntries={["/start?vs=teammate&match=bo3&lobby=L1&code=QWE123"]}>
+            <Routes>
+              <Route path="/start" element={<TeamStart />} />
+              <Route path="*" element={<Where />} />
+            </Routes>
+          </MemoryRouter>
+        </StrictMode>,
+      );
+      await act(async () => {});
+      expect(startHosting).toHaveBeenCalledTimes(1);
+    });
+
     it("doesn't open the game after the player left the page", async () => {
       let connected: (v: unknown) => void = () => {};
       useMultiplayerStore.setState({ ensureSubscriptionSocket: () => new Promise((r) => { connected = r; }) as never });
@@ -214,7 +230,7 @@ describe("team start page with a game in progress", () => {
   it("offers the teammate game first and goes back to it", async () => {
     show("vs=goldfish&match=bo1");
     expect(await screen.findByText("You have a game in progress")).toBeTruthy();
-    expect(screen.getByText(/Against a teammate\. Starting a new game leaves it\./)).toBeTruthy();
+    expect(screen.getByText(/Against a teammate\. Starting a new game leaves it unfinished\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Go back to it" }));
     expect((await screen.findByTestId("where")).textContent).toBe("/game/g-1?mode=host");
   });
