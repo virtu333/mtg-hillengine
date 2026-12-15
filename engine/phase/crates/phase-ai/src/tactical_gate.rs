@@ -1884,6 +1884,14 @@ fn is_redundant_permanent_removal(ctx: &PolicyContext<'_>, effects: &[&Effect]) 
     if ctx.has_opposing_mass_population() {
         return false;
     }
+    // A payoff that doesn't hang on the target (a card, life, a look at the library, a token of
+    // the AI's own) can make the cast worth it anyway.
+    if effects
+        .iter()
+        .any(|effect| is_payoff_beside_the_target(effect))
+    {
+        return false;
+    }
     let mut saw_doomed_opponent_target = false;
     let mut saw_unnamed_own_target = false;
     for effect in effects {
@@ -1919,6 +1927,27 @@ fn is_redundant_permanent_removal(ctx: &PolicyContext<'_>, effects: &[&Effect]) 
         }
     }
     saw_doomed_opponent_target || saw_unnamed_own_target
+}
+
+/// An effect [`is_redundant_permanent_removal`] reads as worth casting for on its own. A token is
+/// one only when the caster gets it: Get Lost's Maps go to the destroyed permanent's controller.
+fn is_payoff_beside_the_target(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Draw {
+            target: TargetFilter::Controller,
+            ..
+        } | Effect::GainLife {
+            player: TargetFilter::Controller,
+            ..
+        } | Effect::Scry { .. }
+            | Effect::Surveil { .. }
+            | Effect::Connive { .. }
+            | Effect::Token {
+                owner: TargetFilter::Controller,
+                ..
+            }
+    )
 }
 
 /// Whether `filter` names the controller's own objects in some branch ("you control").
@@ -12811,5 +12840,30 @@ mod tests {
                 "lethal {lethal}"
             );
         }
+    }
+}
+
+/// Fork: [`is_payoff_beside_the_target`] keeps a removal spell with its own payoff out of the
+/// redundant-removal gate, and Get Lost's Maps (the target's controller's) in it.
+#[cfg(test)]
+mod fork_payoff_tests {
+    use super::*;
+
+    fn effect(json: &str) -> Effect {
+        serde_json::from_str(json).expect("effect parses")
+    }
+
+    #[test]
+    fn a_card_for_the_caster_is_a_payoff_and_the_targets_maps_are_not() {
+        assert!(is_payoff_beside_the_target(&effect(
+            r#"{"type":"Draw","count":{"type":"Fixed","value":1},"target":{"type":"Controller"}}"#
+        )));
+        let maps = r#"{"type":"Token","name":"Map","power":{"type":"Fixed","value":0},
+            "toughness":{"type":"Fixed","value":0},"types":["Artifact","Map"],"colors":[],
+            "keywords":[],"tapped":false,"count":{"type":"Fixed","value":2},
+            "owner":{"type":"ParentTargetController"},"enters_attacking":false}"#;
+        assert!(!is_payoff_beside_the_target(&effect(maps)));
+        let own = maps.replace("ParentTargetController", "Controller");
+        assert!(is_payoff_beside_the_target(&effect(&own)));
     }
 }
