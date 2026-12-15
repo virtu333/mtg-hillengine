@@ -29,6 +29,7 @@ export type AiHandReadEvidence =
   | { kind: "curve"; turn: number; spent: number; mana: number }
   | { kind: "land_choice"; turn: number }
   | { kind: "passed_on_spell"; turn: number; mana: number }
+  | { kind: "held_through_turn"; turn: number; mana: number }
   | { kind: "top_unplayed"; turn: number };
 
 /** The bot's read of one opponent at one checkpoint (engine `hand_reading::ReadRecord`). */

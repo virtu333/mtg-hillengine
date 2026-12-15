@@ -8,7 +8,7 @@ import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
-import { LOBBY_CODE, PLAY_READS, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
+import { LOBBY_CODE, PLAY_READS, PLAY_STYLES, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
@@ -448,6 +448,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // A review match never counts, so it can't be filed as counted or under a question.
     const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const read = PLAY_READS.find((r) => r === b.read);
+    const style = PLAY_STYLES.find((s) => s === b.style);
     const lists = b.lists === 'closed' ? 'closed' : 'open';
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
 
@@ -470,7 +471,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------

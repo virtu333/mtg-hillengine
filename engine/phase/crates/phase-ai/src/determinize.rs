@@ -443,7 +443,7 @@ fn unknown_slots(
 /// SplitMix64 finalizer — mixes the per-sample index into the ensemble seed so
 /// samples `0..K` draw distinct assignments from the same base seed. Standard
 /// constants (Steele et al.).
-pub(crate) fn splitmix64(mut x: u64) -> u64 {
+pub fn splitmix64(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = x;
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);

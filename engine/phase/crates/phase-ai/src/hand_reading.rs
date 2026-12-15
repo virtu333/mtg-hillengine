@@ -205,6 +205,12 @@ const COUNTER_RATE: f64 = 0.7;
 /// (CR 401.5) with the mana they left untapped, and with the turn's mana.
 const TOP_CAST_RATE: f64 = 0.75;
 const TOP_CAST_TOTAL_RATE: f64 = 0.4;
+/// P(flash in a creature it could pay for | the player held it through
+/// another player's whole turn with that mana open). CR 702.8a.
+const FLASH_HELD_RATE: f64 = 0.4;
+/// P(use instant-speed removal it could pay for on another player's turn,
+/// while that player had a creature | held it). Low: removal is often saved.
+const REMOVAL_HELD_RATE: f64 = 0.15;
 /// Keep evidence is read only through this turn.
 const KEEP_EVIDENCE_LAST_TURN: u32 = 5;
 /// Candidate hands drawn per sample when the keep check reweights them.
@@ -445,6 +451,19 @@ struct PlayerLog {
     opening: Option<Opening>,
     /// Times the player let an opposing spell resolve without casting anything.
     passes: Vec<PassSnapshot>,
+    /// The player's state at the end of each other player's turn.
+    held: BTreeMap<u32, HeldSnapshot>,
+}
+
+/// A player at the end of another player's turn (CR 500.1: their last chance
+/// to act in it).
+#[derive(Debug, Clone, Copy)]
+struct HeldSnapshot {
+    pass: PassSnapshot,
+    /// Spells the player cast during the turn.
+    cast: usize,
+    /// The turn's active player controlled a creature.
+    threat: bool,
 }
 
 /// Public observations of every player's turns, kept on the `AiSession` and
@@ -485,6 +504,7 @@ impl ObservationLog {
         for log in self.players.values_mut() {
             log.turns.retain(|&t, _| t <= turn);
             log.passes.retain(|p| p.turn <= turn);
+            log.held.retain(|&t, _| t <= turn);
         }
         self.watching.retain(|w| w.turn <= turn);
         self.observe_stack(state);
@@ -540,6 +560,34 @@ impl ObservationLog {
             .or_default()
             .turns
             .insert(turn, snapshot);
+
+        if matches!(state.phase, Phase::End | Phase::Cleanup) {
+            let threat = state.battlefield.iter().any(|id| {
+                state.objects.get(id).is_some_and(|obj| {
+                    obj.controller == active
+                        && obj.card_types.core_types.contains(&CoreType::Creature)
+                })
+            });
+            for other in state.players.iter().filter(|p| p.id != active) {
+                let lands = land_summary(state, other.id);
+                let held = HeldSnapshot {
+                    pass: PassSnapshot {
+                        turn,
+                        hand_size: other.hand.len(),
+                        library_size: state.library_of(other.id).len(),
+                        mana: lands.untapped,
+                        colors: lands.untapped_colors,
+                    },
+                    cast: spells_cast_this_turn(state, other.id).0,
+                    threat,
+                };
+                self.players
+                    .entry(other.id)
+                    .or_default()
+                    .held
+                    .insert(turn, held);
+            }
+        }
     }
 
     /// CR 117.3d + CR 608.1: an opposing spell that left the stack while a
@@ -708,6 +756,25 @@ impl ObservationLog {
             }
         }
 
+        // Held everything through another player's finished turn.
+        for (&turn, held) in &log.held {
+            if turn >= state.turn_number || held.cast > 0 || held.pass.mana == 0 {
+                continue;
+            }
+            let slots = old_slots(held.pass.hand_size, held.pass.library_size);
+            if slots > 0 {
+                evidence.items.push(Evidence {
+                    turn,
+                    old_slots: slots,
+                    kind: EvidenceKind::HeldThroughTurn {
+                        mana: held.pass.mana,
+                        colors: held.pass.colors,
+                        threat: held.threat,
+                    },
+                });
+            }
+        }
+
         if state.turn_number <= KEEP_EVIDENCE_LAST_TURN {
             if let Some(opening) = log.opening {
                 let slots = old_slots(opening.kept, opening.library_size);
@@ -782,6 +849,12 @@ enum EvidenceKind {
     PassedOnSpell {
         mana: u32,
         colors: Sources,
+    },
+    /// Cast nothing during another player's turn, with `mana` open at its end.
+    HeldThroughTurn {
+        mana: u32,
+        colors: Sources,
+        threat: bool,
     },
 }
 
@@ -859,6 +932,10 @@ impl PlayerEvidence {
                 },
                 EvidenceKind::LandChoice { .. } => EvidenceNote::LandChoice { turn: item.turn },
                 EvidenceKind::PassedOnSpell { mana, .. } => EvidenceNote::PassedOnSpell {
+                    turn: item.turn,
+                    mana,
+                },
+                EvidenceKind::HeldThroughTurn { mana, .. } => EvidenceNote::HeldThroughTurn {
                     turn: item.turn,
                     mana,
                 },
@@ -1417,6 +1494,21 @@ fn likelihood(face: &CardFace, kind: &EvidenceKind, strength: f64) -> f64 {
                 0.0
             }
         }
+        EvidenceKind::HeldThroughTurn {
+            mana,
+            colors,
+            threat,
+        } => {
+            if is_sorcery_speed(face) || !castable_with(&face.mana_cost, *mana, *colors) {
+                0.0
+            } else if face.card_type.core_types.contains(&CoreType::Creature) {
+                FLASH_HELD_RATE
+            } else if *threat && is_instant_removal(face) {
+                REMOVAL_HELD_RATE
+            } else {
+                0.0
+            }
+        }
     };
     // Behavioural evidence is tempered by raising it to `strength` (β): 0
     // ignores it, 0.5 is a square-root discount, 1 applies it in full.
@@ -1460,6 +1552,29 @@ fn is_counterspell(face: &CardFace) -> bool {
                 collect_chain_effects(a)
                     .iter()
                     .any(|e| matches!(e, Effect::Counter { .. }))
+            })
+}
+
+/// An instant-speed spell that destroys, damages, exiles or bounces.
+fn is_instant_removal(face: &CardFace) -> bool {
+    !is_sorcery_speed(face)
+        && face
+            .abilities
+            .iter()
+            .filter(|a| a.kind == AbilityKind::Spell)
+            .any(|a| {
+                collect_chain_effects(a).iter().any(|e| {
+                    matches!(
+                        e,
+                        Effect::Destroy { .. }
+                            | Effect::DealDamage { .. }
+                            | Effect::Bounce { .. }
+                            | Effect::ChangeZone {
+                                destination: Zone::Exile,
+                                ..
+                            }
+                    )
+                })
             })
 }
 
@@ -1511,6 +1626,9 @@ pub enum EvidenceNote {
     LandChoice { turn: u32 },
     /// Let an opposing spell resolve with `mana` lands untapped on `turn`.
     PassedOnSpell { turn: u32, mana: u32 },
+    /// Cast nothing during another player's `turn`, with `mana` lands
+    /// untapped at its end.
+    HeldThroughTurn { turn: u32, mana: u32 },
     /// Could cast the top card of their library at the end of `turn` and
     /// didn't (about the library's top card, not the hand).
     TopUnplayed { turn: u32 },
@@ -1527,6 +1645,7 @@ impl EvidenceNote {
             | EvidenceNote::Curve { turn, .. }
             | EvidenceNote::LandChoice { turn }
             | EvidenceNote::PassedOnSpell { turn, .. }
+            | EvidenceNote::HeldThroughTurn { turn, .. }
             | EvidenceNote::TopUnplayed { turn } => turn,
         }
     }
@@ -2246,5 +2365,35 @@ mod tests {
             .players
             .get(&PlayerId(1))
             .is_none_or(|p| p.opening.is_none()));
+    }
+
+    #[test]
+    fn holding_through_a_turn_marks_down_flash_creatures_and_removal() {
+        let flash = {
+            let mut f = face(
+                "Flash Bear",
+                &[CoreType::Creature],
+                vec![ManaCostShard::Blue],
+                1,
+            );
+            f.keywords.push(Keyword::Flash);
+            f
+        };
+        let held = |threat| EvidenceKind::HeldThroughTurn {
+            mana: 2,
+            colors: blue(2),
+            threat,
+        };
+        assert!(likelihood(&flash, &held(false), 1.0) < 0.7);
+        // Not castable with the open mana: nothing to read.
+        let short = EvidenceKind::HeldThroughTurn {
+            mana: 1,
+            colors: blue(1),
+            threat: true,
+        };
+        assert_eq!(likelihood(&flash, &short, 1.0), 1.0);
+        // Sorcery-speed cards and counterspells are untouched.
+        assert_eq!(likelihood(&bear(), &held(true), 1.0), 1.0);
+        assert_eq!(likelihood(&counterspell(), &held(true), 1.0), 1.0);
     }
 }

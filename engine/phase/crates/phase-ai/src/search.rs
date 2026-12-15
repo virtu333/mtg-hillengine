@@ -388,9 +388,27 @@ fn choose_action_with_session_inner(
     durable_pact_routes: bool,
     diagnostics: bool,
 ) -> AiDecisionSelection {
-    // Fork: hand reading (see `hand_reading_world`).
-    if config.hand_reading.is_some() {
-        let seed: u64 = rng.random();
+    // Fork: hand reading (see `hand_reading_world`). A forced decision (one
+    // candidate) reveals nothing whatever it is decided on, so it skips the
+    // world and only keeps the observation log current.
+    if config.hand_reading.is_some() && contract.candidates.len() == 1 {
+        session
+            .hand_observations
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .observe(state);
+    } else if config.hand_reading.is_some() {
+        // Under measurement the world comes from its own stream (the game seed
+        // and the state), so a reading seat draws from its policy generator
+        // exactly as a perfect-information seat does.
+        let seed: u64 = match config.execution_mode {
+            crate::config::ExecutionMode::Measurement { seed } => crate::determinize::splitmix64(
+                seed ^ crate::determinize::splitmix64(
+                    state.state_revision ^ (u64::from(contract.semantic_owner.0) << 56),
+                ),
+            ),
+            _ => rng.random(),
+        };
         if let Some((world, world_config, world_session)) =
             hand_reading_world(state, contract.semantic_owner, config, session, seed)
         {
