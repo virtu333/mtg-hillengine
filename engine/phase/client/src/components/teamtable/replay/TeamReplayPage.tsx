@@ -78,21 +78,26 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   const { recordId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const asked = params.get("view");
-  const [view, setView] = useState<ReplayViewName>(asked === "0" || asked === "1" ? asked : "both");
+  /** The view asked for. The one on screen is `data.meta.view`: it changes only once the asked view has arrived. */
+  const [want, setWant] = useState<ReplayViewName>(asked === "0" || asked === "1" ? asked : "both");
   const [data, setData] = useState<ReplayResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [showPasses, setShowPasses] = useState(false);
   const [playing, setPlaying] = useState(false);
-  /** The log ordinal to keep in place when the view changes. */
-  const keep = useRef<number | null>(params.get("at") ? Number(params.get("at")) : null);
-
-  /** The view on screen, so a fallback to another view isn't fetched twice. */
-  const shown = useRef<string | null>(null);
+  /**
+   * The step to keep in place when the view changes. Every view has the same
+   * steps in the same order, so the step's place is kept; the log ordinal
+   * (`?at=`) is for opening on a decision.
+   */
+  const keep = useRef<{ index: number; count: number } | { ordinal: number } | null>(
+    params.get("at") !== null && Number.isFinite(Number(params.get("at"))) ? { ordinal: Number(params.get("at")) } : null,
+  );
+  const shownView = data && data.meta.recordId === recordId ? data.meta.view : null;
 
   useEffect(() => {
-    if (shown.current === `${recordId}:${view}`) {
+    if (shownView === want) {
       // Back on the view that is showing before another view arrived.
       setLoading(false);
       return;
@@ -101,30 +106,28 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
     setLoading(true);
     void (async () => {
       try {
-        const got = await fetchReplay(recordId, view, fetchImpl);
+        const got = await fetchReplay(recordId, want, fetchImpl);
         if (!live) return;
         setLoading(false);
         if (got.data) {
-          shown.current = `${recordId}:${got.data.meta.view}`;
-          setView(got.data.meta.view);
           setData(got.data);
           setError(null);
         } else {
           setError(got.error ?? "The replay did not load.");
           // Stay on the view that is showing.
-          const was = shown.current?.split(":")[1] as ReplayViewName | undefined;
-          if (was) setView(was);
+          if (shownView) setWant(shownView);
         }
       } catch {
         if (!live) return;
         setLoading(false);
         setError("The replay did not load. Check your connection and try again.");
+        if (shownView) setWant(shownView);
       }
     })();
     return () => {
       live = false;
     };
-  }, [recordId, view, fetchImpl]);
+  }, [recordId, want, shownView, fetchImpl]);
 
   const steps = useMemo(() => data?.replay.steps ?? [], [data]);
   const boards = useMemo(() => (data ? buildBoards(data.replay.frames) : []), [data]);
@@ -132,12 +135,16 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   const turns = useMemo(() => turnsOf(steps), [steps]);
   const names = useMemo<[string, string]>(() => data?.meta.players ?? ["Player 1", "Player 2"], [data]);
 
-  // A new replay opens where it was asked to (or at the start), on a step the controls stop on.
+  // A new view opens on the step that was showing; a first load opens on the
+  // decision asked for (or at the start), on a step the controls stop on.
   useEffect(() => {
     if (!data) return;
-    const want = keep.current;
-    const s = stopsOf(data.replay.steps, false);
-    setIndex(want !== null && Number.isFinite(want) ? stopAtOrBefore(s, stepOfOrdinal(data.replay.steps, want)) : (s[0] ?? 0));
+    const all = data.replay.steps;
+    const kept = keep.current;
+    const s = stopsOf(all, false);
+    if (kept && "index" in kept && kept.count === all.length) setIndex(kept.index);
+    else if (kept && "ordinal" in kept) setIndex(stopAtOrBefore(s, stepOfOrdinal(all, kept.ordinal)));
+    else setIndex(s[0] ?? 0);
   }, [data]);
 
   useEffect(() => {
@@ -154,8 +161,8 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
 
   const step = steps[index];
   useEffect(() => {
-    keep.current = step?.ordinal ?? keep.current;
-  }, [step]);
+    if (data && data.replay.steps[index]) keep.current = { index, count: data.replay.steps.length };
+  }, [data, index]);
 
   const go = useCallback((to: number) => {
     setIndex(Math.max(0, Math.min(to, steps.length - 1)));
@@ -203,13 +210,16 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   }, [next, prev, nextTurn, prevTurn]);
 
   const pickView = (v: ReplayViewName) => {
-    if (v === view) return;
     setPlaying(false);
-    setView(v);
-    const nextParams = new URLSearchParams(params);
-    nextParams.set("view", v);
-    setParams(nextParams, { replace: true });
+    setWant(v);
   };
+  // The address follows the view on screen.
+  useEffect(() => {
+    if (!shownView || params.get("view") === shownView) return;
+    const nextParams = new URLSearchParams(params);
+    nextParams.set("view", shownView);
+    setParams(nextParams, { replace: true });
+  }, [shownView, params, setParams]);
 
   const workspace = teamWorkspaceUrl();
   const back = data && workspace ? `${workspace.replace(/\/$/, "")}/#/sessions/${data.meta.sessionId}` : null;
@@ -224,7 +234,7 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   }
 
   const meta = data.meta;
-  const near = (view === "1" ? 1 : 0) as PlayerId;
+  const near = (meta.view === "1" ? 1 : 0) as PlayerId;
   const games = [...new Set(steps.map((s) => s.game))];
   const winnerOf = (n: number) => {
     const g = meta.games.find((x) => x.number === n);
@@ -251,8 +261,8 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
             <button
               key={v}
               type="button"
-              aria-pressed={view === v}
-              className={view === v ? "on" : undefined}
+              aria-pressed={meta.view === v}
+              className={meta.view === v ? "on" : undefined}
               onClick={() => pickView(v)}
             >
               {label}

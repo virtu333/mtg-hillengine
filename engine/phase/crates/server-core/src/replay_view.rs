@@ -19,6 +19,7 @@ use std::sync::Arc;
 use engine::database::CardDatabase;
 use engine::game::concealment::{conceal_hidden_identities, concealed_json};
 use engine::game::derived_views::derive_filtered_views;
+use engine::game::match_flow::game_on_board;
 use engine::game::{filter_state_for_viewer, filter_state_for_viewer_showing_hands};
 use engine::types::game_state::{ActionResult, GameState};
 use engine::types::identifiers::ObjectId;
@@ -258,12 +259,15 @@ impl Visitor for FrameVisitor {
         }
         // A position replay starts from: the game's first, or one a takeback
         // or a gap left. Shown as its own step so the board never jumps.
-        let label = if self.shown_game != Some(state.game_number) {
-            format!("Game {} begins", state.game_number)
+        // The game the board holds: between games that is still the one that
+        // just ended (sideboarding and the play/draw choice happen on it).
+        let game = game_on_board(state);
+        let label = if self.shown_game != Some(game) {
+            format!("Game {game} begins")
         } else {
             "The game goes on from here".to_string()
         };
-        self.shown_game = Some(state.game_number);
+        self.shown_game = Some(game);
         self.shown_revision = Some(state.state_revision);
         self.push(
             ReplayStep {
@@ -271,7 +275,7 @@ impl Visitor for FrameVisitor {
                 ordinal: None,
                 line: None,
                 actor: None,
-                game: state.game_number,
+                game,
                 turn: state.turn_number,
                 active: Some(state.active_player.0),
                 prompt: None,
@@ -317,13 +321,15 @@ impl Visitor for FrameVisitor {
             text.join(" · ")
         };
         self.shown_revision = Some(state.state_revision);
-        self.shown_game = Some(state.game_number);
+        // The action that ends a game belongs to that game, not the next.
+        let game = game_on_board(state);
+        self.shown_game = Some(game);
         let step = ReplayStep {
             kind: StepKind::Act,
             ordinal: Some(act.ordinal),
             line: Some(act.line),
             actor: Some(act.actor.0),
-            game: state.game_number,
+            game,
             turn: state.turn_number,
             active: Some(state.active_player.0),
             prompt: self.prompt.take(),

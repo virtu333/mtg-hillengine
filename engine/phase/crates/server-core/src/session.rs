@@ -13898,6 +13898,12 @@ mod tests {
     /// (fixed seed) from their legal actions, and one change lands outside the
     /// log at `unrecorded_at`, so the log carries a second snapshot.
     fn recorded_game_for_review(db: &Arc<CardDatabase>, unrecorded_at: usize) -> String {
+        recorded_match(db, unrecorded_at, false)
+    }
+
+    /// [`recorded_game_for_review`], as a best-of-three when `bo3` (played
+    /// until the match ends or the step cap).
+    fn recorded_match(db: &Arc<CardDatabase>, unrecorded_at: usize, bo3: bool) -> String {
         use crate::decision_log::DecisionLog;
         let mut main_deck = Vec::new();
         for (name, count) in [
@@ -13921,6 +13927,9 @@ mod tests {
         mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
         let code = seat_room_in(&mut mgr, db, &data);
         let mut session = mgr.try_session(&code).unwrap();
+        if bo3 {
+            session.state.match_config.match_type = engine::types::match_config::MatchType::Bo3;
+        }
         session.start_game(db).unwrap();
         let tokens = session.player_tokens.clone();
         let mut seed: u64 = 0xb11d;
@@ -13930,7 +13939,7 @@ mod tests {
                 .wrapping_add(1442695040888963407);
             seed >> 33
         };
-        for step in 0..500 {
+        for step in 0..if bo3 { 2000 } else { 500 } {
             if session.state.match_phase == engine::types::match_config::MatchPhase::Completed {
                 break;
             }
@@ -14230,6 +14239,41 @@ mod tests {
         let clean_boards = rebuild(&clean.frames);
         let tampered_boards = rebuild(&tampered.frames);
         assert_eq!(clean_boards.last(), tampered_boards.last());
+    }
+
+    /// In a best-of-three, the action that ends a game is filed under that
+    /// game, and so is the sideboarding after it: a step's game is the game
+    /// its board holds.
+    #[test]
+    fn replay_steps_belong_to_the_game_on_their_board() {
+        use crate::replay_view::{patch, replay_frames, ReplayHands, ReplayView};
+        use serde_json::Value;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let text = recorded_match(&db, usize::MAX, true);
+        let view = ReplayView {
+            seat: PlayerId(0),
+            hands: ReplayHands::Both,
+        };
+        let sent = replay_frames(&text, &db, view).unwrap();
+        let mut board = Value::Null;
+        let mut between = 0;
+        for (step, frame) in sent.steps.iter().zip(&sent.frames) {
+            if let Some(ops) = frame.as_array() {
+                patch(&mut board, ops);
+            }
+            let number = board["game_number"].as_u64().unwrap() as u8;
+            let on_board = if board["match_phase"] == "BetweenGames" {
+                between += 1;
+                number - 1
+            } else {
+                number
+            };
+            assert_eq!(step.game, on_board, "step {:?}", step.label);
+        }
+        assert!(between > 0, "the match reached a second game");
+        assert!(sent.steps.iter().any(|s| s.game == 2));
+        assert!(sent.steps.windows(2).all(|w| w[0].game <= w[1].game));
     }
 
     /// Information symmetry: rewrite the log's mid-game snapshot so seat 0's

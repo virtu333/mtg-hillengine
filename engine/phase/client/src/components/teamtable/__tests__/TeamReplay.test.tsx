@@ -211,6 +211,35 @@ describe("replay viewer", () => {
     expect(screen.getByTestId("replay-far-hand")).toBeTruthy();
   });
 
+  it("keeps the step when the view changes, at the start of a game too", async () => {
+    const { fetchImpl } = fakeWorkspace();
+    open("", fetchImpl);
+    await screen.findByText("Game 1 begins");
+    fireEvent.click(within(screen.getByRole("group", { name: "Game" })).getByText(/Game 2/));
+    expect(current()).toContain("Game 2 begins");
+    fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(current()).toContain("Game 2 begins");
+    expect(useGameStore.getState().gameState?.game_number).toBe(2);
+  });
+
+  it("stays on the view that is showing when another view fails to load", async () => {
+    const { fetchImpl } = fakeWorkspace();
+    const flaky = vi.fn(async (url: string) =>
+      url.includes("view=1") ? new Response(JSON.stringify({ error: "The game server did not answer." }), { status: 502 }) : fetchImpl(url),
+    ) as unknown as typeof fetch;
+    open("", flaky);
+    await screen.findByText("Game 1 begins");
+    press("ArrowRight");
+    fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("did not answer");
+    expect(screen.getByRole("button", { name: "Both hands" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("replay-far-hand")).toBeTruthy();
+    expect(current()).toContain("Sam casts Shock");
+  });
+
   it("tells a teammate when the players kept the replay to themselves", async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: "The players kept this replay to themselves." }), { status: 403 })) as unknown as typeof fetch;
     open("", fetchImpl);
