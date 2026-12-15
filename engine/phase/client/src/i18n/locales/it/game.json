@@ -235,6 +235,7 @@
     "blockWithNoneConfirm": "Tocca di nuovo: Blocca con nessuno",
     "selectAttackerForBlocker": "Seleziona l'attaccante contro cui questo bloccante deve difendere",
     "companionToHand": "Compagno in mano",
+    "playFromOutsideGame": "Play from Sideboard",
     "endContinuousEffect": "Termina l'effetto di {{source}} —",
     "resolve": "Risolvi",
     "resolveTooltip": "Passa la priorità così l'oggetto in cima alla pila può risolversi se anche tutti i giocatori passano. Scorciatoia: Spazio.",
@@ -1699,7 +1700,9 @@
       "revealTitle": "Rivela dal sideboard",
       "revealSubtitle": "Rivela {{count}} carte con nomi diversi",
       "opponentPickTitle": "Scegli la carta che riceve",
-      "opponentPickSubtitle": "L'altra carta resta nel suo sideboard"
+      "opponentPickSubtitle": "L'altra carta resta nel suo sideboard",
+      "playTitle": "Play From Sideboard",
+      "playSubtitle": "Pick the card to play now. If you do anything else first, it goes back."
     },
     "chooseFromZone": {
       "title": "Scegli carte",

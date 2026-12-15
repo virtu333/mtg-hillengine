@@ -235,6 +235,7 @@
     "blockWithNoneConfirm": "Toca de nuevo: no bloquear con ninguna",
     "selectAttackerForBlocker": "Selecciona el atacante contra el que debe defenderse este bloqueador",
     "companionToHand": "Compañero a la mano",
+    "playFromOutsideGame": "Play from Sideboard",
     "endContinuousEffect": "Terminar el efecto de {{source}} —",
     "resolve": "Resolver",
     "resolveTooltip": "Pasa la prioridad para que el objeto superior de la pila se resuelva si todos los jugadores también pasan. Atajo: Espacio.",
@@ -1699,7 +1700,9 @@
       "revealTitle": "Revelar del banquillo",
       "revealSubtitle": "Revela {{count}} con nombres distintos",
       "opponentPickTitle": "Elige la carta que recibe",
-      "opponentPickSubtitle": "La otra carta se queda en su banquillo"
+      "opponentPickSubtitle": "La otra carta se queda en su banquillo",
+      "playTitle": "Play From Sideboard",
+      "playSubtitle": "Pick the card to play now. If you do anything else first, it goes back."
     },
     "chooseFromZone": {
       "title": "Elegir cartas",

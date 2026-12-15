@@ -257,10 +257,11 @@ pub(in crate::game) enum PriorityReducerFamily {
     CompanionToHand,
     EndContinuousEffect,
     CastPreparedCopy,
+    PlayFromOutsideGame,
 }
 
 impl PriorityReducerFamily {
-    const ALL: [Self; 23] = [
+    const ALL: [Self; 24] = [
         Self::PlayLand,
         Self::TapLandForMana,
         Self::ActivateManaSource,
@@ -284,6 +285,7 @@ impl PriorityReducerFamily {
         Self::CompanionToHand,
         Self::EndContinuousEffect,
         Self::CastPreparedCopy,
+        Self::PlayFromOutsideGame,
     ];
 }
 
@@ -354,6 +356,7 @@ enum PriorityAnnouncement {
     CompanionToHand(companion::PriorityCompanionAnnouncement),
     EndContinuousEffect(end_continuous_effect::PriorityEndContinuousEffectAnnouncement),
     CastPreparedCopy(effects::prepare::PriorityPreparedCopyAnnouncement),
+    PlayFromOutsideGame(effects::search_outside_game::PriorityOutsideGamePlayAnnouncement),
 }
 
 impl PriorityAnnouncement {
@@ -382,6 +385,7 @@ impl PriorityAnnouncement {
             Self::CompanionToHand(_) => PriorityReducerFamily::CompanionToHand,
             Self::EndContinuousEffect(_) => PriorityReducerFamily::EndContinuousEffect,
             Self::CastPreparedCopy(_) => PriorityReducerFamily::CastPreparedCopy,
+            Self::PlayFromOutsideGame(_) => PriorityReducerFamily::PlayFromOutsideGame,
         }
     }
 }
@@ -491,6 +495,7 @@ fn priority_announcement_to_action(announcement: PriorityAnnouncement) -> GameAc
         PriorityAnnouncement::CastPreparedCopy(announcement) => GameAction::CastPreparedCopy {
             source: announcement.source_id(&_access),
         },
+        PriorityAnnouncement::PlayFromOutsideGame(_) => GameAction::PlayFromOutsideGame,
     }
 }
 
@@ -707,6 +712,13 @@ fn priority_preflight_candidates(
             PriorityAnnouncement::RollPlanarDie(announcement),
         ));
     }
+    if let Some(announcement) =
+        effects::search_outside_game::priority_outside_game_play_announcement(state, principal)
+    {
+        candidates.push(PriorityPreflightCandidate::Announcement(
+            PriorityAnnouncement::PlayFromOutsideGame(announcement),
+        ));
+    }
     candidates
 }
 
@@ -714,7 +726,7 @@ fn priority_preflight_candidates(
 /// boundary on an isolated clone. A reducer rejection is not interpreted as a
 /// pass: it remains an indeterminate mandatory-transition block.
 pub(in crate::game) fn preflight_priority_window(state: &GameState) -> PriorityPreflight {
-    debug_assert_eq!(PriorityReducerFamily::ALL.len(), 23);
+    debug_assert_eq!(PriorityReducerFamily::ALL.len(), 24);
     let principal = match priority_principal_for_preflight(state) {
         Ok(principal) => principal,
         Err(PriorityPreflightIndeterminate::NotPriority) => {
@@ -11048,6 +11060,13 @@ fn pass_priority_once_with_pipeline_for(
             });
         }
     }
+    // CR 400.11b: a pass, the auto-pass loop's included, ends a Wish pick
+    // that was not played.
+    effects::search_outside_game::settle_outside_game_picks(
+        state,
+        current_seat,
+        &GameAction::PassPriority,
+    );
     state.cancelled_casts.clear();
     // CR 117.4 + 608.1: When all players pass in succession the stack begins
     // resolving; at that moment the AI guard against re-activating pending
@@ -14299,6 +14318,10 @@ fn apply_action(
         }
     }
 
+    // CR 400.11b: a picked Wish card is played now or goes back outside the
+    // game.
+    effects::search_outside_game::settle_outside_game_picks(state, actor, &action);
+
     let mut events = Vec::new();
     // The trigger-construction finisher runs at most once per reducer action, at
     // the outermost handler return of its enumerated seams. Reset the witness
@@ -15462,6 +15485,25 @@ fn apply_non_priority_pass_action(
                 door,
                 &mut events,
             )?
+        }
+        // CR 400.11b: use a Wish permission — pick the sideboard card to play
+        // now. Choosing is not an action of the game: nothing is announced and
+        // no player gets priority until the pick is answered.
+        (WaitingFor::Priority { player }, GameAction::PlayFromOutsideGame) => {
+            if state.priority_player
+                != turn_control::authorized_submitter_for_player(state, *player)
+            {
+                return Err(EngineError::NotYourPriority);
+            }
+            effects::search_outside_game::begin_play_from_outside_game(
+                state,
+                team_priority_acting,
+            )
+            .ok_or_else(|| {
+                EngineError::ActionNotAllowed(
+                    "No card from outside the game can be played now".to_string(),
+                )
+            })?
         }
         (WaitingFor::Priority { player }, GameAction::RollPlanarDie) => {
             if state.priority_player
@@ -24288,6 +24330,7 @@ pub fn start_game_with_starting_player(
     let before = state.clone();
     let mut events = Vec::new();
     state.outside_game_cards_brought_in.clear();
+    state.outside_game_play_permissions.clear();
     // CR 904.6: default Archenemy forces the archenemy to take the first turn,
     // overriding any passed starter. Horde reuses the OneVsMany topology but the
     // survivors go first, so it must honor the passed starting player (a survivor)
@@ -24361,6 +24404,7 @@ pub fn start_game_skip_mulligan(state: &mut GameState) -> ActionResult {
     let before = state.clone();
     let mut events = Vec::new();
     state.outside_game_cards_brought_in.clear();
+    state.outside_game_play_permissions.clear();
     let starting_player = super::topology::archenemy(state).unwrap_or(PlayerId(0));
 
     events.push(GameEvent::GameStarted);
@@ -24960,6 +25004,7 @@ mod priority_reducer_census_tests {
             "Foretell",
             "PassPriority",
             "PlayFaceDown",
+            "PlayFromOutsideGame",
             "PlayLand",
             "RollPlanarDie",
             "SaddleMount",

@@ -235,6 +235,7 @@
     "blockWithNoneConfirm": "Toque Novamente: Bloquear com Nenhum",
     "selectAttackerForBlocker": "Selecione o atacante contra o qual este bloqueador deve defender",
     "companionToHand": "Companheiro para a Mão",
+    "playFromOutsideGame": "Play from Sideboard",
     "endContinuousEffect": "Encerrar o efeito de {{source}} —",
     "resolve": "Resolver",
     "resolveTooltip": "Passe a prioridade para que o item do topo da pilha possa resolver se todos os jogadores também passarem. Atalho: Espaço.",
@@ -1699,7 +1700,9 @@
       "revealTitle": "Revelar do sideboard",
       "revealSubtitle": "Revele {{count}} com nomes diferentes",
       "opponentPickTitle": "Escolha a carta que ele recebe",
-      "opponentPickSubtitle": "A outra carta fica no sideboard dele"
+      "opponentPickSubtitle": "A outra carta fica no sideboard dele",
+      "playTitle": "Play From Sideboard",
+      "playSubtitle": "Pick the card to play now. If you do anything else first, it goes back."
     },
     "chooseFromZone": {
       "title": "Escolher Cartas",

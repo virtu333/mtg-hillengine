@@ -235,6 +235,7 @@
     "blockWithNoneConfirm": "Tap Again: Block with None",
     "selectAttackerForBlocker": "Select the attacker this blocker should defend against",
     "companionToHand": "Companion to Hand",
+    "playFromOutsideGame": "Play from Sideboard",
     "endContinuousEffect": "End {{source}}'s effect —",
     "resolve": "Resolve",
     "resolveTooltip": "Pass priority so the top stack item can resolve if every player also passes. Shortcut: Space.",
@@ -1748,7 +1749,9 @@
       "revealTitle": "Reveal From Sideboard",
       "revealSubtitle": "Reveal {{count}} with different names",
       "opponentPickTitle": "Choose the Card They Get",
-      "opponentPickSubtitle": "The other card stays in their sideboard"
+      "opponentPickSubtitle": "The other card stays in their sideboard",
+      "playTitle": "Play From Sideboard",
+      "playSubtitle": "Pick the card to play now. If you do anything else first, it goes back."
     },
     "chooseFromZone": {
       "title": "Choose Cards",

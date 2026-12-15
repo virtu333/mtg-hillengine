@@ -20,6 +20,7 @@
     "blockWithNoneConfirm": "再次点击：不阻挡",
     "clearAttackers": "清除攻击者",
     "companionToHand": "行侣置于手牌",
+    "playFromOutsideGame": "Play from Sideboard",
     "confirmAttackers": "确认攻击者（{{count}}）",
     "confirmBlockers": "确认阻挡者（{{count}}）",
     "endContinuousEffect": "结束{{source}}的效应 ——",
@@ -852,6 +853,8 @@
       "revealSubtitle": "展示{{count}}张名称不同的牌",
       "opponentPickTitle": "选择对手获得的牌",
       "opponentPickSubtitle": "另一张牌留在其备牌中",
+      "playTitle": "Play From Sideboard",
+      "playSubtitle": "Pick the card to play now. If you do anything else first, it goes back.",
       "title": "从备牌中选择"
     },
     "pair": {
