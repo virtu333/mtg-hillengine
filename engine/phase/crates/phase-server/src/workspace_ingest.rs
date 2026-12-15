@@ -19,7 +19,7 @@ use std::time::Duration;
 use engine::game::deck_loading::DeckEntry;
 use engine::types::format::GameFormat;
 use engine::types::game_state::{GameState, PlayerDeckPool};
-use engine::types::match_config::{MatchGameResult, MatchPhase};
+use engine::types::match_config::{AssistMode, MatchGameResult, MatchPhase};
 use engine::types::player::PlayerId;
 use serde_json::{json, Value};
 use server_core::session::GameSession;
@@ -195,8 +195,13 @@ pub(crate) fn match_record(
     if let Some(forfeit) = &state.match_forfeit_result {
         record["matchWinner"] = json!(forfeit.winner.0);
     }
-    // Sandbox tools could change the game state by hand: never count it.
-    if state.debug_mode {
+    // How much help the table gave (rehearsal / practice / review), so the
+    // workspace can split matchup numbers by it.
+    let assist = state.match_config.assist;
+    record["assist"] = json!(assist.workspace_name());
+    // Sandbox tools could change the game state by hand, and a review match
+    // is for trying other lines: never count either.
+    if state.debug_mode || assist == AssistMode::Review {
         record["downgradeTo"] = json!("exploration");
     }
     Some(record)
@@ -292,6 +297,22 @@ mod tests {
         assert!(record["recordId"].as_str().unwrap().starts_with("ABCD-3-"));
         assert!(record.get("downgradeTo").is_none());
         assert_eq!(record["format"], "standard");
+        assert_eq!(record["assist"], "practice");
+    }
+
+    #[test]
+    fn record_carries_the_assist_mode_and_review_never_counts() {
+        let mut rehearsal = finished_bo3();
+        rehearsal.match_config.assist = AssistMode::Rehearsal;
+        let record = match_record(&rehearsal, "A", None, &names(), |_| false).unwrap();
+        assert_eq!(record["assist"], "rehearsal");
+        assert!(record.get("downgradeTo").is_none());
+
+        let mut review = finished_bo3();
+        review.match_config.assist = AssistMode::Review;
+        let record = match_record(&review, "A", None, &names(), |_| false).unwrap();
+        assert_eq!(record["assist"], "review");
+        assert_eq!(record["downgradeTo"], "exploration");
     }
 
     #[test]

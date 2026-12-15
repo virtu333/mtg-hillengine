@@ -2,7 +2,8 @@ import "./teamTable.css";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { PlayerId } from "../../adapter/types.ts";
+import type { AssistMode, PlayerId } from "../../adapter/types.ts";
+import { useAssist } from "../../config/assist.ts";
 import { setTeamTableChoice } from "../../config/teamTable.ts";
 import { usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
@@ -74,6 +75,12 @@ function useLogClosedByDefault(): void {
   }, []);
 }
 
+/** The ⋯ menu's first line in a match that isn't plain practice. */
+const ASSIST_NOTE: Record<Exclude<AssistMode, "Practice">, string> = {
+  Rehearsal: "Rehearsal: no takebacks or aids",
+  Review: "Review match: not counted",
+};
+
 export interface TeamTableProps {
   onViewZone: (zone: ZoneName, playerId: PlayerId, launcher: HTMLButtonElement) => void;
   onConcede?: () => void;
@@ -98,6 +105,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
+  const { mode: assist } = useAssist();
   useFullControlPerTurn();
   useLogClosedByDefault();
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
@@ -197,6 +205,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         </div>
         {openPanel === "more" && (
           <div className="tt-menu" style={{ top: 60, right: 28 }} role="menu">
+            {assist !== "Practice" && <div className="tt-mi-note">{ASSIST_NOTE[assist]}</div>}
             {onRequestTakeback && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onRequestTakeback(); }}>
                 Ask for a takeback

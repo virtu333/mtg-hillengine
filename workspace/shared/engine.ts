@@ -10,7 +10,7 @@
  * small adapter that turns its native game log into this shape. See docs/engine-adapter.md.
  */
 import type { DeckLists } from './decklist.ts';
-import type { SessionMode } from './model.ts';
+import { ASSIST_MODES, type AssistMode, type SessionMode } from './model.ts';
 import { FORMATS } from './legality.ts';
 
 export interface EngineInfo {
@@ -68,6 +68,8 @@ export interface GameRecord {
    * revealed hand or manual state edit. Downgrades the match to exploration.
    */
   downgradeTo?: Extract<SessionMode, 'exploration'>;
+  /** How much help the game table gave both players. Engines that predate it leave it out. */
+  assist?: AssistMode;
   /** True if any card was played in manual mode because the engine doesn't support it. */
   usedManualMode?: boolean;
   startedAt?: string;
@@ -104,6 +106,7 @@ export function validateGameRecord(r: any): string[] {
   if (r.complete === true && Array.isArray(r.games) && r.games.length === 0) p.push('A complete match needs at least one game.');
   if (r.downgradeTo !== undefined && r.downgradeTo !== 'exploration') p.push('downgradeTo can only be "exploration".');
   if (r.matchWinner !== undefined && ![0, 1].includes(r.matchWinner)) p.push('matchWinner must be 0 or 1.');
+  if (r.assist !== undefined && !ASSIST_MODES.includes(r.assist)) p.push(`assist must be one of ${ASSIST_MODES.join(', ')}.`);
   return p;
 }
 

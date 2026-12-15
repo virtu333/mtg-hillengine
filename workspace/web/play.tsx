@@ -4,6 +4,7 @@ import { ColorPips } from './colors.tsx';
 import { useMe } from './auth.tsx';
 import { Modal, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
+import { ASSIST_INFO, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. */
 export interface PlayStart { deckId?: string; versionId?: string; questionId?: string }
@@ -15,7 +16,7 @@ const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
 
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 
 export function PlayProvider({ children }: { children: ReactNode }) {
   const [start, setStart] = useState<PlayStart | null>(null);
@@ -44,6 +45,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [questionId, setQuestionId] = useState(start.questionId);
   const [opponent, setOpponent] = useState<Opponent>(last.opponent ?? 'teammate');
   const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
+  const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
   const [busy, setBusy] = useState(false);
 
   const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === 'standard');
@@ -62,8 +64,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     const tab = window.open('', '_blank');
     setBusy(true);
     try {
-      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined, opponent, match } });
-      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId, opponent, match })); } catch { /* storage blocked */ }
+      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined, opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist } });
+      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId, opponent, match, assist })); } catch { /* storage blocked */ }
       if (r.url && tab) tab.location.href = r.url; else tab?.close();
       if (opponent === 'teammate' && !r.recorded) toast('Sign in with your own profile so this game is filed.');
       onClose();
@@ -114,9 +116,18 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         {opponent === 'teammate' && <div className="small muted">Joins a teammate who is waiting, or opens a game and waits for one.</div>}
         {opponent !== 'teammate' && <div className="small muted">{opponent === 'bot' ? 'Against the computer.' : 'The computer keeps its hand and does nothing: practice your draws and curve.'} Not saved to the workspace.</div>}
       </div>
-      {opponent === 'teammate' && <div className="col" style={{ gap: 2 }}>
+      {opponent !== 'goldfish' && <div className="col" style={{ gap: 8 }}>
+        <div className="small muted">Table</div>
+        <div className="bar" style={{ gap: 6 }}>
+          {ASSIST_MODES.map((k) => (
+            <button key={k} className={`btn small ${assist === k ? 'on' : ''}`} onClick={() => setAssist(k)} aria-pressed={assist === k}>{ASSIST_INFO[k].label}</button>
+          ))}
+        </div>
+        <div className="small muted">{ASSIST_INFO[assist].line}{opponent === 'teammate' ? ' Both players get the host\'s choice.' : ''}</div>
+      </div>}
+      {opponent === 'teammate' && assist !== 'review' && <div className="col" style={{ gap: 2 }}>
         <div className="small muted" style={{ paddingBottom: 6 }}>Counts toward</div>
-        <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Practice" sub="Kept, but not counted in win rates" />
+        <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Not counted" sub="Kept, but not in win rates" />
         <Option on={mode === 'counted'} onPick={() => setMode('counted')} title="Counted" sub="Goes into matchup win rates" />
         {shownQs.map((q) => (
           <Option key={q.id} on={mode === 'question' && questionId === q.id} onPick={() => { setMode('question'); setQuestionId(q.id); }} title={q.title}
