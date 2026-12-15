@@ -280,12 +280,51 @@ export function mountEvents(app: Hono, ctx: Ctx) {
     const lists = [...latest.values()].map((p) => {
       const v = vById.get(p.deckVersionId);
       const d = v && decks.get(v.deckId);
-      return { id: p.id, pilot: p.pilot, release: p.release, createdAt: p.createdAt, deck: d?.name ?? '', deckId: d?.id, version: v ? `${v.variant ? `${v.variant} · ` : ''}v${v.number}` : '', guide: !!p.guideSnapshot };
+      return { id: p.id, pilot: p.pilot, release: p.release, createdAt: p.createdAt, deck: d?.name ?? '', deckId: d?.id, versionId: p.deckVersionId, version: v ? `${v.variant ? `${v.variant} · ` : ''}v${v.number}` : '', guide: !!p.guideSnapshot };
     });
     const questions = store.all<Question>('questions').filter((q) => q.status === 'open' || q.status === 'testing')
       .map((q) => ({ id: q.id, title: q.title, score: questionScore(q) })).sort((a, b) => b.score - a.score).slice(0, 5);
     const qualified = store.all<Qualification>('qualifications').filter((q) => q.eventIds.includes(e.id)).map((q) => q.player);
-    return c.json({ event: e, plan, lists, questions, qualified: [...new Set(qualified)] });
+    const session = eventSession(e)?.id ?? null;
+    return c.json({ event: e, plan, lists, questions, qualified: [...new Set(qualified)], session });
+  });
+
+  /** The session that holds an event's rounds: one per event, in the event's format. */
+  const eventSession = (e: TourEvent) => store.all<Session>('sessions').find((s) => s.eventId === e.id && s.format === e.format);
+
+  // Rounds are matches in the event's session, logged through /api/matches. This finds or makes it.
+  app.post('/api/events/:id/session', (c) => {
+    mustPlayer(c);
+    const s = store.transaction(() => {
+      const e = mustEvent(c.req.param('id'));
+      if (!Object.hasOwn(FORMATS, e.format)) throw bad("Set the event's format first.");
+      return eventSession(e) ?? store.put<Session>('sessions', {
+        id: store.newId(), title: e.name, date: e.start, mode: 'tournament', format: e.format, eventId: e.id, notes: '', createdAt: now(),
+      });
+    });
+    return c.json(s);
+  });
+
+  // A player's own result: finish, record, deck. Merges into the list so two players saving at once keep both.
+  app.put('/api/events/:id/result', async (c) => {
+    const me = mustPlayer(c).name;
+    const b = await body(c);
+    const e = store.transaction(() => {
+      const cur = mustEvent(c.req.param('id'));
+      const results = [...(cur.results ?? [])];
+      const i = results.findIndex((r) => r.player === me);
+      const was: EventResult = i >= 0 ? results[i] : { player: me, record: '', finish: '', notes: '' };
+      const next: EventResult = {
+        ...was,
+        ...('finish' in b ? { finish: str(b.finish, 60) } : {}),
+        ...('record' in b ? { record: str(b.record, 20) } : {}),
+        ...('notes' in b ? { notes: str(b.notes, 1000) } : {}),
+        ...('deckId' in b ? { deckId: str(b.deckId, 60) || undefined } : {}),
+      };
+      if (i >= 0) results[i] = next; else results.push(next);
+      return store.put('events', { ...cur, results, updatedAt: now() });
+    });
+    return c.json(view(e));
   });
 
   app.post('/api/events', async (c) => {

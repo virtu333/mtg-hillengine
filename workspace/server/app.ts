@@ -45,7 +45,7 @@ const now = () => new Date().toISOString();
 async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<any> {
   try { const b = await c.req.json(); return b && typeof b === 'object' ? b : {}; } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
-const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder'];
+const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder', 'tournament'];
 const MAX_AUDIO = 25 * 1024 * 1024;
 const MAX_DECISION_LOG = 64 * 1024 * 1024;
 

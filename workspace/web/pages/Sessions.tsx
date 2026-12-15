@@ -9,7 +9,7 @@ import { useMe } from '../auth.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
 type SessionRow = Session & { matchCount: number; completeCount: number };
-const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
+const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['tournament', 'Tournament'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
 type MatchRow = Match & { aDeckName: string; bDeckName: string };
 

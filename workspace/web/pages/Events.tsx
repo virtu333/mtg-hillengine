@@ -5,8 +5,9 @@ import {
   addDays, daysBetween, ENTRY_LABEL, EVENT_KINDS, KIND_LABEL, testingWindow,
   type EventDraft, type EventKind, type EventPlan, type EventResult, type Going, type Qualification, type TourEvent,
 } from '../../shared/events.ts';
-import { Explainer, fmtDate, go, Hint, Modal, pct, Term, useApi, useHint, useToast } from '../ui.tsx';
+import { Explainer, fmtDate, go, Hint, Modal, pct, Term, today, useApi, useHint, useToast } from '../ui.tsx';
 import { PacketForm } from './Packets.tsx';
+import { EventDay, QuickAdd, TodayCard } from './EventDay.tsx';
 import type { DeckSummary } from '../types.ts';
 import { played, winRate } from '../../shared/stats.ts';
 
@@ -21,7 +22,8 @@ function dates(e: Pick<TourEvent, 'start' | 'end'>) {
 }
 const monthName = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
-export function EventsPage({ id }: { id?: string }) {
+export function EventsPage({ id, sub }: { id?: string; sub?: string }) {
+  if (id && sub === 'day') return <EventDay key={id} id={id} />;
   return id ? <EventView key={id} id={id} /> : <EventList />;
 }
 
@@ -36,6 +38,7 @@ function EventList() {
   const [format, setFormat] = useState('');
   const [mine, setMine] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [here, setHere] = useState(false);
   const [limits, setLimits] = useState(false);
   const shown = (events.data ?? []).filter((e) =>
     (!kinds.length || kinds.includes(e.kind)) && (!format || e.format === format) && (!mine || Object.keys(e.people).length > 0));
@@ -50,15 +53,20 @@ function EventList() {
     const next = await api<TourEvent>(`/events/${e.id}/going`, { method: 'PUT', body: { status } });
     events.setData((list) => list?.map((x) => (x.id === e.id ? next : x)));
   };
+  const start = async (e: TourEvent) => {
+    if (me?.name && e.people[me.name] !== 'going') await mark(e, 'going');
+    go('events', e.id, 'day');
+  };
   return (
     <>
       <div className="bar">
         <h1>Events</h1>
         <div className="grow" />
         {me?.admin && <button className="btn ghost small" onClick={() => setLimits(true)}>Reading limits</button>}
-        <a className="btn ghost small" href="#/packets" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>Packets</a>
+        <button className="btn" onClick={() => setHere(true)}>Add the event I'm at</button>
         <button className="btn primary" onClick={() => setAdding(true)}>Add event</button>
       </div>
+      {!past && events.data && <TodayCard events={events.data} me={me?.name} onStart={start} />}
       <div className="bar" style={{ gap: 8 }}>
         {EVENT_KINDS.map((k) => <button key={k} className={`btn small ${kinds.includes(k) ? 'seg-on' : ''}`} aria-pressed={kinds.includes(k)} onClick={() => toggleKind(k)}>{KIND_LABEL[k]}</button>)}
         <select className="select" style={{ height: 32, fontSize: 13 }} value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Format">
@@ -89,6 +97,7 @@ function EventList() {
         <Qualified quals={quals.data ?? []} events={events.data ?? []} onChange={quals.reload} />
       </div>
       {adding && <AddEvent onClose={() => setAdding(false)} onSaved={(e) => { setAdding(false); events.reload(); go('events', e.id); }} />}
+      {here && <QuickAdd onClose={() => setHere(false)} onPaste={() => { setHere(false); setAdding(true); }} />}
       {limits && <ReadingLimits onClose={() => setLimits(false)} />}
     </>
   );
@@ -364,7 +373,7 @@ function ReadingLimits({ onClose }: { onClose: () => void }) {
 // ---------------------------------------------------------------- event page
 
 interface ListRow { id: string; pilot: string; release: number; createdAt: string; deck: string; deckId?: string; version: string; guide: boolean }
-interface EventDetail { event: TourEvent; plan: EventPlan | null; lists: ListRow[]; questions: { id: string; title: string; score: number }[]; qualified: string[] }
+interface EventDetail { event: TourEvent; plan: EventPlan | null; lists: ListRow[]; questions: { id: string; title: string; score: number }[]; qualified: string[]; session: string | null }
 type Tab = 'plan' | 'lists' | 'results';
 
 function EventView({ id }: { id: string }) {
@@ -390,6 +399,7 @@ function EventView({ id }: { id: string }) {
           <div className="grow" />
           <Faces people={e.people} max={8} />
           {me?.name && <MyPlan mine={mine} onMark={mark} />}
+          {e.start <= today() && (data.session || e.end >= addDays(today(), -3)) && <a className="btn small primary" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} href={`#/events/${e.id}/day`}>Log rounds</a>}
           <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
         </div>
         <div className="muted">
