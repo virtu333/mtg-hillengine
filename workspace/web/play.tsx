@@ -28,10 +28,10 @@ const LAST = 'play-last';
 const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 const saveLast = (patch: Record<string, unknown>) => { try { localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...patch })); } catch { /* storage blocked */ } };
 
-/** "Best of three · Counted · Practice table", as the lobby shows a game. */
+/** "Best of three · Counted · table help on", as the lobby shows a game. */
 export function lobbySettings(g: Pick<LobbyEntry, 'match' | 'mode' | 'assist' | 'question'>): string {
   const counts = g.mode === 'counted' ? 'Counted' : g.mode === 'question' ? (g.question ? `Question ${g.question.number}` : 'A question') : 'Not counted';
-  return `${g.match === 'bo1' ? 'One game' : 'Best of three'} · ${counts} · ${ASSIST_INFO[g.assist].label} table`;
+  return `${g.match === 'bo1' ? 'One game' : 'Best of three'} · ${counts} · table help ${ASSIST_INFO[g.assist].label.toLowerCase()}`;
 }
 export function waited(createdAt: string): string {
   const minutes = Math.floor((Date.now() - Date.parse(createdAt)) / 60_000);
@@ -173,7 +173,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const rest = all.filter((d) => !isFocus(d)).sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
   const deck = all.find((d) => d.id === deckId) ?? focus[0] ?? rest[0];
   const shown = showAll || !focus.length || (deck && !isFocus(deck)) ? [...focus, ...rest] : focus;
-  const builds = deck ? [{ id: deck.latest!.id, label: `Main v${deck.latest!.number}` }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}` }))] : [];
+  const builds = deck ? [{ id: deck.latest!.id, label: `Current v${deck.latest!.number}` }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}` }))] : [];
   const build = builds.find((b) => b.id === versionId) ?? builds[0];
   const open = (questions.data ?? []).filter((q) => q.status === 'open' || q.status === 'testing');
   const shownQs = [...open.slice(0, 3), ...open.filter((q, i) => i >= 3 && q.id === questionId)];
@@ -230,7 +230,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       </div>
       {builds.length > 1 && (
         <div className="bar" style={{ gap: 6 }}>
-          <span className="small muted" style={{ width: 70 }}><Term tip="Main is the deck's current list. The others are variants.">Build</Term></span>
+          <span className="small muted" style={{ width: 70 }}><Term tip="Current is the deck's default list. The others are variants.">Version</Term></span>
           {builds.map((b) => <button key={b.id} className={`btn small ${b.id === build?.id ? 'on' : ''}`} onClick={() => setVersionId(b.id)} aria-pressed={b.id === build?.id}>{b.label}</button>)}
         </div>
       )}
@@ -308,7 +308,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           </div>
         </>}
         {opponent !== 'goldfish' && <>
-          <span className="small muted">Table</span>
+          <span className="small muted">Table help</span>
           <div className="col" style={{ gap: 6 }}>
             <Seg value={assist} set={setAssist} opts={ASSIST_MODES.map((k) => [k, ASSIST_INFO[k].label] as const)} />
             <span className="small muted">{ASSIST_INFO[assist].line}</span>
@@ -320,7 +320,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         </>}
       </div>
       {teammate && assist !== 'review' && <div className="col" style={{ gap: 2 }}>
-        <div className="small muted" style={{ paddingBottom: 6 }}>Counts toward</div>
+        <div className="small muted" style={{ paddingBottom: 6 }}>Counts</div>
         <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Not counted" sub="Kept, but not in win rates" />
         <Option on={mode === 'counted'} onPick={() => setMode('counted')} title="Counted" sub="Goes into matchup win rates" />
         {shownQs.map((q) => (

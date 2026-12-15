@@ -83,7 +83,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   const remove = () => { save(branches.filter((x) => x.id !== b.id)); setSel(null); };
   const freeze = async (on: boolean) => {
     await flush.current();
-    try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Frozen' : 'Unfrozen'); }
+    try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Locked' : 'Unlocked'); }
     catch (e: any) { toast(e.message); }
   };
 
@@ -102,7 +102,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
         </div>
         <div className="grow" />
         {!ro && <button className="btn" onClick={add}>Add matchup</button>}
-        <Hint tip={ro ? 'Allow edits again. Packets keep the copy they were made with.' : 'Lock the guide so it can go in an event packet.'}><button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unfreeze' : 'Freeze'}</button></Hint>
+        <Hint tip={ro ? 'Allow edits again. Final lists keep the copy they were made with.' : 'Stop edits, so the guide can go with a final list.'}><button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unlock' : 'Lock'}</button></Hint>
       </div>
       <div className="row">
         <nav className="list" aria-label="Matchups" style={{ maxWidth: 260 }}>

@@ -116,7 +116,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const makeMain = async () => {
     if (errors.length && !confirmMain) { setConfirmMain(true); return; }
     setConfirmMain(false);
-    try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Main is now v${nv.number}`); setSel(nv.id); refresh(); }
+    try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Current is now v${nv.number}`); setSel(nv.id); refresh(); }
     catch (e: any) { toast(e.message); }
   };
   const pin = async () => {
@@ -132,8 +132,8 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
         <h2>{data.deck.name}</h2>
         <ColorPips colors={data.colors} size={15} />
         <div className="grow" />
-        <Hint tip={focus ? 'A focus deck. Unpin it when the team moves on.' : 'Pin as a focus deck: top of the list, and a row on Matchups.'}>
-          <button className={`btn small ${focus ? 'seg-on' : ''}`} onClick={pin} aria-pressed={focus}>{focus ? 'Pinned' : 'Pin'}</button>
+        <Hint tip={focus ? 'A focus deck. Turn it off when the team moves on.' : 'Make it a focus deck: top of the list, and a row on Matchups.'}>
+          <button className={`btn small ${focus ? 'seg-on' : ''}`} onClick={pin} aria-pressed={focus}>Focus</button>
         </Hint>
         {playable && <button className="btn small primary" onClick={() => play({ deckId: data.deck.id, versionId: tip.id })}>Play</button>}
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
@@ -162,7 +162,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
             {v.notes && <div className="small muted">{v.notes}</div>}
             {v.variant && v.id === tip.id && (
               <div className="bar" style={{ gap: 10 }}>
-                <Hint tip="Make this variant the deck's main list."><button className="btn small" onClick={makeMain}>{confirmMain ? 'Make main anyway' : 'Make main'}</button></Hint>
+                <Hint tip="Make this variant the deck's default list."><button className="btn small" onClick={makeMain}>{confirmMain ? 'Make current anyway' : 'Make current'}</button></Hint>
                 {confirmMain && <span className="small bad">This list isn't legal.</span>}
               </div>
             )}
