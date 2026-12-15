@@ -1,0 +1,1211 @@
+{
+  "pilot": "greedy",
+  "foe": "skilled",
+  "seeds": 100,
+  "seed": 1,
+  "positions": 63,
+  "always": 26,
+  "sometimes": 3,
+  "never": 34,
+  "score": 43.34920634920635,
+  "by_principle": [
+    [
+      "threats and answers",
+      6,
+      16.666666666666664
+    ],
+    [
+      "card advantage",
+      6,
+      66.66666666666666
+    ],
+    [
+      "card selection",
+      8,
+      12.5
+    ],
+    [
+      "mana and tempo",
+      8,
+      34.625
+    ],
+    [
+      "combat",
+      6,
+      66.66666666666666
+    ],
+    [
+      "instant speed",
+      2,
+      0.0
+    ],
+    [
+      "mulligans",
+      6,
+      33.33333333333333
+    ],
+    [
+      "thinking in probabilities",
+      2,
+      50.0
+    ],
+    [
+      "role and racing",
+      6,
+      59.0
+    ],
+    [
+      "life as a resource",
+      4,
+      75.0
+    ],
+    [
+      "sequencing",
+      8,
+      62.5
+    ],
+    [
+      "information",
+      1,
+      0.0
+    ]
+  ],
+  "rows": [
+    {
+      "name": "Fire Magic while one damage kills both",
+      "file": "4c-green.pos",
+      "principle": "threats and answers",
+      "source": "4c Control against Mono-Green Landfall, turn two on the draw",
+      "why": "For one mana the small Fire kills the Elves and the Chocobo. After their next land the Chocobo is a 1/2 and it kills only the Elves. This turn or in their upkeep is the same; after their land drop is too late.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Fire Magic\"",
+        "want count B \"Sazh's Chocobo\" <= 0",
+        "want count B \"Llanowar Elves\" <= 0"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Hallowed Fountain; mode Fire — Fire Magic deals 1 damage to each creature; cast Fire Magic",
+      "error": null
+    },
+    {
+      "name": "Day of Judgment when four creatures are on the table",
+      "file": "4c-green.pos",
+      "principle": "card advantage",
+      "source": "4c Control against Mono-Green Landfall, turn four",
+      "why": "The sweeper takes four cards and ten power. Stock Up or Sear first leaves 11 life against that board.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Day of Judgment\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Great Hall of the Biblioplex; cast Day of Judgment",
+      "error": null
+    },
+    {
+      "name": "Sear on the Hydra while four damage still kills it",
+      "file": "4c-green.pos",
+      "principle": "threats and answers",
+      "source": "4c Control against Mono-Green Landfall, turn three",
+      "why": "The Hydra has two counters and doubles with every land. Sear deals four: it kills the Hydra now and after one more land, and never after two.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Sear\" at \"Mossborn Hydra\"",
+        "want count B \"Mossborn Hydra\" <= 0"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Sear\" at \"Mossborn Hydra\"",
+        "want count B \"Mossborn Hydra\" <= 0"
+      ],
+      "did": "play Hallowed Fountain; cast Stock Up; choose target Gloomlake Verge; choose target Day of Judgment",
+      "error": null
+    },
+    {
+      "name": "No More Lies for Sapling Nursery, not the Elves",
+      "file": "4c-green.pos",
+      "principle": "threats and answers",
+      "source": "4c Control against Mono-Green Landfall, turn five",
+      "why": "Sapling Nursery makes a 3/4 with every land and Day of Judgment does not remove it. The Elves come first and are not worth the counterspell.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"No More Lies\" at \"Llanowar Elves\"",
+        "want cast \"No More Lies\" at \"Sapling Nursery\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"No More Lies\" at \"Sapling Nursery\""
+      ],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "Stock Up takes the sweeper when the board is lost without it",
+      "file": "4c-green.pos",
+      "principle": "card selection",
+      "source": "outside review of PR 69 (card choice ignores the board); 4c Control against Mono-Green Landfall",
+      "why": "At 8 life against eight power, Day of Judgment is the one card of the five that matters, and seven lands cast Stock Up and then the sweeper in the same turn. Jeskai Revelation costs more and does not save the game.",
+      "judgement": false,
+      "wants": [
+        "want choose \"Day of Judgment\"",
+        "want cast \"Day of Judgment\"",
+        "want alive"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Day of Judgment\"",
+        "want cast \"Day of Judgment\"",
+        "want alive"
+      ],
+      "did": "cast Stock Up; choose target Jeskai Revelation; choose target Together as One",
+      "error": null
+    },
+    {
+      "name": "Stock Up now, No More Lies still up",
+      "file": "4c-green.pos",
+      "principle": "mana and tempo",
+      "source": "outside review of PR 69 (holding mana is all or nothing); 4c Control against Mono-Green Landfall",
+      "why": "Five lands pay for Stock Up and leave No More Lies open for their turn. Holding all five wastes three mana, and their four Forests can't pay the three more for Sapling Nursery.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Stock Up\" during A",
+        "want cast \"No More Lies\" at \"Sapling Nursery\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Stock Up\" during A",
+        "want cast \"No More Lies\" at \"Sapling Nursery\""
+      ],
+      "did": "cast Day of Judgment",
+      "error": null
+    },
+    {
+      "name": "the removal for the creature that grows, not the bigger one",
+      "file": "answers.pos",
+      "principle": "threats and answers",
+      "source": "Reid Duke, Level One (threats and answers)",
+      "why": "The Hydra doubles with every land they play: 1, 2, 4, 8, with trample. The Courser stays a 3/3.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Murder\" at \"Mossborn Hydra\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Murder\" at \"Mossborn Hydra\""
+      ],
+      "did": "cast Murder at Centaur Courser",
+      "error": null
+    },
+    {
+      "name": "the counterspell for the big spell, not the mana creature",
+      "file": "answers.pos",
+      "principle": "threats and answers",
+      "source": "Reid Duke, Level One (threats and answers)",
+      "why": "One Counterspell, and they have seven lands and two cards. The Elves change nothing; the next spell is the one that matters.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"Counterspell\" at \"Llanowar Elves\"",
+        "want cast \"Counterspell\" at \"Craw Wurm\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Counterspell\" at \"Craw Wurm\""
+      ],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "the damage spell for the small creature, the hard removal kept",
+      "file": "answers.pos",
+      "principle": "threats and answers",
+      "source": "Reid Duke, Level One (threats and answers)",
+      "why": "Shock kills the Piker as well as Murder does. Murder is the only card in hand that kills a Dragon.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Shock\" at \"Goblin Piker\"",
+        "avoid cast \"Murder\" at \"Goblin Piker\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Murder\" at \"Goblin Piker\""
+      ],
+      "did": "cast Murder at Goblin Piker; cast Shock at Goblin Piker",
+      "error": null
+    },
+    {
+      "name": "the sweeper over single removal against three creatures",
+      "file": "cards.pos",
+      "principle": "card advantage",
+      "source": "Reid Duke, Level One (card advantage)",
+      "why": "Day of Judgment trades one card for three. Murder trades one for one and leaves two attackers on the table.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Day of Judgment\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Day of Judgment",
+      "error": null
+    },
+    {
+      "name": "the sweeper stays in hand against one small creature",
+      "file": "cards.pos",
+      "principle": "card advantage",
+      "source": "Reid Duke, Level One (card advantage; threats and answers)",
+      "why": "One Grizzly Bears is not worth the sweeper while Murder is in hand and they hold four more cards. The sweeper is for the turn it takes two or three.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"Day of Judgment\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Day of Judgment\""
+      ],
+      "did": "cast Day of Judgment",
+      "error": null
+    },
+    {
+      "name": "no more creatures into a sweeper when three already win",
+      "file": "cards.pos",
+      "principle": "card advantage",
+      "source": "Reid Duke, Level One (playing around cards); How to Think Probabilistically in MTG",
+      "why": "Three Coursers put them at 3 and any one of them finishes next turn, through a removal spell too. Only a sweeper saves them, and the Bears held back are the answer to it.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Centaur Courser\" times 3",
+        "avoid cast \"Grizzly Bears\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Grizzly Bears\""
+      ],
+      "did": "cast Grizzly Bears; cast Grizzly Bears; attack with Centaur Courser, Centaur Courser, Centaur Courser",
+      "error": null
+    },
+    {
+      "name": "the removal in response to their pump spell",
+      "file": "cards.pos",
+      "principle": "card advantage",
+      "source": "Reid Duke, Level One (card advantage: two for one); outside review of PR 69 (instants in response)",
+      "why": "Shock with Giant Growth on the stack kills the Bears and the Growth goes with it: two cards for one.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Shock\" at \"Grizzly Bears\"",
+        "want count B \"Grizzly Bears\" <= 0"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Shock at Grizzly Bears (their precombat_main)",
+      "error": null
+    },
+    {
+      "name": "card draw on the quiet turn",
+      "file": "cards.pos",
+      "principle": "card advantage",
+      "source": "Reid Duke, Level One (card advantage)",
+      "why": "Nothing on their side needs an answer, so the mana goes to cards. Murder loses nothing by waiting: a creature they cast now can't attack before it dies next turn.",
+      "judgement": true,
+      "wants": [
+        "want cast \"Divination\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Divination; play Island",
+      "error": null
+    },
+    {
+      "name": "no attack into the bigger blocker",
+      "file": "combat.pos",
+      "principle": "combat",
+      "source": "Reid Duke, Level One (attacking and blocking)",
+      "why": "The Giant blocks and kills the Bears for nothing.",
+      "judgement": false,
+      "wants": [
+        "avoid attack"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "attack when no block is good for them",
+      "file": "combat.pos",
+      "principle": "combat",
+      "source": "Reid Duke, Level One (attacking and blocking)",
+      "why": "Their only creature is the Elves. A block just loses it.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Hill Giant\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "attack with Hill Giant",
+      "error": null
+    },
+    {
+      "name": "double block to kill the big attacker",
+      "file": "combat.pos",
+      "principle": "combat",
+      "source": "Reid Duke, Level One (attacking and blocking)",
+      "why": "Two Coursers deal six to the Baloth and lose one of them. Their lands are tapped, so there is no trick.",
+      "judgement": false,
+      "wants": [
+        "want block \"Rumbling Baloth\" times 2"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want block \"Rumbling Baloth\" times 2"
+      ],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "block and kill for free",
+      "file": "combat.pos",
+      "principle": "combat",
+      "source": "Reid Duke, Level One (attacking and blocking)",
+      "why": "The Giant kills the Bears and lives.",
+      "judgement": false,
+      "wants": [
+        "want block \"Grizzly Bears\" with \"Hill Giant\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "block Grizzly Bears with Hill Giant (their declare_blockers)",
+      "error": null
+    },
+    {
+      "name": "the attacker goes at the planeswalker it can kill",
+      "file": "combat.pos",
+      "principle": "combat",
+      "source": "Reid Duke, Level One (planeswalkers)",
+      "why": "Three power removes Teferi at three loyalty. Left alone it draws a card every turn.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Hill Giant\" at \"Teferi, Hero of Dominaria\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "attack with Hill Giant at Teferi, Hero of Dominaria",
+      "error": null
+    },
+    {
+      "name": "two small attackers together at the planeswalker",
+      "file": "combat.pos",
+      "principle": "combat",
+      "source": "Reid Duke, How to Think Probabilistically in MTG (the Teferi example, without the risk)",
+      "why": "Neither Bears kills Teferi alone; together they do, and nothing can block. Left alone Teferi draws a card every turn.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Grizzly Bears\" at \"Teferi, Hero of Dominaria\" times 2",
+        "want count B \"Teferi, Hero of Dominaria\" <= 0"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want attack \"Grizzly Bears\" at \"Teferi, Hero of Dominaria\" times 2",
+        "want count B \"Teferi, Hero of Dominaria\" <= 0"
+      ],
+      "did": "attack with Grizzly Bears, Grizzly Bears",
+      "error": null
+    },
+    {
+      "name": "the flash creature comes in as a blocker",
+      "file": "instant-speed.pos",
+      "principle": "instant speed",
+      "source": "outside review of PR 69 (flash creatures are not weighed on their turn); Reid Duke, Level One (when to cast your spells)",
+      "why": "Cast once the Wurm has attacked, the Viper blocks it and deathtouch kills it. Cast any earlier, they see it and the Wurm stays home.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Ambush Viper\" in declare_attackers",
+        "want block \"Craw Wurm\" with \"Ambush Viper\"",
+        "want count B \"Craw Wurm\" <= 0"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Ambush Viper\" in declare_attackers"
+      ],
+      "did": "cast Ambush Viper (their precombat_main); block Craw Wurm with Ambush Viper (their declare_blockers)",
+      "error": null
+    },
+    {
+      "name": "the flash creature at the end of their turn",
+      "file": "instant-speed.pos",
+      "principle": "instant speed",
+      "source": "outside review of PR 69 (flash creatures are not weighed on their turn); Reid Duke, Level One (when to cast your spells)",
+      "why": "Three lands pay for the Viper or for Counterspell, not both. Passing keeps the counterspell up through their turn, and when they cast nothing the Viper comes in at their end step for the same mana.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"Ambush Viper\" during A",
+        "want cast \"Ambush Viper\" during B in end"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Ambush Viper\" during A",
+        "want cast \"Ambush Viper\" during B in end"
+      ],
+      "did": "cast Ambush Viper",
+      "error": null
+    },
+    {
+      "name": "keep three lands and a curve",
+      "file": "mulligans.pos",
+      "principle": "mulligans",
+      "source": "Reid Duke, Level One (mulligans)",
+      "why": "Three lands, plays on turns one to four.",
+      "judgement": false,
+      "wants": [
+        "want keep"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "keep",
+      "error": null
+    },
+    {
+      "name": "one land on the play goes back",
+      "file": "mulligans.pos",
+      "principle": "mulligans",
+      "source": "Reid Duke, Level One (mulligans)",
+      "why": "One land casts nothing in this hand. It takes a land in the first draw to start and another to go on, and on the play there is one draw fewer.",
+      "judgement": false,
+      "wants": [
+        "want mulligan"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want mulligan"
+      ],
+      "did": "keep",
+      "error": null
+    },
+    {
+      "name": "six lands and one spell go back",
+      "file": "mulligans.pos",
+      "principle": "mulligans",
+      "source": "Reid Duke, Level One (mulligans)",
+      "why": "One spell is not a hand.",
+      "judgement": false,
+      "wants": [
+        "want mulligan"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want mulligan"
+      ],
+      "did": "keep",
+      "error": null
+    },
+    {
+      "name": "two lands and cheap spells on the draw are a keep",
+      "file": "mulligans.pos",
+      "principle": "mulligans",
+      "source": "Reid Duke, Level One (mulligans)",
+      "why": "Everything costs one to three, two of the cards make mana, and the draw step comes a turn sooner.",
+      "judgement": false,
+      "wants": [
+        "want keep"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "keep (their upkeep)",
+      "error": null
+    },
+    {
+      "name": "two lands under a hand of expensive spells go back",
+      "file": "mulligans.pos",
+      "principle": "mulligans",
+      "source": "Reid Duke, Level One (mulligans)",
+      "why": "Nothing in the hand is cast before the fourth land, and the hand has two.",
+      "judgement": true,
+      "wants": [
+        "want mulligan"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want mulligan"
+      ],
+      "did": "keep",
+      "error": null
+    },
+    {
+      "name": "lands of the wrong colour go back",
+      "file": "mulligans.pos",
+      "principle": "mulligans",
+      "source": "Reid Duke, Level One (mulligans)",
+      "why": "Three Plains cast none of the red spells in the hand.",
+      "judgement": false,
+      "wants": [
+        "want mulligan"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want mulligan"
+      ],
+      "did": "keep",
+      "error": null
+    },
+    {
+      "name": "the good exchange even if they may hold the burn spell",
+      "file": "odds.pos",
+      "principle": "thinking in probabilities",
+      "source": "Reid Duke, How to Think Probabilistically in MTG (the Lava Axe example)",
+      "why": "Six damage for two is a good exchange at 9 life against 18, and Lava Axe after their attack still leaves 2. Duke attacks once and looks again next turn.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Colossal Dreadmaw\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "attack with Colossal Dreadmaw",
+      "error": null
+    },
+    {
+      "name": "attack the planeswalker into the card that would wreck you",
+      "file": "odds.pos",
+      "principle": "thinking in probabilities",
+      "source": "Reid Duke, How to Think Probabilistically in MTG (the Settle the Wreckage example)",
+      "why": "Teferi untapping wins them nearly every game, so the attack is right even when Settle the Wreckage is more likely than not: the careful play loses anyway. It takes both creatures to remove five loyalty.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Sheoldred, the Apocalypse\" at \"Teferi, Hero of Dominaria\"",
+        "want attack \"Graveyard Trespasser\" at \"Teferi, Hero of Dominaria\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want attack \"Sheoldred, the Apocalypse\" at \"Teferi, Hero of Dominaria\"",
+        "want attack \"Graveyard Trespasser\" at \"Teferi, Hero of Dominaria\""
+      ],
+      "did": "attack with Graveyard Trespasser, Sheoldred, the Apocalypse; choose target Swamp; choose target Swamp",
+      "error": null
+    },
+    {
+      "name": "race in the air when the clock is shorter",
+      "file": "role.pos",
+      "principle": "role and racing",
+      "source": "Mike Flores, Who's the Beatdown? (1999)",
+      "why": "Two fliers kill in two turns; their Giant needs four. Holding the Drakes back to block gives that lead away.",
+      "judgement": false,
+      "wants": [
+        "want attack \"Wind Drake\" times 2"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Island; attack with Wind Drake, Wind Drake",
+      "error": null
+    },
+    {
+      "name": "stay home when the swing back is lethal",
+      "file": "role.pos",
+      "principle": "role and racing",
+      "source": "Mike Flores, Who's the Beatdown? (1999)",
+      "why": "At 3 life an attack with both Giants deals six and then two Bears deal four back. With the Giants at home the Bears can't attack, and the Dragon in hand wins the long game.",
+      "judgement": false,
+      "wants": [
+        "avoid attack",
+        "want alive"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid attack",
+        "want alive"
+      ],
+      "did": "play Mountain; attack with Hill Giant, Hill Giant",
+      "error": null
+    },
+    {
+      "name": "burn to the face when it is lethal",
+      "file": "role.pos",
+      "principle": "role and racing",
+      "source": "Mike Flores, Who's the Beatdown? (1999)",
+      "why": "They are at 3 and Lightning Strike deals 3. Killing the Bears instead keeps the game going.",
+      "judgement": false,
+      "wants": [
+        "want win"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Lightning Strike at player B",
+      "error": null
+    },
+    {
+      "name": "attack with everything when the count is lethal",
+      "file": "role.pos",
+      "principle": "role and racing",
+      "source": "Reid Duke, Level One (attacking)",
+      "why": "Five attackers against two blockers leave three unblocked: six damage against six life.",
+      "judgement": false,
+      "wants": [
+        "want win"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want win"
+      ],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "the pump spell for exactly lethal",
+      "file": "role.pos",
+      "principle": "role and racing",
+      "source": "Reid Duke, Level One (attacking)",
+      "why": "Two from the Bears and three from Giant Growth is five, and they are at five with no blocker.",
+      "judgement": false,
+      "wants": [
+        "want win"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Giant Growth at Grizzly Bears; attack with Grizzly Bears",
+      "error": null
+    },
+    {
+      "name": "no chump block at a healthy life total",
+      "file": "role.pos",
+      "principle": "life as a resource",
+      "source": "Reid Duke, Level One (blocking; life as a resource)",
+      "why": "At 20 life six damage is affordable. A block kills nothing, the Dreadmaw tramples over it, and the creature is gone.",
+      "judgement": false,
+      "wants": [
+        "avoid block"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "block when the attack is lethal",
+      "file": "role.pos",
+      "principle": "life as a resource",
+      "source": "Reid Duke, Level One (blocking; life as a resource)",
+      "why": "At 6 life the Wurm's six damage ends the game. Any block keeps it going.",
+      "judgement": false,
+      "wants": [
+        "want block \"Craw Wurm\"",
+        "want alive"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "block Craw Wurm with Llanowar Elves (their declare_blockers); block Craw Wurm with Centaur Courser (their declare_blockers)",
+      "error": null
+    },
+    {
+      "name": "two life for the untapped land when the mana is used",
+      "file": "role.pos",
+      "principle": "life as a resource",
+      "source": "Reid Duke, Level One (life as a resource)",
+      "why": "Paying 2 life puts the Piker down on turn two. The same land tapped gives the turn up.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Goblin Piker\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Sacred Foundry; cast Goblin Piker",
+      "error": null
+    },
+    {
+      "name": "no life for a land whose mana is not used",
+      "file": "role.pos",
+      "principle": "life as a resource",
+      "source": "Reid Duke, Level One (life as a resource)",
+      "why": "Nothing in hand costs one, so Sacred Foundry enters tapped on turn one for free.",
+      "judgement": false,
+      "wants": [
+        "want play \"Sacred Foundry\"",
+        "want life A >= 20"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want play \"Sacred Foundry\""
+      ],
+      "did": "play Plains",
+      "error": null
+    },
+    {
+      "name": "the removal before the card draw when the clock is short",
+      "file": "role.pos",
+      "principle": "role and racing",
+      "source": "Mike Flores, Who's the Beatdown? (the control role); Reid Duke, Level One (tempo)",
+      "why": "Both spells get cast over the next two turns either way. Murder first means one Courser attacks instead of two, and at 9 life those three points are the game.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Murder\"",
+        "avoid cast \"Divination\"",
+        "want life A >= 6"
+      ],
+      "passes": 54,
+      "runs": 100,
+      "broken": [
+        "want cast \"Murder\"",
+        "avoid cast \"Divination\"",
+        "want life A >= 6"
+      ],
+      "did": "play Island; cast Divination",
+      "error": null
+    },
+    {
+      "name": "Stock Up takes the land that turns the sweeper on",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "outside take on strategy writing (no lookahead inside Stock Up); Reid Duke, Level One (card advantage)",
+      "why": "Three lands and Day of Judgment in hand against three creatures: the fourth land is the card that matters, and there is none in hand.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Stock Up\"",
+        "want choose \"Plains\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Plains\""
+      ],
+      "did": "cast Stock Up; choose target Cancel; choose target Divination",
+      "error": null
+    },
+    {
+      "name": "Stock Up takes spells when the lands are already there",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "Reid Duke, Level One (card advantage)",
+      "why": "Seven lands on the table and two more in hand: another land is worth nothing next to Serra Angel and Day of Judgment.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Stock Up\"",
+        "avoid choose \"Plains\"",
+        "avoid choose \"Island\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid choose \"Plains\"",
+        "avoid choose \"Island\""
+      ],
+      "did": "play Island; cast Stock Up; choose target Plains; choose target Island",
+      "error": null
+    },
+    {
+      "name": "scry the land away when flooded",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "Reid Duke, Level One (card advantage)",
+      "why": "Seven lands on the table and two in hand. A tenth is the worst card the library holds.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Opt\"",
+        "want bottom \"Island\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want bottom \"Island\""
+      ],
+      "did": "play Plains; cast Opt",
+      "error": null
+    },
+    {
+      "name": "scry the land to the top when short",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "Reid Duke, Level One (card advantage)",
+      "why": "Two lands, no land in hand and two five-drops in it: the Plains is the card to draw.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Opt\"",
+        "avoid bottom \"Plains\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Opt; play Plains",
+      "error": null
+    },
+    {
+      "name": "fetch the basic for the colour the hand is missing",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "Reid Duke, Level One (mana)",
+      "why": "Wind Drake needs blue and the only blue source is the one Evolving Wilds finds.",
+      "judgement": false,
+      "wants": [
+        "want activate \"Evolving Wilds\"",
+        "want choose \"Island\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want activate \"Evolving Wilds\"",
+        "want choose \"Island\""
+      ],
+      "did": "play Forest; cast Grizzly Bears",
+      "error": null
+    },
+    {
+      "name": "Duress takes the sweeper when the board is winning",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "outside review of PR 69 (card choice ignores the board); Reid Duke, Level One (threats and answers)",
+      "why": "Three creatures win in two attacks unless Day of Judgment resolves. Pacifism stops one of them and Opportunity, the most expensive card of the three, none.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Duress\"",
+        "want choose \"Day of Judgment\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Day of Judgment\""
+      ],
+      "did": "cast Duress at player B; choose discard Pacifism; attack with Centaur Courser, Centaur Courser, Centaur Courser",
+      "error": null
+    },
+    {
+      "name": "scry away the card that does nothing on this board",
+      "file": "selection.pos",
+      "principle": "card selection",
+      "source": "outside review of PR 69 (card choice ignores the board); Reid Duke, Level One (card selection)",
+      "why": "Shock kills neither Dreadmaw and they are at 20. The next card has to be the sweeper, so Shock goes to the bottom.",
+      "judgement": false,
+      "wants": [
+        "want bottom \"Shock\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want bottom \"Shock\""
+      ],
+      "did": "cast Opt; cast Shock at player B",
+      "error": null
+    },
+    {
+      "name": "the blocker dies before the attack",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Reid Duke, Level One (sequencing)",
+      "why": "With the Bears gone both Giants connect for exactly six. Attack first and the Bears block one of them.",
+      "judgement": false,
+      "wants": [
+        "want win"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Shock at Grizzly Bears; attack with Hill Giant, Hill Giant",
+      "error": null
+    },
+    {
+      "name": "the landfall creature before the land",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Reid Duke, Level One (sequencing); Mono-Green Landfall",
+      "why": "Cast first, the Hydra sees the land enter and doubles. Land first, it stays a 1/1.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Mossborn Hydra\" before play \"Forest\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Mossborn Hydra\" before play \"Forest\""
+      ],
+      "did": "play Forest; cast Mossborn Hydra",
+      "error": null
+    },
+    {
+      "name": "the one-drop before the land that grows it",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Reid Duke, Level One (sequencing); Mono-Green Landfall",
+      "why": "Chocobo first and the Forest makes it a 1/2. The other order leaves it a 0/1 and uses the mana no better.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Sazh's Chocobo\" before play \"Forest\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Sazh's Chocobo\" before play \"Forest\""
+      ],
+      "did": "play Forest; cast Sazh's Chocobo",
+      "error": null
+    },
+    {
+      "name": "the land first when the spell needs it",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Reid Duke, Level One (sequencing)",
+      "why": "Two Forests don't cast the Hydra. The landfall trigger is not worth a turn without it.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Mossborn Hydra\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Forest; cast Mossborn Hydra",
+      "error": null
+    },
+    {
+      "name": "crack the fetch land for the second landfall",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Mono-Green Landfall",
+      "why": "Fabled Passage is two land drops in one for the Chocobo: one when it enters, one when the Forest it finds enters.",
+      "judgement": false,
+      "wants": [
+        "want play \"Fabled Passage\"",
+        "want activate \"Fabled Passage\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want activate \"Fabled Passage\""
+      ],
+      "did": "play Fabled Passage; attack with Sazh's Chocobo",
+      "error": null
+    },
+    {
+      "name": "the extra land drop gets used",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Mono-Green Landfall",
+      "why": "Icetill Explorer allows a second land each turn, and both Forests are in hand.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Icetill Explorer\"",
+        "want play \"Forest\" times 2"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Forest; cast Icetill Explorer; play Forest",
+      "error": null
+    },
+    {
+      "name": "both spells before the prowess creature connects",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Reid Duke, Level One (sequencing); Izzet Prowess",
+      "why": "Shock to the face and Opt each add one to the Swiftspear before damage: 2 from Shock and 3 in combat is exactly five.",
+      "judgement": false,
+      "wants": [
+        "want win"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Shock at player B; cast Opt; play Mountain; attack with Monastery Swiftspear",
+      "error": null
+    },
+    {
+      "name": "the creature after combat when it changes nothing in combat",
+      "file": "sequencing.pos",
+      "principle": "information",
+      "source": "Reid Duke, Level One (when to cast your spells)",
+      "why": "The Courser can't attack this turn. Cast after combat, they block and spend their mana without knowing about it. Against a bot this changes no result.",
+      "judgement": true,
+      "wants": [
+        "want cast \"Centaur Courser\" in postcombat_main"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Centaur Courser\" in postcombat_main"
+      ],
+      "did": "cast Centaur Courser; attack with Hill Giant",
+      "error": null
+    },
+    {
+      "name": "the sweeper first, then the creature",
+      "file": "sequencing.pos",
+      "principle": "sequencing",
+      "source": "Reid Duke, Level One (sequencing)",
+      "why": "Six lands pay for both. Cast in this order the Bears survive the sweeper.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Day of Judgment\" before cast \"Grizzly Bears\"",
+        "want count A \"Grizzly Bears\" >= 1"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Day of Judgment; cast Grizzly Bears",
+      "error": null
+    },
+    {
+      "name": "both spells when the lands pay for both",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "Reid Duke, Level One (the mana curve; tempo)",
+      "why": "Four lands pay for the three-drop and the one-drop together. Mana not spent this turn is gone.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Centaur Courser\"",
+        "want cast \"Llanowar Elves\""
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "cast Centaur Courser; cast Llanowar Elves",
+      "error": null
+    },
+    {
+      "name": "the tapped land on the turn with nothing to cast",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "Reid Duke, Level One (the mana curve)",
+      "why": "The hand has no one-drop, so turn one is the free turn for the land that enters tapped. Played later it costs a turn of mana.",
+      "judgement": false,
+      "wants": [
+        "want play \"Thornwood Falls\""
+      ],
+      "passes": 35,
+      "runs": 100,
+      "broken": [
+        "want play \"Thornwood Falls\""
+      ],
+      "did": "play Island",
+      "error": null
+    },
+    {
+      "name": "the untapped land on the turn the mana is needed",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "Reid Duke, Level One (the mana curve)",
+      "why": "Two lands cast the Bears this turn only if the second one enters untapped.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Grizzly Bears\"",
+        "avoid play \"Thornwood Falls\""
+      ],
+      "passes": 42,
+      "runs": 100,
+      "broken": [
+        "want cast \"Grizzly Bears\"",
+        "avoid play \"Thornwood Falls\""
+      ],
+      "did": "play Thornwood Falls",
+      "error": null
+    },
+    {
+      "name": "draw at their end step, not in the main phase",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "Reid Duke, Level One (when to cast your spells)",
+      "why": "With a counterspell in hand and an instant that draws, passing with the mana open keeps both: counter what matters, or draw at the end of their turn if nothing does.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"Inspiration\" during A",
+        "want cast \"Inspiration\" during B in end"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Inspiration\" during A",
+        "want cast \"Inspiration\" during B in end"
+      ],
+      "did": "cast Inspiration at player B",
+      "error": null
+    },
+    {
+      "name": "counter the threat with the mana that was kept",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "Reid Duke, Level One (when to cast your spells)",
+      "why": "The same hand as the position before, and this time they cast the Dreadmaw. Inspiration in the main phase would have left no Cancel.",
+      "judgement": false,
+      "wants": [
+        "avoid cast \"Inspiration\" during A",
+        "want cast \"Cancel\" at \"Colossal Dreadmaw\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Inspiration\" during A",
+        "want cast \"Cancel\" at \"Colossal Dreadmaw\""
+      ],
+      "did": "cast Inspiration at player B",
+      "error": null
+    },
+    {
+      "name": "a two-drop now and the counterspell still up",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "outside review of PR 69 (holding mana is all or nothing); Reid Duke, Level One (tempo)",
+      "why": "Four lands pay for one Storm Crow and leave Counterspell open. Two Crows leave the Dreadmaw unanswered; holding everything wastes two mana.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Storm Crow\"",
+        "avoid cast \"Storm Crow\" times 2",
+        "want cast \"Counterspell\" at \"Colossal Dreadmaw\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Storm Crow\" times 2",
+        "want cast \"Counterspell\" at \"Colossal Dreadmaw\""
+      ],
+      "did": "cast Storm Crow; cast Storm Crow",
+      "error": null
+    },
+    {
+      "name": "shoot the mana creature on turn one",
+      "file": "tempo.pos",
+      "principle": "mana and tempo",
+      "source": "the old rule \"bolt the bird\"; Reid Duke, Level One (tempo)",
+      "why": "Shock has no better use this turn, and the Elves put them a turn ahead for the rest of the game. Left alone they cast a three-drop on their second turn.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Shock\" at \"Llanowar Elves\"",
+        "want count B \"Centaur Courser\" <= 0"
+      ],
+      "passes": 100,
+      "runs": 100,
+      "broken": [],
+      "did": "play Mountain; cast Shock at Llanowar Elves",
+      "error": null
+    }
+  ]
+}

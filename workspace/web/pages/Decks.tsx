@@ -9,6 +9,7 @@ import { BuildTree, linesOf } from '../builds.tsx';
 import { usePlay } from '../play.tsx';
 import { GuideEditor } from './Guides.tsx';
 import { FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
+import { useMe } from '../auth.tsx';
 import { isFocus } from '../../shared/model.ts';
 import type { DeckDetail, DeckSummary, Issue, VersionView } from '../types.ts';
 
@@ -16,6 +17,9 @@ export function DecksPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
   const [q, setQ] = useState('');
   const [importing, setImporting] = useState(false);
+  const admin = !!useMe()?.admin;
+  const refresh = useApi<{ last: { at: string; by?: string } | null; wait: number; source: string | null }>('/meta-refresh?format=standard');
+  const shareTip = refresh.data?.last ? `${SHARE_TIP.slice(0, -1)}, from MTGGoldfish. Updated ${fmtDate(refresh.data.last.at)}.` : SHARE_TIP;
   const list = (decks.data ?? []).filter((d) => !d.archived && d.name.toLowerCase().includes(q.toLowerCase()));
   const byShare = (a: DeckSummary, b: DeckSummary) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name);
   const focus = list.filter(isFocus).sort(byShare);
@@ -30,6 +34,7 @@ export function DecksPage({ id }: { id?: string }) {
         <h1>Decks</h1>
         <div className="grow" />
         <input className="input" aria-label="Search decks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+        {admin && <UpdateShares wait={refresh.data?.wait ?? 0} last={refresh.data?.last?.at} onDone={() => { refresh.reload(); decks.reload(); }} />}
         <button className="btn primary" onClick={() => setImporting(true)}>Import</button>
       </div>
       {decks.data && decks.data.length === 0 ? (
@@ -41,7 +46,7 @@ export function DecksPage({ id }: { id?: string }) {
               <Fragment key={name}>
                 <div className="group" style={{ display: 'flex', justifyContent: 'space-between', ...(i === 0 ? { paddingTop: 0 } : {}) }}>
                   <Term tip={tip}>{name}</Term>
-                  {i === 0 && <Term tip={SHARE_TIP}>Share</Term>}
+                  {i === 0 && <Term tip={shareTip}>Share</Term>}
                 </div>
                 {ds.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
               </Fragment>
@@ -53,6 +58,23 @@ export function DecksPage({ id }: { id?: string }) {
       {importing && <ImportModal onClose={() => setImporting(false)} onDone={(newId) => { setImporting(false); decks.reload(); go('decks', newId); }} />}
     </>
   );
+}
+
+/** Admins only: fetch MTGGoldfish's shares now. Once a day; the weekly run happens on its own. */
+function UpdateShares({ wait, last, onDone }: { wait: number; last?: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const run = async () => {
+    if (wait > 0) return;
+    setBusy(true);
+    try {
+      const r = await api<{ updated: number; added: string[]; dropped: string[] }>('/admin/meta-refresh', { body: { format: 'standard' } });
+      toast([`${r.updated} shares updated`, r.added.length && `added ${r.added.join(', ')}`, r.dropped.length && `${r.dropped.join(', ')} left the meta`].filter(Boolean).join('; ') + '.');
+      onDone();
+    } catch (e: any) { toast(e.message); } finally { setBusy(false); }
+  };
+  const tip = wait > 0 ? `Updated ${last ? fmtDate(last) : 'today'}. You can update again in ${Math.ceil(wait / 3_600_000)} h.` : 'Fetch meta shares from MTGGoldfish now and add new archetypes. Also runs weekly.';
+  return <Hint tip={tip}><button className="btn ghost" disabled={busy} aria-disabled={wait > 0} style={wait > 0 ? { opacity: 0.5, cursor: 'default' } : undefined} onClick={run}>{busy ? 'Updating…' : 'Update shares'}</button></Hint>;
 }
 
 function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {

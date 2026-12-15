@@ -15,6 +15,7 @@ import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimS
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
 import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
+import { featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
 import { writeFileAtomic } from './files.ts';
@@ -32,6 +33,8 @@ export interface AppOptions {
   decisionsDir?: string;
   /** The Phase server that replays logs for blind review (server/reviews.ts). */
   phase?: PhaseReviewOptions;
+  /** Meta share refresh: how to fetch a page, and each starting deck's archetype link by "format:lowercase name". */
+  meta?: { fetchText?: (url: string) => Promise<string>; seedUrls?: Map<string, string> };
 }
 
 const now = () => new Date().toISOString();
@@ -51,7 +54,7 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase, meta }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
   if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
@@ -1162,6 +1165,69 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const plan = applyFormatBackfill(store);
     store.put('log', { id: store.newId(), at: now(), what: `Format backfill: ${plan.matches.toWrite.length} matches, ${plan.studies.toWrite.length} studies, ${plan.sessions.toWrite.length} day sessions${snapshot ? `; snapshot ${path.basename(snapshot)}` : ''}` });
     return c.json({ plan, reconciliation: reconcileStandard(store), snapshot: snapshot && path.basename(snapshot) });
+  });
+
+  // ---------- meta shares (MTGGoldfish) ----------
+  const lastRefresh = (format: string) => store.all<MetaRefresh>('metaRefreshes').filter((r) => r.format === format).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const fetchText = meta?.fetchText ?? (async (url: string) => {
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (team workspace meta refresh)' }, signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    return res.text();
+  });
+  const refreshing = new Set<string>();
+  /** Fetch the format's metagame page and write shares, cleared shares and new archetypes. */
+  const refreshMeta = async (format: string, by?: string): Promise<MetaRefresh> => {
+    const page = parseMetagame(await fetchText(`${GOLDFISH}/metagame/${format}/full`));
+    if (page.length < 5) throw new HttpError(502, 'MTGGoldfish sent a metagame page we could not read. Nothing changed.');
+    const plan = planRefresh(store.all<Deck>('decks'), format, page, meta?.seedUrls);
+    const added: string[] = [], skipped: string[] = [];
+    // New archetypes: their featured list, fetched before anything is written.
+    const fetched: { a: Archetype; text: string; url: string }[] = [];
+    for (const a of plan.adds) {
+      try {
+        const id = featuredDeckId(await fetchText(`${GOLDFISH}/archetype/${a.slug}`));
+        if (!id) { skipped.push(`${a.name}: no featured list`); continue; }
+        fetched.push({ a, text: await fetchText(`${GOLDFISH}/deck/download/${id}`), url: `${GOLDFISH}/deck/${id}` });
+      } catch (e: any) { skipped.push(`${a.name}: ${e.message}`); }
+    }
+    const day = now().slice(0, 10);
+    const record = store.transaction(() => {
+      for (const u of plan.updates) {
+        const d = store.get<Deck>('decks', u.deckId);
+        if (d) store.put('decks', { ...d, fieldShare: u.share, metaSlug: u.slug });
+      }
+      for (const d of plan.dropped) store.put('decks', { ...d, fieldShare: undefined });
+      for (const { a, text, url } of fetched) {
+        const { lists, unknown } = listsFromBody({ text });
+        if (unknown.length || !lists.main.length) { skipped.push(`${a.name}: unknown cards ${unknown.slice(0, 3).join(', ')}`); continue; }
+        try { checkDeckName(a.name, format); } catch (e: any) { skipped.push(`${a.name}: ${e.message}`); continue; }
+        const deck: Deck = { id: store.newId(), name: a.name, format, kind: 'gauntlet', focus: false, fieldShare: a.share, metaSlug: a.slug, createdAt: now() };
+        store.put('decks', deck);
+        addVersion(deck, lists, `Starting list: MTGGoldfish featured list, fetched ${day}. ${url}`, 'mtgo', by);
+        added.push(a.name);
+      }
+      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: plan.updates.length, added, dropped: plan.dropped.map((d) => d.name), skipped };
+      return store.put('metaRefreshes', r);
+    });
+    return record;
+  };
+  app.get('/api/meta-refresh', (c) => {
+    const format = c.req.query('format') ?? 'standard';
+    const last = lastRefresh(format);
+    return c.json({ last: last ?? null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? 'MTGGoldfish' : null });
+  });
+  app.post('/api/admin/meta-refresh', async (c) => {
+    adminOnly(c);
+    const body = await readJson(c);
+    const format = typeof body.format === 'string' ? body.format : 'standard';
+    if (!(META_FORMATS as readonly string[]).includes(format)) throw bad(`No metagame page for ${format}.`);
+    const weekly = body.weekly === true && !c.get('player');
+    const last = lastRefresh(format);
+    if (weekly ? !weeklyDue(last) : manualWait(last) > 0) throw new HttpError(429, 'Shares were updated in the last day. Try again tomorrow.');
+    if (refreshing.has(format)) throw new HttpError(409, 'An update is already running.');
+    refreshing.add(format);
+    try { return c.json(await refreshMeta(format, c.get('player')?.name)); }
+    finally { refreshing.delete(format); }
   });
 
   // ---------- backups (admins) ----------

@@ -54,7 +54,7 @@ fn names(state: &GameState, ids: &[ObjId]) -> String {
     m.iter().map(|(n, k)| if *k > 1 { format!("{k} {n}") } else { (*n).to_string() }).collect::<Vec<_>>().join(", ")
 }
 
-fn board(state: &GameState, labels: [&str; 2]) {
+pub(crate) fn board(state: &GameState, labels: [&str; 2]) {
     for p in [PlayerId(0), PlayerId(1)] {
         let ps = state.player(p);
         let (lands, others): (Vec<ObjId>, Vec<ObjId>) =
