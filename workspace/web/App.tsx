@@ -11,6 +11,7 @@ import { PacketsPage } from './pages/Packets.tsx';
 import { EventsPage } from './pages/Events.tsx';
 import { JOIN_KEY, JoinLink, LobbyStrip, PlayProvider, useLobby, usePlay } from './play.tsx';
 import { ReviewPage } from './pages/Review.tsx';
+import { FeedbackLink } from './feedback.tsx';
 
 // Sideboard guides live on each deck's page; #/sideboarding still works for old links.
 const PAGES = [
@@ -53,6 +54,7 @@ export function App() {
             {meta.game && <PlayLink />}
             {PAGES.map(([key, label, tip]) => <NavLink key={key} href={`#/${key}`} on={page === key || (key === 'decks' && page === 'sideboarding') || (key === 'events' && page === 'packets')} tip={tip}>{label}</NavLink>)}
             <div className="grow" />
+            {me?.name && <FeedbackLink />}
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
           </nav>
           <main className="main">
