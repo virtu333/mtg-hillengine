@@ -16,7 +16,9 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 
-use engine::types::game_state::{GameState, WaitingFor};
+use engine::types::game_state::{
+    GameState, MulliganDecisionPhase, MulliganDeclarationKind, PendingMulliganAction, WaitingFor,
+};
 use engine::types::player::PlayerId;
 
 /// How many recent revisions are remembered. A window rarely sees more than
@@ -25,32 +27,56 @@ const KEPT: usize = 32;
 
 /// What `player` is deciding in a simultaneous window, as a hash: the window
 /// and game, their pending entry (mulligan count and phase, bottom count,
-/// sideboard bounds), their hand, and for sideboarding whether they are ready,
-/// their submitted lists and, for the chooser, the play/draw choice. `None`
-/// outside these windows.
+/// sideboard bounds), their own declared mulligan, their hand, and for
+/// sideboarding whether they are ready, their submitted lists and, for the
+/// chooser, the play/draw choice. Another player's answer never changes it.
+/// `None` outside these windows.
 pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> {
     let mut h = DefaultHasher::new();
     state.game_number.hash(&mut h);
-    let hand = state
-        .players
-        .iter()
-        .find(|p| p.id == player)
-        .map(|p| format!("{:?}", p.hand));
     match &state.waiting_for {
         WaitingFor::MulliganDecision {
             pending, declared, ..
         } => {
             0u8.hash(&mut h);
-            format!("{:?}", pending.iter().find(|e| e.player == player)).hash(&mut h);
-            // Shared-library formats carry declared mulligans out together,
-            // which changes every declared hand at once.
-            format!("{declared:?}").hash(&mut h);
-            hand.hash(&mut h);
+            if let Some(entry) = pending.iter().find(|e| e.player == player) {
+                1u8.hash(&mut h);
+                entry.mulligan_count.hash(&mut h);
+                entry.free_reveals_taken.hash(&mut h);
+                match entry.phase {
+                    MulliganDecisionPhase::Declare => 0u8.hash(&mut h),
+                    MulliganDecisionPhase::BottomCards { count, then } => {
+                        1u8.hash(&mut h);
+                        count.hash(&mut h);
+                        match then {
+                            PendingMulliganAction::Keep => 0u8.hash(&mut h),
+                            PendingMulliganAction::UseSerumPowder { object_id } => {
+                                1u8.hash(&mut h);
+                                object_id.hash(&mut h);
+                            }
+                        }
+                    }
+                }
+            }
+            // Only this player's own declaration: in shared-library formats
+            // the declared mulligans are carried out together, and that shows
+            // up as a new hand below.
+            if let Some(mine) = declared.iter().find(|d| d.player == player) {
+                2u8.hash(&mut h);
+                mine.mulligan_count.hash(&mut h);
+                mine.free_reveals_taken.hash(&mut h);
+                matches!(mine.kind, MulliganDeclarationKind::FreeReveal).hash(&mut h);
+            }
+            hash_hand(state, player, &mut h);
         }
         WaitingFor::OpeningHandBottomCards { pending, .. } => {
             1u8.hash(&mut h);
-            format!("{:?}", pending.iter().find(|e| e.player == player)).hash(&mut h);
-            hand.hash(&mut h);
+            pending
+                .iter()
+                .find(|e| e.player == player)
+                .map(|e| e.count)
+                .hash(&mut h);
+            hash_hand(state, player, &mut h);
         }
         WaitingFor::BetweenGamesSideboard {
             pending,
@@ -60,13 +86,21 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
         } => {
             2u8.hash(&mut h);
             game_number.hash(&mut h);
-            format!("{:?}", pending.iter().find(|e| e.player == player)).hash(&mut h);
+            pending
+                .iter()
+                .find(|e| e.player == player)
+                .map(|e| (e.min_main_deck_size, e.max_sideboard_size))
+                .hash(&mut h);
             state.sideboard_submitted.contains(&player).hash(&mut h);
-            format!(
-                "{:?}",
-                state.deck_pools.iter().find(|pool| pool.player == player)
-            )
-            .hash(&mut h);
+            if let Some(pool) = state.deck_pools.iter().find(|pool| pool.player == player) {
+                for list in [&pool.current_main, &pool.current_sideboard] {
+                    list.len().hash(&mut h);
+                    for entry in list.iter() {
+                        entry.card.name.hash(&mut h);
+                        entry.count.hash(&mut h);
+                    }
+                }
+            }
             if *play_draw_chooser == Some(player) {
                 state.next_game_play_first.hash(&mut h);
             }
@@ -74,6 +108,18 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
         _ => return None,
     }
     Some(h.finish())
+}
+
+fn hash_hand(state: &GameState, player: PlayerId, h: &mut DefaultHasher) {
+    match state.players.iter().find(|p| p.id == player) {
+        Some(p) => {
+            p.hand.len().hash(h);
+            for id in p.hand.iter() {
+                id.hash(h);
+            }
+        }
+        None => usize::MAX.hash(h),
+    }
 }
 
 /// Each player's decision at recent revisions while the game is in a
@@ -123,7 +169,7 @@ impl DecisionHistory {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine::types::game_state::{MulliganDecisionEntry, MulliganDecisionPhase};
+    use engine::types::game_state::{MulliganDecisionEntry, MulliganDeclaration};
     use engine::types::identifiers::ObjectId;
 
     fn mulligans(state: &mut GameState, entries: &[(PlayerId, u8)]) {
@@ -193,5 +239,74 @@ mod tests {
         state.waiting_for = WaitingFor::Priority { player: p0 };
         history.observe(&state, 6);
         assert!(!history.unchanged_since(&state, p0, 5));
+    }
+
+    #[test]
+    fn another_players_declared_mulligan_does_not_make_an_answer_stale() {
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let mut state = GameState::new_two_player(7);
+        deal(&mut state, p0, 100);
+        deal(&mut state, p1, 200);
+        mulligans(&mut state, &[(p0, 0), (p1, 0)]);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+
+        // Shared library: player 1 declares a mulligan that waits for player 0.
+        let WaitingFor::MulliganDecision {
+            pending, declared, ..
+        } = &mut state.waiting_for
+        else {
+            unreachable!()
+        };
+        pending.retain(|e| e.player == p0);
+        declared.push(MulliganDeclaration {
+            player: p1,
+            mulligan_count: 0,
+            free_reveals_taken: 0,
+            kind: MulliganDeclarationKind::Regular,
+        });
+        history.observe(&state, 6);
+        assert!(history.unchanged_since(&state, p0, 5));
+    }
+
+    #[test]
+    fn a_changed_sideboard_submission_makes_an_older_answer_stale() {
+        use engine::game::deck_loading::DeckEntry;
+        use engine::types::game_state::{PlayerDeckPool, SideboardPendingEntry};
+        use std::sync::Arc;
+
+        let p0 = PlayerId(0);
+        let mut state = GameState::new_two_player(7);
+        state.waiting_for = WaitingFor::BetweenGamesSideboard {
+            pending: vec![SideboardPendingEntry {
+                player: p0,
+                min_main_deck_size: 60,
+                max_sideboard_size: Some(15),
+            }],
+            game_number: 2,
+            score: Default::default(),
+            play_draw_chooser: None,
+        };
+        let card = |name: &str| {
+            let mut face = engine::types::card::CardFace::default();
+            face.name = name.to_string();
+            face
+        };
+        let pool = |main: &str| PlayerDeckPool {
+            player: p0,
+            current_main: Arc::new(vec![DeckEntry {
+                card: card(main),
+                count: 60,
+            }]),
+            ..Default::default()
+        };
+        state.deck_pools = vec![pool("Island")];
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+
+        state.deck_pools = vec![pool("Swamp")];
+        history.observe(&state, 6);
+        assert!(!history.unchanged_since(&state, p0, 5));
+        assert!(history.unchanged_since(&state, p0, 6));
     }
 }

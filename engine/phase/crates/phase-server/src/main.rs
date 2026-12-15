@@ -12062,7 +12062,6 @@ async fn handle_full_game_submission(
             }
             let revision = session.advance_state_revision();
             session.observe_pass_window(Instant::now());
-            session.observe_simultaneous_decisions();
             let ai = session.begin_ai_run();
             let mut publisher = publisher.expect("a non-noop submission captures its routes");
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, seat);

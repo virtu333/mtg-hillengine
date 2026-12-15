@@ -695,8 +695,9 @@ impl GameSession {
     }
 
     /// Records each player's decision at the current revision while the game
-    /// is in a simultaneous window (`simultaneous`). Call before checking a
-    /// submission's revision and after every applied transition.
+    /// is in a simultaneous window (`simultaneous`). `advance_state_revision`
+    /// does this for every transition; call it before checking a submission
+    /// too, for a revision this process loaded rather than made.
     pub fn observe_simultaneous_decisions(&mut self) {
         self.simultaneous.observe(&self.state, self.state_revision);
     }
@@ -766,6 +767,9 @@ impl GameSession {
     /// Allocates the revision for one completed authoritative state transition.
     pub fn advance_state_revision(&mut self) -> u64 {
         self.state_revision = self.state_revision.saturating_add(1);
+        // Every bump follows its transition (player, AI, takeback, contest),
+        // so each player's simultaneous decision is recorded at every revision.
+        self.simultaneous.observe(&self.state, self.state_revision);
         self.state_revision
     }
 
@@ -14176,5 +14180,53 @@ mod tests {
                 pick.ordinal
             );
         }
+    }
+
+    // ── Simultaneous answers against older revisions ─────────────────────
+
+    /// AI moves, takebacks and contest steps bump the revision without a
+    /// player's submission. Each of those revisions is still recorded, so a
+    /// player answering against one of them is judged by their own decision.
+    #[test]
+    fn revisions_made_without_a_submission_are_recorded() {
+        let mut mgr = SessionManager::new();
+        let (code, _host) = mgr.create_game(make_deck(), None);
+        join_game(&mut mgr, &code, make_deck(), None).unwrap();
+        let mut session = mgr.try_session(&code).unwrap();
+        let entry = |player| engine::types::game_state::MulliganDecisionEntry {
+            free_reveals_taken: 0,
+            player,
+            mulligan_count: 0,
+            phase: engine::types::game_state::MulliganDecisionPhase::Declare,
+        };
+        session.state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![entry(PlayerId(0)), entry(PlayerId(1))],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        let shown = session.advance_state_revision();
+        // The other seat keeps, then something else moves: two revisions no
+        // submission from seat 0 ever saw.
+        session.state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![entry(PlayerId(0))],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        let kept = session.advance_state_revision();
+        session.advance_state_revision();
+
+        assert!(session.decision_unchanged_since(PlayerId(0), shown));
+        assert!(session.decision_unchanged_since(PlayerId(0), kept));
+        // Seat 0's own mulligan makes a different decision.
+        session.state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![engine::types::game_state::MulliganDecisionEntry {
+                mulligan_count: 1,
+                ..entry(PlayerId(0))
+            }],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        session.advance_state_revision();
+        assert!(!session.decision_unchanged_since(PlayerId(0), kept));
     }
 }
