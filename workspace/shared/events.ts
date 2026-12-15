@@ -248,6 +248,13 @@ export function eventPlan(
  * Big North American events, from the organisers' announcements (checked 2026-12-15).
  * RC main events need an invite; the convention around them is open.
  */
+/** The variant a pilot's list for an event lives on: "St. Louis · Ana". Variant names stop at 40 characters. */
+export function eventVariant(eventName: string, pilot: string): string {
+  const short = eventName.replace(/^SCG CON\s+/i, '').replace(/^Magic Spotlight:?\s*/i, 'Spotlight ').trim();
+  const tail = ` · ${pilot.trim()}`;
+  return short.slice(0, Math.max(8, 40 - tail.length)).trim() + tail.slice(0, 40);
+}
+
 export const EVENT_SEED: Omit<TourEvent, 'id' | 'people' | 'createdAt' | 'updatedAt'>[] = [
   // Spotlight Series (open, two days) and Regional Championships in North America.
   { seedKey: 'scgcon-minneapolis-2027', name: 'Magic Spotlight: Star Trek', start: '2027-01-09', end: '2027-01-10', time: '9:00 AM', kind: 'national', format: 'limited', place: 'SCG CON, Minneapolis, MN', entry: 'open', notes: 'Sealed, then two drafts on day 2. $100. Top 8 get Pro Tour invites.', link: 'https://scgcon.starcitygames.com/event/scg-con-minneapolis-2027/' },

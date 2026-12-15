@@ -52,6 +52,7 @@ button:disabled { cursor: default; opacity: .5; }
 .list > a, .list > button { display: flex; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 8px; color: var(--ink); text-decoration: none; background: transparent; border: none; text-align: left; }
 .list .on { background: var(--surface); font-weight: 600; }
 .list .group { font-size: 12px; color: var(--muted); padding: 16px 14px 6px; }
+.focus-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 8px; vertical-align: middle; }
 
 table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .t th, .t td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -236,3 +237,30 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
   .ev-a .ev-a-city, .ev-a .ev-fmt { display: none; }
   .ev-a .ev-a-sub { display: block; }
 }
+
+/* Event day: big targets for a phone at a tournament. */
+.ev-today { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
+.ev-big { height: 52px; font-size: 16px; width: 100%; }
+.ev-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ev-chip { height: 38px; padding: 0 14px; border-radius: 19px; background: var(--surface); border: 1px solid var(--line); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.ev-chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ev-day { gap: 14px; max-width: 520px; }
+.ev-record { font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 600; line-height: 1; }
+.ev-round { display: grid; grid-template-columns: 24px 1fr auto 28px; gap: 8px; align-items: center; width: 100%; padding: 12px 0; border: none; border-bottom: 1px solid var(--line); background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.ev-round:last-child { border-bottom: none; }
+.ev-game { display: grid; grid-template-columns: 92px 1fr 1fr 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+.ev-pd { display: flex; flex-direction: column; align-items: flex-start; border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.ev-seg { height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+.ev-seg.won { background: var(--good); border-color: var(--good); color: #fff; }
+.ev-seg.lost { background: var(--bad); border-color: var(--bad); color: #fff; }
+.ev-seg.drew { background: var(--muted); border-color: var(--muted); color: #fff; }
+/* On a phone, dialogs open as a sheet from the bottom. */
+@media (max-width: 760px) {
+  .modal-bg.sheet { padding: 48px 0 0; align-items: flex-end; }
+  .modal-bg.sheet .modal { border-radius: 18px 18px 0 0; min-height: 70vh; padding: 18px 16px 24px; }
+}
+.final-tag { position: absolute; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 9px; background: #EEF2FB; color: #24417F; white-space: nowrap; }
+.deck-event { padding: 8px 12px; border-radius: 8px; background: var(--ground); }
+.ev-need { display: inline-block; font-size: 12px; color: #24417F; background: #EEF2FB; border-radius: 10px; padding: 2px 8px; white-space: nowrap; text-decoration: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: 16px; background: #E9EEF9; color: #24417F; font-size: 13px; }
+.chip button { border: none; background: none; color: #24417F; font-size: 15px; padding: 0 6px; cursor: pointer; }

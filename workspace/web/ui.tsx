@@ -1,4 +1,5 @@
 import { cloneElement, createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from './api.ts';
 
 /** Hash router: "#/decks/abc" -> ["decks", "abc"]. */
@@ -43,19 +44,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return <ToastCtx.Provider value={show}>{children}{msg && <div className="toast" role="status">{msg}</div>}</ToastCtx.Provider>;
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** A dialog. `sheet` opens it from the bottom on a phone, for flows used at a tournament. */
+export function Modal({ title, onClose, children, sheet }: { title: string; onClose: () => void; children: ReactNode; sheet?: boolean }) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, [onClose]);
-  return (
-    <div className="modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+  // On body, so a parent's stacking context (the sticky nav) can't put page content above it.
+  return createPortal(
+    <div className={`modal-bg${sheet ? ' sheet' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="bar"><h2>{title}</h2><div className="grow" /><button className="btn ghost small" onClick={onClose} aria-label="Close">Close</button></div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -21,6 +21,7 @@ import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './fo
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
+import { eventVariant, type TourEvent } from '../shared/events.ts';
 
 export interface AppOptions {
   store: Store;
@@ -45,7 +46,7 @@ const now = () => new Date().toISOString();
 async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<any> {
   try { const b = await c.req.json(); return b && typeof b === 'object' ? b : {}; } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
-const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder'];
+const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder', 'tournament'];
 const MAX_AUDIO = 25 * 1024 * 1024;
 const MAX_DECISION_LOG = 64 * 1024 * 1024;
 
@@ -313,7 +314,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         rec[r === 'draw' ? 'd' : r === side ? 'w' : 'l']++;
       }
     }
-    return c.json({ deck, versions, guides, records, colors: colorsOf(latestOf(deck.id)), cards: cardMap(versions) });
+    // Lists marked final for an event: the newest of each, on the version it froze.
+    const latestFinal = new Map<string, Packet>();
+    for (const p of store.all<Packet>('packets')) if (versions.some((v) => v.id === p.deckVersionId) && (latestFinal.get(p.lineage)?.release ?? 0) < p.release) latestFinal.set(p.lineage, p);
+    const finals = [...latestFinal.values()].map((p) => ({ id: p.id, versionId: p.deckVersionId, event: p.event, eventId: p.eventId, pilot: p.pilot }));
+    return c.json({ deck, versions, guides, records, finals, colors: colorsOf(latestOf(deck.id)), cards: cardMap(versions) });
   });
 
   app.patch('/api/decks/:id', async (c) => {
@@ -360,6 +365,28 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const lists: DeckLists = { main: v.main, side: v.side, ...(v.companion ? { companion: v.companion } : {}) };
     const nv = store.transaction(() => addVersion(deck, lists, `From ${v.variant} v${v.number}.`, 'edit', c.get('player')?.name, { parentId: v.id }));
     return c.json(versionView(nv, deck), 201);
+  });
+
+  /**
+   * Start a pilot's list for an event: a new variant of the deck, named for the event and pilot,
+   * starting from the version picked. It is changed like any variant and marked final when ready.
+   */
+  app.post('/api/events/:id/lists', async (c) => {
+    const e = mustGet<TourEvent>('events', c.req.param('id'), 'Event');
+    const pilot = c.get('player')?.name;
+    if (!pilot) throw new HttpError(401, 'Sign in to start a list.');
+    const b = await readJson(c);
+    const from = mustGet<DeckVersion>('versions', b.deckVersionId, 'Version');
+    const deck = mustGet<Deck>('decks', from.deckId, 'Deck');
+    if (e.format && Object.hasOwn(FORMATS, e.format) && deck.format !== e.format) throw bad(`${e.name} is ${formatLabel(e.format)} and ${deck.name} is a ${formatLabel(deck.format)} deck.`);
+    const variant = eventVariant(e.name, pilot);
+    const v = store.transaction(() => {
+      if (latestOf(deck.id, variant)) throw new HttpError(409, `${deck.name} already has your list for ${e.name}: "${variant}".`);
+      const lists: DeckLists = { main: from.main, side: from.side, ...(from.companion ? { companion: from.companion } : {}) };
+      const made = addVersion(deck, lists, `For ${e.name}, from ${from.variant ? `${from.variant} ` : ''}v${from.number}.`, 'edit', pilot, { variant, parentId: from.id });
+      return store.put('versions', { ...made, eventId: e.id });
+    });
+    return c.json(versionView(v, deck), 201);
   });
 
   app.get('/api/versions', (c) => {
@@ -1008,6 +1035,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!(q.pChange >= 0 && q.pChange <= 1)) throw bad('Chance of changing the decision must be between 0% and 100%.');
     if (!(q.hours > 0)) throw bad('Hours must be more than zero.');
     if (q.captainRank !== undefined && !q.captainReason?.trim()) throw bad('Moving a question by hand needs a reason.');
+    if (q.eventId && !store.get('events', q.eventId)) throw bad('That event is gone. Pick another.');
   };
   app.get('/api/questions', (c) => {
     const sessions = store.all<Session>('sessions');
@@ -1020,7 +1048,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.post('/api/questions', async (c) => {
     const b = await readJson(c);
     const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
-    const q: Question = { id: store.newId(), number: n, title: b.title ?? '', decision: b.decision ?? '', owner: b.owner ?? '', pChange: Number(b.pChange ?? 0.3), cost: Number(b.cost ?? 3), hours: Number(b.hours ?? 2), status: 'open', createdAt: now() };
+    const q: Question = { id: store.newId(), number: n, title: b.title ?? '', decision: b.decision ?? '', owner: b.owner ?? '', pChange: Number(b.pChange ?? 0.3), cost: Number(b.cost ?? 3), hours: Number(b.hours ?? 2), status: 'open', ...(b.eventId ? { eventId: b.eventId } : {}), createdAt: now() };
     checkQuestion(q);
     return c.json(store.put('questions', q), 201);
   });
@@ -1029,6 +1057,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const b = await readJson(c);
     for (const k of ['title', 'decision', 'owner', 'status', 'answer', 'captainReason'] as const) if (b[k] !== undefined) (q as any)[k] = b[k];
     for (const k of ['pChange', 'cost', 'hours'] as const) if (b[k] !== undefined) q[k] = Number(b[k]);
+    if (b.eventId !== undefined) q.eventId = b.eventId || undefined;
     if (b.captainRank === null) { q.captainRank = undefined; q.captainReason = undefined; }
     else if (b.captainRank !== undefined) q.captainRank = Number(b.captainRank);
     checkQuestion(q);

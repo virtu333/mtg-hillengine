@@ -283,7 +283,9 @@ pub fn scry(m: &Model, state: &GameState, d: &Decision) -> Option<ChoiceId> {
     }
     let mut seen = Seen::new(m, state, me, &[]);
     let average = |seen: &mut Seen, binned: Option<ObjId>| rest.iter().map(|(id, n)| f64::from(*n) * seen.with(me, *id, binned)).sum::<f64>() / f64::from(total);
-    let plain = average(&mut seen, None);
+    // A scry compares every card with one average; a surveil has an
+    // average for each card, taken with that card in the graveyard.
+    let plain = if surveil { 0.0 } else { average(&mut seen, None) };
     let away: Vec<ObjId> = all
         .iter()
         .copied()
