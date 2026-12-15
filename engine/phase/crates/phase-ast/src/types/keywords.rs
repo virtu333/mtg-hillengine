@@ -747,6 +747,23 @@ pub enum KeywordKind {
     Unknown,
 }
 
+impl KeywordKind {
+    /// True for a casting method whose keyword limits it to the hand: warp
+    /// ("You may cast this card from your hand by paying [cost]", CR 702.185a)
+    /// and fuse ("applies while the card with fuse is in a player's hand",
+    /// CR 702.102a). A permission that lets a player cast from another zone
+    /// without naming a method (Muldrotha, Lurrus) does not reach these
+    /// methods; only a permission that names the method does ("using its warp
+    /// ability", Timeline Culler; CR 118.9b). The alternative costs a
+    /// graveyard permission can bind (blitz, bestow) and the hand alternatives
+    /// such as dash, evoke, impending, sneak and web-slinging name no zone.
+    /// Methods tied to a zone by their own rules (madness, foretell, plot,
+    /// suspend from exile; miracle on the draw) have their own actions.
+    pub fn casts_only_from_hand(self) -> bool {
+        matches!(self, KeywordKind::Warp | KeywordKind::Fuse)
+    }
+}
+
 /// Keywords that accept a dynamic numeric parameter via "where X is [quantity]".
 /// Used by `ContinuousModification::AddDynamicKeyword` to construct the runtime keyword.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -5073,6 +5090,26 @@ pub mod test_helpers {
 mod tests {
     use super::test_helpers::{pay_life_cost, payload_bearing_samples};
     use super::*;
+
+    /// CR 702.185a + CR 702.102a: only warp and fuse are limited to the hand;
+    /// the other alternative costs a graveyard permission can reach work from
+    /// any zone the card can be cast from (CR 702.152a, 702.103a, 702.109a,
+    /// 702.190a).
+    #[test]
+    fn only_warp_and_fuse_cast_only_from_hand() {
+        assert!(KeywordKind::Warp.casts_only_from_hand());
+        assert!(KeywordKind::Fuse.casts_only_from_hand());
+        for kind in [
+            KeywordKind::Blitz,
+            KeywordKind::Bestow,
+            KeywordKind::Dash,
+            KeywordKind::Sneak,
+            KeywordKind::Flashback,
+            KeywordKind::Escape,
+        ] {
+            assert!(!kind.casts_only_from_hand(), "{kind:?}");
+        }
+    }
 
     /// CR 702.16k + CR 608.2c: "protection from that player" names the player
     /// targeted by the enclosing ability, not a card type. The atomic-quality

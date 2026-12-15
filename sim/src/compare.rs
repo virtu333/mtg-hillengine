@@ -863,8 +863,16 @@ mod tests {
         assert!(lines.starts_with("vs green (seeds from ") && lines.contains(&format!("of {} games", 2 * pairs)), "{lines}");
         assert!(lines.contains(" points [") || lines.contains("the same result as the base in all"), "{lines}");
         assert!(first.caveats.iter().any(|c| c.contains("--trust")), "{:?}", first.caveats);
-        // One slot of sixty: most deals open on the same seven.
-        assert!(fv.same_opening.unwrap() > 0.7, "{:?}", fv.same_opening);
+        // One slot of sixty: about seven deals in eight open on the same
+        // seven (1 - 7/60). The report's share is over this run's own
+        // deals, too few to hold it to that (three of eight on these seeds
+        // in a debug build), so the claim is checked on 300 deals of the
+        // same seeds, and the report on being the count for its own deals.
+        let (laid, _) = lay(&pool, &[b.clone(), v.clone()], o.trust).unwrap();
+        let green = by_name(&pool, &opp[0]);
+        let share = |pairs: u32| same_opening(&pool, &laid[0].main, &laid[1].main, &green.main, first.opponents[0].base_seed, pairs, false);
+        assert!(share(150) > 0.8, "{}", share(150));
+        assert_eq!(fv.same_opening, Some(share(pairs)));
 
         // Renamed and reordered lists, a renamed and reordered opponent.
         let renamed = [deck(&pool, "zz", &reversed(&base)), deck(&pool, "aa", &reversed(&one_swap(&base)))];
@@ -1042,7 +1050,7 @@ mod tests {
         let g = deck(&pool, "g", &text("mono-green-landfall"));
         assert_eq!(a.hash, b.hash);
         assert_ne!(a.order, b.order);
-        let id = |d: &DeckIn| study::study_id(&Side { deck: d, pilot: "skilled" }, &Side { deck: &g, pilot: "skilled" }, 1, 10, "game1", "");
+        let id = |d: &DeckIn| study::study_id(&pool, &Side { deck: d, pilot: "skilled" }, &Side { deck: &g, pilot: "skilled" }, 1, 10, "game1", "");
         assert_ne!(id(&a), id(&b));
         // Laid out, they are the same study again.
         let lay = |d: &DeckIn| d.laid_out(&pool, align(&pool, &[d.main.as_slice()]).remove(0));

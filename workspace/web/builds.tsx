@@ -25,7 +25,8 @@ export function linesOf(versions: VersionView[]): Line[] {
  * A small git-style graph: one row per line, one column per version in the order they were made.
  * A variant's first version joins its parent with an elbow; "Make current" joins back up the same way.
  */
-export function BuildTree({ versions, selected, onSelect, records }: { versions: VersionView[]; selected: string; onSelect: (id: string) => void; records: Record<string, WLD> }) {
+/** `finals` tags a version marked final for an event: the tag's text and its hover line. */
+export function BuildTree({ versions, selected, onSelect, records, finals = {} }: { versions: VersionView[]; selected: string; onSelect: (id: string) => void; records: Record<string, WLD>; finals?: Record<string, string> }) {
   const lines = linesOf(versions);
   const order = [...versions].sort((a, b) => a.number - b.number);
   const col = new Map(order.map((v, i) => [v.id, i]));
@@ -54,7 +55,7 @@ export function BuildTree({ versions, selected, onSelect, records }: { versions:
         ))}
       </div>
       <div style={{ overflowX: 'auto', minWidth: 0 }}>
-        <div className="tree" style={{ width: PAD * 2 + (order.length - 1) * COL, height: lines.length * ROW + 12 }}>
+        <div className="tree" style={{ width: PAD * 2 + (order.length - 1) * COL + (Object.keys(finals).length ? 48 : 0), height: lines.length * ROW + 12 }}>
           {segs.map((st, i) => <div key={i} style={{ position: 'absolute', boxSizing: 'border-box', ...st }} />)}
           {order.map((v) => {
             const on = v.id === selected, c = colorOf(v.id), r = records[v.id];
@@ -64,6 +65,7 @@ export function BuildTree({ versions, selected, onSelect, records }: { versions:
                   title={r ? rec(r) : undefined}
                   style={{ left: X(v.id), top: Y(v.id), background: on ? '#fff' : c, border: on ? `4px solid ${c}` : 'none', boxSizing: 'border-box' }} />
                 <span className="vn" style={{ left: X(v.id), top: Y(v.id) - 26, color: on ? 'var(--ink)' : undefined, fontWeight: on ? 600 : 400 }}>v{v.number}</span>
+                {finals[v.id] && <span className="final-tag" title={finals[v.id]} style={{ left: X(v.id) + 12, top: Y(v.id) - 10 }}>Final</span>}
               </span>
             );
           })}
