@@ -20,3 +20,12 @@ export function pickedDeckLoaded(deckName: string, version: string | null): bool
   const entry = getCachedFeed(TEAM_FEED_ID)?.decks.find((d) => d.name === deckName) as { versionId?: unknown } | undefined;
   return entry?.versionId === version;
 }
+
+/**
+ * Whether a deck saved under `deckName` didn't come from the team feed (the
+ * player's own deck, or another feed's). The feed never replaces it, so the
+ * team's list can't arrive under that name until it is renamed.
+ */
+export function deckNameTakenLocally(deckName: string): boolean {
+  return loadSavedDeck(deckName) != null && getDeckFeedOrigin(deckName) !== TEAM_FEED_ID;
+}

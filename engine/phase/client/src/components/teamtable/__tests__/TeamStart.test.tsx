@@ -121,6 +121,16 @@ describe("team start page", () => {
       expect(screen.getByText(/older list of Dimir Control \(team\)/)).toBeInTheDocument();
       expect(screen.queryByTestId("where")).toBeNull();
     });
+
+    it("says when the player's own deck has the name, since a reload can't bring the list", async () => {
+      saveDeckOrigins({});
+      show("vs=goldfish&match=bo1&version=v1");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(31_000);
+      });
+      expect(screen.getByText(/You have another deck named Dimir Control \(team\)/)).toBeInTheDocument();
+      expect(screen.queryByTestId("where")).toBeNull();
+    });
   });
 
   it("joins a teammate who is waiting", async () => {

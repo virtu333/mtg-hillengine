@@ -15,13 +15,39 @@ const SAVE_DELAY_MS = 800;
  */
 export function gameNotesKey(): string | null {
   if (!teamProfileName()) return null;
+  // A server game with players (not a bot game, which the desktop app also
+  // runs through a socket, and not spectating).
+  const { adapter, gameMode } = useGameStore.getState();
+  if (gameMode !== "online") return null;
   // This page's own server game. The session saved in storage is shared by
   // every tab and outlives the match (bot games, a newer match in another
   // tab), so it must not decide where this page's notes go.
-  const adapter = useGameStore.getState().adapter;
   const own = adapter instanceof WebSocketAdapter ? adapter.nativeSession : null;
-  if (!own) return null;
-  return `${own.fullKey.game_code}-${own.fullKey.generation}`;
+  if (own) {
+    const key = `${own.fullKey.game_code}-${own.fullKey.generation}`;
+    rememberPageKey(key);
+    return key;
+  }
+  // Reloading a finished match brings back only its result, with no session
+  // running here: use the key this tab had for this page.
+  return pageKey();
+}
+
+/** The notes key per page address, kept per tab (sessionStorage survives a reload, not other tabs). */
+const PAGE_KEY_PREFIX = "phase-notes-key:";
+function rememberPageKey(key: string): void {
+  try {
+    sessionStorage.setItem(PAGE_KEY_PREFIX + window.location.pathname, key);
+  } catch {
+    // Storage blocked: a reload loses the notes box, nothing else.
+  }
+}
+function pageKey(): string | null {
+  try {
+    return sessionStorage.getItem(PAGE_KEY_PREFIX + window.location.pathname);
+  } catch {
+    return null;
+  }
 }
 
 interface GameNotesProps {
@@ -38,8 +64,21 @@ interface GameNotesProps {
  * What this page last wrote for each game. The notes box remounts when the
  * player presses Ready in sideboarding; the saved copy it reads then can
  * arrive before the save that just left, so this page's own text wins.
+ * `unsent` stays until a save of it succeeds: a box that closed before its
+ * text went (or after a failed save) sends it from the next box.
  */
-const written = new Map<string, { note?: string; reason?: string }>();
+const written = new Map<string, { note?: string; reason?: string; unsent?: boolean }>();
+
+/** A save of `body` succeeded: what this page wrote is sent, unless it changed since. */
+function markSent(body: string): void {
+  const sent = JSON.parse(body) as { key: string; game: number; note: string; lossReason: string };
+  const id = `${sent.key}#${sent.game}`;
+  const ours = written.get(id);
+  if (!ours?.unsent) return;
+  if ((ours.note === undefined || ours.note === sent.note) && (ours.reason === undefined || ours.reason === sent.lossReason)) {
+    written.set(id, { ...ours, unsent: false });
+  }
+}
 
 export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   const id = `${matchKey}#${game}`;
@@ -74,14 +113,17 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
     timer.current = setTimeout(() => {
       pending.current = null;
       send(body)
-        .then((r) => setStatus(r.ok ? "saved" : "failed"))
+        .then((r) => {
+          if (r.ok) markSent(body);
+          setStatus(r.ok ? "saved" : "failed");
+        })
         .catch(() => setStatus("failed"));
     }, SAVE_DELAY_MS);
   };
   const edit = (field: "note" | "reason", value: string) => {
     edited.current[field] = true;
     current.current = { ...current.current, [field]: value };
-    written.set(id, { ...written.get(id), [field]: value });
+    written.set(id, { ...written.get(id), [field]: value, unsent: true });
     if (field === "note") setNote(value);
     else setReason(value);
     if (loaded.current) schedule();
@@ -104,7 +146,8 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       current.current = next;
       setNote(next.note);
       setReason(next.reason);
-      if (edited.current.note || edited.current.reason) schedule();
+      // This mount's edits, or text an earlier box showed but never got sent.
+      if (edited.current.note || edited.current.reason || ours?.unsent) schedule();
     };
     fetch(`/api/auth/game-notes?key=${encodeURIComponent(matchKey)}`, { credentials: "same-origin", headers: { accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : []))
@@ -121,7 +164,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       clearTimeout(timer.current);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- read at unmount on purpose
       const body = pending.current;
-      if (body) void send(body, true).catch(() => {});
+      if (body) void send(body, true).then((r) => r.ok && markSent(body)).catch(() => {});
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount only
     [],

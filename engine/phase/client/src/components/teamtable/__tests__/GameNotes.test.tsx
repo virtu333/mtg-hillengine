@@ -43,7 +43,8 @@ describe("game notes", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     setTeamProfileName(null);
-    useGameStore.setState({ adapter: null });
+    useGameStore.setState({ adapter: null, gameMode: null });
+    sessionStorage.clear();
   });
 
   it("keeps the saved note when a loss reason is picked before it loads", async () => {
@@ -96,26 +97,67 @@ describe("game notes", () => {
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
   });
 
+  const running = (code: string | null, generation = 1) =>
+    Object.assign(Object.create(WebSocketAdapter.prototype), {
+      _gameCode: code,
+      _playerId: code && 0,
+      playerToken: code && "token",
+      fullSessionKey: code && { game_code: code, generation },
+    });
+
   it("files notes on this page's own server game, whatever another tab saved", () => {
     setTeamProfileName("Ana");
     // A bot game: a teammate match's session is still saved.
-    useGameStore.setState({ adapter: { type: "wasm" } as never });
+    useGameStore.setState({ adapter: { type: "wasm" } as never, gameMode: "ai" });
+    expect(gameNotesKey()).toBeNull();
+    // The desktop app runs bot games through a socket of their own: still no match.
+    useGameStore.setState({ adapter: running("BOT1"), gameMode: "native-ai" });
     expect(gameNotesKey()).toBeNull();
 
     // This tab plays OLD1 while storage holds NEW9 from another tab.
-    const running = (code: string | null, generation = 1) =>
-      Object.assign(Object.create(WebSocketAdapter.prototype), {
-        _gameCode: code,
-        _playerId: code && 0,
-        playerToken: code && "token",
-        fullSessionKey: code && { game_code: code, generation },
-      });
-    useGameStore.setState({ adapter: running("OLD1", 2) });
+    useGameStore.setState({ adapter: running("OLD1", 2), gameMode: "online" });
     expect(gameNotesKey()).toBe("OLD1-2");
 
-    // A server adapter that hasn't joined yet has no match.
-    useGameStore.setState({ adapter: running(null) });
+    // Reloading the finished match brings back only its result: this tab's key for the page.
+    useGameStore.setState({ adapter: null, gameMode: "online" });
+    expect(gameNotesKey()).toBe("OLD1-2");
+    // Another page (a new match) has none yet.
+    window.history.pushState({}, "", "/game/another");
     expect(gameNotesKey()).toBeNull();
+    window.history.pushState({}, "", "/");
+
+    // A server adapter that hasn't joined yet has no match.
+    sessionStorage.clear();
+    useGameStore.setState({ adapter: running(null), gameMode: "online" });
+    expect(gameNotesKey()).toBeNull();
+  });
+
+  it("sends text a closed box never got to send from the next box", async () => {
+    // Typed before the saved note loaded, then Ready closed the box.
+    const first = workspace([]);
+    const { unmount } = render(<GameNotes matchKey="ABCD-11" game={1} lost />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    unmount();
+    expect(first.puts).toEqual([]);
+
+    const second = workspace([]);
+    render(<GameNotes matchKey="ABCD-11" game={1} lost />);
+    expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
+    await act(async () => {
+      second.load();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(second.puts).toEqual([{ key: "ABCD-11", game: 1, note: "Flooded.", lossReason: "" }]);
+
+    // Sent: a later box doesn't send it again.
+    cleanup();
+    const third = workspace([{ game: 1, note: "Flooded." }]);
+    render(<GameNotes matchKey="ABCD-11" game={1} lost />);
+    await act(async () => {
+      third.load();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(third.puts).toEqual([]);
   });
 
   it("never clears a recorded loss reason when this screen doesn't know the game was lost", async () => {
