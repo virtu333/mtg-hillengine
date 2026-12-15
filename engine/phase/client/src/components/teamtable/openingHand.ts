@@ -24,6 +24,8 @@ export interface OpeningCapture {
   /** The hand could not be read back reliably, so nothing is sent. */
   lost?: boolean;
   sent?: boolean;
+  /** Sends that failed on the server's side or the network's; given up after MAX_SEND_TRIES. */
+  tries?: number;
 }
 
 /** Where the player is in the opening, as far as their own hand goes. */
@@ -101,23 +103,41 @@ const MAX_SENT_MULLIGANS = 6;
 /** The workspace files games 1 to 3 of a match. */
 export const MAX_FILED_GAME = 3;
 
+/** Tries to send a hand before giving up on it. */
+export const MAX_SEND_TRIES = 4;
+
 const storageKey = (key: string) => `tt-opening:${key}`;
+/**
+ * This page's copy of the captures. Session storage carries them across a reload; when it is
+ * off or full, this copy still carries them for the life of the page.
+ */
+const inPage = new Map<string, Record<number, OpeningCapture>>();
 
 function load(key: string): Record<number, OpeningCapture> {
   try {
-    const v = JSON.parse(sessionStorage.getItem(storageKey(key)) ?? "{}");
-    return v && typeof v === "object" ? v : {};
+    const raw = sessionStorage.getItem(storageKey(key));
+    if (raw != null) {
+      const v = JSON.parse(raw);
+      if (v && typeof v === "object") return v;
+    }
   } catch {
-    return {};
+    // Storage off or unreadable: fall back to this page's copy.
   }
+  return { ...(inPage.get(key) ?? {}) };
 }
 
 function save(key: string, all: Record<number, OpeningCapture>) {
+  inPage.set(key, all);
   try {
     sessionStorage.setItem(storageKey(key), JSON.stringify(all));
   } catch {
-    // Storage full or off: the capture lives for this page only.
+    // Storage full or off: this page's copy keeps the capture.
   }
+}
+
+/** For tests: forget this page's copy. */
+export function forgetOpeningCaptures() {
+  inPage.clear();
 }
 
 /** The workspace key for this match when it is a team game on our server, else null. */
@@ -173,16 +193,18 @@ export function useOpeningHandCapture(): void {
       all[game] = next;
       save(key, all);
     }
-    if (!next.bottom || next.sent || sending.current) return;
+    if (!next.bottom || next.sent || (next.tries ?? 0) >= MAX_SEND_TRIES || sending.current) return;
     sending.current = true;
+    const settle = (sent: boolean) => {
+      const now = load(key);
+      const c = now[game];
+      if (c) save(key, { ...now, [game]: sent ? { ...c, sent: true } : { ...c, tries: (c.tries ?? 0) + 1 } });
+    };
     putOpeningHand({ key, game, mulligans: next.from, seen: next.seen, bottom: next.bottom })
-      .then((r) => {
-        // A refusal won't change on a retry; only a server or network failure is tried again.
-        if (r.status >= 500) return;
-        const now = load(key);
-        if (now[game]) save(key, { ...now, [game]: { ...now[game], sent: true } });
-      })
-      .catch(() => {})
+      // A refusal won't change on a retry; a server or network failure is tried again on a
+      // later update of the game, up to MAX_SEND_TRIES times.
+      .then((r) => settle(r.status < 500))
+      .catch(() => settle(false))
       .finally(() => {
         sending.current = false;
       });

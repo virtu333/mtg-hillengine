@@ -8,7 +8,7 @@ import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { MulliganNotes } from "../MulliganNotes.tsx";
 import { OpeningPrompt } from "../OpeningPrompt.tsx";
-import { type OpeningCapture, type OpeningView, stepCapture } from "../openingHand.ts";
+import { forgetOpeningCaptures, MAX_SEND_TRIES, type OpeningCapture, type OpeningView, stepCapture } from "../openingHand.ts";
 
 vi.mock("../../../game/dispatch.ts", () => ({ dispatchAction: () => Promise.resolve() }));
 vi.mock("../GameNotes.tsx", async (orig) => ({
@@ -150,6 +150,7 @@ describe("opening hands on the team table", () => {
   const fetchMock = vi.fn(answer);
   beforeEach(() => {
     sessionStorage.clear();
+    forgetOpeningCaptures();
     fetchMock.mockClear();
     fetchMock.mockImplementation(answer);
     vi.stubGlobal("fetch", fetchMock);
@@ -218,6 +219,38 @@ describe("opening hands on the team table", () => {
       });
     }
     expect(puts()).toHaveLength(1);
+  });
+
+  it("still sends the hand when session storage is off", async () => {
+    const full = () => {
+      throw new DOMException("quota", "QuotaExceededError");
+    };
+    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: full, removeItem: () => {}, clear: () => {} });
+    try {
+      table(first, decide(0));
+      const { rerender } = render(<OpeningPrompt {...props} />);
+      table(first, opponentStillDeciding);
+      await act(async () => {
+        rerender(<OpeningPrompt {...props} />);
+      });
+      expect(puts()).toEqual([{ key: "ABCD-3", game: 1, mulligans: 0, seen: [first.map(([, n]) => n)], bottom: [] }]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.stubGlobal("fetch", fetchMock);
+    }
+  });
+
+  it("tries again after server failures, a bounded number of times", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("{}", { status: 502 })));
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    for (let turn = 0; turn < MAX_SEND_TRIES + 3; turn++) {
+      table(first, { type: "Priority", data: { player: turn % 2 } } as WaitingFor);
+      await act(async () => {
+        rerender(<OpeningPrompt {...props} />);
+      });
+    }
+    expect(puts()).toHaveLength(MAX_SEND_TRIES);
   });
 
   it("sends nothing outside team games", async () => {
