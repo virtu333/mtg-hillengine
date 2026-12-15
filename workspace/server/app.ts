@@ -1199,12 +1199,18 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     const day = now().slice(0, 10);
     const record = store.transaction(() => {
-      for (const u of plan.updates) {
-        const d = store.get<Deck>('decks', u.deckId);
-        if (d) store.put('decks', { ...d, fieldShare: u.share, metaSlug: u.slug });
-      }
-      for (const d of plan.dropped) store.put('decks', { ...d, fieldShare: undefined });
+      // Decks can change while the lists download (a rename, a pin, an archive). Plan again on what is
+      // stored now, and write only the share fields onto each deck as it is now.
+      const fresh = planRefresh(store.all<Deck>('decks'), format, page, meta?.seedUrls);
+      const setShare = (id: string, fields: Pick<Deck, 'fieldShare' | 'metaSlug'>) => {
+        const d = store.get<Deck>('decks', id);
+        if (d) store.put('decks', { ...d, ...fields });
+      };
+      for (const u of fresh.updates) setShare(u.deckId, { fieldShare: u.share, metaSlug: u.slug });
+      for (const d of fresh.dropped) setShare(d.id, { fieldShare: undefined, metaSlug: d.metaSlug });
+      const stillNew = new Set(fresh.adds.map((a) => a.slug));
       for (const { a, text, url } of fetched) {
+        if (!stillNew.has(a.slug)) { skipped.push(`${a.name}: matched a deck while the list downloaded`); continue; }
         const { lists, unknown } = listsFromBody({ text });
         if (unknown.length || !lists.main.length) { skipped.push(`${a.name}: unknown cards ${unknown.slice(0, 3).join(', ')}`); continue; }
         try { checkDeckName(a.name, format); } catch (e: any) { skipped.push(`${a.name}: ${e.message}`); continue; }
@@ -1213,7 +1219,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         addVersion(deck, lists, `Starting list: MTGGoldfish featured list, fetched ${day}. ${url}`, 'mtgo', by);
         added.push(a.name);
       }
-      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: plan.updates.length, added, dropped: plan.dropped.map((d) => d.name), skipped };
+      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: fresh.updates.length, added, dropped: fresh.dropped.map((d) => d.name), skipped };
       return store.put('metaRefreshes', r);
     });
     return record;
