@@ -79,9 +79,34 @@ function readStored(key: string): StoredRead | null {
 function writeStored(key: string | null, state: StoredRead): void {
   if (!key) return;
   try {
-    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify({ open: state.open, game: state.game, games: state.games }));
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify({ open: state.open, game: state.game, games: state.games, at: Date.now() }));
   } catch {
     // Storage full or blocked: the read still works for this page.
+  }
+}
+
+/** Matches whose reads stay in storage. Every match writes its own key, so older ones are dropped. */
+export const KEPT_READS = 30;
+
+/** Drops all but the `KEPT_READS` most recently written reads, never the one in use. */
+function pruneStored(inUse: string): void {
+  try {
+    const reads: { key: string; at: number }[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(STORAGE_PREFIX) || key === STORAGE_PREFIX + inUse) continue;
+      let at = 0;
+      try {
+        at = Number((JSON.parse(localStorage.getItem(key) ?? "{}") as { at?: unknown }).at) || 0;
+      } catch {
+        // Unreadable: dropped first.
+      }
+      reads.push({ key, at });
+    }
+    reads.sort((a, b) => b.at - a.at);
+    for (const { key } of reads.slice(KEPT_READS - 1)) localStorage.removeItem(key);
+  } catch {
+    // Storage blocked: nothing to prune.
   }
 }
 
@@ -108,6 +133,7 @@ export const useReadStore = create<ReadState>((set, get) => {
       const next = { open: stored?.open ?? false, game, games };
       set({ key, ...next });
       writeStored(key, next);
+      if (state.key !== key) pruneStored(key);
     },
     setOpen: (open) => {
       set({ open });
