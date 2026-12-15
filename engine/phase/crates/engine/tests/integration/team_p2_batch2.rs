@@ -14,7 +14,7 @@ use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
 use engine::types::ability::TargetRef;
 use engine::types::actions::{AlternativeCastDecision, GameAction};
-use engine::types::game_state::{CastPaymentMode, WaitingFor};
+use engine::types::game_state::{CastPaymentMode, CastingVariant, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaType, ManaUnit};
 use engine::types::phase::Phase;
@@ -613,4 +613,57 @@ fn timeline_culler_still_warps_from_the_graveyard_beside_muldrotha() {
     drive(&mut runner, &Answers::default());
     assert_eq!(runner.state().objects[&culler].zone, Zone::Battlefield);
     assert_eq!(runner.life(P0), 18);
+}
+
+/// Timeline Culler in the graveyard beside Muldrotha with {B}{B}{B}: the
+/// printed cost (through Muldrotha) and the warp cost (through the Culler's
+/// own permission) are both payable, so the player picks one. Returns the
+/// runner after the pick, with the cast driven to resolution.
+fn culler_beside_muldrotha(warp: bool) -> (GameRunner, ObjectId) {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_real_card(P0, "Muldrotha, the Gravetide", Zone::Battlefield, db);
+    let culler = scenario.add_real_card(P0, "Timeline Culler", Zone::Graveyard, db);
+    let mut runner = scenario.build();
+    add_mana(&mut runner, 0, &[ManaType::Black; 3]);
+    cast(&mut runner, culler).expect("cast");
+    let WaitingFor::CastingVariantChoice { options, .. } = runner.state().waiting_for.clone()
+    else {
+        panic!("printed or warp: {:?}", runner.state().waiting_for);
+    };
+    assert_eq!(options.len(), 2, "{options:?}");
+    let index = options
+        .iter()
+        .position(|option| (option.variant == CastingVariant::Warp) == warp)
+        .expect("both options offered");
+    runner
+        .act(GameAction::ChooseCastingVariant { index })
+        .expect("pick");
+    drive(&mut runner, &Answers::default());
+    (runner, culler)
+}
+
+/// CR 601.2b: picking the printed cost casts the Culler from the graveyard
+/// through Muldrotha for {B}{B}: no life paid, no end-step exile.
+#[test]
+fn culler_beside_muldrotha_printed_cost_pick_casts_from_the_graveyard() {
+    let (mut runner, culler) = culler_beside_muldrotha(false);
+    assert_eq!(runner.state().objects[&culler].zone, Zone::Battlefield);
+    assert_eq!(runner.life(P0), 20);
+    assert_eq!(runner.state().players[0].mana_pool.total(), 1);
+    through_end_step(&mut runner);
+    assert_eq!(runner.state().objects[&culler].zone, Zone::Battlefield);
+}
+
+/// CR 702.185a: picking warp pays {B} and 2 life through the Culler's own
+/// permission, and the Culler is exiled at the end step.
+#[test]
+fn culler_beside_muldrotha_warp_pick_pays_b_and_two_life() {
+    let (mut runner, culler) = culler_beside_muldrotha(true);
+    assert_eq!(runner.state().objects[&culler].zone, Zone::Battlefield);
+    assert_eq!(runner.life(P0), 18);
+    assert_eq!(runner.state().players[0].mana_pool.total(), 2);
+    through_end_step(&mut runner);
+    assert_ne!(runner.state().objects[&culler].zone, Zone::Battlefield);
 }

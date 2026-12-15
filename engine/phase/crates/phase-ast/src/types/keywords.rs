@@ -754,9 +754,11 @@ impl KeywordKind {
     /// CR 702.102a). A permission that lets a player cast from another zone
     /// without naming a method (Muldrotha, Lurrus) does not reach these
     /// methods; only a permission that names the method does ("using its warp
-    /// ability", Timeline Culler; CR 118.9b). Other alternative costs
-    /// (blitz, bestow, dash, evoke, impending, sneak, web-slinging, ...) work
-    /// from any zone the card can be cast from.
+    /// ability", Timeline Culler; CR 118.9b). The alternative costs a
+    /// graveyard permission can bind (blitz, bestow) and the hand alternatives
+    /// such as dash, evoke, impending, sneak and web-slinging name no zone.
+    /// Methods tied to a zone by their own rules (madness, foretell, plot,
+    /// suspend from exile; miracle on the draw) have their own actions.
     pub fn casts_only_from_hand(self) -> bool {
         matches!(self, KeywordKind::Warp | KeywordKind::Fuse)
     }
