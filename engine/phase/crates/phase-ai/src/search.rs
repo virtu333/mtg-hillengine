@@ -312,6 +312,50 @@ pub fn choose_action_with_session_diagnostic(
     choose_action_with_session_inner(state, config, rng, session, contract, true, true)
 }
 
+/// Fork: hand reading. CR 400.2: hands and libraries are hidden zones, so a
+/// hand-reading AI never decides on the real state. It records what the table
+/// can see, builds its belief over each opponent's hand from that, and decides
+/// inside one world sampled from the belief, where every card it cannot know
+/// (opponents' hands and libraries, its own library order) has been replaced
+/// or reordered and the game's random generator reseeded from `seed`. The
+/// AI's own hand and all public zones are unchanged, so its legal actions are
+/// the real state's. Returns `None` when `config` reads no hands.
+pub(crate) fn hand_reading_world(
+    state: &GameState,
+    ai_player: PlayerId,
+    config: &AiConfig,
+    session: &Arc<AiSession>,
+    seed: u64,
+) -> Option<(GameState, AiConfig)> {
+    let reading = config.hand_reading.as_ref()?;
+    let belief = {
+        let mut log = session
+            .hand_observations
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        log.observe(state);
+        crate::hand_reading::Belief::build(&log, state, ai_player, reading)
+    };
+    let mut world_rng = ChaCha20Rng::seed_from_u64(seed);
+    let mut world = crate::determinize::determinize_opponents_with_belief(
+        state,
+        ai_player,
+        &mut world_rng,
+        Some(&belief),
+    );
+    // CR 701.24a + CR 705.1: future shuffles and coin flips are unknown too.
+    // All three carriers of the stream identity move together (see
+    // engine-wasm `scored_candidates_inner`).
+    let world_seed = crate::determinize::splitmix64(seed);
+    world.rng_seed = world_seed;
+    world.rng = engine::types::game_state::GameRng::seed_from_u64(world_seed);
+    world.rng_word_pos = 0;
+    let mut world_config = config.clone();
+    world_config.hand_reading = None;
+    world_config.belief = Some(Arc::new(belief));
+    Some((world, world_config))
+}
+
 /// The decision contract for an entry point whose caller supplied none. Split
 /// out so tests can witness how often the chooser issues one itself.
 fn issue_chooser_contract(state: &GameState, ai_player: PlayerId) -> AiDecisionContract {
@@ -341,6 +385,23 @@ fn choose_action_with_session_inner(
     durable_pact_routes: bool,
     diagnostics: bool,
 ) -> AiDecisionSelection {
+    // Fork: hand reading (see `hand_reading_world`).
+    if config.hand_reading.is_some() {
+        let seed: u64 = rng.random();
+        if let Some((world, world_config)) =
+            hand_reading_world(state, contract.semantic_owner, config, session, seed)
+        {
+            return choose_action_with_session_inner(
+                &world,
+                &world_config,
+                rng,
+                session,
+                contract,
+                durable_pact_routes,
+                diagnostics,
+            );
+        }
+    }
     let ai_player = contract.semantic_owner;
     let direct = |action: Option<GameAction>| AiDecisionSelection {
         receipt: diagnostics
@@ -992,13 +1053,20 @@ pub(crate) fn certified_lethal_priority_action(
     if k == 0 {
         return lethal_in(state, actions);
     }
-    agreed_across_samples(state, ai_player, k, deadline, |sample| {
-        let allowed: Vec<_> = engine::ai_support::flat_priority_actions(sample)
-            .into_iter()
-            .filter(|action| root_action_is_allowed(sample, ai_player, action))
-            .collect();
-        lethal_in(sample, &allowed)
-    })
+    agreed_across_samples(
+        state,
+        ai_player,
+        k,
+        config.belief.as_deref(),
+        deadline,
+        |sample| {
+            let allowed: Vec<_> = engine::ai_support::flat_priority_actions(sample)
+                .into_iter()
+                .filter(|action| root_action_is_allowed(sample, ai_player, action))
+                .collect();
+            lethal_in(sample, &allowed)
+        },
+    )
     // The AI's own zones are identical in every sample, so its step is one
     // the real state issues too; bind it to the real payload.
     .and_then(|action| crate::reach::issued_counterpart(actions, &action))
@@ -1035,7 +1103,14 @@ fn certified_lethal_prompt_action(
     };
     match config.search.determinization_samples {
         0 => answer_in(state),
-        k => agreed_across_samples(state, ai_player, k, deadline, answer_in),
+        k => agreed_across_samples(
+            state,
+            ai_player,
+            k,
+            config.belief.as_deref(),
+            deadline,
+            answer_in,
+        ),
     }
 }
 
@@ -1057,11 +1132,12 @@ pub(crate) fn agreed_across_samples(
     state: &GameState,
     ai_player: PlayerId,
     k: u32,
+    belief: Option<&crate::hand_reading::Belief>,
     deadline: engine::util::Deadline,
     decide: impl Fn(&GameState) -> Option<GameAction>,
 ) -> Option<GameAction> {
     let mut agreed: Option<GameAction> = None;
-    for sample in determinized_samples(state, ai_player, k) {
+    for sample in determinized_samples(state, ai_player, k, belief) {
         // The decision's shared wall-clock ceiling: a certificate that could
         // not cover every world in budget is not one to act on.
         if deadline.expired() {
@@ -1085,11 +1161,12 @@ pub(crate) fn agreed_across_samples(
 /// The `K` determinized opponent-hidden-zone worlds the scoring ensemble
 /// averages over, in sample order. Seeded from the position, so every caller
 /// sees the same K worlds for the same decision.
-fn determinized_samples(
-    state: &GameState,
+fn determinized_samples<'a>(
+    state: &'a GameState,
     ai_player: PlayerId,
     k: u32,
-) -> impl Iterator<Item = GameState> + '_ {
+    belief: Option<&'a crate::hand_reading::Belief>,
+) -> impl Iterator<Item = GameState> + 'a {
     // Seed: fixed across K for a given (position, game, worker); per-sample split
     // by index. `state.rng.clone()` keeps `&state` immutable (RNG purity via
     // clone). Native runs diverge via distinct `rng_seed`; WASM workers diverge
@@ -1106,7 +1183,7 @@ fn determinized_samples(
     (0..k).map(move |i| {
         let seed = base_seed.wrapping_add(crate::determinize::splitmix64(i as u64));
         let mut rng = ChaCha20Rng::seed_from_u64(seed);
-        crate::determinize::determinize_opponents(state, ai_player, &mut rng)
+        crate::determinize::determinize_opponents_with_belief(state, ai_player, &mut rng, belief)
     })
 }
 
@@ -3011,6 +3088,20 @@ pub fn score_candidates_for_parallel_worker(
     let session = session
         .cloned()
         .unwrap_or_else(|| AiSession::arc_from_game(state));
+    // Fork: hand reading. The worker's generator was reseeded from the pool's
+    // own seed (engine-wasm `scored_candidates_inner`), not the game's.
+    if config.hand_reading.is_some() {
+        let seed = state
+            .rng
+            .clone()
+            .draw(engine::types::game_state::RandomDraw::Outcome)
+            .next_u64();
+        if let Some((world, world_config)) =
+            hand_reading_world(state, ai_player, config, &session, seed)
+        {
+            return score_candidates_with_session(&world, ai_player, &world_config, &session);
+        }
+    }
     score_candidates_with_session(state, ai_player, config, &session)
 }
 
@@ -3278,7 +3369,7 @@ fn score_candidates_uncertified(
         std::collections::HashMap::new();
     let mut counts: std::collections::HashMap<GameActionKey, usize> =
         std::collections::HashMap::new();
-    for sampled in determinized_samples(state, ai_player, k) {
+    for sampled in determinized_samples(state, ai_player, k, config.belief.as_deref()) {
         let scored = score_candidates_core(&sampled, ai_player, config, session, Some(deadline));
         merge_into(&mut acc, &mut positions, &mut counts, scored);
     }

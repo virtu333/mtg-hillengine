@@ -1143,6 +1143,89 @@ fn ai_session_for(state: &GameState) -> Arc<AiSession> {
     })
 }
 
+thread_local! {
+    /// Fork: candidate opponent lists for closed-decklist hand reading, set by
+    /// the client for this engine instance (main and each scoring worker).
+    static AI_CLOSED_DECKLISTS: RefCell<Option<std::sync::Arc<Vec<phase_ai::hand_reading::CandidateList>>>> =
+        const { RefCell::new(None) };
+}
+
+/// Fork: the AI config for a difficulty label, with any hand-reading options
+/// the label carries (`phase_ai::hand_reading::LabelOptions`).
+fn labeled_ai_config(
+    label: &str,
+    difficulty: AiDifficulty,
+    players: u8,
+) -> phase_ai::config::AiConfig {
+    let config = create_config_for_players(difficulty, Platform::Wasm, players);
+    let closed = AI_CLOSED_DECKLISTS.with(|cell| cell.borrow().clone());
+    phase_ai::hand_reading::LabelOptions::parse(label).apply(config, closed)
+}
+
+#[derive(serde::Deserialize)]
+struct ClosedDecklistInput {
+    name: String,
+    #[serde(default = "default_list_weight")]
+    weight: f64,
+    /// Card names, one per copy (the shape decks use elsewhere in this bridge).
+    main: Vec<String>,
+}
+
+fn default_list_weight() -> f64 {
+    1.0
+}
+
+/// Fork: install the candidate lists a closed-decklist hand-reading AI
+/// assumes its opponent is on (`[{ name, weight?, main: [card names] }]`).
+/// An empty array clears them. Names the card database does not know are
+/// skipped. Returns how many lists were installed.
+#[wasm_bindgen]
+pub fn set_ai_closed_decklists(lists_json: &str) -> Result<u32, JsValue> {
+    let inputs: Vec<ClosedDecklistInput> = serde_json::from_str(lists_json)
+        .map_err(|error| JsValue::from_str(&format!("Failed to read decklists: {error}")))?;
+    let lists = CARD_DB
+        .with(|cell| {
+            let db = cell.borrow();
+            let db = db.as_ref()?;
+            Some(
+                inputs
+                    .into_iter()
+                    .map(|input| {
+                        let mut main: Vec<engine::game::deck_loading::DeckEntry> = Vec::new();
+                        for name in &input.main {
+                            let Some(face) = db.get_face_by_name(name) else {
+                                continue;
+                            };
+                            match main
+                                .iter_mut()
+                                .find(|e| e.card.name.eq_ignore_ascii_case(&face.name))
+                            {
+                                Some(entry) => entry.count += 1,
+                                None => main.push(
+                                    engine::game::deck_loading::DeckEntry::from_resolved_face(
+                                        db, face, 1,
+                                    ),
+                                ),
+                            }
+                        }
+                        phase_ai::hand_reading::CandidateList {
+                            name: input.name,
+                            main,
+                            weight: input.weight,
+                        }
+                    })
+                    .filter(|list| !list.main.is_empty())
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .ok_or_else(|| JsValue::from_str("Card database not loaded"))?;
+    let count = lists.len() as u32;
+    AI_CLOSED_DECKLISTS.with(|cell| {
+        *cell.borrow_mut() = (!lists.is_empty()).then(|| std::sync::Arc::new(lists));
+    });
+    Ok(count)
+}
+
 /// Resolve the seat whose live prompt owns the requested AI seat's decision.
 /// The requested seat keeps its own decision first, then a controlled owner
 /// it submits for — else nothing: a seat with no decision must get no
@@ -10575,8 +10658,7 @@ pub fn get_ai_action_proposal(difficulty: &str, player_id: u8) -> Result<JsValue
                 action,
             ));
         }
-        let config =
-            create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
+        let config = labeled_ai_config(difficulty, ai_difficulty, state.players.len() as u8);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
         let Some(action) =
@@ -10617,8 +10699,7 @@ pub fn get_ai_tactical_action_proposal(
                 action,
             ));
         }
-        let mut config =
-            create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
+        let mut config = labeled_ai_config(difficulty, ai_difficulty, state.players.len() as u8);
         // A pre-expired search deadline selects the established tactical floor
         // while retaining the same engine-owned candidate and contract checks.
         config.search.time_budget_ms = Some(0);
@@ -10653,8 +10734,7 @@ pub fn get_ai_action_proposal_with_diagnostics(
             return Ok(JsValue::NULL);
         };
         let contract = AiDecisionContract::issue(state, semantic_owner);
-        let config =
-            create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
+        let config = labeled_ai_config(difficulty, ai_difficulty, state.players.len() as u8);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
         let selection = match goldfish_answer(difficulty, state, &contract) {
@@ -10703,8 +10783,7 @@ pub fn get_ai_tactical_action_proposal_with_diagnostics(
             return Ok(JsValue::NULL);
         };
         let contract = AiDecisionContract::issue(state, semantic_owner);
-        let mut config =
-            create_config_for_players(ai_difficulty, Platform::Wasm, state.players.len() as u8);
+        let mut config = labeled_ai_config(difficulty, ai_difficulty, state.players.len() as u8);
         config.search.time_budget_ms = Some(0);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
@@ -10749,10 +10828,11 @@ pub fn get_ai_tactical_action_proposal_with_diagnostics(
 /// `scored_candidates_inner` exists).
 fn scored_candidates_inner(
     state: &mut GameState,
-    difficulty: AiDifficulty,
+    label: &str,
     ai_player: PlayerId,
     rng_seed: u64,
 ) -> Vec<(GameAction, f64)> {
+    let difficulty = AiDifficulty::from_label(label);
     engine::game::layers::flush_layers(state);
 
     // A pool worker scores on its OWN entropy stream so root-parallel samples
@@ -10769,7 +10849,7 @@ fn scored_candidates_inner(
     state.rng = engine::types::game_state::GameRng::seed_from_u64(rng_seed);
     state.rng_word_pos = 0;
 
-    let config = create_config_for_players(difficulty, Platform::Wasm, state.players.len() as u8);
+    let config = labeled_ai_config(label, difficulty, state.players.len() as u8);
     let session = ai_session_for(state);
     score_candidates_for_parallel_worker(state, ai_player, &config, Some(&session))
 }
@@ -10783,7 +10863,6 @@ pub fn get_ai_scored_candidates(
     player_id: u8,
     rng_seed: u64,
 ) -> Result<JsValue, JsValue> {
-    let difficulty = AiDifficulty::from_label(difficulty);
     let scores = with_state_mut(|state| {
         scored_candidates_inner(state, difficulty, PlayerId(player_id), rng_seed)
     })?;
@@ -14271,10 +14350,8 @@ mod ai_scoring_rng_bridge_tests {
 
     /// Step 8 and nothing else: drive the real scoring path.
     fn drive_scoring() -> Vec<(GameAction, f64)> {
-        with_state_mut(|state| {
-            scored_candidates_inner(state, AiDifficulty::VeryHard, PlayerId(0), WORKER_SEED)
-        })
-        .expect("GAME_STATE must be initialized by plant_restored_worker_state")
+        with_state_mut(|state| scored_candidates_inner(state, "VeryHard", PlayerId(0), WORKER_SEED))
+            .expect("GAME_STATE must be initialized by plant_restored_worker_state")
     }
 
     /// Row A. Revert-probe (RUN): deleting `state.rng_word_pos = 0;` — or the

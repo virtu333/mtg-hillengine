@@ -5213,6 +5213,16 @@ fn stack_bound_reveal_unhides(state: &GameState, obj_id: ObjectId) -> bool {
             .is_some_and(|obj| obj.zone != Zone::Library)
 }
 
+/// Fork (AI hand reading): CR 400.2 + CR 401.2, the library cards whose
+/// identity `viewer`'s own projection hides. Everything else in a library
+/// (a top card seen with a look effect, or one a static lets its owner look at
+/// or play) is known to `viewer` and must keep its place in any world the AI
+/// samples. Exported so the AI asks the projection authority rather than
+/// growing its own copy of the rule.
+pub fn library_ids_hidden_from(state: &GameState, viewer: PlayerId) -> HashSet<ObjectId> {
+    hidden_library_ids(state, Some(viewer))
+}
+
 /// CR 400.2 + CR 401.2: the library occurrences whose identity this audience's
 /// projection hides. An object id in this set is a bare position handle, so no
 /// viewer-copy carrier may pair it with that card's identity (name, last-known

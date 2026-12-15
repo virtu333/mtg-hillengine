@@ -84,6 +84,19 @@ pub fn determinize_opponents(
     ai_player: PlayerId,
     rng: &mut ChaCha20Rng,
 ) -> GameState {
+    determinize_opponents_with_belief(state, ai_player, rng, None)
+}
+
+/// [`determinize_opponents`] with the opponents' hands drawn from a hand-reading
+/// belief (fork, `crate::hand_reading`) instead of uniformly. Which unknown
+/// cards sit in the hand is weighted by the belief; the rest of the pool is
+/// shuffled into the library slots as before.
+pub fn determinize_opponents_with_belief(
+    state: &GameState,
+    ai_player: PlayerId,
+    rng: &mut ChaCha20Rng,
+    belief: Option<&crate::hand_reading::Belief>,
+) -> GameState {
     let mut sim = state.clone();
 
     // CR 400.2 / CR 701.20a: `revealed_cards` is a DERIVED field that
@@ -99,13 +112,40 @@ pub fn determinize_opponents(
     // CR 400.2 / CR 701.20a / CR 701.20e: the set of ids `ai_player` legitimately
     // knows is opponent-independent (global reveal sets + AI's own private
     // looks), so compute it once.
-    let known = pinned_known_ids(&sim, ai_player);
+    let mut known = pinned_known_ids(&sim, ai_player);
+    // Fork (hand reading): a library card the AI's own projection shows (a top
+    // card seen with Mishra's Bauble, or one a static lets it look at or play)
+    // is known too, so it keeps its identity and its place.
+    if belief.is_some() {
+        let hidden = engine::game::visibility::library_ids_hidden_from(&sim, ai_player);
+        known.extend(
+            sim.players
+                .iter()
+                .flat_map(|p| p.library.iter().copied())
+                .filter(|id| !hidden.contains(id)),
+        );
+    }
+
+    // Fork (hand reading): CR 401.2, the AI does not know the order of its own
+    // library either, except for cards it has seen there (scry, look at the
+    // top). Unknown positions are permuted among themselves; known cards keep
+    // their places. Upstream's uniform sampler leaves the real order.
+    if belief.is_some() {
+        shuffle_unknown_library_positions(&mut sim, ai_player, &known, rng);
+    }
 
     for opponent in opponents(&sim, ai_player) {
         // Ordered unknown slots (hand slots then library slots, in zone order).
         let slots = unknown_slots(&sim, opponent, &known);
         // Candidate faces from the opponent's decklist (decklist order).
-        let mut pool = deck_knowledge::unknown_hidden_pool(&sim, opponent, &known);
+        // Fork: under a belief the list is the one the AI may assume (the
+        // registered game-1 list, or a closed-decklist hypothesis), never the
+        // opponent's current post-sideboard list, and every unknown slot is
+        // overwritten even when the assumed list runs short.
+        let mut pool = match belief {
+            None => deck_knowledge::unknown_hidden_pool(&sim, opponent, &known),
+            Some(belief) => belief_pool(&sim, opponent, &known, belief, slots.len(), rng),
+        };
         if pool.is_empty() || slots.is_empty() {
             // No decklist / nothing unknown for this opponent: keep real state.
             continue;
@@ -113,7 +153,29 @@ pub fn determinize_opponents(
 
         // CR 401.2: which unknown card sits in the hand vs. the library is itself
         // unknown, so hand and library slots draw from ONE shuffled pool.
-        pool.shuffle(rng);
+        // Fork: with a belief, the hand slots (which `unknown_slots` lists
+        // first, oldest first) are drawn from it, and the rest shuffled.
+        if let Some(belief) = belief {
+            let hand_slots = slots
+                .iter()
+                .take_while(|id| {
+                    sim.objects
+                        .get(id)
+                        .is_some_and(|obj| obj.zone == Zone::Hand)
+                })
+                .count();
+            // CR 701.20a: hand cards the AI has seen revealed stay as they are.
+            let known_in_hand = sim.players[opponent.0 as usize]
+                .hand
+                .len()
+                .saturating_sub(hand_slots);
+            let mut hand = belief.sample_hand(opponent, &mut pool, hand_slots, known_in_hand, rng);
+            pool.shuffle(rng);
+            hand.append(&mut pool);
+            pool = hand;
+        } else {
+            pool.shuffle(rng);
+        }
         for (slot, face) in slots.iter().zip(pool.iter()) {
             if let Some(obj) = sim.objects.get_mut(slot) {
                 debug_assert!(
@@ -132,6 +194,68 @@ pub fn determinize_opponents(
     }
 
     sim
+}
+
+/// The ids `ai_player` legitimately knows the identity of (fork: shared with
+/// `crate::hand_reading`).
+pub(crate) fn known_ids_for(state: &GameState, ai_player: PlayerId) -> HashSet<ObjectId> {
+    pinned_known_ids(state, ai_player)
+}
+
+/// Fork (hand reading): the faces for `opponent`'s unknown slots under a
+/// belief, padded with blank faces to `slots` so no slot keeps its real card.
+fn belief_pool(
+    state: &GameState,
+    opponent: PlayerId,
+    known: &HashSet<ObjectId>,
+    belief: &crate::hand_reading::Belief,
+    slots: usize,
+    rng: &mut ChaCha20Rng,
+) -> Vec<engine::types::card::CardFace> {
+    let mut pool = match belief.sample_decklist(opponent, rng) {
+        Some(list) => deck_knowledge::unknown_hidden_pool_from(state, opponent, known, &list.main),
+        None => match state.deck_pool_of(opponent) {
+            Some(registered) if !registered.match_registered_main.is_empty() => {
+                deck_knowledge::unknown_hidden_pool_from(
+                    state,
+                    opponent,
+                    known,
+                    &registered.match_registered_main,
+                )
+            }
+            _ => deck_knowledge::unknown_hidden_pool(state, opponent, known),
+        },
+    };
+    while pool.len() < slots {
+        pool.push(engine::types::card::CardFace {
+            name: "Unknown card".to_string(),
+            ..Default::default()
+        });
+    }
+    pool
+}
+
+/// Permute the ids at `player`'s library positions not in `known`.
+fn shuffle_unknown_library_positions(
+    state: &mut GameState,
+    player: PlayerId,
+    known: &HashSet<ObjectId>,
+    rng: &mut ChaCha20Rng,
+) {
+    let library = state.library_of(player);
+    let positions: Vec<usize> = (0..library.len())
+        .filter(|&i| !known.contains(&library[i]))
+        .collect();
+    let mut ids: Vec<ObjectId> = positions.iter().map(|&i| library[i]).collect();
+    // Sorted first so the result depends on which cards are unknown, never on
+    // their real order.
+    ids.sort_unstable();
+    ids.shuffle(rng);
+    // allow-raw-zone: AI-simulation-only clone; reorders hidden positions without a zone change (CR 401.2).
+    let library = state.library_of_mut(player);
+    for (position, id) in positions.into_iter().zip(ids) {
+        library[position] = id;
+    }
 }
 
 /// CR 400.2 / CR 701.20a / CR 701.20e: the set of object ids whose identity
@@ -299,6 +423,107 @@ mod tests {
                     .any(|&id| name_of(&other_view, id) != name_of(runner.state(), id))
             }),
             "the bystander must be able to resample an unknown card"
+        );
+    }
+
+    /// Fork (hand reading) fairness: two states that differ only in what the
+    /// AI cannot see (the opponent's hand cards, both libraries' order) yield
+    /// the same sampled world.
+    #[test]
+    fn belief_world_ignores_hidden_identities_and_orders() {
+        let build = |hand: [&str; 2], reverse: bool| {
+            let mut state = GameState::new_two_player(42);
+            set_deck(
+                &mut state,
+                PlayerId(1),
+                vec![
+                    deck_entry("Alpha", 1),
+                    deck_entry("Beta", 1),
+                    deck_entry("Gamma", 1),
+                    deck_entry("Delta", 1),
+                    deck_entry("Omega", 2),
+                ],
+            );
+            add(&mut state, PlayerId(1), hand[0], Zone::Hand);
+            add(&mut state, PlayerId(1), hand[1], Zone::Hand);
+            add(&mut state, PlayerId(1), "Omega", Zone::Library);
+            add(&mut state, PlayerId(1), "Omega", Zone::Library);
+            for name in ["Mine1", "Mine2", "Mine3", "Mine4"] {
+                add(&mut state, PlayerId(0), name, Zone::Library);
+            }
+            if reverse {
+                for player in state.players.iter_mut() {
+                    player.library = player.library.iter().rev().copied().collect();
+                }
+            }
+            state
+        };
+        let a = build(["Alpha", "Beta"], false);
+        let b = build(["Gamma", "Omega"], true);
+        let belief = crate::hand_reading::Belief::default();
+        let world = |state: &GameState| {
+            determinize_opponents_with_belief(state, PlayerId(0), &mut rng(11), Some(&belief))
+        };
+        let (wa, wb) = (world(&a), world(&b));
+        let names = |w: &GameState, p: usize| -> Vec<String> {
+            w.players[p]
+                .hand
+                .iter()
+                .chain(w.players[p].library.iter())
+                .map(|&id| name_of(w, id))
+                .collect()
+        };
+        assert_eq!(names(&wa, 1), names(&wb, 1));
+        assert_eq!(names(&wa, 0), names(&wb, 0));
+        // The AI's own library really was reordered somewhere across seeds.
+        assert!((0..16).any(|seed| {
+            let w =
+                determinize_opponents_with_belief(&a, PlayerId(0), &mut rng(seed), Some(&belief));
+            names(&w, 0) != names(&a, 0)
+        }));
+    }
+
+    #[test]
+    fn hand_read_sees_only_what_the_observer_may_see() {
+        let build = |hand: [&str; 2]| {
+            let mut state = GameState::new_two_player(42);
+            set_deck(
+                &mut state,
+                PlayerId(1),
+                vec![
+                    deck_entry("Alpha", 1),
+                    deck_entry("Beta", 1),
+                    deck_entry("Gamma", 1),
+                    deck_entry("Omega", 1),
+                ],
+            );
+            add(&mut state, PlayerId(1), hand[0], Zone::Hand);
+            add(&mut state, PlayerId(1), hand[1], Zone::Hand);
+            for name in ["Alpha", "Beta", "Gamma", "Omega"] {
+                if !hand.contains(&name) {
+                    add(&mut state, PlayerId(1), name, Zone::Library);
+                }
+            }
+            state
+        };
+        let reading =
+            crate::hand_reading::HandReading::new(crate::hand_reading::HandReading::STANDARD);
+        let log = crate::hand_reading::ObservationLog::default();
+        let read = |state: &GameState| {
+            crate::hand_reading::read_hand(&log, state, PlayerId(0), PlayerId(1), &reading, 400, 7)
+        };
+        let (a, b) = (
+            read(&build(["Alpha", "Beta"])),
+            read(&build(["Gamma", "Omega"])),
+        );
+        assert_eq!(a, b);
+        assert_eq!(a.hand_size, 2);
+        // Two of four cards: each is in hand about half the time.
+        let total: f64 = a.cards.iter().map(|c| c.chance).sum();
+        assert!((total - 2.0).abs() < 1e-9, "{total}");
+        assert!(
+            a.cards.iter().all(|c| (0.35..0.65).contains(&c.chance)),
+            "{a:?}"
         );
     }
 
