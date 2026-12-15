@@ -1,3 +1,4 @@
+import { testingWindow, type TourEvent } from '../../shared/events.ts';
 import { useEffect, useState } from 'react';
 import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
@@ -9,16 +10,22 @@ import { useMe } from '../auth.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
 type SessionRow = Session & { matchCount: number; completeCount: number };
-const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
+const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['tournament', 'Tournament'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
 type MatchRow = Match & { aDeckName: string; bDeckName: string };
 
-export function SessionsPage({ id }: { id?: string }) {
+export function SessionsPage({ id, sub }: { id?: string; sub?: string }) {
+  if (id === 'event' && sub) return <SessionList eventId={sub} />;
   return id ? <SessionView id={id} /> : <SessionList />;
 }
 
-function SessionList() {
-  const { data, reload } = useApi<SessionRow[]>('/sessions');
+/** With `eventId`, only sessions in that event's testing window and format. */
+function SessionList({ eventId }: { eventId?: string }) {
+  const all = useApi<SessionRow[]>('/sessions');
+  const ev = useApi<{ event: TourEvent }>(eventId ? `/events/${eventId}` : null, [eventId]).data?.event;
+  const win = ev && testingWindow(ev);
+  const data = eventId ? (ev && all.data?.filter((s) => s.date >= win!.from && s.date <= win!.to && (!s.format || s.format === ev.format))) : all.data;
+  const reload = all.reload;
   const versions = useApi<VersionRef[]>('/versions');
   const [creating, setCreating] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -39,7 +46,10 @@ function SessionList() {
         <button className="btn" onClick={() => setCreating(true)}>New session</button>
         <button className="btn primary" onClick={() => setLogging(true)} disabled={!versions.data}>Log match</button>
       </div>
-      {data && !data.length && (
+      {ev && win && (
+        <div className="bar"><span className="chip">Testing for {ev.name} · {fmtDate(win.from)} – {fmtDate(win.to)}<button aria-label="Show all sessions" onClick={() => go('sessions')}>×</button></span></div>
+      )}
+      {data && !data.length && !eventId && (
         <Explainer title="Every match the team plays.">
           Games started from Play land here on their own. Log the ones you play on Arena, MTGO or paper. Matches are grouped into sessions: a test night, a league, a rehearsal. Practice sessions are kept but don't count toward win rates.
         </Explainer>

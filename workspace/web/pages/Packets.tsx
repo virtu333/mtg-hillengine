@@ -1,42 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { transition, type GuideBranch, type GuideResult } from '../../shared/guide.ts';
 import type { DeckLists } from '../../shared/decklist.ts';
-import { Explainer, fmtDate, go, Hint, Modal, Term, useApi } from '../ui.tsx';
+import { fmtDate, go, Modal, Term, useApi } from '../ui.tsx';
 import type { GuideView, Packet, VersionRef, VersionView } from '../types.ts';
 
 type PacketRow = Packet & { superseded: boolean };
 type PacketFull = PacketRow & { version: VersionView; deck: { name: string }; compiled: GuideResult | null };
 
+/** Finals are made and found on an event's Lists tab; a final's own page is the printable list. */
 export function PacketsPage({ id }: { id?: string }) {
-  return id ? <PacketView id={id} /> : <PacketList />;
-}
-
-const RELEASE_TIP = 'A release freezes the packet. Changes go out as a new release.';
-
-function PacketList() {
-  const { data } = useApi<PacketRow[]>('/packets');
-  const [creating, setCreating] = useState(false);
-  const live = (data ?? []).filter((p) => !p.superseded);
-  return (
-    <>
-      <div className="bar"><h1>Packets</h1><div className="grow" /><Hint tip="The exact 75, the sideboard guide, keeps and risks for one pilot at one event."><button className="btn primary" onClick={() => setCreating(true)}>New packet</button></Hint></div>
-      {data && !live.length && (
-        <Explainer title="What each pilot takes to a tournament.">
-          A packet holds the exact 75, the sideboard guide for that build, hands to keep, and the risks. Releasing it freezes everything, so the list a pilot printed is the list they play. Changes go out as a new release.
-        </Explainer>
-      )}
-      {!!live.length && (
-        <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
-          <table className="t">
-            <thead><tr><th>Event</th><th style={{ width: '18%' }}>Pilot</th><th style={{ width: '14%' }}>Date</th><th style={{ width: '12%' }}><Term tip={RELEASE_TIP}>Release</Term></th></tr></thead>
-            <tbody>{live.map((p) => <tr key={p.id} className="click" onClick={() => go('packets', p.id)}><td>{p.event}</td><td>{p.pilot}</td><td>{p.date ? fmtDate(p.date) : ''}</td><td>{p.release}</td></tr>)}</tbody>
-          </table>
-        </div>
-      )}
-      {creating && <PacketForm onClose={() => setCreating(false)} />}
-    </>
-  );
+  useEffect(() => { if (!id) go('events'); }, [id]);
+  return id ? <PacketView id={id} /> : null;
 }
 
 /** `event` starts a packet for a tracked event: its name, date and id are filled in. */
@@ -57,7 +32,7 @@ export function PacketForm({ base, event, pilot, onClose }: { base?: PacketFull;
     } catch (e: any) { setErr(e.message); }
   };
   return (
-    <Modal title={base ? `New release of ${base.event}` : 'New packet'} onClose={onClose}>
+    <Modal title={base ? `Update the final for ${base.event}` : 'Final list'} onClose={onClose}>
       <div className="bar">
         <label className="field grow">Event<input className="input" value={f.event} onChange={(e) => set({ event: e.target.value })} autoFocus /></label>
         <label className="field">Date<input className="input" type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} /></label>
@@ -65,7 +40,7 @@ export function PacketForm({ base, event, pilot, onClose }: { base?: PacketFull;
       </div>
       <div className="bar">
         <label className="field grow">Deck<select className="select" value={vid} onChange={(e) => set({ deckVersionId: e.target.value, guideId: '' })}>{ours.map((v) => <option key={v.id} value={v.id}>{v.deckName}{v.variant ? ` · ${v.variant}` : ''} v{v.number}</option>)}</select></label>
-        <label className="field grow"><span><Term tip="Only frozen guides for this build can go in a packet. Freeze one on the deck's Sideboard guide tab.">Sideboard guide</Term></span><select className="select" value={f.guideId} onChange={(e) => set({ guideId: e.target.value })}><option value="">{guideOptions.length ? 'None' : 'No frozen guide for this version'}</option>{guideOptions.map((g) => <option key={g.id} value={g.id}>Frozen {fmtDate(g.updatedAt)}</option>)}</select></label>
+        <label className="field grow"><span><Term tip="Only locked guides for this version can go in a final. Lock one on the deck's Sideboard guide tab.">Sideboard guide</Term></span><select className="select" value={f.guideId} onChange={(e) => set({ guideId: e.target.value })}><option value="">{guideOptions.length ? 'None' : 'No locked guide for this version'}</option>{guideOptions.map((g) => <option key={g.id} value={g.id}>Locked {fmtDate(g.updatedAt)}</option>)}</select></label>
       </div>
       <label className="field"><span><Term tip="Close-call opening hands, and whether to keep them.">Keeps</Term></span><textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={f.hardKeeps} onChange={(e) => set({ hardKeeps: e.target.value })} /></label>
       <label className="field">Risks<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={f.risks} onChange={(e) => set({ risks: e.target.value })} /></label>
@@ -88,10 +63,10 @@ function PacketView({ id }: { id: string }) {
     <>
       <div className="bar">
         <h1>{data.eventId ? <a href={`#/events/${data.eventId}`} style={{ color: 'inherit' }}>{data.event}</a> : data.event}{data.date ? ` · ${fmtDate(data.date)}` : ''} · {data.pilot}</h1>
-        <span className="muted">Release {data.release}</span>
-        {data.superseded && <span className="warn">Replaced by a newer release</span>}
+        <span className="muted">Final</span>
+        {data.superseded && <span className="warn">A newer final replaced this one</span>}
         <div className="grow" />
-        <button className="btn noprint" onClick={() => setAgain(true)}>New release</button>
+        <button className="btn noprint" onClick={() => setAgain(true)}>Update</button>
         <button className="btn noprint" onClick={() => window.print()}>Print</button>
       </div>
       <article className="card col" style={{ gap: 24, maxWidth: 860, padding: '28px 32px' }}>

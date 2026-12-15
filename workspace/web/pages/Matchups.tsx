@@ -14,15 +14,16 @@ const SOURCES: [string, string, string][] = [
   ['counted', 'Team games', MODE_INFO.counted.tip],
   ['controlled', 'Question tests', MODE_INFO.controlled.tip],
   ['ladder', 'Leagues and ladder', MODE_INFO.ladder.tip],
+  ['tournament', 'Tournaments', MODE_INFO.tournament.tip],
   ['rehearsal', 'Rehearsals', MODE_INFO.rehearsal.tip],
-  ['counted,controlled,ladder,rehearsal', 'All counted', 'Team games, question tests, ladder and rehearsals. Practice games are left out.'],
+  ['counted,controlled,ladder,tournament,rehearsal', 'All counted', 'Team games, question tests, ladder, tournaments and rehearsals. Practice games are left out.'],
   ['sim', 'Simulated', 'Computer against computer, from our simulator.'],
   ['outside', 'Outside data', 'Published win rates from outside the team.'],
 ];
 
 
 export function MatchupsPage() {
-  const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
+  const [modes, setModes] = useState('counted,controlled,ladder,tournament,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
   // Which table help the games were played with. '' means any, including games logged by hand.
   const [assist, setAssist] = useState('');
