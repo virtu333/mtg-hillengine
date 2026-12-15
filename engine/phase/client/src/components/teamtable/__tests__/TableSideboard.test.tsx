@@ -13,7 +13,10 @@ vi.mock("../../../game/dispatch.ts", () => ({
   dispatchAction: (action: unknown) => dispatchMock(action),
 }));
 vi.mock("../../card/CardImage.tsx", () => ({ CardImage: () => null }));
-vi.mock("../GameNotes.tsx", () => ({ gameNotesKey: () => null, GameNotes: () => null }));
+vi.mock("../GameNotes.tsx", () => ({
+  gameNotesKey: () => "ABCD-3",
+  GameNotes: ({ game, lost }: { game: number; lost: boolean }) => <span>{`Notes on game ${game}${lost ? ", lost" : ""}`}</span>,
+}));
 vi.mock("../../../services/scryfall.ts", () => ({
   fetchCardData: (name: string) =>
     Promise.resolve({
@@ -75,6 +78,14 @@ describe("team table sideboarding", () => {
         sideboard: [{ name: "Negate", count: 2 }, { name: "Spell Snare", count: 1 }],
       },
     });
+  });
+
+  it("asks why game 1 was lost, also after a reload while boarding", () => {
+    show({}, { match_games: [{ game_number: 1, starting_player: 0, winner: 1, turns: 7 }] });
+    expect(screen.getByText("Notes on game 1, lost")).toBeInTheDocument();
+    cleanup();
+    show({ score: { p0_wins: 1, p1_wins: 0, draws: 0 } }, { match_games: [{ game_number: 1, starting_player: 0, winner: 0, turns: 7 }] });
+    expect(screen.getByText("Notes on game 1")).toBeInTheDocument();
   });
 
   it("makes the chooser pick play or draw before Ready", () => {

@@ -63,7 +63,7 @@ describe("game notes", () => {
 
   it("keeps what was typed before the saved note loads", async () => {
     const ws = workspace([{ game: 1, note: "old", lossReason: "Matchup" }]);
-    render(<GameNotes matchKey="ABCD-3" game={1} lost />);
+    render(<GameNotes matchKey="ABCD-4" game={1} lost />);
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "new" } });
     await act(async () => {
@@ -71,7 +71,28 @@ describe("game notes", () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
     expect(screen.getByRole("textbox")).toHaveValue("new");
-    expect(ws.puts).toEqual([{ key: "ABCD-3", game: 1, note: "new", lossReason: "Matchup" }]);
+    expect(ws.puts).toEqual([{ key: "ABCD-4", game: 1, note: "new", lossReason: "Matchup" }]);
+  });
+
+  // Ready in sideboarding remounts the notes box; the saved copy it reads can
+  // arrive before the save that just left.
+  it("keeps what was just typed when the box remounts before the save lands", async () => {
+    const ws = workspace([]);
+    const first = render(<GameNotes matchKey="EFGH-1" game={1} lost={false} />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    first.unmount();
+
+    render(<GameNotes matchKey="EFGH-1" game={1} lost={false} />);
+    expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
   });
 
   it("files notes only on the server game running now", () => {

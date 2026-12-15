@@ -36,16 +36,24 @@ interface GameNotesProps {
  * Notes on one game, and why you lost it, saved to the workspace as you type.
  * The workspace files them on the match's game once the match is reported.
  */
+/**
+ * What this page last wrote for each game. The notes box remounts when the
+ * player presses Ready in sideboarding; the saved copy it reads then can
+ * arrive before the save that just left, so this page's own text wins.
+ */
+const written = new Map<string, { note?: string; reason?: string }>();
+
 export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
-  const [note, setNote] = useState("");
-  const [reason, setReason] = useState("");
+  const id = `${matchKey}#${game}`;
+  const [note, setNote] = useState(() => written.get(id)?.note ?? "");
+  const [reason, setReason] = useState(() => written.get(id)?.reason ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved" | "failed">("");
   // A save sends both fields, so nothing is sent until the saved note is in
   // (or can't be read): an earlier save would blank the field not yet loaded.
   // What the player changed before then wins over it, field by field.
   const loaded = useRef(false);
   const edited = useRef({ note: false, reason: false });
-  const current = useRef({ note: "", reason: "" });
+  const current = useRef({ note: written.get(id)?.note ?? "", reason: written.get(id)?.reason ?? "" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The save still waiting for its delay; sent at once if the screen goes away.
   const pending = useRef<string | null>(null);
@@ -72,6 +80,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   const edit = (field: "note" | "reason", value: string) => {
     edited.current[field] = true;
     current.current = { ...current.current, [field]: value };
+    written.set(id, { ...written.get(id), [field]: value });
     if (field === "note") setNote(value);
     else setReason(value);
     if (loaded.current) schedule();
@@ -85,9 +94,11 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
     const finish = (saved?: { note: string; lossReason?: string }) => {
       if (!live) return;
       loaded.current = true;
+      // Per field: this mount's edit, else this page's last write, else the saved copy.
+      const ours = written.get(id);
       const next = {
-        note: edited.current.note || !saved ? current.current.note : saved.note,
-        reason: edited.current.reason || !saved ? current.current.reason : (saved.lossReason ?? ""),
+        note: edited.current.note ? current.current.note : (ours?.note ?? saved?.note ?? current.current.note),
+        reason: edited.current.reason ? current.current.reason : (ours?.reason ?? saved?.lossReason ?? current.current.reason),
       };
       current.current = next;
       setNote(next.note);
@@ -102,7 +113,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- schedule reads refs; reload only for another game
-  }, [matchKey, game]);
+  }, [matchKey, game, id]);
 
   useEffect(
     () => () => {

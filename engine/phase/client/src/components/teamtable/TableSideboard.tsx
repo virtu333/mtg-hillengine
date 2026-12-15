@@ -128,11 +128,6 @@ export function TableSideboard({ opponent, opponentName }: TableSideboardProps) 
   const gameState = useGameStore((s) => s.gameState);
   const me = usePlayerId();
 
-  // Who won the game just played: the score before boarding against the score now.
-  const lastScore = useRef<MatchScore | null>(null);
-  const boarding = waitingFor?.type === "BetweenGamesSideboard";
-  if (!boarding && gameState?.match_score) lastScore.current = gameState.match_score;
-
   const keyRef = useRef<string | null>(null);
   keyRef.current = gameNotesKey() ?? keyRef.current;
 
@@ -141,10 +136,9 @@ export function TableSideboard({ opponent, opponentName }: TableSideboardProps) 
   if (!pool) return null;
   const data = waitingFor.data;
   const own = data.pending.find((e) => e.player === me);
-  const before = lastScore.current;
-  const myWins = (s: MatchScore) => (me === 0 ? s.p0_wins : s.p1_wins);
-  const theirWins = (s: MatchScore) => (me === 0 ? s.p1_wins : s.p0_wins);
-  const lostLast = before != null && theirWins(data.score) > theirWins(before) && myWins(data.score) === myWins(before);
+  // The game just played, as the engine recorded it, so a reload while boarding still knows.
+  const lastGame = gameState.match_games?.at(-1);
+  const lostLast = lastGame != null && lastGame.winner != null && lastGame.winner !== me;
 
   return (
     <Board
