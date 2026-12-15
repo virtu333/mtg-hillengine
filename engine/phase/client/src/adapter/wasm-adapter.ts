@@ -2449,6 +2449,7 @@ async function createMainThreadFallback(): Promise<MainThreadFallback> {
           contest: (command) => wasm.drive_contest_js(
             command.nowMs, Uint8Array.from(command.aiPlayers), Uint8Array.from(command.awayPlayers), command.clicks,
           ),
+          matchConcede: (actor) => wasm.concede_local_match(actor),
         });
       }),
 

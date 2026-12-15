@@ -192,6 +192,18 @@ export function commanderPartnerCandidates(first_commander: string, candidates: 
 export function companionCandidates(request: any): any;
 
 /**
+ * mtg-hillengine fork: "Concede entire match" in a local best-of-three
+ * against the bot. Online, the server applies the same forfeit for the seat
+ * bound to the connection (server-core `handle_match_concede_outcome`). A
+ * local game has no transport, so, as for [`submit_action`], the caller passes
+ * the local human's seat. Returns `submit_action`'s outcome shape: a forfeit
+ * the engine refuses (not a best-of-three, already over) and any call in a
+ * multiplayer session, where the transport owns match concedes, come back as
+ * a rejection. An error string means only that no game is installed.
+ */
+export function concede_local_match(actor: number): any;
+
+/**
  * Create a default 2-player game state.
  */
 export function create_initial_state(): any;
@@ -1023,6 +1035,7 @@ export interface InitOutput {
     readonly commanderCandidates: (a: any, b: any) => [number, number, number];
     readonly commanderPartnerCandidates: (a: number, b: number, c: any, d: any) => [number, number, number];
     readonly companionCandidates: (a: any) => [number, number, number];
+    readonly concede_local_match: (a: number) => any;
     readonly create_initial_state: () => any;
     readonly customFormatFromLobbyConfig: (a: number, b: number, c: any) => [number, number, number];
     readonly deckCopyLimit: (a: number, b: number) => any;

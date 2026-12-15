@@ -32,6 +32,8 @@ import { P2PGuestAdapter, P2PHostAdapter } from "../../adapter/p2p-adapter";
 import i18n from "../../i18n";
 import type { TransportConnection, TransportPeer } from "../../network/transport";
 import { WebSocketAdapter } from "../../adapter/ws-adapter";
+import { dispatchLocalMatchConcede } from "../../game/dispatch.ts";
+import { clearGame } from "../../stores/gameStore";
 import { usePreferencesStore } from "../../stores/preferencesStore";
 import { useUiStore } from "../../stores/uiStore";
 import { gameObjectFactory } from "../../test/factories/gameObjectFactory";
@@ -168,6 +170,9 @@ vi.mock("../../hooks/useGameDispatch.ts", () => ({
 // the bracket-violation modal, not action dispatch.
 vi.mock("../../game/dispatch.ts", () => ({
   dispatchAction: vi.fn(),
+  dispatchLocalMatchConcede: vi.fn(() => Promise.resolve({ status: "applied" })),
+  // Stub: only "applied" counts here; the superseded cases are dispatch's own.
+  reachedEngine: (outcome: { status: string }) => outcome.status === "applied",
   dispatchResolveAll: vi.fn(),
   processRemoteUpdate: vi.fn(),
   restoreGameState: vi.fn(),
@@ -590,9 +595,65 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     await act(async () => {});
     expect(screen.queryByText("Home")).toBeNull();
 
+    // Launch check 2026-12-15: "Concede entire match" in game 2 went to the
+    // home page. The engine records the forfeit instead, and the match ends on
+    // its result screen.
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    vi.mocked(clearGame).mockClear();
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    expect(dispatchLocalMatchConcede).toHaveBeenCalledWith(0);
+    await act(async () => {});
+    expect(screen.queryByText("Home")).toBeNull();
+    // Review: the engine can take the forfeit before the board shows it, so
+    // the finished match's saved position goes by the engine's answer, and
+    // Play again keeps its pointer.
+    expect(clearGame).toHaveBeenCalledWith("test-game-123", { keepActivePointer: true });
+  });
+
+  it("keeps the saved match when the engine refuses the match concede", async () => {
+    vi.mocked(dispatchLocalMatchConcede).mockResolvedValueOnce({
+      status: "refused",
+      error: new Error("Action not allowed"),
+    });
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    vi.mocked(clearGame).mockClear();
     act(() => (capturedGameMenuProps?.onConcede as () => void)());
     act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
-    expect(await screen.findByText("Home")).toBeInTheDocument();
+    await act(async () => {});
+    expect(dispatchLocalMatchConcede).toHaveBeenCalledWith(0);
+    expect(clearGame).not.toHaveBeenCalled();
+  });
+
+  // Review: desktop solo games reach this page as mode=ai on the native
+  // engine, whose transport applies the match forfeit.
+  it("concedes a desktop bot match through the native engine's transport", () => {
+    vi.mocked(dispatchLocalMatchConcede).mockClear();
+    const adapter = new FakeWebSocketAdapter();
+    const send = vi.spyOn(adapter, "sendMatchConcede").mockImplementation(() => {});
+    storeOverrides.adapter = adapter;
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    expect(send).toHaveBeenCalledOnce();
+    expect(dispatchLocalMatchConcede).not.toHaveBeenCalled();
+  });
+
+  it("offers no match concede once the match is over", () => {
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never, match_phase: "Completed" } as never);
+    renderGamePage("/game/test-game-123?mode=ai");
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    expect(capturedConcedeDialogProps?.matchAction).toBeUndefined();
   });
 
   it("leaves a single bot game at once from Phase's table", () => {
