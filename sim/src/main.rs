@@ -24,6 +24,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use clap::{Parser, Subcommand};
+use rayon::prelude::*;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -431,44 +432,72 @@ fn real_main() -> Result<(), String> {
 
     let bo3 = unit == "bo3";
     let plan = |me: usize, opp: usize| bo3.then(|| board::plan(&pool, &library, mode, core_outs, &loaded[me], &loaded[opp]));
-    let mut studies = Vec::new();
-    for i in 0..sides.len() {
-        for j in i + 1..sides.len() {
-            let first = pairing_seed(seed, &sides[i].deck.name, &sides[j].deck.name);
-            let s = if bo3 {
-                let (pi, pj) = (plan(i, j), plan(j, i));
-                matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], first, pairs, &trust)
-            } else {
-                study::run_matchup(&pool, &sides[i], &sides[j], first, pairs, &trust)
-            };
-            print_study(&s);
-            studies.push(s);
-        }
+    // Every pairing and every control goes on the pool at once, one game or
+    // match per task, so no core waits at the end of one study for its
+    // slowest game while others are queued. Results come back in order and
+    // don't depend on the schedule.
+    let pairings: Vec<(usize, usize)> = (0..sides.len()).flat_map(|i| (i + 1..sides.len()).map(move |j| (i, j))).collect();
+    let plans: Vec<[Option<board::Plan>; 2]> = pairings.iter().map(|&(i, j)| [plan(i, j), plan(j, i)]).collect();
+    let mirror: Vec<Option<board::Plan>> = (0..sides.len()).map(|k| if controls > 0 { plan(k, k) } else { None }).collect();
+    let total = pairings.len() + if controls > 0 { sides.len() } else { 0 };
+    let done = std::sync::atomic::AtomicUsize::new(0);
+    let tick = |what: &str| {
+        let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        eprintln!("hillsim: {n} of {total} done ({what}, {:.0}s)", start.elapsed().as_secs_f64());
+    };
+    let (studies, ctl): (Vec<Study>, Vec<Control>) = rayon::join(
+        || {
+            pairings
+                .par_iter()
+                .zip(&plans)
+                .map(|(&(i, j), [pi, pj])| {
+                    let first = pairing_seed(seed, &sides[i].deck.name, &sides[j].deck.name);
+                    let s = if bo3 {
+                        matches::run_matchup(&pool, &sides[i], &sides[j], mode, [pi.as_ref(), pj.as_ref()], first, pairs, &trust)
+                    } else {
+                        study::run_matchup(&pool, &sides[i], &sides[j], first, pairs, &trust)
+                    };
+                    tick(&format!("{} vs {}", s.a.name, s.b.name));
+                    s
+                })
+                .collect()
+        },
+        || {
+            if controls == 0 {
+                return Vec::new();
+            }
+            sides
+                .par_iter()
+                .zip(&mirror)
+                .map(|(s, p)| {
+                    let c = if bo3 {
+                        matches::run_control(&pool, s, p.as_ref(), seed, controls)
+                    } else {
+                        study::run_control(&pool, s, seed, controls)
+                    };
+                    tick(&format!("control {}", c.deck));
+                    c
+                })
+                .collect()
+        },
+    );
+    for s in &studies {
+        print_study(s);
     }
-    let mut ctl = Vec::new();
-    if controls > 0 {
-        for (k, s) in sides.iter().enumerate() {
-            let c = if bo3 {
-                let p = plan(k, k);
-                matches::run_control(&pool, s, p.as_ref(), seed, controls)
-            } else {
-                study::run_control(&pool, s, seed, controls)
-            };
-            println!(
-                "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {} {}  {}  on the play in game 1 won {:.1}%{}",
-                c.deck,
-                c.pilot,
-                c.seat0_rate.p * 100.0,
-                c.seat0_rate.lo * 100.0,
-                c.seat0_rate.hi * 100.0,
-                c.seat0.n(),
-                if c.unit == "bo3" { "matches" } else { "games" },
-                if c.pass { "pass" } else { "FAIL" },
-                c.on_play_rate.p * 100.0,
-                if c.unresolved.total() > 0 { format!("  unresolved {}", c.unresolved.total()) } else { String::new() }
-            );
-            ctl.push(c);
-        }
+    for c in &ctl {
+        println!(
+            "control {} vs itself ({}): seat 0 won {:.1}% [{:.1}-{:.1}] of {} {}  {}  on the play in game 1 won {:.1}%{}",
+            c.deck,
+            c.pilot,
+            c.seat0_rate.p * 100.0,
+            c.seat0_rate.lo * 100.0,
+            c.seat0_rate.hi * 100.0,
+            c.seat0.n(),
+            if c.unit == "bo3" { "matches" } else { "games" },
+            if c.pass { "pass" } else { "FAIL" },
+            c.on_play_rate.p * 100.0,
+            if c.unresolved.total() > 0 { format!("  unresolved {}", c.unresolved.total()) } else { String::new() }
+        );
     }
     if games_csv {
         let path = out.with_extension("games.csv");
