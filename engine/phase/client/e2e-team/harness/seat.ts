@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 type Json = Record<string, unknown>;
 // The wire types live in the client's generated adapter types; the harness keeps them loose.
 const CLIENT_BUILD = join(dirname(fileURLToPath(import.meta.url)), "../../dist/build.json");
+/** Frames per rolling second this seat may send; phase-server drops past 30 per second (RATE_LIMIT_MESSAGES). */
+const SEND_BUDGET = 20;
 
 /**
  * The built client's commit. The server refuses a join between seats on
@@ -165,8 +167,33 @@ export class ProtocolSeat {
     if (Array.isArray(data.legal_actions)) this.legal = data.legal_actions as GameAction[];
   }
 
+  /**
+   * phase-server allows 30 application frames per socket per second and silently discards the
+   * rest when they carry no command id (the browser client's ids get a refusal instead; this
+   * seat sends none). Keep under it: at most SEND_BUDGET frames in any rolling second, in order.
+   */
+  private sentAt: number[] = [];
+  private outbox: Json[] = [];
+  private flushing: ReturnType<typeof setTimeout> | null = null;
+
   send(msg: Json): void {
-    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+    this.outbox.push(msg);
+    this.flush();
+  }
+
+  private flush(): void {
+    if (this.flushing) return;
+    while (this.outbox.length > 0) {
+      const now = Date.now();
+      this.sentAt = this.sentAt.filter((t) => now - t < 1000);
+      if (this.sentAt.length >= SEND_BUDGET) {
+        this.flushing = setTimeout(() => { this.flushing = null; this.flush(); }, 1000 - (now - this.sentAt[0]) + 1);
+        return;
+      }
+      const msg = this.outbox.shift()!;
+      this.sentAt.push(now);
+      if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+    }
   }
 
   /** Wait until `check` holds (re-checked on every message), or fail after `ms` with what was seen. */
@@ -254,6 +281,8 @@ export class ProtocolSeat {
 
   close(): void {
     clearInterval(this.heartbeat);
+    if (this.flushing) clearTimeout(this.flushing);
+    this.outbox = [];
     this.ws.close();
   }
 }
