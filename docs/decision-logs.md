@@ -18,11 +18,11 @@ On the server (`PHASE_DECISIONS_DIR`, `/data/decisions` on Railway), each match 
 
 Snapshots contain hidden information (both hands, library order). That is what makes exact replay possible. The exporter below turns a file into rows that carry only what the acting player could see.
 
-A typical match log is about 1 MB raw, mostly snapshots, and much smaller gzipped. When the match ends, the server gzips the file to `{recordId}.jsonl.gz` and sends it to the workspace (`POST /api/ingest/decisions?recordId=…`, same token as match reports). The gzipped copy stays on the server volume too.
+A typical match log is about 1 MB raw, mostly snapshots, and much smaller gzipped. When the match ends, the server gzips the file to `{recordId}.jsonl.gz` and sends it to the workspace (`POST /api/ingest/decisions?recordId=…`, same token as match reports). Matches and logs wait in an outbox on the server volume (`{PHASE_DECISIONS_DIR}/outbox`) until the workspace takes them, so a workspace outage or redeploy loses nothing. The gzipped copy stays on the server volume too.
 
 ## Getting it out
 
-From the workspace (team password as a bearer token):
+From the workspace, as an admin (signed in, or with the workspace's `ADMIN_TOKEN` as a bearer token; the team password can send logs but not read them):
 
 - `GET /api/export/decisions.jsonl`: one line per log with the matching workspace match: date, session, mode (controlled, exploration, …), seats (player, deck, version), each game's winner, play/draw, loss reason and note, the match's loss reasons, notes and tags. Seat 0 in the log is side A of the match.
 - `GET /api/decisions/{recordId}/log`: the gzipped log.

@@ -55,6 +55,49 @@ describe('profiles', () => {
     expect(legacy.status).toBe(200);
   });
 
+  it('lets the team password read and send results, and nothing else', async () => {
+    const app = make({ adminToken: 'admin-secret' });
+    const as = (token: string) => (method: string, path: string, body?: unknown) =>
+      app.request(path, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const team = as('team-secret'), admin = as('admin-secret');
+    expect((await team('GET', '/api/decks')).status).toBe(200);
+    expect(await (await team('GET', '/api/auth/me')).json()).toEqual({ service: true, admin: false });
+    // Writes other than results are refused, and so are admin routes.
+    expect((await team('POST', '/api/decks', { name: 'Izzet', text: '4 Opt' })).status).toBe(403);
+    expect((await team('POST', '/api/players', { name: 'Rae' })).status).toBe(403);
+    expect((await team('GET', '/api/auth/invites')).status).toBe(401); // needs a profile
+    expect((await team('GET', '/api/export/decisions.jsonl')).status).toBe(403);
+    expect((await team('GET', '/api/admin/backup')).status).toBe(403);
+    // Results go in (here a record that fails validation: past the gate, refused by the endpoint).
+    expect((await team('POST', '/api/ingest/match', {})).status).toBe(400);
+    expect((await team('POST', '/api/ingest/sim', {})).status).toBe(400);
+    // The admin token can do what the team password used to.
+    expect((await admin('POST', '/api/players', { name: 'Rae' })).status).toBe(201);
+    expect(await (await admin('GET', '/api/auth/me')).json()).toEqual({ legacy: true, admin: true });
+    expect((await as('wrong')('GET', '/api/decks')).status).toBe(401);
+  });
+
+  it('marks cookies Secure only over https when set to auto', async () => {
+    const app = createApp({ store: new Store(':memory:'), cards, auth: { secureCookies: 'auto', publicUrl: 'https://ws.example' } });
+    const signup = (url: string, headers: Record<string, string> = {}) =>
+      app.request(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ name: `P${Math.random().toString(36).slice(2, 8)}`, password: 'long enough', invite: 'x' }) });
+    const first = await signup('http://localhost:8787/api/auth/signup');
+    expect(first.status).toBe(201);
+    expect(first.headers.get('set-cookie')).not.toMatch(/Secure/);
+    const b = await signup('http://ws.internal/api/auth/signup', { 'x-forwarded-proto': 'https' });
+    expect(b.status).toBe(400); // closed after the first profile: no invite code
+    const db = new Store(':memory:');
+    const open = createApp({ store: db, cards, auth: { secureCookies: 'auto' } });
+    const viaProxy = await open.request('http://ws.internal/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-proto': 'https' }, body: JSON.stringify({ name: 'Ana', password: 'long enough' }) });
+    expect(viaProxy.headers.get('set-cookie')).toMatch(/Secure/);
+    const open2 = createApp({ store: new Store(':memory:'), cards, auth: { secureCookies: 'auto' } });
+    const plain = await open2.request('http://192.168.1.5:8787/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Ana', password: 'long enough' }) });
+    expect(plain.headers.get('set-cookie')).not.toMatch(/Secure/);
+    const open3 = createApp({ store: new Store(':memory:'), cards, auth: { secureCookies: 'auto', publicUrl: 'https://ws.example' } });
+    const behindHttpsUrl = await open3.request('http://ws.example/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Ana', password: 'long enough' }) });
+    expect(behindHttpsUrl.headers.get('set-cookie')).toMatch(/Secure/);
+  });
+
   it('never sends password hashes out with players', async () => {
     const app = make();
     const b = browser(app);
@@ -64,7 +107,7 @@ describe('profiles', () => {
     expect(JSON.stringify(ps)).not.toContain('scrypt');
   });
 
-  it('lets anyone join with an invite until it expires or is revoked, and only admins make them', async () => {
+  it('lets anyone join with an invite until it expires or is revoked', async () => {
     const app = make();
     const admin = browser(app);
     await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
@@ -74,7 +117,6 @@ describe('profiles', () => {
     expect(week).toBeLessThan(7.1 * 864e5);
     const sam = browser(app);
     expect((await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: inv.id.toLowerCase() })).status).toBe(201);
-    expect((await sam.req('POST', '/api/auth/invites')).status).toBe(403);
     const kim = browser(app);
     expect((await kim.req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: inv.id })).status).toBe(201);
     expect((await admin.req('GET', '/api/auth/invites')).json).toEqual([expect.objectContaining({ id: inv.id, joined: ['Sam', 'Kim'] })]);
@@ -82,6 +124,25 @@ describe('profiles', () => {
     expect((await browser(app).req('POST', '/api/auth/signup', { name: 'SAM', password: 'long enough', invite: inv.id })).status).toBe(409);
     await admin.req('DELETE', `/api/auth/invites/${inv.id}`);
     expect((await browser(app).req('POST', '/api/auth/signup', { name: 'Lee', password: 'long enough', invite: inv.id })).status).toBe(400);
+  });
+
+  it('lets players make 3-day invites and manage only their own', async () => {
+    const app = make();
+    const admin = browser(app);
+    await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const adminCode = (await admin.req('POST', '/api/auth/invites')).json.id;
+    const sam = browser(app);
+    await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: 'team-secret' });
+    const made = await sam.req('POST', '/api/auth/invites?days=30');
+    expect(made.status).toBe(201);
+    expect(Math.round((Date.parse(made.json.expiresAt) - Date.now()) / 864e5)).toBe(3);
+    expect((await sam.req('GET', '/api/auth/invites')).json.map((i: any) => i.id)).toEqual([made.json.id]);
+    expect((await sam.req('DELETE', `/api/auth/invites/${adminCode}`)).status).toBe(403);
+    expect((await browser(app).req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: made.json.id })).status).toBe(201);
+    expect((await admin.req('GET', '/api/auth/invites')).json).toHaveLength(2);
+    expect((await admin.req('DELETE', `/api/auth/invites/${made.json.id}`)).status).toBe(200);
+    expect((await sam.req('GET', '/api/auth/invites')).json).toEqual([]);
+    expect((await browser(app).req('POST', '/api/auth/invites')).status).toBe(401);
   });
 
   it('lets admins pick how long an invite lasts', async () => {
@@ -126,8 +187,8 @@ describe('profiles', () => {
   });
 
   it('claims a player who already has matches, so their record carries over', async () => {
-    const app = make();
-    const legacy = { authorization: 'Bearer team-secret' };
+    const app = make({ adminToken: 'admin-secret' });
+    const legacy = { authorization: 'Bearer admin-secret' };
     const created = await app.request('/api/players', { method: 'POST', headers: { ...legacy, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Rae' }) });
     const id = (await created.json()).id;
     const b = browser(app);

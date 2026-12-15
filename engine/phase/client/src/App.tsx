@@ -23,6 +23,8 @@ import { useCloudSyncStore } from "./stores/cloudSyncStore";
 import { useEffectiveOffline } from "./stores/connectivityStore";
 import { MenuPage } from "./pages/MenuPage";
 import { applyDeckQueryParam, isTeamMode, START_PATH } from "./config/teamMode";
+import { teamClosedDecklists } from "./config/teamClosedDecklists";
+import { setClosedDecklistSource } from "./adapter/aiHandReading";
 import { applyTableQueryParam } from "./config/teamTable";
 
 const GamePage = lazy(() =>
@@ -74,6 +76,10 @@ function GameRouteElement() {
 export function App() {
   // Team build: before the router reads the address and any page reads the active deck.
   useState(applyDeckQueryParam);
+  // Team build: a closed-decklist bot assumes you are on one of the team's decks.
+  useState(() => {
+    if (isTeamMode()) setClosedDecklistSource(teamClosedDecklists);
+  });
   useState(applyTableQueryParam);
   return (
     <BrowserRouter useTransitions={false}>

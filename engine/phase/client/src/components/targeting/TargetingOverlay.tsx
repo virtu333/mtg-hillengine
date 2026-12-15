@@ -370,8 +370,17 @@ export function TargetingOverlay({
     observer.observe(line);
     return () => observer.disconnect();
   }, [activeModeLabel, canActForWaitingState, enginePrompt, isOpponentChosenSlot, slotProgress, sourceName, t, triggerDamageAmount]);
+  // Name where the candidates are: Superior Spider-Man copies a creature card
+  // from either graveyard, not a permanent.
+  const copyCandidateZones = isCopyTargetChoice
+    ? new Set(waitingFor.data.valid_targets.map((id) => objects?.[id]?.zone))
+    : null;
   const overlayPrompt = isCopyTargetChoice
-    ? t("targeting.choosePermanentToCopy")
+    ? copyCandidateZones?.size === 1 && copyCandidateZones.has("Graveyard")
+      ? t("targeting.chooseGraveyardCardToCopy")
+      : copyCandidateZones?.has("Battlefield") && copyCandidateZones.size === 1
+        ? t("targeting.choosePermanentToCopy")
+        : t("targeting.chooseCardToCopy")
     : isCopyRetarget
       ? (() => {
           const slots = waitingFor.data.target_slots;

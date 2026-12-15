@@ -6964,6 +6964,7 @@ pub(super) fn handle_resolution_choice(
                 decline_runs_continuation,
                 cardinality,
                 pending_mana_ability,
+                hand_choice: _,
             },
             GameAction::SelectCards { cards: chosen },
         ) => {

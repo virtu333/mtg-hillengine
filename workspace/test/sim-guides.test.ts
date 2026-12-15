@@ -6,9 +6,11 @@ import { cards, izzet } from './fixtures.ts';
 
 // Sideboarding in simulated matches: the guide export hillsim reads, and how sideboarded results are shown.
 let app: ReturnType<typeof createApp>;
+// Set-up goes through the admin token; the scripts' own calls (sim:guides, sim:push) use the team password.
+const admin = { authorization: 'Bearer admin-secret' };
 const team = { authorization: 'Bearer team-secret' };
-const call = async (method: string, path: string, body?: unknown) => {
-  const res = await app.request(`http://ws.test${path}`, { method, headers: { host: 'ws.test', 'content-type': 'application/json', ...team }, body: body === undefined ? undefined : JSON.stringify(body) });
+const call = async (method: string, path: string, body?: unknown, auth = admin) => {
+  const res = await app.request(`http://ws.test${path}`, { method, headers: { host: 'ws.test', 'content-type': 'application/json', ...auth }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
   let json: any; try { json = JSON.parse(text); } catch { json = text; }
   return { status: res.status, json };
@@ -16,7 +18,7 @@ const call = async (method: string, path: string, body?: unknown) => {
 const otherList = izzet.replace('4 Play with Fire', '4 Negate').replace('4 Negate\n4 Abrade', '4 Abrade');
 
 beforeEach(() => {
-  app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret' });
+  app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret', auth: { adminToken: 'admin-secret' } });
 });
 
 describe('guides for the simulator', () => {
@@ -36,6 +38,7 @@ describe('guides for the simulator', () => {
     expect((await call('PATCH', `/api/guides/${g.id}`, { frozen: true })).status).toBe(200);
     out = (await call('GET', '/api/sim/guides')).json;
     expect(out.decks[0].guide.id).toBe(g.id);
+    expect((await call('GET', '/api/sim/guides', undefined, team)).json.decks).toEqual(out.decks);
     expect(out.decks[0].guide.branches[1].opponent).toBe('Izzet Control');
     expect(out.decks[0].main.find((e: any) => e.name === 'Opt').qty).toBe(4);
     expect(out.decks[0].side.length).toBeGreaterThan(0);
@@ -50,7 +53,7 @@ describe('guides for the simulator', () => {
       unresolved: { unfinished: 0, engine_errors: 0, samples: [] }, mean_turns: 8, label: 'x', caveats: [], digest: 'd', replay_check: 'ok',
     });
     const rep = (board: string | undefined, s: ReturnType<typeof study>) => ({ tool: { name: 'hillsim', version: '1' }, engine: { name: 'antikythera', version: '1' }, ...(board ? { board } : {}), studies: [s], controls: [] });
-    expect((await call('POST', '/api/ingest/sim', rep(undefined, study('old', [])))).status).toBe(201);
+    expect((await call('POST', '/api/ingest/sim', rep(undefined, study('old', [])), team)).status).toBe(201);
     expect((await call('POST', '/api/ingest/sim', rep('guides', study('new', ['default plan: 2 in on the play, 2 on the draw', 'no sideboarding'])))).status).toBe(201);
     expect((await call('POST', '/api/ingest/sim', rep('sometimes', study('bad', [])))).status).toBe(400);
     const m = (await call('GET', '/api/analytics/sim-matrix')).json;

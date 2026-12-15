@@ -724,7 +724,13 @@
     "castFromZone": "Aus {{zone}} wirken: {{name}}",
     "activateFromZone": "Aus {{zone}} aktivieren: {{name}}",
     "viewCount": "{{count}} ansehen",
-    "castableCount": "{{zone}} — {{count}} wirkbar"
+    "castableCount": "{{zone}} — {{count}} wirkbar",
+    "noVisibleCards": "Keine dieser Karten ist für dich sichtbar",
+    "libraryTop": "Oben",
+    "libraryFromTop_ordinal_one": "{{count}}. von oben",
+    "libraryFromTop_ordinal_two": "{{count}}. von oben",
+    "libraryFromTop_ordinal_few": "{{count}}. von oben",
+    "libraryFromTop_ordinal_other": "{{count}}. von oben"
   },
   "mana": {
     "free": "Gratis",
@@ -931,6 +937,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "Wähle eine bleibende Karte zum Kopieren",
+    "chooseGraveyardCardToCopy": "Wähle eine Karte aus einem Friedhof zum Kopieren",
+    "chooseCardToCopy": "Wähle eine Karte zum Kopieren",
     "retargetCopySlot": "Kopie neu anvisieren: Platz {{current}} von {{total}}",
     "chooseTargetForCopySlot": "Wähle ein Ziel für die Kopie: Platz {{current}} von {{total}}",
     "chooseNewTargetForCopy": "Wähle ein neues Ziel für die Kopie",
@@ -1556,7 +1564,8 @@
       "exileCount": "Exil ({{selected}}/{{count}})",
       "discardCount": "Abwerfen ({{selected}}/{{count}})",
       "collectCount": "Sammeln ({{total}}/{{minimum}})",
-      "labelCount": "{{label}} ({{selected}}/{{count}})"
+      "labelCount": "{{label}} ({{selected}}/{{count}})",
+      "continue": "Weiter"
     },
     "ringBearer": {
       "title": "Ringträger wählen",
@@ -1595,7 +1604,13 @@
       "badgeTop": "Oben {{order}}",
       "badgeBottom": "Unten",
       "hintSplit": "Zum Umsortieren ziehen · grüne Karten kommen nach oben (ganz links zuoberst), graue nach unten",
-      "hintSplitOrderOnly": "Ziehen oder die Pfeiltasten nutzen, um innerhalb jedes Stapels umzusortieren · welche Karten nach oben kommen, hat ein anderer Spieler gewählt"
+      "hintSplitOrderOnly": "Ziehen oder die Pfeiltasten nutzen, um innerhalb jedes Stapels umzusortieren · welche Karten nach oben kommen, hat ein anderer Spieler gewählt",
+      "destinationExile": "ins Exil",
+      "destinationGraveyard": "auf den Friedhof",
+      "subtitleExactStay_one": "Wähle {{count}} Karte",
+      "subtitleExactStay_other": "Wähle {{count}} Karten",
+      "subtitleUpToStay_one": "Wähle bis zu {{count}} Karte",
+      "subtitleUpToStay_other": "Wähle bis zu {{count}} Karten"
     },
     "reorder": {
       "moveEarlier": "{{card}} an Position {{position}} nach vorne verschieben",
@@ -1612,7 +1627,30 @@
       "subtitleReveal": "Wähle eine Karte zum Aufdecken oder lehne ab",
       "subtitleChoose": "Wähle eine Karte",
       "subtitleRevealAnyNumber": "Wähle beliebig viele Karten zum Aufdecken",
-      "subtitleChooseCount": "Wähle {{count}} Karten"
+      "subtitleChooseCount": "Wähle {{count}} Karten",
+      "titleHand": "Hand von {{player}}",
+      "titleYourHand": "Deine Hand",
+      "sourceFallback": "Dieser Effekt",
+      "onlyYouSee": " · Nur du siehst diese Karten",
+      "subtitleNoneEligible": "{{source}}: Keine Karte kann gewählt werden",
+      "subtitleMust_choose_one": "{{source}}: Wähle eine Karte",
+      "subtitleMust_choose_other": "{{source}}: Wähle {{count}} Karten",
+      "subtitleMust_discard_one": "{{source}}: Wähle eine Karte zum Abwerfen",
+      "subtitleMust_discard_other": "{{source}}: Wähle {{count}} Karten zum Abwerfen",
+      "subtitleMust_exile_one": "{{source}}: Wähle eine Karte zum Exilieren",
+      "subtitleMust_exile_other": "{{source}}: Wähle {{count}} Karten zum Exilieren",
+      "subtitleMay_choose_one": "{{source}}: Du kannst eine Karte wählen",
+      "subtitleMay_choose_other": "{{source}}: Du kannst {{count}} Karten wählen",
+      "subtitleMay_discard_one": "{{source}}: Du kannst eine Karte zum Abwerfen wählen",
+      "subtitleMay_discard_other": "{{source}}: Du kannst {{count}} Karten zum Abwerfen wählen",
+      "subtitleMay_exile_one": "{{source}}: Du kannst eine Karte zum Exilieren wählen",
+      "subtitleMay_exile_other": "{{source}}: Du kannst {{count}} Karten zum Exilieren wählen",
+      "confirm_discard": "{{name}} abwerfen",
+      "confirm_exile": "{{name}} exilieren",
+      "confirmEmpty_discard": "Abwerfen",
+      "confirmEmpty_exile": "Exilieren",
+      "notEligible": "Kann nicht gewählt werden",
+      "unseenCard": "Eine Karte, die du nicht gesehen hast"
     },
     "search": {
       "title": "Bibliothek durchsuchen",

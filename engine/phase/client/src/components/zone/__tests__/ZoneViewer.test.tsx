@@ -419,6 +419,110 @@ describe("ZoneViewer", () => {
     expect(screen.queryByLabelText("Mox Sapphire")).not.toBeInTheDocument();
   });
 
+  it("counts the whole library and says where each known card sits", () => {
+    // Augur of Autumn style knowledge two cards deep: the count is the library's,
+    // and the known card is labeled by position so it is never read as the top.
+    const hiddenTop = makeObject({ id: 21, zone: "Library", name: "Hidden card" });
+    const second = makeObject({
+      id: 20,
+      zone: "Library",
+      name: "Llanowar Elves",
+      display_visible_to_viewer: true,
+      keywords: [],
+      base_keywords: [],
+    });
+    const third = makeObject({ id: 22, zone: "Library", name: "Hidden card" });
+    const base = makeState(second);
+    const gameState = {
+      ...base,
+      objects: buildObjectMap(hiddenTop, second, third),
+      players: [
+        { ...base.players[0], graveyard: [], library: [hiddenTop.id, second.id, third.id] },
+        base.players[1],
+      ],
+    };
+    useGameStore.setState({
+      gameState,
+      waitingFor: gameState.waiting_for,
+      legalActions: [],
+      legalActionsByObject: {},
+      spellCosts: {},
+      dispatch,
+      gameMode: "ai",
+    });
+
+    render(<ZoneViewer zone="library" playerId={0} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Library (3)")).toBeInTheDocument();
+    expect(screen.getAllByTestId("card-image")).toHaveLength(1);
+    expect(screen.getByText("2nd from top")).toBeInTheDocument();
+  });
+
+  it("leaves out a card remembered from an earlier look in a rehearsal, keeping current reveals", () => {
+    const remembered = makeObject({
+      id: 20,
+      zone: "Library",
+      name: "Llanowar Elves",
+      display_visible_to_viewer: true,
+      keywords: [],
+      base_keywords: [],
+    });
+    const revealed = makeObject({
+      id: 21,
+      zone: "Library",
+      name: "Forest",
+      display_visible_to_viewer: true,
+      keywords: [],
+      base_keywords: [],
+    });
+    const base = makeState(remembered);
+    const gameState = {
+      ...base,
+      objects: buildObjectMap(revealed, remembered),
+      players: [{ ...base.players[0], graveyard: [], library: [revealed.id, remembered.id] }, base.players[1]],
+      revealed_cards: [revealed.id],
+      match_config: { match_type: "Bo1" as const, assist: "Rehearsal" as const },
+    };
+    useGameStore.setState({
+      gameState,
+      waitingFor: gameState.waiting_for,
+      legalActions: [],
+      legalActionsByObject: {},
+      spellCosts: {},
+      dispatch,
+      gameMode: "ai",
+    });
+
+    render(<ZoneViewer zone="library" playerId={0} onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText("Forest")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Llanowar Elves")).not.toBeInTheDocument();
+  });
+
+  it("says a library has cards the viewer can't see rather than calling it empty", () => {
+    const hidden = makeObject({ id: 21, zone: "Library", name: "Hidden card" });
+    const base = makeState(hidden);
+    const gameState = {
+      ...base,
+      objects: buildObjectMap(hidden),
+      players: [{ ...base.players[0], graveyard: [], library: [hidden.id] }, base.players[1]],
+    };
+    useGameStore.setState({
+      gameState,
+      waitingFor: gameState.waiting_for,
+      legalActions: [],
+      legalActionsByObject: {},
+      spellCosts: {},
+      dispatch,
+      gameMode: "ai",
+    });
+
+    render(<ZoneViewer zone="library" playerId={0} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Library (1)")).toBeInTheDocument();
+    expect(screen.getByText("None of these cards are visible to you")).toBeInTheDocument();
+  });
+
   it.each([0, 1])("dispatches the engine-surfaced play-from-top action for seat %i", (libraryOwner) => {
     // CR 401.5 + CR 118.9: with a TopOfLibraryCastPermission active (Future
     // Sight, Bolas's Citadel, Mystic Forge, …) the engine surfaces a play/cast

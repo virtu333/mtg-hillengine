@@ -2,13 +2,16 @@
 # Puts the web client behind the team's sign-in, and serves the team's decks.
 #
 # PHASE_WORKSPACE_URL is the workspace's private address, e.g.
-# http://mtg-hillengine.railway.internal:8787.
+# http://mtg-hillengine.railway.internal:8080 (the workspace's PORT on Railway).
 #
 # With TEAM_SIGN_IN=profiles and PHASE_WORKSPACE_URL: nginx asks the workspace
 # on every request whether the visitor is signed in, and sends anyone who is
 # not to the workspace to sign in (the workspace needs PUBLIC_URL and GAME_URL
 # for that). /api/auth/* is passed through to the workspace, which hands the
 # sign-in back to this domain and serves the player's profile (name, stops).
+#
+# TEAM_SIGN_IN=profiles without a usable PHASE_WORKSPACE_URL, or any other
+# TEAM_SIGN_IN value, stops the container instead of starting open.
 #
 # Otherwise, with TEAM_PASSWORD: HTTP basic auth, user "team".
 #
@@ -39,8 +42,22 @@ ns=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf 2>/dev/null ||
 case $ns in *:*) ns="[$ns]" ;; esac
 printf 'resolver %s valid=30s;\n' "${ns:-127.0.0.11}" > "$conf"
 
+# A sign-in that is asked for but can't be set up stops the container rather
+# than serving the client open.
+case ${TEAM_SIGN_IN:-} in
+  '' | profiles) ;;
+  *)
+    echo "30-team-auth.sh: unknown TEAM_SIGN_IN '${TEAM_SIGN_IN}' (use profiles, or leave it unset)" >&2
+    exit 1
+    ;;
+esac
+if [ "${TEAM_SIGN_IN:-}" = profiles ] && [ -z "$workspace" ]; then
+  echo "30-team-auth.sh: TEAM_SIGN_IN=profiles needs PHASE_WORKSPACE_URL (http:// or https://); refusing to start without sign-in" >&2
+  exit 1
+fi
+
 profiles=
-if [ "${TEAM_SIGN_IN:-}" = profiles ] && [ -n "$workspace" ]; then
+if [ "${TEAM_SIGN_IN:-}" = profiles ]; then
   profiles=1
   cat >> "$conf" <<EOF
 auth_request /_cw/check;

@@ -724,7 +724,13 @@
     "castFromZone": "Lancer depuis {{zone}} : {{name}}",
     "activateFromZone": "Activer depuis {{zone}} : {{name}}",
     "viewCount": "Voir {{count}}",
-    "castableCount": "{{zone}} — {{count}} lançable(s)"
+    "castableCount": "{{zone}} — {{count}} lançable(s)",
+    "noVisibleCards": "Aucune de ces cartes ne vous est visible",
+    "libraryTop": "Dessus",
+    "libraryFromTop_ordinal_one": "{{count}}e depuis le dessus",
+    "libraryFromTop_ordinal_two": "{{count}}e depuis le dessus",
+    "libraryFromTop_ordinal_few": "{{count}}e depuis le dessus",
+    "libraryFromTop_ordinal_other": "{{count}}e depuis le dessus"
   },
   "mana": {
     "free": "Gratuit",
@@ -931,6 +937,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "Choisissez un permanent à copier",
+    "chooseGraveyardCardToCopy": "Choisissez une carte d'un cimetière à copier",
+    "chooseCardToCopy": "Choisissez une carte à copier",
     "retargetCopySlot": "Recibler la copie : emplacement {{current}} sur {{total}}",
     "chooseTargetForCopySlot": "Choisissez la cible de la copie : emplacement {{current}} sur {{total}}",
     "chooseNewTargetForCopy": "Choisissez une nouvelle cible pour la copie",
@@ -1556,7 +1564,8 @@
       "exileCount": "Exiler ({{selected}}/{{count}})",
       "discardCount": "Défausser ({{selected}}/{{count}})",
       "collectCount": "Collecter ({{total}}/{{minimum}})",
-      "labelCount": "{{label}} ({{selected}}/{{count}})"
+      "labelCount": "{{label}} ({{selected}}/{{count}})",
+      "continue": "Continuer"
     },
     "ringBearer": {
       "title": "Choisir le porteur de l'Anneau",
@@ -1595,7 +1604,13 @@
       "badgeTop": "Dessus {{order}}",
       "badgeBottom": "Dessous",
       "hintSplit": "Glissez pour réorganiser · les vertes vont dessus (la première tout en haut), les grises dessous",
-      "hintSplitOrderOnly": "Glissez ou utilisez les flèches pour réorganiser dans chaque pile · un autre joueur a choisi les cartes qui vont dessus"
+      "hintSplitOrderOnly": "Glissez ou utilisez les flèches pour réorganiser dans chaque pile · un autre joueur a choisi les cartes qui vont dessus",
+      "destinationExile": "en exil",
+      "destinationGraveyard": "dans le cimetière",
+      "subtitleExactStay_one": "Sélectionnez {{count}} carte",
+      "subtitleExactStay_other": "Sélectionnez {{count}} cartes",
+      "subtitleUpToStay_one": "Sélectionnez jusqu'à {{count}} carte",
+      "subtitleUpToStay_other": "Sélectionnez jusqu'à {{count}} cartes"
     },
     "reorder": {
       "moveEarlier": "Déplacer {{card}} en position {{position}} vers l’avant",
@@ -1612,7 +1627,30 @@
       "subtitleReveal": "Choisissez une carte à révéler, ou refusez",
       "subtitleChoose": "Choisissez une carte",
       "subtitleRevealAnyNumber": "Choisissez un nombre quelconque de cartes à révéler",
-      "subtitleChooseCount": "Choisissez {{count}} cartes"
+      "subtitleChooseCount": "Choisissez {{count}} cartes",
+      "titleHand": "Main de {{player}}",
+      "titleYourHand": "Votre main",
+      "sourceFallback": "Cet effet",
+      "onlyYouSee": " · Vous seul voyez ces cartes",
+      "subtitleNoneEligible": "{{source}} : aucune carte ne peut être choisie",
+      "subtitleMust_choose_one": "{{source}} : choisissez une carte",
+      "subtitleMust_choose_other": "{{source}} : choisissez {{count}} cartes",
+      "subtitleMust_discard_one": "{{source}} : choisissez une carte à défausser",
+      "subtitleMust_discard_other": "{{source}} : choisissez {{count}} cartes à défausser",
+      "subtitleMust_exile_one": "{{source}} : choisissez une carte à exiler",
+      "subtitleMust_exile_other": "{{source}} : choisissez {{count}} cartes à exiler",
+      "subtitleMay_choose_one": "{{source}} : vous pouvez choisir une carte",
+      "subtitleMay_choose_other": "{{source}} : vous pouvez choisir {{count}} cartes",
+      "subtitleMay_discard_one": "{{source}} : vous pouvez choisir une carte à défausser",
+      "subtitleMay_discard_other": "{{source}} : vous pouvez choisir {{count}} cartes à défausser",
+      "subtitleMay_exile_one": "{{source}} : vous pouvez choisir une carte à exiler",
+      "subtitleMay_exile_other": "{{source}} : vous pouvez choisir {{count}} cartes à exiler",
+      "confirm_discard": "Défausser {{name}}",
+      "confirm_exile": "Exiler {{name}}",
+      "confirmEmpty_discard": "Défausser",
+      "confirmEmpty_exile": "Exiler",
+      "notEligible": "Ne peut pas être choisie",
+      "unseenCard": "Une carte que vous n'avez pas vue"
     },
     "search": {
       "title": "Chercher dans la bibliothèque",

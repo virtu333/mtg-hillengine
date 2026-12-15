@@ -724,7 +724,13 @@
     "castFromZone": "Lancia da {{zone}}: {{name}}",
     "activateFromZone": "Attiva da {{zone}}: {{name}}",
     "viewCount": "Vedi {{count}}",
-    "castableCount": "{{zone}} — {{count}} lanciabili"
+    "castableCount": "{{zone}} — {{count}} lanciabili",
+    "noVisibleCards": "Nessuna di queste carte ti è visibile",
+    "libraryTop": "In cima",
+    "libraryFromTop_ordinal_one": "{{count}}ª dall'alto",
+    "libraryFromTop_ordinal_two": "{{count}}ª dall'alto",
+    "libraryFromTop_ordinal_few": "{{count}}ª dall'alto",
+    "libraryFromTop_ordinal_other": "{{count}}ª dall'alto"
   },
   "mana": {
     "free": "Gratis",
@@ -931,6 +937,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "Scegli un permanente da copiare",
+    "chooseGraveyardCardToCopy": "Scegli una carta da un cimitero da copiare",
+    "chooseCardToCopy": "Scegli una carta da copiare",
     "retargetCopySlot": "Ribersaglia copia: slot {{current}} di {{total}}",
     "chooseTargetForCopySlot": "Scegli il bersaglio per la copia: slot {{current}} di {{total}}",
     "chooseNewTargetForCopy": "Scegli un nuovo bersaglio per la copia",
@@ -1556,7 +1564,8 @@
       "exileCount": "Esilia ({{selected}}/{{count}})",
       "discardCount": "Scarta ({{selected}}/{{count}})",
       "collectCount": "Raccogli ({{total}}/{{minimum}})",
-      "labelCount": "{{label}} ({{selected}}/{{count}})"
+      "labelCount": "{{label}} ({{selected}}/{{count}})",
+      "continue": "Continua"
     },
     "ringBearer": {
       "title": "Scegli il Portatore dell'Anello",
@@ -1595,7 +1604,13 @@
       "badgeTop": "Cima {{order}}",
       "badgeBottom": "Fondo",
       "hintSplit": "Trascina per riordinare · le verdi vanno in cima (la prima è la più alta), le grigie in fondo",
-      "hintSplitOrderOnly": "Trascina o usa le frecce per riordinare all’interno di ogni pila · un altro giocatore ha scelto quali carte vanno in cima"
+      "hintSplitOrderOnly": "Trascina o usa le frecce per riordinare all’interno di ogni pila · un altro giocatore ha scelto quali carte vanno in cima",
+      "destinationExile": "in esilio",
+      "destinationGraveyard": "nel cimitero",
+      "subtitleExactStay_one": "Seleziona {{count}} carta",
+      "subtitleExactStay_other": "Seleziona {{count}} carte",
+      "subtitleUpToStay_one": "Seleziona fino a {{count}} carta",
+      "subtitleUpToStay_other": "Seleziona fino a {{count}} carte"
     },
     "reorder": {
       "moveEarlier": "Sposta {{card}} in posizione {{position}} prima",
@@ -1612,7 +1627,30 @@
       "subtitleReveal": "Scegli una carta da rivelare, o rifiuta",
       "subtitleChoose": "Scegli una carta",
       "subtitleRevealAnyNumber": "Scegli un numero qualsiasi di carte da rivelare",
-      "subtitleChooseCount": "Scegli {{count}} carte"
+      "subtitleChooseCount": "Scegli {{count}} carte",
+      "titleHand": "Mano di {{player}}",
+      "titleYourHand": "La tua mano",
+      "sourceFallback": "Questo effetto",
+      "onlyYouSee": " · Solo tu vedi queste carte",
+      "subtitleNoneEligible": "{{source}}: nessuna carta può essere scelta",
+      "subtitleMust_choose_one": "{{source}}: scegli una carta",
+      "subtitleMust_choose_other": "{{source}}: scegli {{count}} carte",
+      "subtitleMust_discard_one": "{{source}}: scegli una carta da scartare",
+      "subtitleMust_discard_other": "{{source}}: scegli {{count}} carte da scartare",
+      "subtitleMust_exile_one": "{{source}}: scegli una carta da esiliare",
+      "subtitleMust_exile_other": "{{source}}: scegli {{count}} carte da esiliare",
+      "subtitleMay_choose_one": "{{source}}: puoi scegliere una carta",
+      "subtitleMay_choose_other": "{{source}}: puoi scegliere {{count}} carte",
+      "subtitleMay_discard_one": "{{source}}: puoi scegliere una carta da scartare",
+      "subtitleMay_discard_other": "{{source}}: puoi scegliere {{count}} carte da scartare",
+      "subtitleMay_exile_one": "{{source}}: puoi scegliere una carta da esiliare",
+      "subtitleMay_exile_other": "{{source}}: puoi scegliere {{count}} carte da esiliare",
+      "confirm_discard": "Scarta {{name}}",
+      "confirm_exile": "Esilia {{name}}",
+      "confirmEmpty_discard": "Scarta",
+      "confirmEmpty_exile": "Esilia",
+      "notEligible": "Non può essere scelta",
+      "unseenCard": "Una carta che non hai visto"
     },
     "search": {
       "title": "Cerca nel grimorio",

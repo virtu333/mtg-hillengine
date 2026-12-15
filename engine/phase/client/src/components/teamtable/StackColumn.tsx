@@ -39,6 +39,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
   const objects = useGameStore((s) => s.gameState?.objects);
   const groups = useGameStore((s) => s.gameState?.derived?.stack_display_groups);
   const details = useGameStore((s) => s.gameState?.derived?.stack_entry_details);
+  const revealedByEntry = useGameStore((s) => s.gameState?.derived?.stack_revealed_cards);
   const setStackFocus = useTableStore((s) => s.setStackFocus);
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
@@ -121,9 +122,15 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
         const modes = isSpell ? (detail?.selected_mode_labels ?? []) : [];
         const storm = detail?.provenance?.type === "Storm" ? ` (${detail.provenance.data.copy_count} copies)` : "";
         const context = (detail?.trigger_context ?? []).map((c) => c.label).filter(Boolean);
+        // CR 701.20a: names the engine keeps revealed with this entry (a card
+        // revealed to cast it), so they stay readable while it waits.
+        const revealed = revealedByEntry?.[String(entry.id)] ?? [];
+        const targetText = targets.length ? ` · targets ${targets.join(", ")}` : "";
+        const revealedText = revealed.length ? ` · revealed ${revealed.join(", ")}` : "";
+        // An ability's targets lead, so the shortening only ever cuts its rules text.
         const line = isSpell
-          ? `${head}${targets.length ? ` · targets ${targets.join(", ")}` : ""}`
-          : shorten(`${who} · ${description ?? detail?.kind_label ?? "Ability"}${storm}`);
+          ? `${head}${targetText}${revealedText}`
+          : shorten(`${who}${targetText}${revealedText} · ${description ?? detail?.kind_label ?? "Ability"}${storm}`, 110);
         const spellNote = [
           ...(announced.length ? [`Cast ${announced.join(", ")}.`] : []),
           ...modes.map((mode) => `Mode: ${mode}`),

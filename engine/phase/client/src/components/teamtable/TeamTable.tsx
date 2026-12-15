@@ -13,6 +13,7 @@ import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multipla
 import { teamProfileName } from "../../stores/teamIdentity.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { getBoardOpponentIds } from "../../viewmodel/gameStateView.ts";
+import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts";
 import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
 import { BattlefieldSide } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
@@ -27,6 +28,7 @@ import { TableGameOver } from "./TableGameOver.tsx";
 import { TableSideboard } from "./TableSideboard.tsx";
 import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
+import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
 import { StepStrip, StopsEditor } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
@@ -105,7 +107,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
-  const { mode: assist } = useAssist();
+  const { mode: assist, features: assistFeatures } = useAssist();
   useFullControlPerTurn();
   useLogClosedByDefault();
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
@@ -130,6 +132,21 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openPanel, setOpenPanel]);
 
+  // "!" opens the problem report, wherever the pointer is. Not while typing.
+  useEffect(() => {
+    if (!canReport()) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "!" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpenPanel("report");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [setOpenPanel]);
+
   const opponent = getBoardOpponentIds(gameState, me)[0] ?? (me === 0 ? 1 : 0);
   // Subscribe so names arriving from the server redraw the plates.
   useMultiplayerStore((s) => s.playerNames);
@@ -141,6 +158,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     ? `${myTurn ? "Your" : `${oppName}'s`} turn ${gameState.turn_number}`
     : "";
   const oppHand = gameState?.players[opponent]?.hand.length ?? 0;
+  const oppKnown = knownCardsToDraw(knownPileCards(gameState, opponent, "hand"), assistFeatures.knownCards).length;
   const score = gameState?.match_score;
   const gameNumber = gameState?.game_number ?? 1;
   const scoreLine = (() => {
@@ -163,8 +181,8 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           if (e.target === e.currentTarget && openPanel) setOpenPanel(null);
         }}
       >
-        <OpponentHand playerId={opponent} count={oppHand} />
-        <Plate playerId={opponent} name={oppName} sub={`Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
+        <OpponentHand playerId={opponent} />
+        <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
 
@@ -212,6 +230,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
               </button>
             )}
             <MotionMenuItems />
+            {canReport() && (
+              <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
+                Report a problem <span className="tt-mk">!</span>
+              </button>
+            )}
             <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
               Settings
             </button>
@@ -223,6 +246,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
                 Concede
               </button>
             )}
+          </div>
+        )}
+        {openPanel === "report" && (
+          <div className="tt-menu" style={{ top: 60, right: 28 }}>
+            <ReportForm viewer={me} onClose={() => setOpenPanel(null)} />
           </div>
         )}
         {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}

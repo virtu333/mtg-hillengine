@@ -17580,6 +17580,59 @@ impl<'de> Deserialize<'de> for CompanionRevealChoice {
     }
 }
 
+/// CR 701.20a + CR 701.20e: what a `WaitingFor::RevealChoice` chooser is
+/// looking at when the choice is made from another player's revealed or
+/// looked-at hand (Duress, Thoughtseize, Deep-Cavern Bat): whose hand, the
+/// resolving source, how the hand was shown, and what happens to the chosen
+/// card. Every field is public — the target, the source and its rules text
+/// are on the stack — so viewers need no redaction of it. Clients use it to
+/// show the whole hand beside the eligible cards and to name the action.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RevealHandChoice {
+    /// The player whose hand the cards are in.
+    pub hand_owner: PlayerId,
+    /// The spell or ability that revealed or looked at the hand.
+    pub source_id: ObjectId,
+    /// CR 701.20a reveal (everyone sees) or CR 701.20e look (chooser only).
+    pub exposure: HandExposure,
+    /// What the resolving ability does next with the chosen card, when it is
+    /// one of the shapes a client can name. `None` leaves the verb generic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen_card_fate: Option<ChosenCardFate>,
+}
+
+/// CR 701.20a / CR 701.20e: how a hand was shown for a `RevealHandChoice`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HandExposure {
+    /// CR 701.20a: revealed to all players.
+    Revealed,
+    /// CR 701.20e: looked at by the chooser only.
+    LookedAt,
+}
+
+/// What a hand-choice ability does with the chosen card next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "data")]
+pub enum ChosenCardFate {
+    /// CR 701.9a: the hand's owner discards it (Duress, Thoughtseize).
+    Discard,
+    /// It is put into another zone (Deep-Cavern Bat exiles it).
+    MoveTo { zone: Zone },
+}
+
+impl ChosenCardFate {
+    /// The fate a hand-choice continuation gives the chosen card, read from
+    /// the continuation effect itself; `None` for any other continuation.
+    pub fn of_continuation(effect: &crate::types::ability::Effect) -> Option<Self> {
+        use crate::types::ability::Effect;
+        match effect {
+            Effect::DiscardCard { .. } => Some(Self::Discard),
+            Effect::ChangeZone { destination, .. } => Some(Self::MoveTo { zone: *destination }),
+            _ => None,
+        }
+    }
+}
+
 /// A player's complete response to a pre-game companion offer.
 ///
 /// This is deliberately an enum rather than `Option<CompanionRevealChoice>`:
@@ -27188,6 +27241,11 @@ pub enum WaitingFor {
         /// Its production resumes from this record once the selection is made.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pending_mana_ability: Option<Box<PendingManaAbility>>,
+        /// CR 701.20a + CR 701.20e: set when the choice is made from a hand
+        /// revealed or looked at by a resolving ability, so the chooser can be
+        /// shown the whole hand and the action named. Public information.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hand_choice: Option<Box<RevealHandChoice>>,
     },
     /// Player is choosing card(s) from a filtered library search.
     SearchChoice {
@@ -53892,6 +53950,7 @@ mod option_point_tests {
             decline_runs_continuation: false,
             cardinality: crate::types::ability::ObjectSelectionCardinality::SINGLE,
             pending_mana_ability: None,
+            hand_choice: None,
         }
     }
 

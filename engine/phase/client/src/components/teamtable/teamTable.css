@@ -242,6 +242,29 @@
   flex: none;
 }
 
+/* A card you know in the opponent's hand (revealed, looked at): the top of its
+   face shows below the edge with its name; hover drops the whole card into view. */
+.tt-back.tt-known { position: relative; overflow: hidden; background: #111; border: 2px solid var(--tt-gold); z-index: 1; }
+.tt-back.tt-known .tt-face { position: absolute; inset: 0; transform: translateY(62px); }
+.tt-back.tt-known > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: rgba(10, 14, 12, 0.82);
+  color: var(--tt-text);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tt-back.tt-known:hover { transform: translateY(62px); z-index: 25; }
+.tt-back.tt-known:hover .tt-face { transform: none; }
+.tt-back.tt-known:hover > span { display: none; }
+
 /* ── Rows ──────────────────────────────────────────────── */
 .tt-row {
   position: absolute;
@@ -306,6 +329,20 @@
   justify-content: center;
   font-size: 14px;
   font-weight: 600;
+}
+/* A known library top lies face up; the count sits on it. Dashed gold: only you see it. */
+.tt-lib.tt-lib-top { position: relative; padding: 0; overflow: hidden; background: #111; border: 2px solid var(--tt-line-2); }
+.tt-lib.tt-lib-top.tt-private { border: 2px dashed var(--tt-gold); }
+.tt-lib.tt-lib-top .tt-face { position: absolute; inset: 0; }
+.tt-lib.tt-lib-top > span {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(10, 14, 12, 0.82);
+  font-size: 12px;
+  font-weight: 700;
 }
 .tt-gy {
   position: relative;
@@ -461,6 +498,8 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-over-title { font-size: 28px; font-weight: 700; }
 .tt-over-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 4px; }
 .tt-over-actions .tt-btn { min-width: 0; height: 46px; font-size: 15px; }
+.tt-link { margin-right: auto; border: 0; background: transparent; padding: 0; font-size: 13px; color: var(--tt-muted); }
+.tt-link:hover { color: var(--tt-text-2); text-decoration: underline; }
 .tt-notes { display: flex; flex-direction: column; gap: 14px; }
 .tt-notes label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
 .tt-notes textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
@@ -470,6 +509,13 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-notes-tags button.on { background: var(--tt-text); color: #17181c; border-color: var(--tt-text); font-weight: 600; }
 .tt-notes-status { font-size: 12px; color: #9bd3ae; min-height: 16px; }
 .tt-notes-status.bad { color: #e8a87c; }
+.tt-report { display: flex; flex-direction: column; gap: 10px; }
+.tt-report label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
+.tt-report textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-report-foot { display: flex; align-items: center; gap: 8px; }
+.tt-report-foot .tt-notes-status { flex: 1; }
+.tt-report-foot .tt-pill:disabled { opacity: 0.5; }
+.tt-menu .tt-report { width: 340px; padding: 6px; }
 
 /* ── Sideboarding ─────────────────────────────────────── */
 .tt-sb { position: absolute; inset: 0; z-index: 36; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 48%, var(--tt-felt-0) 0%, var(--tt-felt-1) 70%, var(--tt-felt-2) 100%); }

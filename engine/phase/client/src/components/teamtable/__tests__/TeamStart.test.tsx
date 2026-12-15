@@ -12,6 +12,11 @@ vi.mock("../../../constants/storage.ts", async (importOriginal) => ({
   loadSavedDeck: (name: string) => (name === "Dimir Control (team)" ? { main_deck: [], sideboard: [] } : null),
 }));
 
+vi.mock("../../../services/deckSubmission.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../services/deckSubmission.ts")>()),
+  submitParsedDeck: async () => ({ main_deck: [], sideboard: [] }),
+}));
+
 const source = { url: "wss://team.test/ws" } as LobbySource;
 
 function game(over: Partial<LobbyGame> = {}): LobbyGame {
@@ -56,6 +61,7 @@ describe("team start page", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("only offers a teammate's open Standard server game", () => {
@@ -82,5 +88,82 @@ describe("team start page", () => {
     expect(where.textContent).toContain("mode=join");
     expect(where.textContent).toContain("code=ABC123");
     expect(startHosting).not.toHaveBeenCalled();
+  });
+
+  describe("workspace lobby", () => {
+    const cancelHosting = vi.fn();
+    let answers: Record<string, unknown>[] = [];
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+
+    beforeEach(() => {
+      cancelHosting.mockClear();
+      calls.length = 0;
+      answers = [];
+      useMultiplayerStore.setState({
+        hostingServer: "wss://team.test/ws",
+        playerSlots: [],
+        pendingGameRoute: null,
+        cancelHosting: () => {
+          cancelHosting();
+          useMultiplayerStore.setState({ hostingStatus: "idle" });
+        },
+        ensureSubscriptionSocket: async () => ({ serverInfo: { mode: "Full" } }) as never,
+      });
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify(answers.shift() ?? { status: "open" }), { status: 200 });
+      }));
+    });
+
+    it("opens the listed game under its code, privately, with the host's settings", async () => {
+      show("vs=teammate&match=bo1&assist=rehearsal&lobby=L1&code=QWE123");
+      await act(async () => {});
+      expect(startHosting).toHaveBeenCalledTimes(1);
+      const [settings, , server] = startHosting.mock.calls[0];
+      expect(settings).toMatchObject({ requestedCode: "QWE123", public: false, matchType: "Bo1", assist: "Rehearsal", displayName: "Sam" });
+      expect(server).toBe("wss://team.test/ws");
+      expect(listing).toBeNull();
+    });
+
+    it("checks in while waiting, shows the invite link, and stops when the workspace closed the game", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      answers = [{ status: "open", invite: "https://ws.test/#/join/L1" }, { status: "closed" }];
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      await act(async () => { useMultiplayerStore.setState({ hostingStatus: "waiting", hostGameCode: "QWE123" }); });
+      expect(calls[0]).toEqual({ url: "/api/auth/lobby", body: { id: "L1", status: "waiting" } });
+      expect(await screen.findByText("ws.test/#/join/L1")).toBeInTheDocument();
+      expect(document.title).toBe("Waiting for a teammate");
+      await act(async () => { vi.advanceTimersByTime(15_000); });
+      await act(async () => {});
+      expect(cancelHosting).toHaveBeenCalled();
+      expect(screen.getByText("This game is closed")).toBeInTheDocument();
+    });
+
+    it("says who joined and tells the workspace when the game starts", async () => {
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      await act(async () => { useMultiplayerStore.setState({ hostingStatus: "waiting", hostGameCode: "QWE123" }); });
+      await act(async () => {
+        useMultiplayerStore.setState({ playerSlots: [
+          { playerId: 0, name: "Sam", kind: { type: "JoinedHuman" } },
+          { playerId: 1, name: "Ana", kind: { type: "JoinedHuman" } },
+        ] as never });
+      });
+      expect(screen.getByText("Ana joined")).toBeInTheDocument();
+      expect(document.title).toBe("Ana joined");
+      await act(async () => { useMultiplayerStore.setState({ hostingStatus: "idle", pendingGameRoute: "/game/x?mode=host" }); });
+      expect(calls.at(-1)?.body).toEqual({ id: "L1", status: "started" });
+    });
+
+    it("joins a listed game by its code without looking at the server's list", async () => {
+      show("vs=teammate&match=bo3&join=ABC123");
+      const where = await screen.findByTestId("where");
+      expect(where.textContent).toContain("mode=join");
+      expect(where.textContent).toContain("code=ABC123");
+      expect(where.textContent).toContain(`server=${encodeURIComponent("wss://team.test/ws")}`);
+      expect(startHosting).not.toHaveBeenCalled();
+      expect(listing).toBeNull();
+    });
   });
 });
