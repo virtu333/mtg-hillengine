@@ -11,7 +11,9 @@ import type { AttackTarget, GameState, ObjectId } from "../../adapter/types.ts";
  */
 export function priorityWindowKey(g: GameState | null | undefined): string {
   if (!g) return "";
-  return `${g.game_number ?? 1}:${g.turn_number}:${g.phase}:${g.stack.length}:${g.stack[g.stack.length - 1]?.id ?? ""}`;
+  // A partial state (a snapshot before the first full one) may carry no stack.
+  const stack = g.stack ?? [];
+  return `${g.game_number ?? 1}:${g.turn_number}:${g.phase}:${stack.length}:${stack[stack.length - 1]?.id ?? ""}`;
 }
 
 /** Presentation-only state of the team table: what is hovered and highlighted. */
