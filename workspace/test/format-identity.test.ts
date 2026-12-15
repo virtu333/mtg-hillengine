@@ -172,9 +172,11 @@ describe('format identity: the outside reviewer\'s checks', () => {
     const std = await deck('Izzet Prowess', 'standard', izzet);
     await deck('Izzet Prowess', 'modern', izzet);
     await deck('Golgari', 'modern', otherList, 'gauntlet');
-    // Sam picks the Standard list for a counted game, then plays the same 75 in a Modern game.
-    expect((await call('POST', '/api/play', { versionId: std.version.id, mode: 'counted' })).status).toBe(200);
-    const r = await call('POST', '/api/ingest/match', record({ format: 'modern', startedAt: new Date().toISOString() }), team);
+    // Sam hosts a counted game with the Standard list, then the same 75 is played in it as a Modern game.
+    const h = await call('POST', '/api/play', { versionId: std.version.id, opponent: 'teammate', host: true, mode: 'counted' });
+    expect(h.status).toBe(200);
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    const r = await call('POST', '/api/ingest/match', record({ recordId: `${code}-1-ab`, format: 'modern', startedAt: new Date().toISOString() }), team);
     const m = store.get<any>('matches', r.json.matchId);
     expect(m.format).toBe('modern');
     expect(m.tags).toContain('not-the-picked-list');
