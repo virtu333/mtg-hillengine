@@ -43,7 +43,7 @@ Each name is added once. A seeded deck that is later edited, renamed, archived o
 
 ## Profiles and sign-in
 
-Everyone signs in with their own profile: a name and password, Discord, or both. A profile is the player of that name, so matches already logged under that name stay theirs. Making a profile needs an invite code (admins make them on their profile page; each works once, for 14 days), the old team password, or membership of the team's Discord server when `DISCORD_GUILD_ID` is set. The first profile is an admin. Admins can make other admins and turn profiles off.
+Everyone signs in with their own profile: a name and password, Discord, or both. A profile is the player of that name, so matches already logged under that name stay theirs. Making a profile needs an invite code (admins make them on their profile page; anyone can join with a code until it expires, after a week by default, or an admin revokes it), the old team password, or membership of the team's Discord server when `DISCORD_GUILD_ID` is set. The first profile is an admin. Admins can make other admins and turn profiles off.
 
 The profile page shows the player's record. The game client takes its player name and stops from the profile and saves stop changes back to it, so they follow the player between devices.
 
