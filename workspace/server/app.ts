@@ -944,14 +944,31 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   // The Phase server records every decision in team games and sends the gzipped log here when
   // the match ends, keyed by the same recordId as the match record. Rows for training come from
   // the engine's exporter (phase-decisions); this keeps the files and pairs them with our notes.
-  /** `engine` names the engine whose match record has the same recordId (older logs: phase-rs). */
-  type DecisionLog = { id: string; recordId: string; engine?: string; bytes: number; receivedAt: string };
+  /**
+   * `engine` names the engine whose match record has the same recordId (older logs: phase-rs).
+   * `file` is the log's file name in decisionsDir (older logs: `<recordId>.jsonl.gz`).
+   */
+  type DecisionLog = { id: string; recordId: string; engine?: string; file?: string; bytes: number; receivedAt: string };
+  const PHASE_ENGINE = 'phase-rs';
   const ENGINE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
   // Phase record ids are game code, generation and seed joined by dashes; anything else is refused
   // rather than rewritten, so two ids can never share a file.
   const RECORD_ID = /^[A-Za-z0-9_-]{1,200}$/;
-  const decisionPath = (recordId: string) => path.join(decisionsDir!, `${recordId}.jsonl.gz`);
-  const decisionLogId = (recordId: string) => createHash('sha256').update(recordId).digest('hex').slice(0, 32);
+  // Two engines can use the same record id, so a log is kept per engine. Phase logs keep the ids
+  // and file names they had before logs were told apart; '@' can't appear in either part.
+  const sha32 = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32);
+  const decisionLogId = (engine: string, recordId: string) => sha32(engine === PHASE_ENGINE ? recordId : `${engine}:${recordId}`);
+  const decisionFile = (engine: string, recordId: string) => (engine === PHASE_ENGINE ? `${recordId}.jsonl.gz` : `${engine}@${recordId}.jsonl.gz`);
+  const engineOfLog = (log: DecisionLog) => log.engine ?? PHASE_ENGINE;
+  /** The stored log of this engine's record, if any. */
+  const findDecisionLog = (engine: string, recordId: string): DecisionLog | undefined => {
+    const own = store.get<DecisionLog>('decisionLogs', decisionLogId(engine, recordId));
+    if (own && engineOfLog(own) === engine) return own;
+    // Before logs were told apart, another engine's log was stored under the bare record id.
+    const old = engine === PHASE_ENGINE ? undefined : store.get<DecisionLog>('decisionLogs', sha32(recordId));
+    return old && engineOfLog(old) === engine ? old : undefined;
+  };
+  const decisionLogPath = (log: DecisionLog) => path.join(decisionsDir!, log.file ?? `${log.recordId}.jsonl.gz`);
   app.post('/api/ingest/decisions', async (c) => {
     if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
     const recordId = c.req.query('recordId') ?? '';
@@ -962,26 +979,33 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const buf = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
     // gzip magic number: the log must arrive compressed.
     if (buf.length < 2 || buf[0] !== 0x1f || buf[1] !== 0x8b) throw bad('Send the log gzipped.');
+    const existing = findDecisionLog(engine, recordId);
+    const log: DecisionLog = { id: existing?.id ?? decisionLogId(engine, recordId), recordId, engine, file: existing?.file ?? decisionFile(engine, recordId), bytes: buf.length, receivedAt: now() };
     // Temp file, then rename: a restart mid-write never leaves a cut-off log under the real name.
-    writeFileAtomic(decisionPath(recordId), buf);
-    const existing = store.get<DecisionLog>('decisionLogs', decisionLogId(recordId));
-    store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, engine, bytes: buf.length, receivedAt: now() });
-    return c.json({ recordId, bytes: buf.length }, existing ? 200 : 201);
+    writeFileAtomic(decisionLogPath(log), buf);
+    store.put<DecisionLog>('decisionLogs', log);
+    return c.json({ recordId, engine, bytes: buf.length }, existing ? 200 : 201);
   });
   // Raw logs hold both hands and every result, so they stay with admins and scripts
   // (blind review serves positions through server/reviews.ts instead).
   const { isAdmin } = mountReviews(app, {
     store, cards, phase, authRequired,
-    logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
+    // Blind review replays logs on the Phase server, so it only sees Phase logs.
+    logPath: (recordId) => {
+      const log = decisionsDir && RECORD_ID.test(recordId) ? findDecisionLog(PHASE_ENGINE, recordId) : undefined;
+      return log && decisionLogPath(log);
+    },
   });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   mountEvents(app, { store, isAdmin, reader: events });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
-    if (!decisionsDir || !RECORD_ID.test(recordId) || !store.get('decisionLogs', decisionLogId(recordId))) throw notFound('Decision log');
+    const engine = c.req.query('engine') ?? PHASE_ENGINE;
+    const log = decisionsDir && RECORD_ID.test(recordId) && ENGINE_NAME.test(engine) ? findDecisionLog(engine, recordId) : undefined;
+    if (!log) throw notFound('Decision log');
     let buf: Buffer;
-    try { buf = readFileSync(decisionPath(recordId)); } catch { throw notFound('Decision log'); }
+    try { buf = readFileSync(decisionLogPath(log)); } catch { throw notFound('Decision log'); }
     return c.body(new Uint8Array(buf), 200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="${recordId}.jsonl.gz"` });
   });
   /**
@@ -1003,12 +1027,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return v ? { deck: d?.name, version: v.number, versionId: v.id } : undefined;
     };
     const lines = store.all<DecisionLog>('decisionLogs').map((log) => {
-      const m = log.engine ? byRecord.get(`${log.engine}:${log.recordId}`) : byRecord.get(`phase-rs:${log.recordId}`) ?? byId.get(log.recordId) ?? undefined;
+      const m = log.engine ? byRecord.get(`${log.engine}:${log.recordId}`) : byRecord.get(`${PHASE_ENGINE}:${log.recordId}`) ?? byId.get(log.recordId) ?? undefined;
       const s = m ? sessions.get(m.sessionId) : undefined;
+      const engine = engineOfLog(log);
       return JSON.stringify({
         recordId: log.recordId,
-        engine: log.engine ?? 'phase-rs',
-        log: `/api/decisions/${encodeURIComponent(log.recordId)}/log`,
+        engine,
+        log: `/api/decisions/${encodeURIComponent(log.recordId)}/log${engine === PHASE_ENGINE ? '' : `?engine=${encodeURIComponent(engine)}`}`,
         bytes: log.bytes,
         receivedAt: log.receivedAt,
         match: m ? {
@@ -1463,7 +1488,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * The registered version a seat played, looked up among decks of the match's format only:
    * the same 75 can be registered in two formats, and each format keeps its own results.
    */
-  function versionForSeat(seat: GameRecord['seats'][number], engine: string, format: string, nameForNew?: string): DeckVersion {
+  function versionForSeat(seat: GameRecord['seats'][number], engine: string, format: string, nameForNew?: string, filedAs?: string): DeckVersion {
     if (seat.deckVersionId) {
       const v = mustGet<DeckVersion>('versions', seat.deckVersionId, 'Version');
       const vf = formatOfVersion(v.id);
@@ -1473,6 +1498,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parsed = typeof seat.deck === 'string' ? (() => { const p = parseDecklist(seat.deck as string); return resolveNames(p, cards); })() : resolveNames({ main: (seat.deck as DeckLists).main, side: (seat.deck as DeckLists).side ?? [], companion: (seat.deck as DeckLists).companion }, cards);
     const lists: DeckLists = { main: parsed.main, side: parsed.side, companion: parsed.companion };
     const hash = deckHash(lists);
+    // A match sent again stays with the version it was filed under while the list is the same,
+    // even if another deck with this list was registered since.
+    const kept = filedAs ? store.get<DeckVersion>('versions', filedAs) : undefined;
+    if (kept && kept.hash === hash && formatOfVersion(kept.id) === format) return kept;
     // The newest version with this list: after Make main, games go to the new main version, not the variant it came from.
     const inFormat = new Set(store.all<Deck>('decks').filter((d) => d.format === format).map((d) => d.id));
     const hit = store.all<DeckVersion>('versions').filter((v) => v.hash === hash && inFormat.has(v.deckId)).at(-1);
@@ -1550,8 +1579,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const was = existing && formatOfMatch(existing);
     if (was && rec.format && rec.format !== was) throw bad(`This match was recorded as ${formatLabel(was)}, not ${formatLabel(rec.format)}.`);
     const format = rec.format ?? was ?? 'standard';
-    const a = versionForSeat(rec.seats[0], rec.engine.name, format);
-    const b = versionForSeat(rec.seats[1], rec.engine.name, format);
+    // Records can arrive late or twice. One that knows less than the match already filed (fewer
+    // games, or not finished when the match is) is older and changes nothing.
+    if (existing && (rec.games.length < existing.games.length || (existing.complete && !rec.complete))) {
+      const s = store.get<Session>('sessions', existing.sessionId);
+      return { created: false, matchId: existing.id, sessionId: existing.sessionId, counts: !!s && existing.complete && matchMode(existing, new Map([[s.id, s]])) !== 'exploration', stale: true };
+    }
+    const a = versionForSeat(rec.seats[0], rec.engine.name, format, undefined, existing?.aVersionId);
+    const b = versionForSeat(rec.seats[1], rec.engine.name, format, undefined, existing?.bVersionId);
     let sessionId = rec.sessionId;
     if (sessionId && !store.get('sessions', sessionId)) throw bad('Unknown sessionId.');
     if (sessionId) checkSessionFormat(sessionId, format);
@@ -1579,10 +1614,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       notes: existing?.notes ?? '', tags: existing?.tags ?? [...(rec.usedManualMode ? ['manual-mode'] : []), ...(pickTag ? [pickTag] : []), ...(rec.format ? [] : ['format-not-reported'])], createdAt: existing?.createdAt ?? now(),
     };
     // Keep what the team already added: loss tags, notes, the opponent's archetype.
+    // Matched by game number: a record may list the games in another order.
     if (existing) {
-      m.games.forEach((g, i) => {
-        if (existing.games[i]?.lossReason) g.lossReason = existing.games[i].lossReason;
-        if (existing.games[i]?.note) g.note = existing.games[i].note;
+      m.games.forEach((g) => {
+        const was = existing.games.find((x) => x.number === g.number);
+        if (was?.lossReason) g.lossReason = was.lossReason;
+        if (was?.note) g.note = was.note;
       });
       m.lossReasons = existing.lossReasons;
     }
