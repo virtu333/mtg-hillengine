@@ -11678,6 +11678,10 @@ pub struct DigSecondKeepPrompt {
     /// its own library math.
     #[serde(default)]
     pub library_owner: PlayerId,
+    /// CR 701.20a + CR 701.20e: the second keep's cards are revealed to every
+    /// player when chosen, like the first keep's (`DigChoice::reveal_kept`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reveal_kept: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27109,6 +27113,12 @@ pub enum WaitingFor {
         /// (including a second keep).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         constraint: Option<ChooseFromZoneConstraint>,
+        /// CR 701.20a + CR 701.20e: the pile is a private look, and the cards
+        /// the player keeps are revealed to every player when the keep is
+        /// submitted ("you may reveal a [quality] card from among them",
+        /// `Effect::Dig::reveal_kept_only`). False on every other prompt.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        reveal_kept: bool,
     },
     /// CR 401.2 + CR 701.20e + CR 608.2c: After a `DigChoice`'s keep-selection
     /// has been routed to its destination, a Telling Time-class dig partitions
@@ -29329,6 +29339,12 @@ pub enum WaitingFor {
         /// (CR 107.1c). Engine-computed so no client derives the limit.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_total: Option<u32>,
+        /// CR 608.2d: the controller removes exactly `max_total` counters and
+        /// chooses their kinds: "remove a counter from her" with more than one
+        /// kind there (Leatherhead, Swamp Stalker). False on "any number" and
+        /// "up to N" prompts, where fewer is legal.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        exact: bool,
         pending_effect: Box<ResolvedAbility>,
     },
     /// CR 107.1c + CR 107.14: "Pay any amount of {E}" — mid-resolution prompt.
@@ -75004,6 +75020,7 @@ Go for the Goal! — {3}, {T}: Until end of turn, target creature gains \"Whenev
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         }));
         variants.push(Box::new(WaitingFor::new_dig_rest_split(
             PlayerId(0),

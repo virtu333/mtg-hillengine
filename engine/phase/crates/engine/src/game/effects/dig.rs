@@ -102,6 +102,19 @@ pub fn resolve(
             None,
         ),
     };
+    // CR 701.20a + CR 701.20e: "look at the top N … you may reveal a [quality]
+    // card from among them" looks privately and reveals only the kept cards,
+    // when they are chosen. The parser marks the Dig `reveal` for its
+    // antecedent logic, so the pile's publicity is decided here.
+    let reveal_kept = is_reveal
+        && matches!(
+            &ability.effect,
+            Effect::Dig {
+                reveal_kept_only: true,
+                ..
+            }
+        );
+    let is_reveal = is_reveal && !reveal_kept;
 
     // CR 122.1 + CR 614.1c: resolve entry-counter counts to concrete u32
     // values up front so the prompt and the zone-move pipeline carry
@@ -243,6 +256,12 @@ pub fn resolve(
             &cards,
         );
     }
+    if reveal_kept {
+        // CR 608.2c: the chain after this Dig was assembled for a reveal, so it
+        // keeps reading the looked-at pile as this instruction's population.
+        // `last_revealed_ids` is rules bookkeeping that no viewer receives.
+        super::record_revealed_result(state, cards.clone());
+    }
 
     // Pre-compute selectable cards by evaluating the filter against each card.
     // CR 107.3a + CR 601.2b: Use ability context so dynamic thresholds (e.g.
@@ -279,6 +298,15 @@ pub fn resolve(
         && second_keep.is_none()
     {
         if let Some(dest) = kept_dest {
+            if reveal_kept {
+                reveal_kept_cards(
+                    state,
+                    ability.controller,
+                    &selectable_cards,
+                    Some(dest),
+                    events,
+                );
+            }
             resolve_mass_put_all(
                 state,
                 ability,
@@ -336,10 +364,12 @@ pub fn resolve(
                 second,
                 &cards,
                 library_owner,
+                reveal_kept,
             ))
         }),
         prior_kept: vec![],
         constraint,
+        reveal_kept,
     };
 
     events.push(GameEvent::EffectResolved {
@@ -418,6 +448,7 @@ fn second_keep_prompt(
     second: &DigSecondKeep,
     cards: &[ObjectId],
     library_owner: PlayerId,
+    reveal_kept: bool,
 ) -> DigSecondKeepPrompt {
     let selectable_cards = if matches!(second.filter, TargetFilter::Any) {
         cards.to_vec()
@@ -439,7 +470,48 @@ fn second_keep_prompt(
         enter_with_counters: resolve_entry_counters(state, ability, &second.enter_with_counters),
         prior_kept: Vec::new(),
         library_owner,
+        reveal_kept,
     }
+}
+
+/// CR 701.20a: reveal to every player the cards a look-then-reveal Dig keeps
+/// (`Effect::Dig::reveal_kept_only`), as they are chosen and before they move.
+/// The marker follows a card put into a hand (`GameState::disclosure_survivor`)
+/// and falls with any other zone change, like a reveal-dig's.
+///
+/// CR 701.20d: kept cards put back into the library (Fertile Thicket's "on top
+/// of your library") are reordered in the same action, and a reordered card is
+/// a new object nobody was shown. The event then carries no occurrences, so the
+/// end-of-action publication (`remember_public_reveals`) records no identity
+/// fact for the card's new position; the log keeps the names.
+pub(crate) fn reveal_kept_cards(
+    state: &mut GameState,
+    player: PlayerId,
+    kept: &[ObjectId],
+    kept_destination: Option<Zone>,
+    events: &mut Vec<GameEvent>,
+) {
+    if kept.is_empty() {
+        return;
+    }
+    for &card_id in kept {
+        state.revealed_cards.insert(card_id);
+    }
+    let card_names: Vec<String> = kept
+        .iter()
+        .filter_map(|id| state.objects.get(id).map(|o| o.name.clone()))
+        .collect();
+    let occurrences = if kept_destination == Some(Zone::Library) {
+        Vec::new()
+    } else {
+        state.disclosed_occurrences(kept)
+    };
+    events.push(GameEvent::CardsRevealed {
+        player,
+        occurrences,
+        card_ids: kept.to_vec(),
+        card_names,
+    });
 }
 
 /// CR 401.5: the top `count` cards of `owner`'s library, top first. If the
@@ -687,10 +759,12 @@ fn resolve_from_prior_look(
                 second,
                 &cards,
                 library_owner,
+                false,
             ))
         }),
         prior_kept: vec![],
         constraint,
+        reveal_kept: false,
     };
 
     events.push(GameEvent::EffectResolved {
@@ -977,6 +1051,7 @@ pub(crate) mod constrained_dig_fixture {
             rest_split_top_count: None,
             rest_order: DigRestOrder::Random,
             reveal: false,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source: DigSource::Library,
@@ -1039,6 +1114,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -1099,6 +1175,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: true,
+                reveal_kept_only: false,
                 enter_tapped: true,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -1219,6 +1296,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -1279,6 +1357,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -1339,6 +1418,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -1423,6 +1503,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         let action = GameAction::SelectCards {
             cards: kept.clone(),
@@ -1513,6 +1594,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         let mut events = Vec::new();
 
@@ -1582,6 +1664,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         state.park_ability_continuation(PendingContinuation::new(
             Box::new(ResolvedAbility::new(
@@ -1662,6 +1745,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
 
         let mut events = Vec::new();
@@ -1734,6 +1818,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
 
         let mut events = Vec::new();
@@ -1803,6 +1888,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
 
         let mut events = Vec::new();
@@ -1881,6 +1967,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         let mut gain_life = ResolvedAbility::new(
             Effect::GainLife {
@@ -1963,6 +2050,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         let mut gain_life = ResolvedAbility::new(
             Effect::GainLife {
@@ -2038,6 +2126,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         let mut gain_life = ResolvedAbility::new(
             Effect::GainLife {
@@ -2117,6 +2206,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -2200,6 +2290,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -2521,6 +2612,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -2584,6 +2676,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -2665,6 +2758,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
         let action = GameAction::SelectCards {
             cards: kept.clone(),

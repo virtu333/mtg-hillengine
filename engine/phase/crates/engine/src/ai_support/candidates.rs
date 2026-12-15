@@ -336,12 +336,37 @@ fn counter_removal_candidates(
     player: PlayerId,
     available: &[(crate::types::counter::CounterType, u32)],
     max_total: Option<u32>,
+    exact: bool,
 ) -> Vec<CandidateAction> {
-    let mut actions = vec![candidate(
-        GameAction::ChooseCountersToRemove { selections: vec![] },
-        TacticalClass::Selection,
-        Some(player),
-    )];
+    // CR 608.2d: an exact removal must take exactly `max_total`, so "remove
+    // none" is not legal there; offer each kind that can cover it alone.
+    let mut actions = Vec::new();
+    if exact {
+        let need = max_total.unwrap_or(0);
+        actions.extend(
+            available
+                .iter()
+                .filter(|(_, count)| need > 0 && *count >= need)
+                .map(|(counter_type, _)| {
+                    candidate(
+                        GameAction::ChooseCountersToRemove {
+                            selections: vec![CounterRemoveChoice {
+                                counter_type: counter_type.clone(),
+                                count: need,
+                            }],
+                        },
+                        TacticalClass::Selection,
+                        Some(player),
+                    )
+                }),
+        );
+    } else {
+        actions.push(candidate(
+            GameAction::ChooseCountersToRemove { selections: vec![] },
+            TacticalClass::Selection,
+            Some(player),
+        ));
+    }
     let mut budget = max_total.unwrap_or(u32::MAX);
     let remove_all: Vec<CounterRemoveChoice> = available
         .iter()
@@ -523,8 +548,9 @@ pub fn candidate_actions_exact(state: &GameState) -> Vec<CandidateAction> {
             player,
             available,
             max_total,
+            exact,
             ..
-        } => counter_removal_candidates(*player, available, *max_total),
+        } => counter_removal_candidates(*player, available, *max_total, *exact),
         // CR 603.3b: Trigger ordering enumeration. Full n! permutations explode
         // (8! = 40320) so cap at n <= 4 (24 perms); larger groups generate only
         // identity + reverse, which is enough variety for search lookahead to

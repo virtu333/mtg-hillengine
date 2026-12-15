@@ -2310,6 +2310,7 @@ fn bind_those_cards_bottom_to_prior_look(
         rest_split_top_count: None,
         rest_order,
         reveal: false,
+        reveal_kept_only: false,
         enter_tapped: false,
         enters_attacking: false,
         source: DigSource::PriorLook,

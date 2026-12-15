@@ -484,6 +484,7 @@ mod until_next_step_deadline_durations;
 mod until_self_cast_land_grant;
 mod until_source_leaves_cr610_3a;
 mod until_source_leaves_cr610_3b;
+mod untyped_counter_removal_choice;
 mod up_to_one_later_target_spells;
 mod urborg_scavengers_source_exiled_keyword_grant;
 mod urge_to_feed_regression;

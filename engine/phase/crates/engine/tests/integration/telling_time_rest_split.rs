@@ -1023,6 +1023,7 @@ fn a_library_bound_remainder_with_no_split_routes_uniformly() {
         second_keep: None,
         prior_kept: vec![],
         constraint: None,
+        reveal_kept: false,
     };
 
     runner
@@ -1080,6 +1081,7 @@ fn non_splitting_dig_still_auto_routes_its_whole_remainder() {
         second_keep: None,
         prior_kept: vec![],
         constraint: None,
+        reveal_kept: false,
     };
 
     runner
@@ -1157,6 +1159,7 @@ fn cross_player_split_cast_revealing(
         rest_split_top_count: Some(QuantityExpr::Fixed { value: top }),
         rest_order: DigRestOrder::Preserve,
         reveal,
+        reveal_kept_only: false,
         enter_tapped: false,
         enters_attacking: false,
         source: DigSource::Library,

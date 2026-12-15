@@ -3140,6 +3140,7 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
         ref second_keep,
         ref prior_kept,
         ref constraint,
+        reveal_kept,
     } = state.waiting_for
     {
         if !can_view_private_for_player(player) {
@@ -3191,6 +3192,8 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
                     prior_kept: prior_kept.iter().map(|_| ObjectId(0)).collect(),
                     // The budget is printed on the card (public); it names no card.
                     constraint: constraint.clone(),
+                    // Printed: the card says the kept card is revealed.
+                    reveal_kept,
                 };
             } else {
                 // CR 701.20e + CR 608.2h: private pile — every other viewer
@@ -3229,6 +3232,8 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
                     prior_kept: prior_kept.iter().map(|_| ObjectId(0)).collect(),
                     // The budget is printed on the card (public); it names no card.
                     constraint: constraint.clone(),
+                    // Printed: the card says the kept card is revealed.
+                    reveal_kept,
                 };
             }
         }
@@ -9263,6 +9268,7 @@ mod tests {
                     counter_type: None,
                     available: Vec::new(),
                     max_total: None,
+                    exact: false,
                     pending_effect: effect(),
                 }),
             ),

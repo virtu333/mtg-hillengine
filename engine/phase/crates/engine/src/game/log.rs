@@ -435,6 +435,14 @@ fn importance(event: &GameEvent) -> LogImportance {
         GameEvent::DamagePrevented { .. } | GameEvent::SpellCountered { .. } => {
             LogImportance::Context
         }
+        // CR 701.17a + CR 400.2: a card put from a library into a graveyard
+        // (mill, surveil, self-mill) becomes public; the timeline names it
+        // rather than leaving it to the Details view.
+        GameEvent::ZoneChanged {
+            from: Some(Zone::Library),
+            to: Zone::Graveyard,
+            ..
+        } => LogImportance::Context,
         // The remaining variants are deliberately listed rather than covered by a
         // wildcard. Adding a GameEvent must require an explicit presentation policy.
         // CR 701.17a + CR 701.17c: never narrated, because the paired `ZoneChanged`
@@ -2595,6 +2603,34 @@ mod tests {
             linked_exile: Vec::new(),
         };
         assert!(!should_exclude_event(&cast));
+    }
+
+    /// CR 701.17a + CR 400.2: a card milled or surveiled into a graveyard is
+    /// public, so the timeline shows it; a library-to-hand move stays a detail.
+    #[test]
+    fn library_to_graveyard_moves_reach_the_timeline() {
+        let to_graveyard = GameEvent::ZoneChanged {
+            object_id: ObjectId(7),
+            from: Some(crate::types::zones::Zone::Library),
+            to: crate::types::zones::Zone::Graveyard,
+            record: Box::new(crate::types::game_state::ZoneChangeRecord::test_minimal(
+                ObjectId(7),
+                Some(crate::types::zones::Zone::Library),
+                crate::types::zones::Zone::Graveyard,
+            )),
+        };
+        assert_eq!(importance(&to_graveyard), LogImportance::Context);
+        let to_hand = GameEvent::ZoneChanged {
+            object_id: ObjectId(8),
+            from: Some(crate::types::zones::Zone::Library),
+            to: crate::types::zones::Zone::Hand,
+            record: Box::new(crate::types::game_state::ZoneChangeRecord::test_minimal(
+                ObjectId(8),
+                Some(crate::types::zones::Zone::Library),
+                crate::types::zones::Zone::Hand,
+            )),
+        };
+        assert_eq!(importance(&to_hand), LogImportance::Detail);
     }
 
     #[test]

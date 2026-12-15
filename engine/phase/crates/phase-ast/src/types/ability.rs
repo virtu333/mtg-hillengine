@@ -26087,6 +26087,15 @@ pub enum Effect {
         /// CR 701.20a vs CR 701.20e: True = cards are revealed (public), false = looked at (private).
         #[serde(default)]
         reveal: bool,
+        /// CR 701.20a + CR 701.20e: "Look at the top N cards … you may reveal a
+        /// [quality] card from among them and put it into your hand" (Narset,
+        /// Ancient Stirrings, Fertile Thicket). The parser still marks such a
+        /// Dig `reveal` so its "revealed this way" antecedent logic is
+        /// unchanged, and sets this flag: the resolver then treats the pile as
+        /// a private look and reveals only the cards the player keeps, when
+        /// the keep is chosen. False on every other Dig.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        reveal_kept_only: bool,
         /// CR 614.1 / CR 110.5b: Kept cards routed to the battlefield enter
         /// tapped when true (Planar Genesis — "onto the battlefield tapped").
         #[serde(default)]

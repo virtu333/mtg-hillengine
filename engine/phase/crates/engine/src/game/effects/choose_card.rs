@@ -105,6 +105,7 @@ pub fn resolve(
         second_keep: None,
         prior_kept: vec![],
         constraint: None,
+        reveal_kept: false,
     };
 
     events.push(GameEvent::EffectResolved {
