@@ -12,6 +12,7 @@ import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { NO_IDS, priorityWindowKey, useTableStore } from "./tableStore.ts";
+import { cancelPassPress } from "./passPress.ts";
 
 const CARD_W = 130;
 const OVERLAP = 34;
@@ -119,6 +120,10 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
       e.preventDefault();
       e.stopPropagation();
       lift(null);
+      // A Space press still going down is cancelled with it: Esc means "not
+      // now", and the press must not become a held pass once the card is down.
+      // A running held pass stops on the next Esc (one thing per press).
+      cancelPassPress();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
