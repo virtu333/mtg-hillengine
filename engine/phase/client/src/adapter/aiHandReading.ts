@@ -61,3 +61,8 @@ export function closedDecklists(): ClosedDecklist[] {
 export function wantsClosedDecklists(label: string): boolean {
   return label.split("+").some((part) => part.trim().toLowerCase() === "lists=closed");
 }
+
+/** The difficulty part of an AI label: `VeryHard+read=standard` is `VeryHard`. */
+export function baseDifficulty(label: string): string {
+  return label.split("+")[0].trim();
+}

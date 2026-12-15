@@ -319,14 +319,16 @@ pub fn choose_action_with_session_diagnostic(
 /// (opponents' hands and libraries, its own library order) has been replaced
 /// or reordered and the game's random generator reseeded from `seed`. The
 /// AI's own hand and all public zones are unchanged, so its legal actions are
-/// the real state's. Returns `None` when `config` reads no hands.
+/// the real state's. The returned session analyses opponents from the
+/// decklists the world assumes, never their real post-board lists. Returns
+/// `None` when `config` reads no hands.
 pub(crate) fn hand_reading_world(
     state: &GameState,
     ai_player: PlayerId,
     config: &AiConfig,
     session: &Arc<AiSession>,
     seed: u64,
-) -> Option<(GameState, AiConfig)> {
+) -> Option<(GameState, AiConfig, Arc<AiSession>)> {
     let reading = config.hand_reading.as_ref()?;
     let belief = {
         let mut log = session
@@ -353,7 +355,8 @@ pub(crate) fn hand_reading_world(
     let mut world_config = config.clone();
     world_config.hand_reading = None;
     world_config.belief = Some(Arc::new(belief));
-    Some((world, world_config))
+    let world_session = session.for_world(&world, ai_player);
+    Some((world, world_config, world_session))
 }
 
 /// The decision contract for an entry point whose caller supplied none. Split
@@ -388,14 +391,14 @@ fn choose_action_with_session_inner(
     // Fork: hand reading (see `hand_reading_world`).
     if config.hand_reading.is_some() {
         let seed: u64 = rng.random();
-        if let Some((world, world_config)) =
+        if let Some((world, world_config, world_session)) =
             hand_reading_world(state, contract.semantic_owner, config, session, seed)
         {
             return choose_action_with_session_inner(
                 &world,
                 &world_config,
                 rng,
-                session,
+                &world_session,
                 contract,
                 durable_pact_routes,
                 diagnostics,
@@ -3096,10 +3099,10 @@ pub fn score_candidates_for_parallel_worker(
             .clone()
             .draw(engine::types::game_state::RandomDraw::Outcome)
             .next_u64();
-        if let Some((world, world_config)) =
+        if let Some((world, world_config, world_session)) =
             hand_reading_world(state, ai_player, config, &session, seed)
         {
-            return score_candidates_with_session(&world, ai_player, &world_config, &session);
+            return score_candidates_with_session(&world, ai_player, &world_config, &world_session);
         }
     }
     score_candidates_with_session(state, ai_player, config, &session)
