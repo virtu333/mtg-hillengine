@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { browserPassesUntil, cardShowing, closeTable, create, expect, knownBug, mainButton, sandboxGame, setPhase } from "./harness/game";
+import { browserPassesUntil, cardShowing, closeTable, create, expect, mainButton, sandboxGame, setPhase } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -63,7 +63,6 @@ test.describe("blocking", () => {
       await host.play({ type: "DeclareAttackers", data: { attacks: attackers.map((id) => [id, target]), bands: [] } });
       await browserPassesUntil(t, "declare blockers", () => host.state?.waiting_for.type === "DeclareBlockers");
 
-      knownBug("a second block for the same creature clears the first (playing-cards thread)");
       // Block the first Bears, then the second, with the same Palace Guard.
       for (const attacker of attackers) {
         await cardShowing(page, guard).click();
