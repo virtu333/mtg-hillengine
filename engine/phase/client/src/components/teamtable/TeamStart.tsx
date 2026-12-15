@@ -30,12 +30,15 @@ function readOpponent(value: string | null): Opponent {
  * from what the table can see (engine `phase_ai::hand_reading`), at the
  * strength the workspace asks for (?read=counts|standard|full, default
  * standard). `?read=perfect` is upstream Phase's bot, which sees every card.
+ * `?lists=closed` keeps your list from it: it assumes you are on one of the
+ * team's decks (config/teamClosedDecklists.ts).
  */
-export function teamBotDifficulty(read: string | null): string {
+export function teamBotDifficulty(read: string | null, lists: string | null = null): string {
   const level = read?.toLowerCase();
   if (level === "perfect") return "Medium";
   const strength = level === "counts" || level === "full" ? level : "standard";
-  return `Medium+read=${strength}`;
+  const closed = lists?.toLowerCase() === "closed" ? "+lists=closed" : "";
+  return `Medium+read=${strength}${closed}`;
 }
 
 function readMatch(value: string | null): MatchType {
@@ -103,7 +106,7 @@ export function TeamStart() {
   }, [deckName, deckReady]);
 
   const playBot = useCallback(() => {
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"));
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
     const gameId = crypto.randomUUID();
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });

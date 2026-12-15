@@ -391,6 +391,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const opponent = b.opponent === 'bot' || b.opponent === 'goldfish' ? b.opponent : 'teammate';
     const match = b.match === 'bo1' ? 'bo1' : 'bo3';
     const read = PLAY_READS.find((r) => r === b.read);
+    const lists = b.lists === 'closed' ? 'closed' : 'open';
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
     // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
     if (deck.archived) throw bad(`${deck.name} is archived.`);
@@ -400,7 +401,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const player = c.get('player')?.name as string | undefined;
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match, read }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match, read, lists }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- sessions and matches ----------
