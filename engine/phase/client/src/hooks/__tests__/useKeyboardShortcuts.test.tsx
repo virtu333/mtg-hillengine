@@ -152,6 +152,44 @@ describe("useKeyboardShortcuts", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "CancelCast" });
   });
 
+  it("escape cancels any prompt where the engine offers CancelCast", () => {
+    const dispatch = vi.fn().mockResolvedValue([]);
+    const gameState = buildGameState();
+    const waitingFor = {
+      type: "PayCost",
+      data: {
+        player: 0,
+        kind: {
+          type: "ExileAggregate",
+          zone: "Graveyard",
+          measure: "DistinctCardTypes",
+          comparator: "GE",
+          value: 4,
+          filter: null,
+        },
+        choices: [11, 12],
+        count: 2,
+        min_count: 1,
+        resume: { type: "Spell", Spell: {} },
+      },
+    } as unknown as typeof gameState.waiting_for;
+
+    act(() => {
+      useGameStore.setState({
+        gameState: { ...gameState, waiting_for: waitingFor },
+        waitingFor,
+        legalActions: [{ type: "CancelCast" }],
+        dispatch,
+        stateHistory: [],
+      });
+    });
+
+    render(<KeyboardHarness />);
+    pressKey({ key: "Escape" });
+
+    expect(dispatch).toHaveBeenCalledWith({ type: "CancelCast" });
+  });
+
   it("t dispatches the engine-authored mana-payment shortcut actions serially", async () => {
     let resolveFirst!: (events: GameEvent[]) => void;
     const firstDispatch = new Promise<GameEvent[]>(resolve => {

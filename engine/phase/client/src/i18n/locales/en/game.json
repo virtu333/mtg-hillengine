@@ -1907,6 +1907,19 @@
       "subtitle_other": "Exile {{count}} materials to craft",
       "subtitleRange": "Exile {{min}} to {{count}} materials to craft"
     },
+    "exileAggregate": {
+      "title": "Exile cards",
+      "titleGraveyard": "Exile cards from your graveyard",
+      "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
+      "subtitleTotal": "Exile cards with a total of {{value}} or more",
+      "cardTypes_one": "{{count}} card type of {{value}}",
+      "cardTypes_other": "{{count}} card types of {{value}}",
+      "total": "{{total}} of {{value}}"
+    },
+    "unknownCost": {
+      "title": "Can't pay this cost here",
+      "subtitle": "This cost ({{kind}}) has no picker yet. Cancel to take the spell back."
+    },
     "exilePermanent": {
       "title": "Exile a permanent",
       "subtitle_one": "Exile {{count}} permanent you control",
