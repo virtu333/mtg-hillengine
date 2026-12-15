@@ -36,7 +36,7 @@ pub(crate) mod hand_disruption;
 mod hold_mana_up;
 mod interaction_reservation;
 mod land_animation;
-mod land_sequencing;
+pub(crate) mod land_sequencing;
 mod landfall_timing;
 mod lethality_awareness;
 mod life_total_resource;

@@ -8,7 +8,8 @@ use crate::types::ability::{Effect, EffectError, EffectKind, LibraryShuffleMode,
 use crate::types::card_printing::DeckSection;
 use crate::types::events::GameEvent;
 use crate::types::game_state::{
-    GameState, OutsideGameCardUse, OutsideGameChoiceEntry, OutsideGameChoiceSource, WaitingFor,
+    GameState, OutsideGameCardUse, OutsideGameChoiceEntry, OutsideGameChoiceSource,
+    OutsideGamePickStep, WaitingFor,
 };
 use crate::types::identifiers::{CardId, ObjectId};
 use crate::types::player::PlayerId;
@@ -25,6 +26,8 @@ pub fn resolve(
         reveal,
         destination,
         source_pool,
+        distinct_names,
+        opponent_chooses_one,
     } = &ability.effect
     else {
         return Ok(());
@@ -110,6 +113,30 @@ pub fn resolve(
         choices.extend(exile_candidates);
     }
 
+    // CR 608.2d: "An opponent chooses one of them" — the first opponent in
+    // turn order makes the pick. With no opponent there is no one to choose.
+    let pick_step = if *opponent_chooses_one {
+        match crate::game::players::opponents(state, ability.controller).first() {
+            Some(&chooser) => Some(OutsideGamePickStep::RevealForOpponent { chooser }),
+            None => {
+                choices.clear();
+                None
+            }
+        }
+    } else {
+        None
+    };
+
+    // CR 201.2 + CR 609.3: "exactly two cards with different names" can't be
+    // done with fewer distinct names available, so the reveal does nothing.
+    if *distinct_names && !up_to {
+        let names: std::collections::HashSet<&str> =
+            choices.iter().map(|choice| choice.name.as_str()).collect();
+        if names.len() < count {
+            choices.clear();
+        }
+    }
+
     if choices.is_empty() || count == 0 {
         events.push(GameEvent::EffectResolved {
             kind: EffectKind::SearchOutsideGame,
@@ -128,6 +155,8 @@ pub fn resolve(
         reveal: *reveal,
         up_to,
         destination: *destination,
+        distinct_names: *distinct_names,
+        pick_step,
     };
     events.push(GameEvent::EffectResolved {
         kind: EffectKind::SearchOutsideGame,
@@ -427,6 +456,8 @@ mod tests {
                 reveal: true,
                 destination: Zone::Hand,
                 source_pool: OutsideGameSourcePool::Sideboard,
+                distinct_names: false,
+                opponent_chooses_one: false,
             },
             vec![],
             source_id,
@@ -622,6 +653,8 @@ mod tests {
             reveal: true,
             up_to: false,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
 
         let result = crate::game::apply_as_current(
@@ -648,6 +681,8 @@ mod tests {
             reveal: true,
             up_to: false,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
 
         crate::game::apply_as_current(
@@ -685,6 +720,8 @@ mod tests {
             reveal: true,
             up_to: false,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
 
         let result = crate::game::apply_as_current(
@@ -717,6 +754,8 @@ mod tests {
             reveal: true,
             up_to: false,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
 
         let actions = crate::ai_support::legal_actions(&state);
@@ -743,6 +782,8 @@ mod tests {
             reveal: true,
             up_to: false,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
 
         let actions = crate::ai_support::legal_actions(&state);
@@ -798,6 +839,8 @@ mod tests {
                 reveal: true,
                 destination: Zone::Hand,
                 source_pool: OutsideGameSourcePool::SideboardAndFaceUpExile,
+                distinct_names: false,
+                opponent_chooses_one: false,
             },
             vec![],
             source,
@@ -869,6 +912,8 @@ mod tests {
                 reveal: true,
                 destination: Zone::Hand,
                 source_pool: OutsideGameSourcePool::SideboardAndFaceUpExile,
+                distinct_names: false,
+                opponent_chooses_one: false,
             },
             vec![],
             source,
@@ -911,6 +956,8 @@ mod tests {
             reveal: true,
             up_to: false,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
         state
             .outside_game_cards_brought_in
@@ -977,6 +1024,8 @@ mod tests {
                 reveal: true,
                 destination: Zone::Hand,
                 source_pool: OutsideGameSourcePool::Sideboard,
+                distinct_names: false,
+                opponent_chooses_one: false,
             },
             vec![],
             source,

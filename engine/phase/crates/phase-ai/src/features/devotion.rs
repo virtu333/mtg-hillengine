@@ -451,6 +451,7 @@ fn continuous_modification_quantity(
         | CM::RetainAllOtherAbilitiesFromSource
         | CM::AddSupertype { .. }
         | CM::RemoveSupertype { .. }
-        | CM::RemoveManaCost => None,
+        | CM::RemoveManaCost
+        | CM::AddCopiedCountersOnEnter => None,
     }
 }

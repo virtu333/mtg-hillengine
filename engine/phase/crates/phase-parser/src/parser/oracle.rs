@@ -762,7 +762,7 @@ pub fn oracle_text_allows_commander(oracle_text: &str, card_name: &str) -> bool 
 /// may perform that action" is a property of the whole printed ability, and the
 /// shell stamps it unconditionally after lowering. Routing it through clause 0
 /// instead would subject it to `assemble_effect_chain`'s conditional clause→root
-/// mapping (four suppressions plus a `SearchOutsideGame` arm that forces
+/// mapping (four suppressions plus an up-to `SearchOutsideGame` arm that forces
 /// `optional = false`) and would additionally assume clause 0 becomes the
 /// emitted root, which `ClauseDisposition` does not guarantee. See
 /// `AbilityShellIr::optional`.
@@ -11873,7 +11873,8 @@ fn resolve_guards_in_continuous_mod(modification: &mut ContinuousModification) {
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => {}
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => {}
     }
 }
 
@@ -12911,7 +12912,8 @@ fn demote_lifetimes_in_modification(modification: &mut ContinuousModification) {
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => {}
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => {}
     }
 }
 
@@ -13537,7 +13539,8 @@ pub fn render_modification_descriptions(
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => {}
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => {}
     }
 }
 

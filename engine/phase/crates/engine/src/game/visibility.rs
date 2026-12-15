@@ -10,7 +10,7 @@ use crate::types::display_only::DisplayOnly;
 use crate::types::events::{GameEvent, LibrarySearchCardFaceView, LibrarySearchCardView};
 use crate::types::game_state::{
     CastOfferKind, DigSecondKeepPrompt, DistributionScope, GameState, LibraryKnowledgeStamp,
-    PayCostKind, StackEntryKind, WaitingFor, ZoneChangeRecord,
+    OutsideGamePickStep, PayCostKind, StackEntryKind, WaitingFor, ZoneChangeRecord,
 };
 use crate::types::identifiers::{CardId, ObjectId, ObjectIncarnationRef};
 use crate::types::player::PlayerId;
@@ -3733,10 +3733,15 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
         reveal,
         up_to,
         destination,
+        distinct_names,
+        pick_step,
         ..
     } = state.waiting_for
     {
-        if !can_view_private_for_player(player) {
+        // CR 701.20a: in the opponent's-pick step the offered cards were
+        // revealed, so every player sees them.
+        let revealed = matches!(pick_step, Some(OutsideGamePickStep::OpponentPicks { .. }));
+        if !revealed && !can_view_private_for_player(player) {
             filtered.waiting_for = WaitingFor::OutsideGameChoice {
                 player,
                 source_id,
@@ -3745,6 +3750,8 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
                 reveal,
                 up_to,
                 destination,
+                distinct_names,
+                pick_step,
             };
         }
     }
@@ -5211,6 +5218,16 @@ fn stack_bound_reveal_unhides(state: &GameState, obj_id: ObjectId) -> bool {
             .objects
             .get(&obj_id)
             .is_some_and(|obj| obj.zone != Zone::Library)
+}
+
+/// Fork (AI hand reading): CR 400.2 + CR 401.2, the library cards whose
+/// identity `viewer`'s own projection hides. Everything else in a library
+/// (a top card seen with a look effect, or one a static lets its owner look at
+/// or play) is known to `viewer` and must keep its place in any world the AI
+/// samples. Exported so the AI asks the projection authority rather than
+/// growing its own copy of the rule.
+pub fn library_ids_hidden_from(state: &GameState, viewer: PlayerId) -> HashSet<ObjectId> {
+    hidden_library_ids(state, Some(viewer))
 }
 
 /// CR 400.2 + CR 401.2: the library occurrences whose identity this audience's

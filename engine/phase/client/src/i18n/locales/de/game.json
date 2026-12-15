@@ -1687,7 +1687,11 @@
     "outsideGame": {
       "title": "Aus dem Sideboard wählen",
       "subtitleExact": "Wähle {{count}}",
-      "subtitleUpTo": "Wähle bis zu {{count}}"
+      "subtitleUpTo": "Wähle bis zu {{count}}",
+      "revealTitle": "Aus dem Sideboard offenlegen",
+      "revealSubtitle": "Lege {{count}} mit verschiedenen Namen offen",
+      "opponentPickTitle": "Wähle die Karte, die sie bekommen",
+      "opponentPickSubtitle": "Die andere Karte bleibt in ihrem Sideboard"
     },
     "chooseFromZone": {
       "title": "Karten wählen",

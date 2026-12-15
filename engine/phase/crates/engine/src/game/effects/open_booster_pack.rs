@@ -129,6 +129,8 @@ pub fn resolve(
         reveal: false,
         up_to,
         destination,
+        distinct_names: false,
+        pick_step: None,
     };
     events.push(GameEvent::EffectResolved {
         kind: EffectKind::OpenBoosterPack,

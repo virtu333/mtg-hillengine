@@ -796,7 +796,15 @@ export interface MatchConfig {
    *  immutable during play. Optional on the wire — omitted means `Off` (the engine's
    *  `#[serde(default)]`), so existing payloads are unchanged. */
   loop_detection?: LoopDetectionMode;
+  /** Team play: how much help the table gives both players (engine
+   *  `AssistMode`). Optional on the wire: omitted means `Practice`. */
+  assist?: AssistMode;
 }
+
+/** Team play: rehearsal (required information only, no takebacks), practice
+ *  (memory aids, odds, read panel) or review (also branching and a
+ *  full-information look after the match). See `config/assist.ts`. */
+export type AssistMode = "Rehearsal" | "Practice" | "Review";
 
 export interface MatchScore {
   p0_wins: number;
@@ -919,6 +927,15 @@ export type OutsideGameChoiceSource =
  * `PackOrigin` (engine `types/game_state.rs`).
  */
 export type PackOrigin = { type: "Set"; data: string } | { type: "Cube" };
+
+/**
+ * Two-step outside-game choice (Extrapolate the Impossible): the caster
+ * reveals, then `chooser` picks the card that comes in for `recipient`.
+ * Mirrors Rust `OutsideGamePickStep` (engine `types/game_state.rs`).
+ */
+export type OutsideGamePickStep =
+  | { type: "RevealForOpponent"; data: { chooser: PlayerId } }
+  | { type: "OpponentPicks"; data: { recipient: PlayerId } };
 
 export interface OutsideGameChoiceEntry {
   source: OutsideGameChoiceSource;
@@ -3346,7 +3363,7 @@ export type WaitingFor =
   | { type: "RevealChoice"; data: { player: PlayerId; cards: ObjectId[]; filter: unknown; optional?: boolean; decline_runs_continuation?: boolean; cardinality?: ObjectSelectionCardinality; pending_mana_ability?: unknown; hand_choice?: RevealHandChoice | null } }
   | { type: "SearchChoice"; data: { player: PlayerId; library_owner?: PlayerId | null; cards: ObjectId[]; count: number; reveal?: boolean; up_to?: boolean; allows_partial_find?: boolean; constraint?: SearchSelectionConstraint; ordering_hint?: SearchOrderingHint; split?: SearchDestinationSplit | null } }
   | { type: "SearchPartitionChoice"; data: { player: PlayerId; cards: ObjectId[]; primary_destination: Zone; primary_count: number; primary_enter_tapped: boolean; rest_destination: Zone; source_id: ObjectId } }
-  | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone } }
+  | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone; distinct_names?: boolean; pick_step?: OutsideGamePickStep } }
   | { type: "ChooseOneOfBranch"; data: { player: PlayerId; controller: PlayerId; source_id: ObjectId; branches: unknown[]; branch_descriptions?: string[]; parent_targets?: TargetRef[]; parent_target_pins?: (ObjectIncarnationRef | null)[]; context?: unknown; remaining_players?: PlayerId[] } }
   | { type: "TriggerTargetSelection"; data: { player: PlayerId; trigger_controller?: PlayerId; trigger_event?: GameEvent; trigger_events?: GameEvent[]; target_slots: TargetSelectionSlot[]; mode_labels?: (string | null)[]; target_constraints?: TargetSelectionConstraint[]; selection: TargetSelectionProgress; source_id?: ObjectId; description?: string } }
   // Fork: both seats board at once. `pending` holds the seats still boarding

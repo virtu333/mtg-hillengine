@@ -14,12 +14,14 @@ const SOURCES: [string, string][] = [['counted', 'Team games'], ['controlled', '
 export function MatchupsPage() {
   const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
+  // Which table help the games were played with. '' means any, including games logged by hand.
+  const [assist, setAssist] = useState('');
   const [format, setFormat] = useState('standard');
   // Each format has its own grid. The picker shows only once decks exist in more than one format.
   const decks = useApi<DeckSummary[]>('/decks');
   const formats = [...new Set(['standard', ...(decks.data ?? []).filter((d) => !d.archived).map((d) => d.format)])];
   const sim = modes === 'sim' || modes === 'outside';
-  const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}&format=${format}`, [modes, allVersions, format]);
+  const { data } = useApi<Matrix>(sim ? null : `/analytics/matrix?modes=${modes}&current=${allVersions ? 0 : 1}&format=${format}${assist ? `&assist=${assist}` : ''}`, [modes, allVersions, format, assist]);
   const [sel, setSel] = useState<{ row: string; col: string } | null>(null);
   const cell = sel && data?.rows.find((r) => r.deck.id === sel.row)?.cells[sel.col];
 
@@ -30,6 +32,11 @@ export function MatchupsPage() {
         <div className="grow" />
         {formats.length > 1 && <select className="select" aria-label="Format" value={format} onChange={(e) => { setFormat(e.target.value); setSel(null); }}>{formats.map((f) => <option key={f} value={f}>{FORMATS[f]?.label ?? f}</option>)}</select>}
         {!sim && <label className="small bar" style={{ gap: 6 }}><input type="checkbox" checked={allVersions} onChange={(e) => setAllVersions(e.target.checked)} />All versions</label>}
+        {!sim && <select className="select" aria-label="Table help" value={assist} onChange={(e) => { setAssist(e.target.value); setSel(null); }}>
+          <option value="">Any table</option>
+          <option value="rehearsal">Rehearsal games</option>
+          <option value="practice">Practice games</option>
+        </select>}
         <select className="select" aria-label="Results from" value={modes} onChange={(e) => setModes(e.target.value)}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       </div>
       {modes === 'sim' && <SimGrid format={format} />}

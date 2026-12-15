@@ -1383,7 +1383,7 @@ fn a_sampled_certificate_completed_past_the_deadline_is_rejected() {
 
     let agree = |deadline, final_decision_overruns: bool| {
         let calls = Cell::new(0);
-        let decision = crate::search::agreed_across_samples(&state, P0, 2, deadline, |_| {
+        let decision = crate::search::agreed_across_samples(&state, P0, 2, None, deadline, |_| {
             calls.set(calls.get() + 1);
             if final_decision_overruns && calls.get() == 2 {
                 std::thread::sleep(Duration::from_millis(60));

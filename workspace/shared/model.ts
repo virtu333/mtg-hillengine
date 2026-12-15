@@ -50,6 +50,21 @@ export interface DeckVersion extends DeckLists {
 }
 
 /** What a player picked in the workspace's Play sheet. Ingest uses it to file the match. */
+/**
+ * How much help the game table gave both players in a match, picked in the Play sheet. Every
+ * mode shows what the rules require (reveals, private looks). Rehearsal adds nothing and has no
+ * takebacks; practice adds memory aids, odds and the read panel; review also allows branching and
+ * a full-information look after the match, so review matches never count in win rates.
+ * The game client's own copy is engine/phase/client/src/config/assist.ts.
+ */
+export type AssistMode = 'rehearsal' | 'practice' | 'review';
+export const ASSIST_MODES: readonly AssistMode[] = ['rehearsal', 'practice', 'review'];
+export const ASSIST_INFO: Record<AssistMode, { label: string; line: string }> = {
+  rehearsal: { label: 'Rehearsal', line: 'Like a tournament: only what the rules show, no takebacks.' },
+  practice: { label: 'Practice', line: 'Takebacks and table aids allowed.' },
+  review: { label: 'Review', line: 'For trying other lines. Not counted in win rates.' },
+};
+
 export interface PlayIntent {
   id: Id;
   /** Profile name, as the game client reports it. */
@@ -57,6 +72,8 @@ export interface PlayIntent {
   versionId: Id;
   mode: 'practice' | 'counted' | 'question';
   questionId?: Id;
+  /** The table help picked with it. The match record's own mode wins when both are there. */
+  assist?: AssistMode;
   createdAt: string;
 }
 
@@ -129,6 +146,8 @@ export interface Match {
   complete: boolean;
   /** A takeback or revealed hand downgrades a match to exploration. */
   modeOverride?: SessionMode;
+  /** How much help the game table gave (engine games). Unset for matches logged by hand and older records. */
+  assist?: AssistMode;
   source: 'manual' | 'engine';
   /** Where a manual match was played: MTGO, Arena, paper. */
   venue?: string;

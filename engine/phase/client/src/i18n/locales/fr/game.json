@@ -1687,7 +1687,11 @@
     "outsideGame": {
       "title": "Choisir depuis la réserve",
       "subtitleExact": "Choisissez {{count}}",
-      "subtitleUpTo": "Choisissez jusqu'à {{count}}"
+      "subtitleUpTo": "Choisissez jusqu'à {{count}}",
+      "revealTitle": "Révéler depuis la réserve",
+      "revealSubtitle": "Révélez {{count}} cartes de noms différents",
+      "opponentPickTitle": "Choisissez la carte qu'il reçoit",
+      "opponentPickSubtitle": "L'autre carte reste dans sa réserve"
     },
     "chooseFromZone": {
       "title": "Choisir des cartes",

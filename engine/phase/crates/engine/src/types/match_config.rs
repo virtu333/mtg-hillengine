@@ -35,6 +35,49 @@ pub struct MatchConfig {
     /// when the detector is `Off` (mirrors the `unbounded_resources` elision).
     #[serde(default, skip_serializing_if = "LoopDetectionMode::is_off")]
     pub loop_detection: LoopDetectionMode,
+    /// Team play (mtg-hillengine fork): how much help the table gives both
+    /// players in this match. Chosen by the host at creation, the same for
+    /// every seat and every game. It implements no game rule: the engine only
+    /// reads it to refuse takebacks in a rehearsal (see `game::takeback`).
+    /// Elided at the default, so existing serialized configs are unchanged.
+    #[serde(default, skip_serializing_if = "AssistMode::is_practice")]
+    pub assist: AssistMode,
+}
+
+/// What the table offers beyond the game's required information. Every mode
+/// shows what the rules require (reveals, private looks); the modes differ in
+/// memory aids, odds, takebacks and after-match review. The client reads the
+/// mode to decide which aids to draw; the server records it with the result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum AssistMode {
+    /// Tournament rehearsal: required information only, no takebacks.
+    Rehearsal,
+    /// Memory aids, odds and the hand-reading panel; takebacks allowed.
+    #[default]
+    Practice,
+    /// Practice plus branching and full-information comparison after the match.
+    Review,
+}
+
+impl AssistMode {
+    /// Takes `&self` so it can serve as a serde `skip_serializing_if` predicate.
+    pub fn is_practice(&self) -> bool {
+        matches!(self, AssistMode::Practice)
+    }
+
+    /// Whether players may ask to take an action back.
+    pub fn allows_takebacks(self) -> bool {
+        !matches!(self, AssistMode::Rehearsal)
+    }
+
+    /// The mode's name in workspace records ("rehearsal", "practice", "review").
+    pub fn workspace_name(self) -> &'static str {
+        match self {
+            AssistMode::Rehearsal => "rehearsal",
+            AssistMode::Practice => "practice",
+            AssistMode::Review => "review",
+        }
+    }
 }
 
 /// One finished game of a match, recorded by
@@ -127,6 +170,7 @@ mod tests {
         let on = MatchConfig {
             match_type: MatchType::Bo1,
             loop_detection: LoopDetectionMode::Interactive,
+            ..MatchConfig::default()
         };
         let on_json = serde_json::to_value(on).expect("serialize Interactive");
         assert!(
@@ -156,5 +200,25 @@ mod tests {
             serde_json::to_value(legacy).unwrap()["loop_detection"]["type"],
             "Interactive"
         );
+    }
+
+    /// A default config has no `assist` key (existing bytes unchanged), a
+    /// config without it loads as Practice, and a rehearsal round-trips.
+    #[test]
+    fn assist_mode_defaults_to_practice_and_round_trips() {
+        let json = serde_json::to_value(MatchConfig::default()).unwrap();
+        assert!(json.get("assist").is_none(), "{json}");
+        let old: MatchConfig = serde_json::from_str(r#"{"match_type":"Bo3"}"#).unwrap();
+        assert_eq!(old.assist, AssistMode::Practice);
+        let rehearsal = MatchConfig {
+            assist: AssistMode::Rehearsal,
+            ..MatchConfig::default()
+        };
+        let wire = serde_json::to_value(rehearsal).unwrap();
+        assert_eq!(wire["assist"], "Rehearsal");
+        let back: MatchConfig = serde_json::from_value(wire).unwrap();
+        assert_eq!(back, rehearsal);
+        assert!(!AssistMode::Rehearsal.allows_takebacks());
+        assert!(AssistMode::Review.allows_takebacks());
     }
 }
