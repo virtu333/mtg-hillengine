@@ -11,6 +11,8 @@ import {
   deckRows,
   handMoves,
   hiddenKnown,
+  listedName,
+  listKeys,
   nextSlots,
   oddsLines,
   publicCards,
@@ -172,11 +174,11 @@ describe("read panel model", () => {
     const played = after([1, 2, 3], { 50: obj(50, "Spirebluff Canal", "Battlefield") });
     expect(handMoves([drew(1), moved(50, "Hand", "Battlefield")], played, 1, 3)).toEqual({
       draws: 1,
-      left: [{ key: "spirebluff canal", after: 1 }],
+      left: [{ keys: ["spirebluff canal"], after: 1 }],
       unseenLeft: 0,
     });
     // Played before drawing, in one update.
-    expect(handMoves([moved(50, "Hand", "Battlefield"), drew(1)], played, 1, 3).left).toEqual([{ key: "spirebluff canal", after: 0 }]);
+    expect(handMoves([moved(50, "Hand", "Battlefield"), drew(1)], played, 1, 3).left).toEqual([{ keys: ["spirebluff canal"], after: 0 }]);
     // My own card leaving my hand, or a draw of mine, is not theirs.
     expect(handMoves([drew(0), moved(90, "Hand", "Battlefield")], after([1, 2, 3], {}), 1, 3)).toEqual({ draws: 0, left: [], unseenLeft: 0 });
     // Hand shrank with nothing in view: a card left unseen (put back, say).
@@ -184,13 +186,27 @@ describe("read panel model", () => {
     // Hand grew by more than the draws: the extra card counts as a draw, before the play.
     expect(handMoves([moved(50, "Hand", "Battlefield"), drew(1)], after([1, 2, 3, 4], { 50: obj(50, "Spirebluff Canal", "Battlefield") }), 1, 3)).toEqual({
       draws: 2,
-      left: [{ key: "spirebluff canal", after: 1 }],
+      left: [{ keys: ["spirebluff canal"], after: 1 }],
       unseenLeft: 0,
     });
     // A card returned to their hand in view is not a draw.
     expect(handMoves([moved(60, "Battlefield", "Hand")], after([1, 2, 60], { 60: obj(60, "Elusive Otter", "Hand") }), 1, 2)).toEqual({ draws: 0, left: [], unseenLeft: 0 });
     // A face-down card leaving is not seen; with no size to compare, nothing is guessed.
     expect(handMoves([moved(70, "Hand", "Exile")], after([1], { 70: obj(70, "Secret", "Exile", { face_down: true }) }), 1, null)).toEqual({ draws: 0, left: [], unseenLeft: 0 });
+  });
+
+  it("matches a card shown as its other face to the name the lists use", () => {
+    // Cast as its Adventure: the spell shows, the creature waits in back_face.
+    const bounty = obj(80, "Grove's Bounty", "Stack", {
+      back_face: { name: "Elusive Otter", power: 1, toughness: 1, card_types: { supertypes: [], core_types: ["Creature"], subtypes: [] }, mana_cost: { type: "NoCost" }, keywords: [], abilities: [], color: [] },
+    } as Partial<GameObject>);
+    const state = buildGameState({ players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1, hand: [1] })], objects: { 80: bounty } });
+    expect(handMoves([moved(80, "Hand", "Stack")], state, 1, 2).left).toEqual([{ keys: ["grove's bounty", "elusive otter"], after: 0 }]);
+    const listed = listKeys([deck("Izzet Prowess", [["Elusive Otter // Grove's Bounty", 4]])]);
+    expect(listedName(bounty, listed)).toEqual({ key: "elusive otter", name: "Elusive Otter" });
+    expect([...publicCards(state, 1, listed).keys()]).toEqual(["elusive otter"]);
+    // With no list holding either name, the face shown.
+    expect(listedName(bounty, new Set())).toEqual({ key: "grove's bounty", name: "Grove's Bounty" });
   });
 
   it("says a known copy is known and gives the odds of another", () => {

@@ -156,15 +156,27 @@ describe("read panel", () => {
     ]);
     expect(useReadStore.getState().games[1].marks["spirebluff canal"].left).toBe(0);
 
+    // A ruled-out Otter cast as its Adventure still counts as the Otter leaving their hand.
+    fireEvent.click(screen.getByText("Elusive Otter"));
+    fireEvent.keyDown(screen.getByLabelText("Why Elusive Otter"), { key: "Escape" });
+    const bounty = {
+      ...obj(3, "Grove's Bounty", "Stack"),
+      back_face: { name: "Elusive Otter", power: 1, toughness: 1, card_types: { supertypes: [], core_types: ["Creature"], subtypes: [] }, mana_cost: { type: "NoCost" }, keywords: [], abilities: [], color: [] },
+    } as unknown as GameObject;
+    show([hidden(1)], [obj(2, "Spirebluff Canal", "Battlefield"), bounty], priority, 2, [
+      { type: "ZoneChanged", data: { object_id: 3, from: "Hand", to: "Stack" } },
+    ]);
+    expect(useReadStore.getState().games[1].marks["elusive otter"].left).toBe(0);
+
     // Duress shows the rest: no Canal left, but the read was still wrong.
     const duress = buildGameObject({ id: 70, card_id: 70, name: "Duress", zone: "Stack", owner: 0, controller: 0 });
     const reveal = {
       type: "RevealChoice",
       data: { player: 0, cards: [1], filter: null, hand_choice: { hand_owner: 1, source_id: 70, exposure: "Revealed" } },
     } as unknown as WaitingFor;
-    show([obj(1, "Opt", "Hand"), obj(3, "Elusive Otter", "Hand")], [obj(2, "Spirebluff Canal", "Battlefield"), duress], reveal, 3);
+    show([obj(1, "Opt", "Hand")], [obj(2, "Spirebluff Canal", "Battlefield"), obj(3, "Elusive Otter", "Exile"), duress], reveal, 3);
     expect(await screen.findByText("Duress checked your read")).toBeTruthy();
-    expect(screen.getByText("They had it")).toBeTruthy();
+    expect(screen.getAllByText("They had it")).toHaveLength(2);
     expect(screen.queryByText("Right")).toBeNull();
   });
 

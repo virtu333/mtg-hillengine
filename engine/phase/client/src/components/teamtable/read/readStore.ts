@@ -133,8 +133,10 @@ export const useReadStore = create<ReadState>((set, get) => {
       update((read) => {
         const marks = { ...read.marks };
         for (const move of moves.left) {
-          const mark = marks[move.key];
-          if (mark && mark.left == null) marks[move.key] = { ...mark, left: read.draws + move.after };
+          for (const key of move.keys) {
+            const mark = marks[key];
+            if (mark && mark.left == null) marks[key] = { ...mark, left: read.draws + move.after };
+          }
         }
         if (moves.unseenLeft > 0) {
           for (const [key, mark] of Object.entries(marks)) marks[key] = { ...mark, unseen: true };
