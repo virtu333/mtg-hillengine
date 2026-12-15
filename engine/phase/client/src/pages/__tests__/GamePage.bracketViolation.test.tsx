@@ -32,6 +32,7 @@ import { P2PGuestAdapter, P2PHostAdapter } from "../../adapter/p2p-adapter";
 import i18n from "../../i18n";
 import type { TransportConnection, TransportPeer } from "../../network/transport";
 import { WebSocketAdapter } from "../../adapter/ws-adapter";
+import { dispatchLocalMatchConcede } from "../../game/dispatch.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore";
 import { useUiStore } from "../../stores/uiStore";
 import { gameObjectFactory } from "../../test/factories/gameObjectFactory";
@@ -168,6 +169,7 @@ vi.mock("../../hooks/useGameDispatch.ts", () => ({
 // the bracket-violation modal, not action dispatch.
 vi.mock("../../game/dispatch.ts", () => ({
   dispatchAction: vi.fn(),
+  dispatchLocalMatchConcede: vi.fn(() => Promise.resolve()),
   dispatchResolveAll: vi.fn(),
   processRemoteUpdate: vi.fn(),
   restoreGameState: vi.fn(),
@@ -590,9 +592,14 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     await act(async () => {});
     expect(screen.queryByText("Home")).toBeNull();
 
+    // Launch check 2026-12-15: "Concede entire match" in game 2 went to the
+    // home page. The engine records the forfeit instead, and the match ends on
+    // its result screen.
     act(() => (capturedGameMenuProps?.onConcede as () => void)());
     act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
-    expect(await screen.findByText("Home")).toBeInTheDocument();
+    expect(dispatchLocalMatchConcede).toHaveBeenCalledWith(0);
+    await act(async () => {});
+    expect(screen.queryByText("Home")).toBeNull();
   });
 
   it("leaves a single bot game at once from Phase's table", () => {

@@ -70,6 +70,7 @@ import { DiceRollOverlay } from "../components/animation/DiceRollOverlay.tsx";
 import { UnActionsHost } from "../components/unactions/UnActionsHost.tsx";
 import { ScryOutcomeOverlay } from "../components/animation/ScryOutcomeOverlay.tsx";
 import { flashStartingPlayerContest } from "../game/diceContest.ts";
+import { dispatchLocalMatchConcede } from "../game/dispatch.ts";
 import { loopDetectionModeFromQuery } from "../game/loopDetectionMode.ts";
 import { BattlefieldBackground } from "../components/board/BattlefieldBackground.tsx";
 import { BoardContextMenu } from "../components/board/BoardContextMenu.tsx";
@@ -190,7 +191,6 @@ import { P2PHostAdapter, type P2PAdapterEvent } from "../adapter/p2p-adapter.ts"
 import { WebSocketAdapter } from "../adapter/ws-adapter.ts";
 import type { WsAdapterEvent } from "../adapter/ws-adapter.ts";
 import { MANA_PAYMENT_WAITING_FOR_TYPES } from "../game/waitingForRegistry.ts";
-import { useConcedeHandler } from "../hooks/useConcedeHandler.ts";
 import { useGameDispatch } from "../hooks/useGameDispatch.ts";
 import { useInspectHoverProps } from "../hooks/useInspectHoverProps.ts";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts.ts";
@@ -1382,17 +1382,20 @@ function GamePageContent({
   const isDraftGame = concedeSearchParams.get("source") === "draft" || mode === "draft-match";
   const botConcedeAsks = mode === "ai" && !isDraftGame && (isBestOfThree || teamTable);
   const concedeAsks = isOnlineMode || botConcedeAsks;
-  const leaveBotMatch = useConcedeHandler({ gameId, isOnlineMode: false, isDraft: false, isDraftPodMatch: false });
   const handleBotGameConcede = useCallback(() => {
     onHideConcedeDialog();
     void dispatch({ type: "Concede", data: { player_id: playerId } }).catch((err) => {
       console.error("[GamePage] concede dispatch failed:", err);
     });
   }, [dispatch, onHideConcedeDialog, playerId]);
+  // The engine records a match forfeit, as the server does online, so the
+  // match ends on its result screen ("You conceded · Games a–b").
   const handleBotMatchConcede = useCallback(() => {
     onHideConcedeDialog();
-    leaveBotMatch();
-  }, [leaveBotMatch, onHideConcedeDialog]);
+    void dispatchLocalMatchConcede(playerId).catch((err) => {
+      console.error("[GamePage] match concede failed:", err);
+    });
+  }, [onHideConcedeDialog, playerId]);
 
   const handleSendEmote = useCallback(
     (emote: string) => {

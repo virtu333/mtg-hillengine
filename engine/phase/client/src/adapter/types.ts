@@ -5742,7 +5742,9 @@ export type LocalMutationCommand =
   | { kind: "action"; actor: PlayerId; action: GameAction }
   | { kind: "proposal"; proposal: AiActionProposal }
   | { kind: "interaction"; actor: PlayerId; submission: InteractionSubmission }
-  | { kind: "contest"; nowMs: number; aiPlayers: PlayerId[]; awayPlayers: PlayerId[]; clicks: ContestClickInput[] };
+  | { kind: "contest"; nowMs: number; aiPlayers: PlayerId[]; awayPlayers: PlayerId[]; clicks: ContestClickInput[] }
+  // mtg-hillengine fork: "Concede entire match" in a local best-of-three (engine-wasm `concede_local_match`).
+  | { kind: "matchConcede"; actor: PlayerId };
 
 export interface LocalMutationRequest {
   command: LocalMutationCommand;
@@ -5782,6 +5784,7 @@ interface LocalMutationEngine {
   interaction(actor: PlayerId, submission: InteractionSubmission): unknown;
   proposal(proposal: AiActionProposal): AiProposalSubmission;
   contest(command: Extract<LocalMutationCommand, { kind: "contest" }>): unknown;
+  matchConcede(actor: PlayerId): unknown;
 }
 
 function mutationMessage(error: unknown): string {
@@ -5838,6 +5841,9 @@ export function runLocalMutationInline(
       break;
     case "proposal":
       outcome = engine.proposal(command.proposal);
+      break;
+    case "matchConcede":
+      outcome = submittedLocalAction(engine.matchConcede(command.actor));
       break;
     case "contest": {
       const result = engine.contest(command);

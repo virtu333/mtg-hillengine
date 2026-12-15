@@ -192,6 +192,13 @@ export function commanderPartnerCandidates(first_commander: string, candidates: 
 export function companionCandidates(request: any): any;
 
 /**
+ * mtg-hillengine fork: "Concede entire match" in a local best-of-three
+ * against the bot. Returns `submit_action`'s outcome shape, or an error
+ * string when the engine refuses the forfeit. Refused in multiplayer sessions.
+ */
+export function concede_local_match(actor: number): any;
+
+/**
  * Create a default 2-player game state.
  */
 export function create_initial_state(): any;
@@ -1023,6 +1030,7 @@ export interface InitOutput {
     readonly commanderCandidates: (a: any, b: any) => [number, number, number];
     readonly commanderPartnerCandidates: (a: number, b: number, c: any, d: any) => [number, number, number];
     readonly companionCandidates: (a: any) => [number, number, number];
+    readonly concede_local_match: (a: number) => any;
     readonly create_initial_state: () => any;
     readonly customFormatFromLobbyConfig: (a: number, b: number, c: any) => [number, number, number];
     readonly deckCopyLimit: (a: number, b: number) => any;
