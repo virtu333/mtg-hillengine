@@ -58,12 +58,12 @@ describe("known cards in hidden piles", () => {
     });
 
     expect(knownPileCards(state, 1, "hand")).toEqual([
-      { id: 1, index: 0, shared: false, revealedNow: false },
-      { id: 3, index: 2, shared: true, revealedNow: false },
+      { id: 1, index: 0, shared: false, shownNow: false },
+      { id: 3, index: 2, shared: true, shownNow: false },
     ]);
     // A known card deeper in the library is not the top.
     expect(knownLibraryTop(state, 1)).toBeNull();
-    expect(knownPileCards(state, 1, "library")).toEqual([{ id: 5, index: 1, shared: false, revealedNow: false }]);
+    expect(knownPileCards(state, 1, "library")).toEqual([{ id: 5, index: 1, shared: false, shownNow: false }]);
   });
 
   it("draws known cards in the opponent's hand face up and the rest as backs", () => {
@@ -220,6 +220,22 @@ describe("known cards in a rehearsal", () => {
 
     expect(screen.getByRole("button", { name: "Their library, 2 cards" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Your library, 1 cards, Forest on top" })).toBeInTheDocument();
+  });
+
+  it("keeps your own top on the pile while you may look at it (Bolas's Citadel)", () => {
+    show({
+      players: [buildPlayer({ id: 0, library: [6, 7], can_look_at_top_of_library: true }), buildPlayer({ id: 1 })],
+      objects: {
+        6: obj(6, "Thoughtseize", "Library", true, 0),
+        7: obj(7, "Hidden card", "Library", false, 0),
+      },
+      match_config: rehearsal,
+    });
+    render(<Piles playerId={0} whose="Your" top={0} onView={vi.fn()} />);
+
+    expect(
+      screen.getByRole("button", { name: "Your library, 2 cards, Thoughtseize on top, only you see it" }),
+    ).toBeInTheDocument();
   });
 });
 

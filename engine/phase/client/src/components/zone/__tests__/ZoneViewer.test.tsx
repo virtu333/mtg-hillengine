@@ -458,6 +458,47 @@ describe("ZoneViewer", () => {
     expect(screen.getByText("2nd from top")).toBeInTheDocument();
   });
 
+  it("leaves out a card remembered from an earlier look in a rehearsal, keeping current reveals", () => {
+    const remembered = makeObject({
+      id: 20,
+      zone: "Library",
+      name: "Llanowar Elves",
+      display_visible_to_viewer: true,
+      keywords: [],
+      base_keywords: [],
+    });
+    const revealed = makeObject({
+      id: 21,
+      zone: "Library",
+      name: "Forest",
+      display_visible_to_viewer: true,
+      keywords: [],
+      base_keywords: [],
+    });
+    const base = makeState(remembered);
+    const gameState = {
+      ...base,
+      objects: buildObjectMap(revealed, remembered),
+      players: [{ ...base.players[0], graveyard: [], library: [revealed.id, remembered.id] }, base.players[1]],
+      revealed_cards: [revealed.id],
+      match_config: { match_type: "Bo1" as const, assist: "Rehearsal" as const },
+    };
+    useGameStore.setState({
+      gameState,
+      waitingFor: gameState.waiting_for,
+      legalActions: [],
+      legalActionsByObject: {},
+      spellCosts: {},
+      dispatch,
+      gameMode: "ai",
+    });
+
+    render(<ZoneViewer zone="library" playerId={0} onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText("Forest")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Llanowar Elves")).not.toBeInTheDocument();
+  });
+
   it("says a library has cards the viewer can't see rather than calling it empty", () => {
     const hidden = makeObject({ id: 21, zone: "Library", name: "Hidden card" });
     const base = makeState(hidden);

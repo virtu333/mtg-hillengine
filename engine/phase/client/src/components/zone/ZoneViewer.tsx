@@ -22,6 +22,8 @@ import {
   isLibraryCardRevealedToViewer,
 } from "../../viewmodel/gameStateView.ts";
 import { CASTABLE_AFFORDANCE_ACTIVE } from "../../viewmodel/castableAffordance.ts";
+import { knownCardsIn, knownCardsToDraw } from "../../viewmodel/knownCards.ts";
+import { useAssist } from "../../config/assist.ts";
 import {
   collectObjectActions,
   isManaObjectAction,
@@ -74,6 +76,7 @@ export function ZoneViewer({
   const dispatchAction = useGameDispatch();
   const canActForWaitingState = useCanActForWaitingState();
   const viewerId = usePlayerId();
+  const keepKnownCards = useAssist().features.knownCards;
   const zoneIds = useMemo(
     () => getPlayerZoneIds(gameState, zone, playerId),
     [gameState, playerId, zone],
@@ -83,12 +86,19 @@ export function ZoneViewer({
     if (!objects) return [];
     const resolved = zoneIds.map((id) => objects[id]).filter(Boolean) as GameObject[];
     // The library viewer shows only the cards whose identities Rust projected
-    // for this viewer, top-first. Unrevealed cards are omitted entirely.
+    // for this viewer, top-first. Unrevealed cards are omitted entirely. When
+    // the match doesn't keep known cards (a rehearsal), a card remembered from
+    // an earlier look is left out too, the same rule as the table's piles.
     if (zone === "library") {
-      return resolved.filter((obj) => isLibraryCardRevealedToViewer(gameState, obj.id, viewerId));
+      const shown = new Set(
+        knownCardsToDraw(knownCardsIn(gameState, zoneIds, playerId, "library", viewerId), keepKnownCards).map(
+          (card) => card.id,
+        ),
+      );
+      return resolved.filter((obj) => isLibraryCardRevealedToViewer(gameState, obj.id, viewerId) && shown.has(obj.id));
     }
     return resolved;
-  }, [objects, zoneIds, zone, gameState, viewerId, playerId]);
+  }, [objects, zoneIds, zone, gameState, viewerId, playerId, keepKnownCards]);
 
   const hasPriority = waitingFor?.type === "Priority" && canActForWaitingState;
 

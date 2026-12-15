@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { GameObject, ManaType, ManaUnit, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
-import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
+import { useCanActForWaitingState, usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getWaitingForObjectChoiceIds, getWaitingForPlayerChoiceIds } from "../../viewmodel/gameStateView.ts";
 import { usePlayerDesignations } from "../../hooks/usePlayerDesignations.ts";
@@ -189,12 +189,13 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
     [gameState?.exile, objects, playerId],
   );
   const { features } = useAssist();
+  const viewer = usePlayerId();
   // A top only this viewer saw (Mishra's Bauble) stays on the pile when the
   // match keeps known cards; a top revealed to everyone always shows.
   const knownTop = useMemo(() => {
-    const top = knownLibraryTop(gameState, playerId);
+    const top = knownLibraryTop(gameState, playerId, viewer);
     return top && knownCardsToDraw([top], features.knownCards).length > 0 ? top : null;
-  }, [gameState, playerId, features.knownCards]);
+  }, [gameState, playerId, viewer, features.knownCards]);
   const topObj = knownTop ? objects?.[knownTop.id] : undefined;
   const choices = useMemo(
     () => new Set<ObjectId>(canAct ? getWaitingForObjectChoiceIds(waitingFor) : []),
