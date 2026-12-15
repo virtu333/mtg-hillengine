@@ -25,7 +25,11 @@
     "baseOutputVariable": "Quantità base determinata all’attivazione",
     "sacrifice": "Sacrifica",
     "back": "Torna al pagamento del mana",
-    "unknownSource": "Fonte di mana"
+    "unknownSource": "Fonte di mana",
+    "paysLife": "Pay {{count}} life",
+    "paysLifeVariable": "Pay life",
+    "dealsDamage": "{{count}} damage to you",
+    "dealsDamageVariable": "Deals damage to you"
   },
   "comboShortcut": {
     "declareTitle": "Loop Shortcut",
@@ -1701,7 +1705,8 @@
       "subtitleExact_other": "Scegli {{count}} carte",
       "subtitleUpTo_one": "Scegli fino a {{count}} carta",
       "subtitleUpTo_other": "Scegli fino a {{count}} carte",
-      "subtitleDistinctCardTypes": "Scegli fino a {{count}} carte con tipi di carta distinti"
+      "subtitleDistinctCardTypes": "Scegli fino a {{count}} carte con tipi di carta distinti",
+      "manaValueTotal": "Valore di mana totale {{total}} / {{value}}"
     },
     "pair": {
       "title": "Scegli il partner di Legame Animico",
@@ -2895,7 +2900,9 @@
   "counterRemoval": {
     "title": "Remove {{counter}} counters",
     "subtitle": "{{source}} has {{count}} available. Remaining: {{remaining}}",
-    "removeLabel": "Remove"
+    "removeLabel": "Remove",
+    "exactSubtitle_one": "Choose which counter to remove from {{source}}.",
+    "exactSubtitle_other": "Choose {{count}} counters to remove from {{source}}."
   },
   "coinFlip": {
     "keep": {

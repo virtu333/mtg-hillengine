@@ -25,7 +25,11 @@
     "baseOutputVariable": "Grundmenge wird bei Aktivierung bestimmt",
     "sacrifice": "Opfern",
     "back": "Zurück zur Manabezahlung",
-    "unknownSource": "Manaquelle"
+    "unknownSource": "Manaquelle",
+    "paysLife": "Pay {{count}} life",
+    "paysLifeVariable": "Pay life",
+    "dealsDamage": "{{count}} damage to you",
+    "dealsDamageVariable": "Deals damage to you"
   },
   "comboShortcut": {
     "declareTitle": "Loop Shortcut",
@@ -1701,7 +1705,8 @@
       "subtitleExact_other": "Wähle {{count}} Karten",
       "subtitleUpTo_one": "Wähle bis zu {{count}} Karte",
       "subtitleUpTo_other": "Wähle bis zu {{count}} Karten",
-      "subtitleDistinctCardTypes": "Wähle bis zu {{count}} Karten mit unterschiedlichen Kartentypen"
+      "subtitleDistinctCardTypes": "Wähle bis zu {{count}} Karten mit unterschiedlichen Kartentypen",
+      "manaValueTotal": "Gesamter Manabetrag {{total}} / {{value}}"
     },
     "pair": {
       "title": "Seelenbund-Partner wählen",
@@ -2895,7 +2900,9 @@
   "counterRemoval": {
     "title": "Remove {{counter}} counters",
     "subtitle": "{{source}} has {{count}} available. Remaining: {{remaining}}",
-    "removeLabel": "Remove"
+    "removeLabel": "Remove",
+    "exactSubtitle_one": "Choose which counter to remove from {{source}}.",
+    "exactSubtitle_other": "Choose {{count}} counters to remove from {{source}}."
   },
   "coinFlip": {
     "keep": {

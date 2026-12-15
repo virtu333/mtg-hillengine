@@ -92,11 +92,15 @@ export function MoveCountersDistributionModal({
     () => engineMaxTotal ?? availableCounters.reduce((sum, { count }) => sum + count, 0),
     [availableCounters, engineMaxTotal],
   );
+  // CR 608.2d: "remove a counter from her" with more than one kind on her
+  // (Leatherhead) asks which kind; exactly `max_total` must be chosen.
+  const exact = waitingFor.type === "RemoveCountersChoice" && waitingFor.data.exact === true;
   const invalid = useMemo(
     () =>
       total > max ||
+      (exact && total !== max) ||
       availableCounters.some(({ key, count }) => (totalByType[key] ?? 0) > count),
-    [availableCounters, max, total, totalByType],
+    [availableCounters, exact, max, total, totalByType],
   );
   const remaining = max - total;
 
@@ -170,7 +174,12 @@ export function MoveCountersDistributionModal({
           : t("counterMoveDistribution.title", { counter: counterLabel })
       }
       subtitle={
-        isRemoval
+        exact
+          ? t("counterRemoval.exactSubtitle", {
+              source: objectLabel(data.source_id, objects),
+              count: max,
+            })
+          : isRemoval
           ? t("counterRemoval.subtitle", {
               source: objectLabel(data.source_id, objects),
               count: max,
