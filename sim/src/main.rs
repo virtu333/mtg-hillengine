@@ -12,6 +12,7 @@ mod eval;
 mod policy;
 mod positions;
 mod profile;
+mod role;
 mod search;
 mod train;
 mod value;
