@@ -13,11 +13,14 @@ export const PROMPT_SETTLE_MS = 400;
  * scry can't also answer the next scry. Cards on the table get the same
  * protection in TableCard.
  */
-export function usePromptClickGuard(): (event: { detail: number }) => boolean {
+export function usePromptClickGuard(promptKey?: string): (event: { detail: number }) => boolean {
   const waitingFor = useGameStore((s) => s.waitingFor);
   // The prompt's content, not the object: an unrelated state update that
-  // repeats the same prompt doesn't restart the wait.
-  const key = useMemo(() => (waitingFor ? JSON.stringify(waitingFor) : ""), [waitingFor]);
+  // repeats the same prompt doesn't restart the wait. A prompt both players
+  // answer at once passes its own part as `promptKey`, so the opponent's
+  // answer doesn't restart it either.
+  const whole = useMemo(() => (waitingFor ? JSON.stringify(waitingFor) : ""), [waitingFor]);
+  const key = promptKey ?? whole;
   // The prompt showing when the table mounts (a reload) has no click to carry over.
   const arrivedAt = useRef(Number.NEGATIVE_INFINITY);
   const seen = useRef(key);

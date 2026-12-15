@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import type { GameState, PlayerId } from "../../adapter/types.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { loadActiveGame, saveActiveGame, useGameStore } from "../../stores/gameStore.ts";
+import { teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
 import { GameNotes, gameNotesKey } from "./GameNotes.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 
@@ -124,7 +125,12 @@ export function TableGameOver({ opponentName }: TableGameOverProps) {
     }
     navigate(`/game/${nextId}?${params.toString()}`, { state: { formatConfig: gameState.format_config } });
   };
-  const leave = () => navigate(againstAi ? "/" : "/?view=lobby");
+  const leave = () => {
+    // Team builds: back to the workspace the player came from.
+    const workspace = teamWorkspaceUrl();
+    if (workspace) window.location.assign(workspace);
+    else navigate(againstAi ? "/" : "/?view=lobby");
+  };
 
   if (folded) {
     return (

@@ -17,6 +17,9 @@ export const ASSIST_MODES: readonly AssistMode[] = ["Rehearsal", "Practice", "Re
 
 export const DEFAULT_ASSIST: AssistMode = "Practice";
 
+/** What players see for each mode: "table help off / on / study" (workspace shared/model.ts ASSIST_INFO). */
+export const ASSIST_LABEL: Record<AssistMode, string> = { Rehearsal: "Off", Practice: "On", Review: "Study" };
+
 /** What each mode allows. */
 export interface AssistFeatures {
   /** Ask the other player to take an action back. The engine refuses it in a rehearsal too. */

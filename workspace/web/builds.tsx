@@ -11,7 +11,7 @@ export interface Line { name: string; variant?: string; color: string; owner?: s
 /** The deck's lines: main first, then variants, the most recently branched nearest to main so connectors don't cross. */
 export function linesOf(versions: VersionView[]): Line[] {
   const byId = new Map(versions.map((v) => [v.id, v]));
-  const main: Line = { name: 'Main', color: MAIN, versions: versions.filter((v) => !v.variant) };
+  const main: Line = { name: 'Current', color: MAIN, versions: versions.filter((v) => !v.variant) };
   const names = [...new Set(versions.filter((v) => v.variant).map((v) => v.variant!))];
   const branchPoint = (n: string) => { const first = versions.find((v) => v.variant === n)!; return byId.get(first.parentId ?? '')?.number ?? 0; };
   const variants = names.sort((a, b) => branchPoint(b) - branchPoint(a)).map((n, i): Line => {
@@ -23,7 +23,7 @@ export function linesOf(versions: VersionView[]): Line[] {
 
 /**
  * A small git-style graph: one row per line, one column per version in the order they were made.
- * A variant's first version joins its parent with an elbow; "Make main" joins back up the same way.
+ * A variant's first version joins its parent with an elbow; "Make current" joins back up the same way.
  */
 /** `finals` tags a version marked final for an event: the tag's text and its hover line. */
 export function BuildTree({ versions, selected, onSelect, records, finals = {} }: { versions: VersionView[]; selected: string; onSelect: (id: string) => void; records: Record<string, WLD>; finals?: Record<string, string> }) {

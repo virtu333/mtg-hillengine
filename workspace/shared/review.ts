@@ -33,7 +33,7 @@ export interface IndexEntry {
 
 export const CONFIDENCE = ['low', 'medium', 'high'] as const;
 export type Confidence = (typeof CONFIDENCE)[number];
-export const OUTCOMES = { keep: 'Keep plan', guide: 'Revise guide', drill: 'Run drill', rule: 'Investigate rule' } as const;
+export const OUTCOMES = { keep: 'Keep plan', guide: 'Change the guide', drill: 'Drill it', rule: 'Check the rules' } as const;
 export type Outcome = keyof typeof OUTCOMES;
 
 export interface Review {

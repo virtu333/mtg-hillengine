@@ -152,17 +152,19 @@
   border: 1px solid #3a3a3a;
   z-index: 3;
 }
-/* The cost a hand card would cast for now, when it isn't the printed one. */
+/* The cost a hand card would cast for now, when it isn't the printed one.
+   It sits at the top left of the art, under the name, in the part of a hand
+   card left showing. It takes no z-index, so the next card in the hand covers
+   it instead of it covering that card's name. */
 .tt-cost {
   position: absolute;
-  right: 4px;
-  top: 4px;
+  left: 4px;
+  top: 24px;
   display: inline-flex;
   background: #17181c;
   padding: 2px 4px;
   border-radius: 9px;
   border: 1px solid var(--tt-blue);
-  z-index: 3;
 }
 /* Lasting marks: a pending delayed trigger, a chosen type or name, copy/token. */
 .tt-tags {
@@ -293,8 +295,10 @@
 .tt-row > * + .tt-sm.tt-tapped { margin-left: calc(var(--tt-gap, 10px) + 15px); }
 .tt-row > * + .tt-md.tt-tapped { margin-left: calc(var(--tt-gap, 10px) + 20px); }
 /* In a crowded row each card sits under the one to its left, so P/T and
-   counters on the right edge stay in view; the hovered card comes forward. */
-.tt-row > .tt-card:hover, .tt-row > .tt-host:hover { z-index: 40 !important; }
+   counters on the right edge stay in view; the hovered card comes forward.
+   It stays under prompts (.tt-scrim, 34): above them, a card under the pointer
+   kept its hover, drew over the prompt's cards and took their clicks. */
+.tt-row > .tt-card:hover, .tt-row > .tt-host:hover { z-index: 33 !important; }
 /* Only a crowded card's right part shows, so its counters, marks and gained
    keywords move into that part. A tapped card's right is its top edge. */
 .tt-crowd .tt-card:not(.tt-tapped) .tt-ctr { left: auto; right: -4px; }
@@ -312,7 +316,11 @@
   right: 0;
   display: flex;
   justify-content: center;
+  /* The row spans the table's width; only the cards take clicks, so your
+     library, graveyard and life plate beside the hand stay clickable. */
+  pointer-events: none;
 }
+.tt-hand > * { pointer-events: auto; }
 .tt-hand .tt-card { margin-right: var(--tt-hand-overlap, -34px); }
 .tt-hand .tt-card:hover,
 .tt-hand .tt-card:focus-visible { transform: translateY(-120px); z-index: 5; }

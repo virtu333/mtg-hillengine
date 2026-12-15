@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { AssistMode, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
-import { setTeamTableChoice } from "../../config/teamTable.ts";
 import { usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
@@ -62,9 +61,12 @@ function useStage(ref: React.RefObject<HTMLDivElement | null>, rail = 0) {
   // the table shrinks rather than get narrower than it was drawn: below that the
   // step strip runs into the event line.
   const minW = rail > 0 ? DESIGN_W : MIN_W;
-  let scale = box.h / DESIGN_H;
-  if (box.w / scale - rail < minW) scale = box.w / (minW + rail);
-  return { scale, width: box.w / scale - rail, height: box.h / scale };
+  // A container not laid out yet (a background tab) measures 0×0: draw at design size until it is.
+  const w = box.w > 0 ? box.w : DESIGN_W;
+  const h = box.h > 0 ? box.h : DESIGN_H;
+  let scale = h / DESIGN_H;
+  if (w / scale - rail < minW) scale = w / (minW + rail);
+  return { scale, width: w / scale - rail, height: h / scale };
 }
 
 const LOG_DEFAULT_KEY = "phase-team-table-log-default";
@@ -89,8 +91,8 @@ function useLogClosedByDefault(): void {
 
 /** The ⋯ menu's first line in a match that isn't plain practice. */
 const ASSIST_NOTE: Record<Exclude<AssistMode, "Practice">, string> = {
-  Rehearsal: "Rehearsal: no takebacks or aids",
-  Review: "Review match: not counted",
+  Rehearsal: "Table help off: no takebacks or aids",
+  Review: "Study match: not counted",
 };
 
 export interface TeamTableProps {
@@ -146,11 +148,41 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openPanel, setOpenPanel]);
 
-  // "!" opens the problem report, wherever the pointer is. Not while typing.
+  // A press anywhere outside the open panel closes it, on cards and rows too.
+  // A panel's own toggle button opens and closes it itself. On a button the
+  // panel closes after the button's own click: a toggle without aria-expanded
+  // (the Stops pill) has to find its panel still open, or it reopens it, and
+  // a button that opened another panel keeps that one.
   useEffect(() => {
-    if (!canReport()) return;
+    if (!openPanel) return;
+    const outside = (e: Event) => {
+      const target = e.target as Element | null;
+      return !target?.closest(".tt-menu, .tt-sheet, [aria-expanded]");
+    };
+    const onButton = (e: Event) => (e.target as Element | null)?.closest("button") != null;
+    const onDown = (e: PointerEvent) => {
+      if (outside(e) && !onButton(e)) setOpenPanel(null);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!outside(e) || !onButton(e)) return;
+      const panel = useTableStore.getState().openPanel;
+      window.setTimeout(() => {
+        if (useTableStore.getState().openPanel === panel) setOpenPanel(null);
+      }, 0);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [openPanel, setOpenPanel]);
+
+  // "!" opens the problem report, wherever the pointer is. Not while typing.
+  // Checked per press: the profile that allows reports can arrive after the table mounts.
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "!" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== "!" || e.ctrlKey || e.metaKey || e.altKey || !canReport()) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       e.preventDefault();
@@ -214,9 +246,6 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
       <div
         className="tt-stage"
         style={{ left: rail * stage.scale, width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && openPanel) setOpenPanel(null);
-        }}
       >
         <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
         <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
@@ -263,7 +292,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           <div className="tt-menu" style={{ top: 60, right: 28 }} role="menu">
             {assist !== "Practice" && <div className="tt-mi-note">{ASSIST_NOTE[assist]}</div>}
             {readOn && (
-              <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); setReadOpen(!readOpen); }}>
+              <button type="button" role="menuitem" className="tt-mi" title="Mark the cards you think they hold" onClick={() => { setOpenPanel(null); setReadOpen(!readOpen); }}>
                 {readOpen ? "Close the read" : "Read their hand"} <span className="tt-mk">R</span>
               </button>
             )}
@@ -280,9 +309,6 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
             )}
             <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
               Settings
-            </button>
-            <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); setTeamTableChoice("phase"); }}>
-              Use Phase's table
             </button>
             {onConcede && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onConcede(); }}>

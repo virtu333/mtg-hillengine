@@ -75,7 +75,7 @@ export function ConnectionLine() {
   if (!retrying.size) return null;
   return (
     <div className="card conn-line" role="status">
-      Couldn't reach the workspace. Trying again… <button className="link" onClick={() => [...retrying.values()].forEach((r) => r())}>Retry now</button>
+      Couldn't reach the workshop. Trying again… <button className="link" onClick={() => [...retrying.values()].forEach((r) => r())}>Retry now</button>
     </div>
   );
 }

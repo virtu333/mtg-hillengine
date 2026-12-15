@@ -58,12 +58,17 @@ fn combat_damage_amount(obj: &GameObject) -> u32 {
 ///    trigger, still only in `pending`, must not let it die to CR 704.5v).
 /// 3. Process triggers from SBA-generated events (e.g., dies triggers from graveyard scan).
 /// 4. Repeat SBA/trigger cycle until stable (no new SBAs, no new triggers).
+///
+/// Returns the prompt when the SBA check opened a player choice (a CR 616.1
+/// replacement choice for a dying creature, a CR 704.5j legend choice). The
+/// batch then waits behind that choice and nothing is put on the stack yet.
 fn process_combat_damage_triggers(
     state: &mut GameState,
     damage_events: &[GameEvent],
     all_events: &mut Vec<GameEvent>,
     include_phase_event: bool,
-) {
+) -> Option<WaitingFor> {
+    let waiting_before = state.waiting_for.clone();
     // Step 1: Collect triggers from damage events while creatures are still alive.
     // CR 603.2: Triggers fire at the moment the event occurs — process_triggers
     // scans state.battlefield, so this must run before SBAs remove dying objects.
@@ -120,7 +125,27 @@ fn process_combat_damage_triggers(
             // Do not let an open trigger-ordering prompt make the generic
             // action collector observe the same deaths again.
             claim_combat_batch_events_for_ordinary_collection(state, all_events, events_before);
-        } else {
+        }
+        // CR 704.3 + CR 616.1 + CR 603.3b: the check stopped on a player's
+        // choice (two "would die" replacements for one creature, a legend
+        // choice). The choice comes first: the batch collected so far waits
+        // behind it and is put on the stack at the next priority point. Without
+        // this the caller handed out priority over the open choice, and the
+        // pending death could never finish (every later SBA check skips the
+        // destroying actions while a replacement choice is pending, CR 704.4).
+        if sba_opened_choice(state, &waiting_before) {
+            pending.retain(|ctx| crate::game::players::is_alive(state, ctx.pending.controller));
+            let origin = super::engine_priority::parked_batch_origin(&state.waiting_for);
+            triggers::park_collected_triggers_with_delayed_events(
+                state,
+                pending,
+                &before_priority_events,
+                origin,
+            );
+            triggers::stamp_priority_boundary_batch(state, origin);
+            return Some(state.waiting_for.clone());
+        }
+        if all_events.len() == events_before {
             break;
         }
     }
@@ -129,7 +154,7 @@ fn process_combat_damage_triggers(
         state.waiting_for,
         crate::types::game_state::WaitingFor::GameOver { .. }
     ) {
-        return;
+        return None;
     }
     // CR 800.4a: If combat-damage SBAs eliminated a player before this
     // collect-only batch is put on the stack, drop triggers controlled by that
@@ -142,6 +167,17 @@ fn process_combat_damage_triggers(
         &before_priority_events,
         all_events,
     );
+    None
+}
+
+/// CR 704.3: whether the state-based-action check left a player choice open
+/// that was not open before it (a terminal `GameOver` is not a choice).
+fn sba_opened_choice(state: &GameState, waiting_before: &WaitingFor) -> bool {
+    state.waiting_for != *waiting_before
+        && !matches!(
+            state.waiting_for,
+            WaitingFor::Priority { .. } | WaitingFor::GameOver { .. }
+        )
 }
 
 /// Resolve combat damage with first strike / double strike support (CR 510.1).
@@ -342,7 +378,11 @@ fn finish_combat_damage_sub_step(
             }
 
             // CR 510.4: SBAs and triggers run between first-strike and regular damage sub-steps.
-            process_combat_damage_triggers(state, damage_events, events, include_phase_event);
+            if let Some(choice) =
+                process_combat_damage_triggers(state, damage_events, events, include_phase_event)
+            {
+                return Some(choice);
+            }
 
             // CR 510.4 + CR 603.3b: if the first-strike sub-step produced a same-
             // controller trigger-ordering prompt, surface it now — before the regular
@@ -384,8 +424,8 @@ fn finish_combat_damage_sub_step(
                 c.damage_step_index = None;
             }
 
-            process_combat_damage_triggers(state, damage_events, events, include_phase_event);
-            pending_combat_damage_waiting(state)
+            process_combat_damage_triggers(state, damage_events, events, include_phase_event)
+                .or_else(|| pending_combat_damage_waiting(state))
         }
     }
 }

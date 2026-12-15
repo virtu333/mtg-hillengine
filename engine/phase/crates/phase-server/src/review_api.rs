@@ -32,7 +32,7 @@ use crate::AppState;
 const TOKEN_ENV: &str = "PHASE_WORKSPACE_TOKEN";
 /// Same cap the workspace puts on an uploaded log.
 const MAX_LOG: usize = 64 * 1024 * 1024;
-/// A decompressed log bigger than this is refused rather than replayed.
+/// A log that decompresses to more than this is refused (413), not replayed.
 const MAX_TEXT: u64 = 256 * 1024 * 1024;
 
 fn one_at_a_time() -> &'static Semaphore {
@@ -76,18 +76,48 @@ fn error(status: http::StatusCode, message: impl Into<String>) -> Response {
     (status, Json(json!({ "error": message.into() }))).into_response()
 }
 
-/// The log as text: gzipped (as the workspace stores it) or plain.
-fn log_text(body: &[u8]) -> Result<String, String> {
-    let mut text = String::new();
-    if body.starts_with(&[0x1f, 0x8b]) {
-        GzDecoder::new(body)
-            .take(MAX_TEXT)
-            .read_to_string(&mut text)
-            .map_err(|e| format!("the log does not decompress: {e}"))?;
-    } else {
-        text = String::from_utf8(body.to_vec()).map_err(|_| "the log is not text".to_string())?;
+/// Why a request's log can't be read.
+#[derive(Debug, PartialEq)]
+enum LogError {
+    /// Decompresses past the cap: refused rather than replayed.
+    TooBig,
+    Bad(String),
+}
+
+impl LogError {
+    fn response(self) -> Response {
+        match self {
+            LogError::TooBig => error(
+                http::StatusCode::PAYLOAD_TOO_LARGE,
+                format!("the log decompresses to more than {MAX_TEXT} bytes"),
+            ),
+            LogError::Bad(e) => error(http::StatusCode::BAD_REQUEST, e),
+        }
     }
-    Ok(text)
+}
+
+/// The log as text: gzipped (as the workspace stores it) or plain. Runs on
+/// the blocking replay thread: decompressing can take a while.
+fn log_text(body: &[u8]) -> Result<String, LogError> {
+    log_text_capped(body, MAX_TEXT)
+}
+
+fn log_text_capped(body: &[u8], cap: u64) -> Result<String, LogError> {
+    let bytes = if body.starts_with(&[0x1f, 0x8b]) {
+        let mut bytes = Vec::new();
+        // One byte past the cap tells a log at the cap from a bigger one.
+        GzDecoder::new(body)
+            .take(cap + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| LogError::Bad(format!("the log does not decompress: {e}")))?;
+        if bytes.len() as u64 > cap {
+            return Err(LogError::TooBig);
+        }
+        bytes
+    } else {
+        body.to_vec()
+    };
+    String::from_utf8(bytes).map_err(|_| LogError::Bad("the log is not text".to_string()))
 }
 
 async fn run<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> Option<T> {
@@ -96,14 +126,11 @@ async fn run<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> Opt
 }
 
 async fn index(State(state): State<AppState>, body: Bytes) -> Response {
-    let text = match log_text(&body) {
-        Ok(text) => text,
-        Err(e) => return error(http::StatusCode::BAD_REQUEST, e),
-    };
     let db = state.db.clone();
-    match run(move || index_log(&text, &db)).await {
-        Some(Ok(index)) => Json(index).into_response(),
-        Some(Err(e)) => error(http::StatusCode::BAD_REQUEST, e),
+    match run(move || log_text(&body).map(|text| index_log(&text, &db))).await {
+        Some(Ok(Ok(index))) => Json(index).into_response(),
+        Some(Ok(Err(e))) => error(http::StatusCode::BAD_REQUEST, e),
+        Some(Err(e)) => e.response(),
         None => error(http::StatusCode::INTERNAL_SERVER_ERROR, "replay stopped"),
     }
 }
@@ -119,19 +146,59 @@ async fn position(
     Query(query): Query<PositionQuery>,
     body: Bytes,
 ) -> Response {
-    let text = match log_text(&body) {
-        Ok(text) => text,
-        Err(e) => return error(http::StatusCode::BAD_REQUEST, e),
-    };
     let db = state.db.clone();
-    match run(move || review_position(&text, &db, query.ordinal, query.line)).await {
-        Some(Ok(position)) => Json(position).into_response(),
-        Some(Err(PositionError::Unavailable(reason))) => (
+    let job =
+        move || log_text(&body).map(|text| review_position(&text, &db, query.ordinal, query.line));
+    match run(job).await {
+        Some(Ok(Ok(position))) => Json(position).into_response(),
+        Some(Ok(Err(PositionError::Unavailable(reason)))) => (
             http::StatusCode::UNPROCESSABLE_ENTITY,
             Json(json!({ "error": "Position unavailable", "reason": reason })),
         )
             .into_response(),
-        Some(Err(PositionError::Bad(e))) => error(http::StatusCode::BAD_REQUEST, e),
+        Some(Ok(Err(PositionError::Bad(e)))) => error(http::StatusCode::BAD_REQUEST, e),
+        Some(Err(e)) => e.response(),
         None => error(http::StatusCode::INTERNAL_SERVER_ERROR, "replay stopped"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flate2::write::GzEncoder;
+    use flate2::Compression;
+    use std::io::Write;
+
+    fn gzip(bytes: &[u8]) -> Vec<u8> {
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+        encoder.write_all(bytes).unwrap();
+        encoder.finish().unwrap()
+    }
+
+    #[test]
+    fn a_log_that_decompresses_past_the_cap_is_refused_not_cut() {
+        let log = "x".repeat(101);
+        assert_eq!(
+            log_text_capped(&gzip(log.as_bytes()), 100),
+            Err(LogError::TooBig)
+        );
+        let log = "x".repeat(100);
+        assert_eq!(log_text_capped(&gzip(log.as_bytes()), 100), Ok(log));
+    }
+
+    #[test]
+    fn plain_and_broken_logs() {
+        assert_eq!(
+            log_text_capped(b"{\"t\":\"start\"}", 100).unwrap(),
+            "{\"t\":\"start\"}"
+        );
+        assert!(matches!(
+            log_text_capped(&[0x1f, 0x8b, 0, 1], 100),
+            Err(LogError::Bad(_))
+        ));
+        assert!(matches!(
+            log_text_capped(&[0xff, 0xfe], 100),
+            Err(LogError::Bad(_))
+        ));
     }
 }

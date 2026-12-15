@@ -99,7 +99,7 @@ export function StuckPrompt() {
     <div className="tt-stuck" role="status">
       <span>Nothing here answers this prompt.</span>
       <button type="button" className="tt-pill" onClick={() => setTeamTableChoice("phase")}>
-        Use Phase's table
+        Switch to the basic table
       </button>
     </div>
   );

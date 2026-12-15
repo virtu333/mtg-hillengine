@@ -233,6 +233,8 @@ interface RowProps {
 }
 
 const ATTACH_PEEK = 18;
+/** Highest z-index a crowded row gives a card: under the hover preview (30) and the hovered card (33). */
+const CROWDED_LAYER_CAP = 29;
 
 function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown }: RowProps) {
   const widths = slots.map((s) => (s.kind === "card" ? cardLayoutWidth(size, s.obj.tapped, s.count) : cardLayoutWidth(size, false)));
@@ -245,8 +247,11 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
   });
   const movedAt = useMovedAt(placed);
   // Overlapping cards stack left over right, so each card's right edge (P/T,
-  // counters) shows from under its neighbour.
-  const layer = (i: number): React.CSSProperties | undefined => (gap < 0 ? { zIndex: slots.length - i } : undefined);
+  // counters) shows from under its neighbour. Capped below the hover preview
+  // (.tt-peek, 30) and the hovered card (33), which stays under prompts
+  // (.tt-scrim, 34).
+  const layer = (i: number): React.CSSProperties | undefined =>
+    (gap < 0 ? { zIndex: Math.min(slots.length - i, CROWDED_LAYER_CAP) } : undefined);
   return (
     <div className={gap < 0 ? "tt-row tt-crowd" : "tt-row"} style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
       {slots.map((slot, i) => {
@@ -358,7 +363,12 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   }, [gameState, view]);
 
   const gameId = useGameStore((s) => s.gameId);
-  const gameKey = `${gameId ?? ""}:${gameState?.game_number ?? 1}`;
+  // The game whose board this is. Between games the engine already counts the
+  // next game while the last one's permanents are still on the board, so a
+  // key from game_number alone filed them under the new game, and the new
+  // game's empty board left an outline for each.
+  const gameOnBoard = (gameState?.game_number ?? 1) - (gameState?.match_phase === "BetweenGames" ? 1 : 0);
+  const gameKey = `${gameId ?? ""}:${gameOnBoard}`;
   const turnKey = `${gameKey}:${gameState?.turn_number ?? 0}`;
   const battlefieldIds = useMemo(() => new Set<ObjectId>(gameState?.battlefield ?? []), [gameState?.battlefield]);
   const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey, gameKey);
