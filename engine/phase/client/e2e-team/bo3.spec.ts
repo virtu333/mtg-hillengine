@@ -39,7 +39,6 @@ async function hostBoards(t: Table, playFirst = true): Promise<void> {
 test.describe("between games", () => {
   test("game 1's permanents leave no outlines on game 2's first turn", async ({ browser }) => {
     // Outside review 2026-12-15: placeGhostSlots kept game 1's ids across the game change.
-    knownBug("game 1 permanents drawn as empty outlines in game 2 (table mechanics fixes thread)");
     const t = await sandboxGame(browser, server, deck, { match: "Bo3" });
     try {
       const page = t.guest.page;
@@ -53,6 +52,7 @@ test.describe("between games", () => {
       await hostBoards(t);
       await t.host.until("game 2's opening", () => t.host.state?.waiting_for.type === "MulliganDecision");
       await keepBoth(t);
+      knownBug("game 1 permanents drawn as empty outlines in game 2 (table mechanics fixes thread)");
       await expect(page.getByRole("button", { name: "Grizzly Bears" })).toHaveCount(0);
       // Nothing from game 1 is drawn, not even as an empty outline.
       await page.waitForTimeout(1_000);
@@ -65,7 +65,6 @@ test.describe("between games", () => {
   test("a note typed while sideboarding survives clicking Ready", async ({ browser }) => {
     // Outside review 2026-12-15: Ready remounts the notes box; its GET can answer
     // before the flushed PUT lands, and the box empties.
-    knownBug("Ready remounts the notes and the reload wipes the text (table mechanics fixes thread)");
     const workspace = new FakeWorkspace();
     workspace.putDelayMs = 600;
     const t = await sandboxGame(browser, server, deck, { match: "Bo3", workspace });
@@ -75,6 +74,7 @@ test.describe("between games", () => {
       await t.host.until("sideboarding", () => sideboarding(t));
       const box = page.getByRole("textbox", { name: /Notes on game 1/ });
       await box.fill("Kept a two-lander on the draw");
+      knownBug("Ready remounts the notes and the reload wipes the text (table mechanics fixes thread)");
       await page.getByRole("button", { name: "Ready" }).click();
       await page.waitForTimeout(1_500);
       await expect(page.getByRole("textbox", { name: /Notes on game 1/ })).toHaveValue("Kept a two-lander on the draw");
@@ -87,7 +87,6 @@ test.describe("between games", () => {
   test("picking a loss reason before the saved note loads keeps the note", async ({ browser }) => {
     // Outside review 2026-12-15: reopening the notes and choosing a reason before
     // the GET answers sends an empty note over the saved one.
-    knownBug("a loss reason picked before the saved note loads erases it (table mechanics fixes thread)");
     const workspace = new FakeWorkspace();
     const t = await sandboxGame(browser, server, deck, { match: "Bo3", workspace });
     try {
@@ -102,6 +101,7 @@ test.describe("between games", () => {
       await page.getByRole("group", { name: "Play or draw" }).getByRole("button", { name: "Draw" }).click();
       await page.getByRole("button", { name: "Ready" }).click();
       await page.getByRole("button", { name: "Change" }).click();
+      knownBug("a loss reason picked before the saved note loads erases it (table mechanics fixes thread)");
       await page.getByRole("group", { name: "Why you lost" }).getByRole("button", { name: "Mulligans and draws" }).click();
       await page.waitForTimeout(2_500);
       expect(workspace.noteFor(1)).toMatchObject({ note: "Flooded out", lossReason: "Mulligans and draws" });
@@ -113,7 +113,6 @@ test.describe("between games", () => {
   test("conceding the match during sideboarding: the result says so and notes go to game 1", async ({ browser }) => {
     // Outside review 2026-12-15: Ben lost game 1, Ana conceded the match while
     // boarding; the table said "won 1-0" and offered notes for a game 2 that never ran.
-    knownBug("concession during sideboarding shows a game score and notes for game 2 (fixed by PR 107)");
     const workspace = new FakeWorkspace();
     const t = await sandboxGame(browser, server, deck, { match: "Bo3", workspace });
     try {
@@ -123,6 +122,7 @@ test.describe("between games", () => {
       t.host.send({ type: "ConcedeMatch" });
       await expect(page.getByText(/You won the match/)).toBeVisible();
       await expect(page.getByText(/conceded/)).toBeVisible();
+      knownBug("concession during sideboarding shows a game score and notes for game 2 (fixed by PR 107)");
       await expect(page.getByText(/Notes on game 2/)).toHaveCount(0);
       await expect(page.getByRole("textbox", { name: /Notes on game 1/ })).toBeVisible();
     } finally {

@@ -10,20 +10,31 @@ let codes = 0;
 /** A fresh six-character game code per game in this worker. */
 export function nextCode(): string {
   codes += 1;
-  return `E${String(process.pid % 1000).padStart(3, "0")}${String(codes).padStart(2, "0")}`.slice(0, 6).toUpperCase();
+  // E + two base-36 digits of the pid + three of the count: 46,656 games per worker.
+  return `E${(process.pid % 1296).toString(36).padStart(2, "0")}${codes.toString(36).padStart(3, "0")}`.toUpperCase();
 }
 
 /**
- * Two clicks a person makes as a double-click: the second lands `gapMs` after
- * the first, long enough for a fast server's answer to redraw the prompt.
+ * A double-click that races the server: click, wait until `answered` says the
+ * first click took effect (the server answered and the prompt is back), then
+ * click again at once. A person's double-click is about 400 ms end to end; when
+ * this machine's round trip is slower than that, the race can't be staged and
+ * the test is skipped rather than passing or failing for the wrong reason.
  */
-export async function doubleClickSlowly(page: Page, target: Locator, gapMs = 120): Promise<void> {
+export async function raceSecondClick(page: Page, target: Locator, answered: () => boolean | Promise<boolean>, windowMs = 400): Promise<void> {
   const box = await target.boundingBox();
   if (!box) throw new Error("target is not on screen");
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+  const start = Date.now();
   await page.mouse.click(x, y);
-  await page.waitForTimeout(gapMs);
+  while (!(await answered())) {
+    if (Date.now() - start > 5_000) throw new Error("the first click had no effect");
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  const elapsed = Date.now() - start;
+  if (process.env.E2E_DEBUG) console.log(`second click after ${elapsed} ms`);
+  test.skip(elapsed > windowMs, `the server took ${elapsed} ms to answer, longer than a double-click`);
   await page.mouse.click(x, y, { clickCount: 2 });
 }
 
@@ -46,11 +57,18 @@ export async function openTable(
 ): Promise<Table> {
   const code = nextCode();
   const host = await ProtocolSeat.connect(server.url, "Ana");
-  await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match });
-  const guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace });
-  await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3");
-  await host.until("the game to start", () => host.state !== null);
-  return { host, guest, me: 1 - host.player };
+  let guest: BrowserSeat | undefined;
+  try {
+    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match });
+    guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace });
+    await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3");
+    await host.until("the game to start", () => host.state !== null);
+    return { host, guest, me: 1 - host.player };
+  } catch (error) {
+    host.close();
+    await guest?.context.close();
+    throw error;
+  }
 }
 
 /** Settle who plays first: the protocol seat takes the play when it chooses, the browser seat clicks "Play first". */
@@ -87,6 +105,8 @@ export { expect };
 /** Both seats keep their opening hands (the browser seat by clicking Keep). */
 export async function keepBoth(t: Table): Promise<void> {
   await t.guest.page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
+  // Answer against a revision that already has Ben's keep, as a real client would.
+  await t.host.until("Ben's keep", () => t.host.state?.waiting_for.type !== "MulliganDecision" || mulliganEntry(t) === undefined);
   await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
   await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
 }
@@ -99,9 +119,14 @@ export async function sandboxGame(
   opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; workspace?: FakeWorkspace } = {},
 ): Promise<Table> {
   const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, workspace: opts.workspace });
-  await choosePlayFirst(t, false);
-  await keepBoth(t);
-  return t;
+  try {
+    await choosePlayFirst(t, false);
+    await keepBoth(t);
+    return t;
+  } catch (error) {
+    await closeTable(t);
+    throw error;
+  }
 }
 
 /** Sandbox: move the game to `phase` of `active`'s turn. */

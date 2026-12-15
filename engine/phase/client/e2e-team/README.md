@@ -27,9 +27,9 @@ pnpm exec playwright test -c playwright.team.config.ts piles      # one file
 E2E_SHOW_KNOWN=1 pnpm exec playwright test -c playwright.team.config.ts -g "Lotus Field"
 ```
 
-- `PHASE_SERVER_BIN` points at a server binary elsewhere (default: `target/debug`, `target/release`, `target-e2e/debug`).
+- `PHASE_SERVER_BIN` points at a server binary elsewhere (default: the first of `target-e2e/debug`, `target/debug`, `target/release`).
 - `PW_CHROMIUM_PATH` points at a Chromium binary when Playwright's own isn't installed.
-- `E2E_NO_WEB=1` skips starting `vite preview` (serve `dist` on port 4180 yourself).
+- `E2E_NO_WEB=1` skips starting `vite preview`: for protocol-only specs (simultaneous, stale-actions), or when you serve `dist` on port 4180 yourself.
 - `FC_SEED` changes the seed of the property tests.
 - Build the server with debug assertions off: production runs release, and the engine's debug-only invariant checks stop games that production plays on.
 - Decks must be Standard legal outside sandbox games, and a Bo3 deck needs a sideboard. Sandbox games can create any card.

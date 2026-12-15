@@ -23,13 +23,20 @@ interface Pair { a: ProtocolSeat; b: ProtocolSeat }
 async function openingPair(): Promise<Pair> {
   const code = nextCode();
   const a = await ProtocolSeat.connect(server.url, "Ana");
-  await a.host(deck, { code });
-  const b = await ProtocolSeat.connect(server.url, "Ben");
-  await b.join(code, deck);
-  await a.until("the game", () => a.state !== null);
-  const chooser = a.mine() ? a : b;
-  await chooser.play({ type: "ChooseStartingPlayer", data: { player: a.player } });
-  for (const s of [a, b]) await s.until("the mulligan step", () => s.state?.waiting_for.type === "MulliganDecision");
+  let b: ProtocolSeat | undefined;
+  try {
+    await a.host(deck, { code });
+    b = await ProtocolSeat.connect(server.url, "Ben");
+    await b.join(code, deck);
+    await a.until("the game", () => a.state !== null);
+    const chooser = a.mine() ? a : b;
+    await chooser.play({ type: "ChooseStartingPlayer", data: { player: a.player } });
+    for (const s of [a, b]) await s.until("the mulligan step", () => s.state?.waiting_for.type === "MulliganDecision");
+  } catch (error) {
+    a.close();
+    b?.close();
+    throw error;
+  }
   return { a, b };
 }
 
@@ -45,12 +52,12 @@ const MULLIGAN = { type: "MulliganDecision", data: { choice: { type: "Mulligan" 
 test("a second Mulligan sent against the old hand's revision is refused", async () => {
   // Outside review 2026-12-15 (#2): a delayed answer for the previous hand
   // could take another mulligan on the new one.
-  knownBug("simultaneous answers skip the stale-revision guard (fixed by PR 107)");
   const { a, b } = await openingPair();
   try {
     const old = a.revision;
     a.act(MULLIGAN, old);
     await a.until("the first mulligan", () => count(a, a.player) === 1);
+    knownBug("simultaneous answers skip the stale-revision guard (fixed by PR 107)");
     a.act(MULLIGAN, old);
     await new Promise((r) => setTimeout(r, 1_000));
     expect(count(a, a.player)).toBe(1);
@@ -80,10 +87,9 @@ test("schedules of late and repeated mulligans never take more mulligans than ha
   // Property: each Mulligan is sent against some revision the seat saw; it is
   // meant for the hand that seat held then. However answers interleave and
   // however late they arrive, a player's mulligan count never exceeds the
-  // number of distinct hands their Mulligans were meant for, and a Mulligan
-  // against the current revision is never refused while that player is pending.
-  knownBug("simultaneous answers skip the stale-revision guard (fixed by PR 107)");
+  // number of distinct hands their Mulligans were meant for.
   const step = fc.record({ who: fc.constantFrom<"a" | "b">("a", "b"), lag: fc.nat({ max: 3 }), wait: fc.boolean() });
+  knownBug("simultaneous answers skip the stale-revision guard (fixed by PR 107)");
   await fc.assert(
     fc.asyncProperty(fc.array(step, { minLength: 2, maxLength: 8 }), async (steps) => {
       const pair = await openingPair();

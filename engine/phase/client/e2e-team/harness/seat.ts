@@ -58,6 +58,10 @@ export class ProtocolSeat {
   readonly rejected: Json[] = [];
   gameOver: Json | null = null;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
+  /** Why the socket closed, once it has. */
+  private closedBy: string | null = null;
+  /** ActionNoOp answers received: the server took an action and changed nothing. */
+  noOps = 0;
 
   private constructor(readonly name: string) {}
 
@@ -72,6 +76,13 @@ export class ProtocolSeat {
       const ws = new WebSocket(url);
       this.ws = ws;
       ws.onerror = () => fail(new Error(`${this.name}: could not connect to ${url}`));
+      ws.onclose = (event) => {
+        clearInterval(this.heartbeat);
+        this.closedBy = `socket closed (code ${event.code}${event.reason ? `, ${event.reason}` : ""})`;
+        const waiting = this.waiters;
+        this.waiters = [];
+        waiting.forEach((w) => w());
+      };
       ws.onmessage = (event) => {
         const msg = JSON.parse(String(event.data)) as Json;
         this.receive(msg);
@@ -115,6 +126,9 @@ export class ProtocolSeat {
       case "Error":
         this.rejected.push(msg);
         break;
+      case "ActionNoOp":
+        this.noOps += 1;
+        break;
       case "GameOver":
         this.gameOver = data;
         break;
@@ -141,6 +155,7 @@ export class ProtocolSeat {
     const deadline = Date.now() + ms;
     while (!check()) {
       const left = deadline - Date.now();
+      if (this.closedBy) throw new Error(`${this.name}: ${this.closedBy} while waiting for ${what}`);
       if (left <= 0) {
         throw new Error(`${this.name}: timed out waiting for ${what}; waiting_for=${JSON.stringify(this.state?.waiting_for)} rejected=${JSON.stringify(this.rejected.slice(-3))} seen=${this.seen.slice(-12).join(",")}`);
       }
@@ -194,8 +209,9 @@ export class ProtocolSeat {
   async play(action: GameAction): Promise<void> {
     const before = this.revision;
     const rejections = this.rejected.length;
+    const noOps = this.noOps;
     this.act(action);
-    await this.until(`the result of ${JSON.stringify(action)}`, () => this.revision > before || this.rejected.length > rejections);
+    await this.until(`the result of ${JSON.stringify(action)}`, () => this.revision > before || this.rejected.length > rejections || this.noOps > noOps);
     if (this.rejected.length > rejections) throw new Error(`${this.name}: ${JSON.stringify(action)} refused: ${JSON.stringify(this.rejected.at(-1))}`);
   }
 

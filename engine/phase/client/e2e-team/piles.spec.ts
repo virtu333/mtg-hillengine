@@ -20,7 +20,6 @@ test.describe("piles of identical permanents", () => {
   test("Lotus Field: sacrificing two of three Forests from a pile", async ({ browser }) => {
     // Outside review 2026-12-15: every click on the pile toggled its first card,
     // so a second identical land could never be chosen.
-    knownBug("a pile click always picks its first card (playing-cards thread)");
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
@@ -35,6 +34,7 @@ test.describe("piles of identical permanents", () => {
       await cardShowing(page, forests[0]).click();
       await expect(page.getByRole("button", { name: "Sacrifice (1/2)" })).toBeVisible();
       await page.waitForTimeout(600);
+      knownBug("a pile click always picks its first card (playing-cards thread)");
       await cardShowing(page, forests[1]).click();
       await expect(page.getByRole("button", { name: "Sacrifice (2/2)" })).toBeVisible();
       await page.getByRole("button", { name: "Sacrifice (2/2)" }).click();

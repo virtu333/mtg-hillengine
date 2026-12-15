@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -89,17 +89,23 @@ export async function startServer(env: Record<string, string> = {}): Promise<Run
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  // A worker that dies without afterAll still takes its server with it.
+  const killOnExit = () => child.kill("SIGKILL");
+  process.on("exit", killOnExit);
   child.stdout?.on("data", (d) => { out += String(d); });
   child.stderr?.on("data", (d) => { out += String(d); });
   const url = `ws://127.0.0.1:${port}/ws`;
-  const deadline = Date.now() + 120_000;
+  const deadline = Date.now() + 90_000; // inside the 120 s hook timeout, so a slow start still gets killed
   for (;;) {
-    if (child.exitCode !== null) throw new Error(`phase-server exited (${child.exitCode}):\n${out}`);
+    if (child.exitCode !== null) {
+      process.off("exit", killOnExit);
+      throw new Error(`phase-server exited (${child.exitCode}):\n${out}`);
+    }
     const up = await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false);
     if (up) break;
     if (Date.now() > deadline) {
       child.kill("SIGKILL");
-      throw new Error(`phase-server did not come up in 120 s:\n${out}`);
+      throw new Error(`phase-server did not come up in 90 s:\n${out}`);
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -108,8 +114,13 @@ export async function startServer(env: Record<string, string> = {}): Promise<Run
     dataDir,
     output: () => out,
     stop: () => new Promise<void>((done) => {
-      if (child.exitCode !== null) return done();
-      child.once("exit", () => done());
+      const finish = () => {
+        process.off("exit", killOnExit);
+        rmSync(dataDir, { recursive: true, force: true });
+        done();
+      };
+      if (child.exitCode !== null) return finish();
+      child.once("exit", finish);
       child.kill("SIGTERM");
       setTimeout(() => child.kill("SIGKILL"), 5_000).unref();
     }),

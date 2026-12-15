@@ -39,7 +39,7 @@ export default defineConfig({
       ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
     },
   }],
-  // E2E_NO_WEB=1: protocol-only runs that don't need the built client.
+  // E2E_NO_WEB=1: protocol-only specs, or dist already served on 4180.
   webServer: process.env.E2E_NO_WEB ? undefined : {
     command: "pnpm exec vite preview --host 127.0.0.1 --port 4180 --strictPort",
     url: PREVIEW_URL,

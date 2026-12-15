@@ -49,7 +49,6 @@ test.describe("blocking", () => {
   test("a creature that can block two attackers blocks both", async ({ browser }) => {
     // Outside review 2026-12-15: selecting the blocker a second time cleared its
     // first block, and the declaration ended as No blocks.
-    knownBug("a second block for the same creature clears the first (playing-cards thread)");
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
@@ -64,6 +63,7 @@ test.describe("blocking", () => {
       await host.play({ type: "DeclareAttackers", data: { attacks: attackers.map((id) => [id, target]), bands: [] } });
       await browserPassesUntil(t, "declare blockers", () => host.state?.waiting_for.type === "DeclareBlockers");
 
+      knownBug("a second block for the same creature clears the first (playing-cards thread)");
       // Block the first Bears, then the second, with the same Palace Guard.
       for (const attacker of attackers) {
         await cardShowing(page, guard).click();

@@ -21,6 +21,8 @@ test.afterAll(async () => { await server?.stop(); });
 
 const KEEP = { type: "MulliganDecision", data: { choice: { type: "Keep" } } };
 const NEVER = new Set(["Concede", "ConcedeMatch"]);
+/** phase-server's STALE_ACTION_REJECTION. */
+const STALE = "The game moved on before that click arrived";
 
 /** Wait until both seats have seen the same, newest revision. */
 async function settle(a: ProtocolSeat, b: ProtocolSeat): Promise<void> {
@@ -39,7 +41,10 @@ test("an action re-sent against an old revision is always refused", async () => 
     fc.asyncProperty(fc.array(step, { minLength: 10, maxLength: 30 }), async (steps) => {
       const code = nextCode();
       const a = await ProtocolSeat.connect(server.url, "Ana");
-      const b = await ProtocolSeat.connect(server.url, "Ben");
+      const b = await ProtocolSeat.connect(server.url, "Ben").catch((error: unknown) => {
+        a.close();
+        throw error;
+      });
       const seats = { a, b };
       try {
         await a.host(deck, { code, sandbox: true });
@@ -48,6 +53,7 @@ test("an action re-sent against an old revision is always refused", async () => 
         await (a.mine() ? a : b).play({ type: "ChooseStartingPlayer", data: { player: a.player } });
         for (const s of [a, b]) {
           await s.until("the mulligan step", () => s.state?.waiting_for.type === "MulliganDecision");
+          await settle(a, b); // keep against the revision with the other seat's keep in it
           await s.play(KEEP);
         }
         await a.until("the first turn", () => a.state?.waiting_for.type !== "MulliganDecision");
@@ -68,6 +74,8 @@ test("an action re-sent against an old revision is always refused", async () => 
             await seat.until(`a refusal of the stale ${old.action.type}`, () => seat.rejected.length > refusals || seat.revision > before, 3_000).catch(() => {});
             replays++;
             expect(Math.max(a.revision, b.revision), `stale ${JSON.stringify(old.action)} from revision ${old.revision} was applied`).toBe(before);
+            // Refused as stale, not for some other reason (wrong player, illegal now).
+            expect(JSON.stringify(seat.rejected.at(-1) ?? null), `stale ${old.action.type} was not refused as stale`).toContain(STALE);
           }
           await settle(a, b);
           const who = a.mine() ? "a" : b.mine() ? "b" : null;

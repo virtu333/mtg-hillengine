@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { choosePlayFirst, closeTable, knownBug, doubleClickSlowly, expect, mulliganEntry, openTable } from "./harness/game";
+import { choosePlayFirst, closeTable, knownBug, raceSecondClick, expect, mulliganEntry, openTable } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -14,16 +14,21 @@ test.describe("opening hand", () => {
   test("a double-click on Mulligan takes one mulligan, not two", async ({ browser }) => {
     // Outside review 2026-12-15: the second click of a double-click landed on
     // the replacement hand and mulliganed it too (six became five).
-    knownBug("a double-click carries onto the new hand (table mechanics fixes thread)");
     const t = await openTable(browser, server, { hostDeck: deck, guestDeck: deck });
     try {
       await choosePlayFirst(t);
       const page = t.guest.page;
       const prompt = page.getByRole("dialog", { name: "Opening hand" });
       await expect(prompt).toBeVisible();
-      await doubleClickSlowly(page, prompt.getByRole("button", { name: "Mulligan", exact: true }));
+      expect(mulliganEntry(t)?.mulligan_count).toBe(0);
+      knownBug("a double-click carries onto the new hand (table mechanics fixes thread)");
+      // The second click lands just after the new hand is on screen.
       // The opponent hasn't decided, so the browser seat's count stays in the pending list.
-      await t.host.until("the first mulligan", () => (mulliganEntry(t)?.mulligan_count ?? 0) >= 1);
+      await raceSecondClick(
+        page,
+        prompt.getByRole("button", { name: "Mulligan", exact: true }),
+        async () => (mulliganEntry(t)?.mulligan_count ?? 0) >= 1 && (await page.getByRole("dialog", { name: "Mulligan to 6" }).isVisible()),
+      );
       await page.waitForTimeout(1_500);
       expect(mulliganEntry(t)?.mulligan_count).toBe(1);
       await expect(page.getByRole("dialog", { name: "Mulligan to 6" })).toBeVisible();

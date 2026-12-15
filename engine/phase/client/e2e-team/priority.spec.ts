@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { closeTable, knownBug, create, doubleClickSlowly, expect, hostCasts, mainButton, sandboxGame, setPhase } from "./harness/game";
+import { closeTable, knownBug, create, raceSecondClick, expect, hostCasts, mainButton, sandboxGame, setPhase } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -14,13 +14,14 @@ test.describe("passing priority", () => {
   test("a double-click on Resolve resolves one spell, not the next one too", async ({ browser }) => {
     // Outside review 2026-12-15: two passes 90 ms apart; the second passed on a
     // different spell that had just become the top of the stack.
-    knownBug("Resolve's click guard only resets when its label changes (playing-cards thread)");
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
       await setPhase(t, "PreCombatMain", host.player);
-      await create(t, "Swamp", host.player, "Battlefield", 2);
-      const [first, second] = await create(t, "Dark Ritual", host.player, "Hand", 2);
+      // Two different spells, so Ben's stack column shows which one is on top.
+      await create(t, "Mountain", host.player, "Battlefield", 4);
+      const [first] = await create(t, "Desperate Ritual", host.player, "Hand");
+      const [second] = await create(t, "Pyretic Ritual", host.player, "Hand");
       await hostCasts(t, first);
       await hostCasts(t, second);
       expect(host.state!.stack).toHaveLength(2);
@@ -32,10 +33,18 @@ test.describe("passing priority", () => {
       const resolve = mainButton(guest.page, "Resolve");
       await expect(resolve).toBeEnabled();
       await guest.page.waitForTimeout(500);
-      await doubleClickSlowly(guest.page, resolve, 90);
-      // One pass: the top Ritual resolves, the host passes again, and the
-      // browser seat is asked about the first Ritual.
-      await host.until("the second Ritual to resolve", () => host.state!.stack.length <= 1);
+      knownBug("Resolve's click guard only resets when its label changes (playing-cards thread)");
+      // One pass: Pyretic Ritual resolves, Ana passes again, and Ben is asked
+      // about Desperate Ritual. The second click lands just after that.
+      await raceSecondClick(
+        guest.page,
+        resolve,
+        async () => {
+          if (host.state!.stack.length !== 1 || host.waitingSeat() !== t.me) return false;
+          const shown = await guest.page.getByLabel("Stack").innerText();
+          return !shown.includes("Pyretic Ritual") && shown.includes("Desperate Ritual");
+        },
+      );
       await guest.page.waitForTimeout(1_500);
       expect(host.state!.stack).toHaveLength(1);
       expect(host.waitingSeat()).toBe(t.me);
