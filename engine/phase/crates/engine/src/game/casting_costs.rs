@@ -14672,6 +14672,12 @@ pub(super) fn alternative_cost_residual(
             Keyword::Blitz(cost) => Some(super::casting::split_blitz_cost_components(cost).1),
             _ => None,
         }),
+        // CR 702.185a + CR 601.2h: a compound warp cost's residual ("Pay 2
+        // life", Timeline Culler) is paid beside its mana sub-cost.
+        CastingVariant::Warp => keyword_residual(|keyword| match keyword {
+            Keyword::Warp(cost) => Some(super::casting::split_warp_cost_components(cost).1),
+            _ => None,
+        }),
         _ => None,
     })
 }
@@ -16569,6 +16575,14 @@ fn additional_cost_x_max(
                 },
             )
         }
+        // CR 701.67a + CR 107.3a + CR 601.2b: "Waterbend {X}" (Foggy Swamp
+        // Visions) is a mana payment whose X is announced with the spell,
+        // before targets. Cap it by what the caster could pay beside the
+        // spell's own mana cost, counting artifacts and creatures they could
+        // tap for the waterbend part: an upper bound, never a price.
+        AbilityCost::Waterbend { cost } if cost_has_x(cost) => {
+            Some(waterbend_x_max(state, player, source_id, cost))
+        }
         AbilityCost::Composite { costs } => costs
             .iter()
             .filter_map(|cost| {
@@ -16580,6 +16594,41 @@ fn additional_cost_x_max(
         }
         _ => None,
     }
+}
+
+/// CR 701.67a + CR 107.3a: the largest X a "Waterbend {X}" additional cost
+/// could be paid for, together with the spell's mana cost. Every untapped
+/// artifact or creature the caster controls can pay one generic mana of the
+/// waterbend part (CR 701.67a), so they count on top of the mana the caster
+/// can make.
+fn waterbend_x_max(
+    state: &GameState,
+    player: PlayerId,
+    source_id: ObjectId,
+    waterbend: &crate::types::mana::ManaCost,
+) -> u32 {
+    let ManaCost::Cost {
+        shards: bend_shards,
+        generic: bend_generic,
+    } = waterbend
+    else {
+        return 0;
+    };
+    let (mut shards, mut generic) = match state.objects.get(&source_id).map(|o| &o.mana_cost) {
+        Some(ManaCost::Cost { shards, generic }) => (shards.clone(), *generic),
+        _ => (Vec::new(), 0),
+    };
+    shards.extend(bend_shards.iter().cloned());
+    generic += *bend_generic;
+    let total = ManaCost::Cost { shards, generic };
+    let from_mana = max_x_value_excluding(state, player, &total, None, &HashSet::new());
+    let tappers = state
+        .battlefield
+        .iter()
+        .filter_map(|id| state.objects.get(id))
+        .filter(|obj| obj.is_waterbend_eligible(player))
+        .count();
+    from_mana.saturating_add(u32::try_from(tappers).unwrap_or(u32::MAX))
 }
 
 fn bounded_blight_x_max(

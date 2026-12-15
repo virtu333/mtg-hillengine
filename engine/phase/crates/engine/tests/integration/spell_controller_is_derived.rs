@@ -2610,10 +2610,13 @@ mod paused_permanent_spell_keeps_the_cast_time_controller_for_keep_riders {
             obj.toughness = Some(2);
             obj.base_power = Some(2);
             obj.base_toughness = Some(2);
-            obj.keywords.push(Keyword::Warp(ManaCost::Cost {
-                shards: vec![ManaCostShard::Red],
-                generic: 0,
-            }));
+            obj.keywords
+                .push(Keyword::Warp(engine::types::keywords::WarpCost::Mana(
+                    ManaCost::Cost {
+                        shards: vec![ManaCostShard::Red],
+                        generic: 0,
+                    },
+                )));
             obj.base_keywords = obj.keywords.clone();
             let repl = ReplacementDefinition::new(ReplacementEvent::ChangeZone)
                 .mode(ReplacementMode::Optional { decline: None })

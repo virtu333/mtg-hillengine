@@ -2369,19 +2369,12 @@ fn a_printed_option_through_a_blitz_only_permission_is_refused() {
     assert_eq!(runner.state().players[0].mana_pool.total(), 4);
 }
 
-/// CR 118.9b: Timeline Culler ("using its warp ability") and Ninja Teen
-/// ("using their sneak abilities") require methods the engine can't cast from
-/// the graveyard, so their permissions are honest gaps: not modeled as a
-/// graveyard permission, and left unimplemented.
+/// CR 118.9b: Ninja Teen ("using their sneak abilities") requires a method
+/// the engine can't cast from the graveyard, so its permission is an honest
+/// gap: not modeled as a graveyard permission, and left unimplemented. Timeline
+/// Culler's warp-only permission is modeled (see `team_p2_batch2.rs`).
 #[test]
-fn warp_and_sneak_graveyard_permissions_are_honest_gaps() {
-    let culler = parse_oracle_text(
-        "Haste\nYou may cast this card from your graveyard using its warp ability.\nWarp\u{2014}{B}, Pay 2 life. (You may cast this card from your hand or graveyard for its warp cost. If you do, exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
-        "Timeline Culler",
-        &["Haste".into(), "Warp".into()],
-        &["Creature".into()],
-        &["Drix".into(), "Warlock".into()],
-    );
+fn sneak_graveyard_permission_is_an_honest_gap() {
     let teen = parse_oracle_text(
         "(Gain the next level as a sorcery to add its ability.)\nWhenever a creature you control leaves the battlefield, each opponent loses 1 life.\n{1}{B}: Level 2\nCreatures you control get +1/+0 and have menace.\n{B}: Level 3\nCreature cards in your graveyard have sneak {3}{B}.\nYou may cast creature spells from your graveyard using their sneak abilities.",
         "Ninja Teen",
@@ -2389,17 +2382,15 @@ fn warp_and_sneak_graveyard_permissions_are_honest_gaps() {
         &["Enchantment".into()],
         &["Class".into()],
     );
-    for (name, parsed) in [("Timeline Culler", &culler), ("Ninja Teen", &teen)] {
-        let rendered = format!("{parsed:?}");
-        assert!(
-            !rendered.contains("GraveyardCastPermission"),
-            "{name}: the method-restricted permission must not be modeled"
-        );
-        assert!(
-            rendered.contains("Unimplemented"),
-            "{name}: the declined clause must stay an explicit gap"
-        );
-    }
+    let rendered = format!("{teen:?}");
+    assert!(
+        !rendered.contains("GraveyardCastPermission"),
+        "Ninja Teen: the method-restricted permission must not be modeled"
+    );
+    assert!(
+        rendered.contains("Unimplemented"),
+        "Ninja Teen: the declined clause must stay an explicit gap"
+    );
 }
 
 /// CR 118.9b: the method survives persistence. Underdog's blitz-only permission

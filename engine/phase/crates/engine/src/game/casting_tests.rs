@@ -16943,10 +16943,13 @@ mod omniscience_alt_cost_2432 {
             generic: 3,
         };
         obj.base_mana_cost = obj.mana_cost.clone();
-        obj.keywords.push(Keyword::Warp(ManaCost::Cost {
-            shards: vec![ManaCostShard::Blue],
-            generic: 1,
-        }));
+        obj.keywords
+            .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                ManaCost::Cost {
+                    shards: vec![ManaCostShard::Blue],
+                    generic: 1,
+                },
+            )));
         obj_id
     }
 
@@ -40306,7 +40309,8 @@ mod alt_cost_reduction_509 {
         obj.card_types.core_types.push(CoreType::Sorcery);
         obj.mana_cost = printed.clone();
         obj.base_mana_cost = printed;
-        obj.keywords.push(Keyword::Warp(warp));
+        obj.keywords
+            .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(warp)));
         obj_id
     }
 

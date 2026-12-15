@@ -4212,6 +4212,11 @@ pub(crate) fn assemble_effect_chain_with_provenance(
                 // chained-body guard reads `clause_ir.parsed.sub_ability` (the non-TargetOnly path
                 // attaches it after this point via `clause_sub`, so
                 // `def.sub_ability` is not yet populated here).
+            } else if copies_each_tracked_set_member(def.effect.as_ref(), qty) {
+                // CR 111.1 + CR 707.2: "For each creature card exiled this way,
+                // create a token that's a copy of it" (Foggy Swamp Visions). A
+                // copy of the tracked set already makes one token per member,
+                // so the member count is not also a repeat count.
             } else {
                 release_iteration_destination(def.effect.as_mut(), qty);
                 def.repeat_for = Some(qty.clone());
@@ -8585,4 +8590,28 @@ mod arena_tests {
 /// cards …", Extrapolate the Impossible) cannot, so its "may" stays a gate.
 fn outside_game_count_carries_may(effect: &Effect) -> bool {
     matches!(effect, Effect::SearchOutsideGame { count, .. } if count.is_up_to())
+}
+
+/// CR 111.1 + CR 707.2: "for each card exiled this way, create a token that's
+/// a copy of it". "It" names the cards the prior clause moved (its targets,
+/// later its tracked set), and a copy of them already makes one token per
+/// card, so the count of those same cards is not also a repeat count.
+fn copies_each_tracked_set_member(effect: &Effect, qty: &QuantityExpr) -> bool {
+    matches!(
+        effect,
+        Effect::CopyTokenOf {
+            target: TargetFilter::TrackedSet { .. } | TargetFilter::ParentTarget,
+            source_filter: None,
+            count: QuantityExpr::Fixed { value: 1 },
+            ..
+        }
+    ) && matches!(
+        qty,
+        QuantityExpr::Ref {
+            qty: QuantityRef::FilteredTrackedSetSize {
+                caused_by: Some(_),
+                ..
+            },
+        }
+    )
 }

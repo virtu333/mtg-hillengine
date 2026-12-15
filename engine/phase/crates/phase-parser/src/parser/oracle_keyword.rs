@@ -1119,6 +1119,26 @@ fn parse_blitz_cost(cost_text: &str) -> Option<crate::types::keywords::BlitzCost
     }
 }
 
+/// CR 702.185a: Parse a warp cost following the em-dash separator ("Warp—{B},
+/// Pay 2 life." on Timeline Culler). Mirrors `parse_blitz_cost`.
+fn parse_warp_cost(cost_text: &str) -> Option<crate::types::keywords::WarpCost> {
+    use crate::types::keywords::WarpCost;
+    let trimmed = cost_text.trim().trim_end_matches('.').trim_end_matches(')');
+    let clean = opt(take_until::<_, _, OracleError<'_>>(" ("))
+        .parse(trimmed)
+        .map(|(_, before)| before.unwrap_or(trimmed))
+        .unwrap_or(trimmed)
+        .trim();
+    if clean.is_empty() {
+        return None;
+    }
+    match super::oracle_cost::parse_oracle_cost(clean) {
+        AbilityCost::Mana { cost: mana_cost } => Some(WarpCost::Mana(mana_cost)),
+        AbilityCost::Unimplemented { .. } => None,
+        other => Some(WarpCost::NonMana(other)),
+    }
+}
+
 /// CR 702.37a + CR 702.37e: Parse a morph cost following the em-dash separator
 /// (e.g., "morph—return two islands you control to their owner's hand" on Fathom Seer).
 /// Mirrors `parse_echo_cost`: delegates to `parse_oracle_cost` so comma-separated
@@ -1945,6 +1965,17 @@ pub(crate) fn parse_keyword_line_core(text: &str) -> Option<(Keyword, &str)> {
     if let Ok((rest, _)) = tag::<_, _, OracleError<'_>>("blitz\u{2014}").parse(text) {
         if let Some(blitz_cost) = parse_blitz_cost(rest) {
             return Some((Keyword::Blitz(blitz_cost), ""));
+        }
+    }
+
+    // CR 702.185a + CR 118.9: Warp with em-dash cost — compound mana + non-mana
+    // ("Warp—{B}, Pay 2 life." on Timeline Culler). Pure-mana warp arrives via
+    // MTGJSON's keywords array (FromStr path). Mirrors Blitz: the mana sub-cost
+    // goes through the mana-payment flow and the residual through
+    // `pay_additional_cost`.
+    if let Ok((rest, _)) = tag::<_, _, OracleError<'_>>("warp\u{2014}").parse(text) {
+        if let Some(warp_cost) = parse_warp_cost(rest) {
+            return Some((Keyword::Warp(warp_cost), ""));
         }
     }
 

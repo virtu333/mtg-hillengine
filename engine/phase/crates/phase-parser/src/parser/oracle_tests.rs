@@ -21970,7 +21970,10 @@ fn dominion_saboteur_clone_carries_copied_counters_exception() {
         &["Shapeshifter"],
     );
     assert_eq!(parsed.replacements.len(), 1, "{:?}", parsed.abilities);
-    let execute = parsed.replacements[0].execute.as_deref().expect("clone body");
+    let execute = parsed.replacements[0]
+        .execute
+        .as_deref()
+        .expect("clone body");
     assert!(matches!(
         &*execute.effect,
         Effect::BecomeCopy { additional_modifications, .. }
@@ -43696,7 +43699,10 @@ fn dragonhawk_end_step_damage_counts_cards_still_exiled() {
     else {
         unreachable!()
     };
-    assert!(*uses_tracked_set, "the delayed damage binds the exile batch");
+    assert!(
+        *uses_tracked_set,
+        "the delayed damage binds the exile batch"
+    );
     let Effect::DamageEachPlayer { amount, .. } = effect.effect.as_ref() else {
         panic!("expected DamageEachPlayer, got {:?}", effect.effect);
     };
@@ -43733,4 +43739,134 @@ fn bare_mayhem_parses_as_play_permission_keyword() {
         .abilities
         .iter()
         .all(|ability| !matches!(*ability.effect, Effect::Unimplemented { .. })));
+}
+
+/// CR 111.1 + CR 707.2 + CR 603.7c: Foggy Swamp Visions copies each exiled
+/// creature card once (no extra repeat over the batch) and its end-step
+/// cleanup sacrifices every token it made, not one card of the exile batch.
+#[test]
+fn foggy_swamp_visions_copies_each_exiled_card_and_sacrifices_those_tokens() {
+    let parsed = parse_oracle_text(
+        "As an additional cost to cast this spell, waterbend {X}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)\nExile X target creature cards from graveyards. For each creature card exiled this way, create a token that's a copy of it. At the beginning of your next end step, sacrifice those tokens.",
+        "Foggy Swamp Visions",
+        &[],
+        &["Sorcery".to_string()],
+        &[],
+    );
+    let spell = &parsed.abilities[0];
+    let chain: Vec<&AbilityDefinition> =
+        std::iter::successors(Some(spell), |def| def.sub_ability.as_deref()).collect();
+    let copy = chain
+        .iter()
+        .find(|def| matches!(*def.effect, Effect::CopyTokenOf { .. }))
+        .expect("token copy");
+    assert!(
+        matches!(
+            copy.effect.as_ref(),
+            Effect::CopyTokenOf {
+                target: TargetFilter::TrackedSet { .. },
+                ..
+            }
+        ),
+        "{:?}",
+        copy.effect
+    );
+    assert!(
+        copy.repeat_for.is_none(),
+        "one copy per card: {:?}",
+        copy.repeat_for
+    );
+    let delayed = chain
+        .iter()
+        .find(|def| matches!(*def.effect, Effect::CreateDelayedTrigger { .. }))
+        .expect("end-step cleanup");
+    let Effect::CreateDelayedTrigger { effect, .. } = delayed.effect.as_ref() else {
+        unreachable!()
+    };
+    assert!(
+        matches!(
+            effect.effect.as_ref(),
+            Effect::Sacrifice {
+                target: TargetFilter::LastCreated,
+                count: crate::types::ability::SacrificeSelection::EntireReferent,
+                ..
+            }
+        ),
+        "{:?}",
+        effect.effect
+    );
+}
+
+/// Open Communications' Beam me up {2}{U} is a graveyard cast for {2}{U} plus
+/// returning a creature you control, exiled as it leaves the stack: the
+/// flashback route with that composite cost.
+#[test]
+fn beam_me_up_lowers_to_flashback_with_creature_return() {
+    let parsed = parse_oracle_text(
+        "Draw a card.\nBeam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+        "Open Communications",
+        &[],
+        &["Instant".to_string()],
+        &[],
+    );
+    assert_eq!(parsed.abilities.len(), 1, "{:?}", parsed.abilities);
+    let flashback = parsed
+        .extracted_keywords
+        .iter()
+        .find_map(|keyword| match keyword {
+            Keyword::Flashback(crate::types::keywords::FlashbackCost::NonMana(cost)) => Some(cost),
+            _ => None,
+        })
+        .expect("beam me up flashback");
+    let AbilityCost::Composite { costs } = flashback else {
+        panic!("expected composite, got {flashback:?}");
+    };
+    assert!(matches!(&costs[0], AbilityCost::Mana { .. }));
+    assert!(
+        matches!(&costs[1], AbilityCost::ReturnToHand { count: 1, .. }),
+        "{costs:?}"
+    );
+}
+
+/// CR 702.185a + CR 118.9b: Timeline Culler's "Warp—{B}, Pay 2 life." keeps its
+/// life payment, and "cast this card from your graveyard using its warp
+/// ability" is a graveyard permission that admits only the warp cast.
+#[test]
+fn timeline_culler_warp_with_life_and_graveyard_permission() {
+    let parsed = parse_oracle_text(
+        "Haste\nYou may cast this card from your graveyard using its warp ability.\nWarp\u{2014}{B}, Pay 2 life. (You may cast this card from your hand or graveyard for its warp cost. If you do, exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+        "Timeline Culler",
+        &["Haste".to_string()],
+        &["Creature".to_string()],
+        &["Drix".to_string(), "Warlock".to_string()],
+    );
+    assert!(parsed.abilities.is_empty(), "{:?}", parsed.abilities);
+    let warp = parsed
+        .extracted_keywords
+        .iter()
+        .find_map(|keyword| match keyword {
+            Keyword::Warp(cost) => Some(cost),
+            _ => None,
+        })
+        .expect("warp keyword");
+    let crate::types::keywords::WarpCost::NonMana(AbilityCost::Composite { costs }) = warp else {
+        panic!("expected compound warp cost, got {warp:?}");
+    };
+    assert!(matches!(&costs[0], AbilityCost::Mana { .. }));
+    assert!(
+        matches!(&costs[1], AbilityCost::PayLife { .. }),
+        "{costs:?}"
+    );
+    let permission = parsed
+        .statics
+        .iter()
+        .find_map(|def| match &def.mode {
+            crate::types::statics::StaticMode::GraveyardCastPermission {
+                required_cast_keyword,
+                ..
+            } => Some(*required_cast_keyword),
+            _ => None,
+        })
+        .expect("graveyard permission");
+    assert_eq!(permission, Some(crate::types::keywords::KeywordKind::Warp));
 }

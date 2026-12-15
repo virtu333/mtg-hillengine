@@ -301,9 +301,31 @@ group; the rest are listed below.
   2 life; it can't be played if it was milled or discarded on an earlier turn.
   Tests in `team_p2_cards.rs`.
 
-Still open from the review: Foggy Swamp Visions (waterbend X cost), Open
-Communications (Beam me up) and Timeline Culler (graveyard warp with a life
-cost). Each needs a new casting route and comes in a separate change.
+- **Foggy Swamp Visions**: no cast was offered, because X lives only in the
+  "waterbend {X}" additional cost and targets needed it first. X is now
+  announced before targets (CR 601.2b), capped by your mana plus the artifacts
+  and creatures you could tap for the waterbend part. Each exiled card is
+  copied once (it used to copy the whole batch once per card), and at your
+  next end step you sacrifice the tokens you still control, not one card of
+  the exile batch. The same cleanup fix applies to Redoubled Stormsinger.
+  Tests in `team_p2_batch2.rs`.
+- **Open Communications**: Beam me up {2}{U} was dropped. It is read as a
+  graveyard cast for {2}{U} plus returning a creature you control, exiled
+  whenever it would leave the stack: Phase's flashback route with that
+  composite cost, so the keyword shows as Flashback on the card. The return is
+  part of the cost, so a countered spell still leaves the creature in hand,
+  and with no creature it can't be cast. Tests in `team_p2_batch2.rs`.
+- **Timeline Culler**: "Warp—{B}, Pay 2 life." and "cast this card from your
+  graveyard using its warp ability" were dropped. Warp now takes a compound
+  cost (`WarpCost`, like Blitz), and a "using its warp ability" permission
+  allows only the warp cast from the graveyard (CR 702.185a, 118.9b). Hand and
+  graveyard warps both pay {B} and 2 life; paying your last 2 life is allowed
+  and loses the game (CR 119.4). The card is exiled at the next end step and
+  may be cast from exile on a later turn. The card-data shape of every Warp
+  keyword changed (tagged Mana/NonMana); the client and loader accept both.
+  Tests in `team_p2_batch2.rs`.
+
+Every item from the review is now fixed.
 
 ## Keeping up with upstream
 
