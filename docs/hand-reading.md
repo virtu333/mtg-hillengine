@@ -32,15 +32,36 @@ A hand is sampled slot by slot, each card weighted by the likelihoods for that s
 
 **Decklists.** Under open decklists, the bot knows the opponent's registered game-1 main deck, never their post-sideboard 60. Under closed decklists, it is given candidate lists (gauntlet or meta decks, each with a prior weight). The posterior over those lists is the prior times the multivariate hypergeometric chance of the cards seen so far, with a small per-copy allowance for flex cards a list doesn't contain. Each sampled world draws a list from that posterior. If an assumed list runs short, the remaining hidden slots become blank "Unknown card" faces, so no real card is ever left in place.
 
+**Reveals and looks.** Cards the bot has seen stay exactly what they are. A hand revealed by Thoughtseize or Duress is pinned through the engine's knowledge facts (CR 701.20a). Evidence from before the reveal then covers only the cards drawn since, so a read never lands on a card the bot has seen. A library card the bot's own view shows, such as a top card seen with Mishra's Bauble or one Eladamri, Korvecdal lets its controller look at, keeps its identity and its place. The engine's own visibility rule (`library_ids_hidden_from`) decides which those are.
+
 ## Turning it on
 
 * **Native or tests:** `config.with_hand_reading(strength, k)`, and optionally `hand_reading.decklists = DecklistKnowledge::Closed(lists)`.
 * **WASM bridge:** put the options on the difficulty label, for example `Medium+read=standard`, `Medium+read=full+k=2`, or `Medium+read=standard+lists=closed`. Every bridge entry point, including the scoring workers, passes the label through. Closed lists are installed per engine instance with `set_ai_closed_decklists(json)`.
 * **Measuring:** in `ai-duel` single-matchup mode, set `PHASE_AI_P0_READING` / `PHASE_AI_P1_READING` (a strength) and optionally `PHASE_AI_READING_SAMPLES`.
 
+* **Reading a hand for a player** (the practice panel): `hand_reading::read_hand(log, state, observer, opponent, reading, samples, seed)` returns the opponent's hand size, the chance each card name is in hand, the evidence the read rests on (`EvidenceNote`: kept hand, no land drop, mana left up, tapped land drop, each with its turn), and under closed lists the chance of each candidate list. It works for any seat because it reads only what `observer` may see. The `ObservationLog` must have observed the game's states up to `state`; a replay can feed it every state in order.
+
+## Measured strength
+
+`ai-duel` at Medium, seed 1000, 100 games per run. Each matchup ran three times on the same seeds: both seats with perfect information, then seat 0 reading at Standard, then seat 1 reading at Standard. The table gives the reading seat's wins against that same seat's wins when both see everything.
+
+| Matchup | Seat 0 reads | Seat 1 reads | Time per game |
+|---|---|---|---|
+| Red mirror | 53 vs 54 | 46 vs 46 | +15% |
+| Green mirror | 48 vs 56 | 57 vs 44 | +14% to +20% |
+| Blue mirror | 57 vs 50 | 42 vs 50 | +2% |
+| Prowess mirror | 49 vs 47 | 50 vs 51 | about the same |
+| Azorius vs Prowess | 2 vs 1 | 96 vs 99 | about the same |
+| Delver vs Green | 43 vs 45 | 56 vs 55 | +26% to +44% |
+
+Across the 1,200 games the reading seat won one game more than the seeing seat did (the noise on 100 games is about ±10). So at Medium, taking perfect information away costs no strength we can measure, and the bot is a bit slower. Medium's search is shallow and rarely uses the opponent's hidden cards, which probably explains it. Stronger presets weren't measured.
+
 ## Known gaps
 
 * **Face-down permanents** (manifest dread, disguise, cloak) keep their real identity in the sampled world. Hand reading doesn't resample them yet.
+* **Closed lists in the client.** `lists=closed` works in the bridge, but the client doesn't install candidate lists yet, so it falls back to open lists, and the Play sheet doesn't offer it.
+* **Soft top-card reads** (the owner of Eladamri could cast a creature off the top and didn't) aren't modelled yet.
 * **Played-instead-of reads aren't modelled yet.** These are reads from what a player chose over what (Otter over Talent, a basic over Spirebluff Canal), and the stack-response reads in Dave's spec. Only passes and land drops count as evidence.
 * **Card ids.** The `card_id` of a resampled hidden card is still the real card's instance id. Upstream notes that the scoring path never reads it, but the fairness test only checks names and order.
 * **Observation timing.** Observations come from the states the bot sees when it is asked to decide. If the bot is never asked during an opponent's end step, it gets no non-play evidence for that turn. That costs evidence but never fairness.

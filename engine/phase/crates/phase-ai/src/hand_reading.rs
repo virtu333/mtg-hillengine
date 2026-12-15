@@ -357,8 +357,7 @@ impl ObservationLog {
         for (&turn, snap) in &log.turns {
             // Only completed turns seen through the end step: a snapshot taken
             // earlier cannot tell a non-play from a play still to come.
-            if turn >= state.turn_number || !matches!(snap.phase, Phase::End | Phase::Cleanup)
-            {
+            if turn >= state.turn_number || !matches!(snap.phase, Phase::End | Phase::Cleanup) {
                 continue;
             }
             let slots = old_slots(snap.hand_size, snap.library_size);
@@ -367,11 +366,13 @@ impl ObservationLog {
             }
             if snap.lands_played == 0 {
                 evidence.items.push(Evidence {
+                    turn,
                     old_slots: slots,
                     kind: EvidenceKind::NoLandDrop,
                 });
             }
             evidence.items.push(Evidence {
+                turn,
                 old_slots: slots,
                 kind: EvidenceKind::UnspentMana {
                     mana: snap.untapped_lands,
@@ -380,6 +381,7 @@ impl ObservationLog {
             });
             if snap.tapped_land_drop {
                 evidence.items.push(Evidence {
+                    turn,
                     old_slots: slots,
                     kind: EvidenceKind::TappedLandDrop {
                         mana: snap.untapped_lands + 1,
@@ -445,6 +447,8 @@ enum EvidenceKind {
 
 #[derive(Debug, Clone)]
 struct Evidence {
+    /// The turn it was seen on.
+    turn: u32,
     /// How many of the oldest hand slots were in hand when this was seen.
     old_slots: usize,
     kind: EvidenceKind,
@@ -473,6 +477,32 @@ impl PlayerEvidence {
         self.items.len() + usize::from(self.keep.is_some())
     }
 
+    /// The evidence in a form to show a player, oldest first.
+    pub fn notes(&self) -> Vec<EvidenceNote> {
+        let mut notes: Vec<EvidenceNote> = Vec::new();
+        if let Some(keep) = self.keep {
+            notes.push(EvidenceNote::Kept {
+                cards: keep.kept,
+                lands_in_play: keep.lands_played,
+            });
+        }
+        for item in &self.items {
+            let note = match item.kind {
+                EvidenceKind::NoLandDrop => EvidenceNote::NoLandDrop { turn: item.turn },
+                EvidenceKind::UnspentMana { mana: 0, .. } => continue,
+                EvidenceKind::UnspentMana { mana, .. } => EvidenceNote::UnspentMana {
+                    turn: item.turn,
+                    mana,
+                },
+                EvidenceKind::TappedLandDrop { .. } => {
+                    EvidenceNote::TappedLandDrop { turn: item.turn }
+                }
+            };
+            notes.push(note);
+        }
+        notes
+    }
+
     /// The evidence as it applies to the unknown slots once `known` of the
     /// oldest hand cards are known exactly.
     fn minus_known(&self, known: usize) -> PlayerEvidence {
@@ -481,14 +511,18 @@ impl PlayerEvidence {
             .iter()
             .filter(|item| item.old_slots > known)
             .map(|item| Evidence {
+                turn: item.turn,
                 old_slots: item.old_slots - known,
                 kind: item.kind.clone(),
             })
             .collect();
-        let keep = self.keep.filter(|keep| keep.old_slots > known).map(|keep| KeepEvidence {
-            old_slots: keep.old_slots - known,
-            ..keep
-        });
+        let keep = self
+            .keep
+            .filter(|keep| keep.old_slots > known)
+            .map(|keep| KeepEvidence {
+                old_slots: keep.old_slots - known,
+                ..keep
+            });
         PlayerEvidence { items, keep }
     }
 }
@@ -509,7 +543,9 @@ const OFF_LIST_COPY_RATE: f64 = 0.02;
 
 /// ln C(n, k).
 fn ln_choose(n: u32, k: u32) -> f64 {
-    (0..k).map(|i| f64::from(n - i).ln() - f64::from(i + 1).ln()).sum()
+    (0..k)
+        .map(|i| f64::from(n - i).ln() - f64::from(i + 1).ln())
+        .sum()
 }
 
 /// Posterior over `candidates` given the card names seen from the opponent's
@@ -546,7 +582,12 @@ fn deck_posterior(candidates: &[CandidateList], seen: &[String]) -> Vec<(Arc<Can
     candidates
         .iter()
         .zip(weights)
-        .map(|(list, w)| (Arc::new(list.clone()), if sum > 0.0 { w / sum } else { 0.0 }))
+        .map(|(list, w)| {
+            (
+                Arc::new(list.clone()),
+                if sum > 0.0 { w / sum } else { 0.0 },
+            )
+        })
         .collect()
 }
 
@@ -641,7 +682,10 @@ impl Belief {
         rng: &mut ChaCha20Rng,
     ) -> Vec<CardFace> {
         let hand_slots = hand_slots.min(pool.len());
-        let evidence = self.players.get(&player).map(|e| e.minus_known(known_in_hand));
+        let evidence = self
+            .players
+            .get(&player)
+            .map(|e| e.minus_known(known_in_hand));
         let Some(evidence) = evidence.filter(|e| !e.is_empty() && self.strength > 0.0) else {
             return draw_uniform(pool, hand_slots, rng);
         };
@@ -844,7 +888,9 @@ fn likelihood(face: &CardFace, kind: &EvidenceKind, strength: f64) -> f64 {
             }
         }
         EvidenceKind::UnspentMana { mana, colors } => {
-            if is_land(face) || !is_sorcery_speed(face) || !castable_with(&face.mana_cost, *mana, *colors)
+            if is_land(face)
+                || !is_sorcery_speed(face)
+                || !castable_with(&face.mana_cost, *mana, *colors)
             {
                 0.0
             } else {
@@ -900,6 +946,116 @@ fn keep_weight(lands: usize, kept: usize, strength: f64) -> f64 {
     f64::powf(raw, strength)
 }
 
+/// One piece of evidence about an opponent's hand, for showing a player what a
+/// read rests on (fork: the hand-reading practice panel).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum EvidenceNote {
+    /// Kept `cards` cards (CR 103.5) and has `lands_in_play` lands out now.
+    Kept { cards: usize, lands_in_play: usize },
+    /// Made no land drop on `turn`.
+    NoLandDrop { turn: u32 },
+    /// Ended `turn` with `mana` untapped lands.
+    UnspentMana { turn: u32, mana: u32 },
+    /// Played a land that enters tapped on `turn`.
+    TappedLandDrop { turn: u32 },
+}
+
+/// The chance that at least one copy of a card is in the opponent's hand.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct CardChance {
+    pub name: String,
+    pub chance: f64,
+}
+
+/// What a reader thinks one opponent holds.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct HandRead {
+    pub hand_size: usize,
+    /// Most likely first. Cards the reader knows (revealed) have chance 1;
+    /// "Unknown card" stands for cards outside the assumed list.
+    pub cards: Vec<CardChance>,
+    pub evidence: Vec<EvidenceNote>,
+    /// Closed decklists: chance of each candidate list, most likely first.
+    pub lists: Vec<(String, f64)>,
+}
+
+/// What `observer`, reading at `reading`, thinks `opponent` holds: the share
+/// of `samples` sampled worlds that put each card name in the hand. `log` must
+/// have observed the game's states up to `state` (as a hand-reading AI's
+/// session does at each decision). Reads only what `observer` may see, so it
+/// works for any seat, including a human player's.
+pub fn read_hand(
+    log: &ObservationLog,
+    state: &GameState,
+    observer: PlayerId,
+    opponent: PlayerId,
+    reading: &HandReading,
+    samples: u32,
+    seed: u64,
+) -> HandRead {
+    use rand::SeedableRng;
+
+    let belief = Belief::build(log, state, observer, reading);
+    let hand_size = state
+        .players
+        .iter()
+        .find(|p| p.id == opponent)
+        .map_or(0, |p| p.hand.len());
+    let samples = samples.max(1);
+    let mut counts: BTreeMap<String, u32> = BTreeMap::new();
+    for i in 0..samples {
+        let mut rng = ChaCha20Rng::seed_from_u64(crate::determinize::splitmix64(
+            seed ^ u64::from(i).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+        ));
+        let world = crate::determinize::determinize_opponents_with_belief(
+            state,
+            observer,
+            &mut rng,
+            Some(&belief),
+        );
+        let Some(seat) = world.players.iter().find(|p| p.id == opponent) else {
+            continue;
+        };
+        let mut names: Vec<&str> = seat
+            .hand
+            .iter()
+            .filter_map(|id| world.objects.get(id))
+            .map(|obj| obj.name.as_str())
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        for name in names {
+            *counts.entry(name.to_string()).or_default() += 1;
+        }
+    }
+    let mut cards: Vec<CardChance> = counts
+        .into_iter()
+        .map(|(name, n)| CardChance {
+            name,
+            chance: f64::from(n) / f64::from(samples),
+        })
+        .collect();
+    cards.sort_by(|a, b| {
+        b.chance
+            .total_cmp(&a.chance)
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    HandRead {
+        hand_size,
+        cards,
+        evidence: belief
+            .evidence(opponent)
+            .map(PlayerEvidence::notes)
+            .unwrap_or_default(),
+        lists: belief
+            .deck_posterior(opponent)
+            .into_iter()
+            .map(|(name, w)| (name.to_string(), w))
+            .collect(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -953,7 +1109,12 @@ mod tests {
         // Strength 0 reads nothing.
         assert_eq!(likelihood(&elf(), &kind, 0.0), 1.0);
         // A colour the lands cannot make blocks the inference.
-        let blue = face("Sprite", &[CoreType::Creature], vec![ManaCostShard::Blue], 0);
+        let blue = face(
+            "Sprite",
+            &[CoreType::Creature],
+            vec![ManaCostShard::Blue],
+            0,
+        );
         assert_eq!(likelihood(&blue, &kind, 1.0), 1.0);
     }
 
@@ -978,12 +1139,13 @@ mod tests {
         }
         let mut belief = Belief {
             strength: 1.0,
-            players: HashMap::new(),
+            ..Belief::default()
         };
         belief.players.insert(
             PlayerId(1),
             PlayerEvidence {
                 items: vec![Evidence {
+                    turn: 1,
                     old_slots: 1,
                     kind: EvidenceKind::UnspentMana {
                         mana: 1,
@@ -1015,12 +1177,13 @@ mod tests {
         base.extend(vec![forest(); 10]);
         let mut belief = Belief {
             strength: 1.0,
-            players: HashMap::new(),
+            ..Belief::default()
         };
         belief.players.insert(
             PlayerId(1),
             PlayerEvidence {
                 items: vec![Evidence {
+                    turn: 1,
                     old_slots: 1,
                     kind: EvidenceKind::NoLandDrop,
                 }],
@@ -1081,6 +1244,7 @@ mod tests {
         // turn, then they drew one card: the read must not touch the new card.
         let evidence = PlayerEvidence {
             items: vec![Evidence {
+                turn: 1,
                 old_slots: 2,
                 kind: EvidenceKind::NoLandDrop,
             }],

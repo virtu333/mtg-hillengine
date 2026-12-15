@@ -158,7 +158,11 @@ pub fn determinize_opponents_with_belief(
         if let Some(belief) = belief {
             let hand_slots = slots
                 .iter()
-                .take_while(|id| sim.objects.get(id).is_some_and(|obj| obj.zone == Zone::Hand))
+                .take_while(|id| {
+                    sim.objects
+                        .get(id)
+                        .is_some_and(|obj| obj.zone == Zone::Hand)
+                })
                 .count();
             // CR 701.20a: hand cards the AI has seen revealed stay as they are.
             let known_in_hand = sim.players[opponent.0 as usize]
@@ -448,9 +452,8 @@ mod tests {
                 add(&mut state, PlayerId(0), name, Zone::Library);
             }
             if reverse {
-                for seat in 0..2 {
-                    state.players[seat].library =
-                        state.players[seat].library.iter().rev().copied().collect();
+                for player in state.players.iter_mut() {
+                    player.library = player.library.iter().rev().copied().collect();
                 }
             }
             state
@@ -474,9 +477,54 @@ mod tests {
         assert_eq!(names(&wa, 0), names(&wb, 0));
         // The AI's own library really was reordered somewhere across seeds.
         assert!((0..16).any(|seed| {
-            let w = determinize_opponents_with_belief(&a, PlayerId(0), &mut rng(seed), Some(&belief));
+            let w =
+                determinize_opponents_with_belief(&a, PlayerId(0), &mut rng(seed), Some(&belief));
             names(&w, 0) != names(&a, 0)
         }));
+    }
+
+    #[test]
+    fn hand_read_sees_only_what_the_observer_may_see() {
+        let build = |hand: [&str; 2]| {
+            let mut state = GameState::new_two_player(42);
+            set_deck(
+                &mut state,
+                PlayerId(1),
+                vec![
+                    deck_entry("Alpha", 1),
+                    deck_entry("Beta", 1),
+                    deck_entry("Gamma", 1),
+                    deck_entry("Omega", 1),
+                ],
+            );
+            add(&mut state, PlayerId(1), hand[0], Zone::Hand);
+            add(&mut state, PlayerId(1), hand[1], Zone::Hand);
+            for name in ["Alpha", "Beta", "Gamma", "Omega"] {
+                if !hand.contains(&name) {
+                    add(&mut state, PlayerId(1), name, Zone::Library);
+                }
+            }
+            state
+        };
+        let reading =
+            crate::hand_reading::HandReading::new(crate::hand_reading::HandReading::STANDARD);
+        let log = crate::hand_reading::ObservationLog::default();
+        let read = |state: &GameState| {
+            crate::hand_reading::read_hand(&log, state, PlayerId(0), PlayerId(1), &reading, 400, 7)
+        };
+        let (a, b) = (
+            read(&build(["Alpha", "Beta"])),
+            read(&build(["Gamma", "Omega"])),
+        );
+        assert_eq!(a, b);
+        assert_eq!(a.hand_size, 2);
+        // Two of four cards: each is in hand about half the time.
+        let total: f64 = a.cards.iter().map(|c| c.chance).sum();
+        assert!((total - 2.0).abs() < 1e-9, "{total}");
+        assert!(
+            a.cards.iter().all(|c| (0.35..0.65).contains(&c.chance)),
+            "{a:?}"
+        );
     }
 
     fn rng(seed: u64) -> ChaCha20Rng {

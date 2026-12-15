@@ -648,9 +648,10 @@ fn run_game(
             None => config.clone(),
         }
     };
-    let ai_configs: HashMap<PlayerId, _> = [(PlayerId(0), seat_config(0)), (PlayerId(1), seat_config(1))]
-        .into_iter()
-        .collect();
+    let ai_configs: HashMap<PlayerId, _> =
+        [(PlayerId(0), seat_config(0)), (PlayerId(1), seat_config(1))]
+            .into_iter()
+            .collect();
 
     let mut total_actions: usize = 0;
     let mut last_turn: u32 = 0;

@@ -1053,13 +1053,20 @@ pub(crate) fn certified_lethal_priority_action(
     if k == 0 {
         return lethal_in(state, actions);
     }
-    agreed_across_samples(state, ai_player, k, config.belief.as_deref(), deadline, |sample| {
-        let allowed: Vec<_> = engine::ai_support::flat_priority_actions(sample)
-            .into_iter()
-            .filter(|action| root_action_is_allowed(sample, ai_player, action))
-            .collect();
-        lethal_in(sample, &allowed)
-    })
+    agreed_across_samples(
+        state,
+        ai_player,
+        k,
+        config.belief.as_deref(),
+        deadline,
+        |sample| {
+            let allowed: Vec<_> = engine::ai_support::flat_priority_actions(sample)
+                .into_iter()
+                .filter(|action| root_action_is_allowed(sample, ai_player, action))
+                .collect();
+            lethal_in(sample, &allowed)
+        },
+    )
     // The AI's own zones are identical in every sample, so its step is one
     // the real state issues too; bind it to the real payload.
     .and_then(|action| crate::reach::issued_counterpart(actions, &action))
