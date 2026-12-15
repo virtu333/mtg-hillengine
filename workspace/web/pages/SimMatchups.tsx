@@ -38,7 +38,7 @@ function Cell({ c, on, pick }: { c?: SimCell; on: boolean; pick: () => void }) {
   if (!c) return <td />;
   const i = c.winRate;
   const bg = i.lo > 0.5 ? '#E3F1E7' : i.hi < 0.5 ? '#FBEBDD' : undefined;
-  const warn = c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || !c.study.replayCheck.startsWith('ok');
+  const warn = !!(c.boardNotes?.me || c.boardNotes?.opp) || c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || !c.study.replayCheck.startsWith('ok');
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
       <strong style={{ fontSize: 15 }}>{pct(i.p)}</strong>{warn && <span className="small" style={{ color: 'var(--bad)' }}> !</span>}
@@ -63,7 +63,10 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
       </div>
       <div className="small">
         {s.unit === 'bo3' && (s.board && s.board.mode !== 'none'
-          ? <div>Sideboarding: this deck {c.board.me ?? 'unknown'}; opponent {c.board.opp ?? 'unknown'}.</div>
+          ? <>
+            <div>Sideboarding: this deck {plain(c.board.me, c.boardNotes?.me) ?? 'unknown'}; opponent {plain(c.board.opp, c.boardNotes?.opp) ?? 'unknown'}.</div>
+            {(c.boardNotes?.me || c.boardNotes?.opp) && <div style={{ color: 'var(--bad)' }}>Not the guide as written. {c.boardNotes.me && `This deck: ${c.boardNotes.me}.`} {c.boardNotes.opp && `Opponent: ${c.boardNotes.opp}.`}</div>}
+          </>
           : <div>Nobody sideboarded: games 2 and 3 are main-deck games.</div>)}
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
         {!s.replayCheck.startsWith('ok') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
@@ -74,3 +77,6 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
     </section>
   );
 }
+
+/** A plan's summary without the note hillsim appends to it, when the note is shown on its own. */
+const plain = (summary?: string, note?: string) => (summary && note && summary.endsWith(` (note: ${note})`) ? summary.slice(0, -` (note: ${note})`.length) : summary);

@@ -18,6 +18,8 @@ mod pilot;
 mod stats;
 mod study;
 mod trust;
+#[cfg(test)]
+mod seam;
 
 use std::path::PathBuf;
 use std::sync::Arc;

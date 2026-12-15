@@ -1,0 +1,19 @@
+# Card names across the seams: does each implementation treat a and b as the same card?
+# workspace: cardKey (workspace/shared/cards.ts), checked by workspace/test/seam.test.ts
+# sim_board: board::norm_card (sim/src/board.rs, guide lists vs engine names), sim_trust: trust::key (sim/src/trust.rs, card-trust file)
+# harness_fold: fold (harness/card-trust/build_phase.py), checked by fixtures/seam/check_names.py
+# This records today's behaviour, differences included, so a change to any of them is deliberate.
+a	b	workspace	sim_board	sim_trust	harness_fold
+Jötun Grunt	Jotun Grunt	same	same	different	same
+Lórien Revealed	Lorien Revealed	same	same	different	same
+Fire // Ice	Fire//Ice	same	same	different	different
+Fire // Ice	Fire /// Ice	same	same	different	different
+Fire // Ice	Fire	different	same	different	different
+Fire // Ice	Ice	different	different	different	different
+Bottomless Pool // Locker Room	Bottomless Pool	different	same	different	different
+Bottomless Pool // Locker Room	bottomless pool // locker room	same	same	same	same
+Delver of Secrets // Insectile Aberration	Delver of Secrets	different	same	different	different
+Gaea’s Cradle	Gaea's Cradle	same	same	different	different
+Lightning  Bolt	Lightning Bolt	same	same	different	different
+ Opt 	Opt	same	same	same	different
+Lightning Bolt	Lightning Strike	different	different	different	different

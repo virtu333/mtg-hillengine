@@ -1112,7 +1112,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         meanTurns: s.mean_turns, label: s.label, caveats: [...(s.caveats ?? [])],
         unverified: { a: s.a.unverified?.length ?? 0, b: s.b.unverified?.length ?? 0 },
         controls: { a: control(s.a), b: control(s.b) }, digest: s.digest, replayCheck: s.replay_check,
-        ...(s.unit === 'bo3' ? { board: { mode: boardMode(rep.board), a: s.a.board?.summary, b: s.b.board?.summary } } : {}),
+        ...(s.unit === 'bo3' ? { board: { mode: boardMode(rep.board), a: s.a.board?.summary, b: s.b.board?.summary, ...(s.a.board?.note ? { aNote: s.a.board.note } : {}), ...(s.b.board?.note ? { bNote: s.b.board.note } : {}) } } : {}),
         // Re-sending an old report doesn't make it the newest study.
         receivedAt: existing?.receivedAt ?? now(),
       };

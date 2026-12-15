@@ -546,6 +546,17 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
             })
             .collect();
         let mut notes = notes(&studies, &names);
+        // Where a plan isn't the team's guide as written, say so.
+        for (s, n) in studies.iter().zip(&names) {
+            for (who, d) in [(*n, &s.a), (opp.name.as_str(), &s.b)] {
+                if let Some(note) = d.board.as_ref().and_then(|b| b.plan.note.as_ref()) {
+                    let line = format!("{who}'s sideboard plan: {note}");
+                    if !notes.contains(&line) {
+                        notes.push(line);
+                    }
+                }
+            }
+        }
         // A variant's difference from the base is the cards only when both
         // sides of the table board the same way against both.
         let kind = |s: &Study| s.a.board.as_ref().map_or("none", |b| b.plan.source);

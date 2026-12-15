@@ -1,0 +1,79 @@
+# Runs the team's Phase client integration tests, which need the real WASM
+# engine and so are left out of the unit-test lane (vitest.config.ts excludes
+# *.integration.test.*). Set up like upstream Phase's draft-match-wasm-proof
+# job in engine/phase/.github/workflows/ci.yml; the wasm-dev build takes
+# 15 to 20 minutes on a fresh cache.
+name: Phase team integration tests
+
+on:
+  pull_request:
+    paths:
+      - 'engine/phase/crates/**'
+      - 'engine/phase/client/**'
+      - 'engine/phase/scripts/build-wasm.sh'
+      - 'engine/phase/Cargo.toml'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/.cargo/**'
+      - 'engine/phase/rust-toolchain.toml'
+      - '.github/workflows/phase-team-integration.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'engine/phase/crates/**'
+      - 'engine/phase/client/**'
+      - 'engine/phase/scripts/build-wasm.sh'
+      - 'engine/phase/Cargo.toml'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/.cargo/**'
+      - 'engine/phase/rust-toolchain.toml'
+      - '.github/workflows/phase-team-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: engine/phase
+
+jobs:
+  team-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      # The nightly and wasm32 target named in engine/phase/rust-toolchain.toml.
+      # RUSTFLAGS stays unset so .cargo/config.toml's WASM stack size applies
+      # (build-wasm.sh checks it).
+      - name: Install the Rust toolchain
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine/phase -> target
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.121
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: engine/phase/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: engine/phase/client/pnpm-lock.yaml
+      - name: Install client dependencies
+        working-directory: engine/phase/client
+        run: pnpm install --frozen-lockfile
+      - name: Build the WASM engines
+        run: ./scripts/build-wasm.sh wasm-dev
+      # Team integration tests: name them here as they are added.
+      - name: Team integration tests
+        working-directory: engine/phase/client
+        run: >-
+          pnpm exec vitest run --config vitest.integration.config.ts --pool=forks --isolate
+          --coverage.enabled=false --reporter=verbose
+          src/components/hand/__tests__/PlayerHand.teamPriority.integration.test.tsx
