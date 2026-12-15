@@ -14,7 +14,9 @@ interface TableUiState {
   payIds: ReadonlySet<ObjectId>;
   /** Stack entry under the pointer: its source and targets are ringed. */
   stackFocusId: ObjectId | null;
-  openPanel: "stops" | "menu" | "more" | "report" | null;
+  openPanel: "stops" | "menu" | "more" | "report" | "keys" | null;
+  /** What Z does on this table (undo, or asking for a takeback); null where table help is off. */
+  takeback: (() => void) | null;
   peek: (id: ObjectId, note?: string[]) => void;
   unpeek: (id: ObjectId) => void;
   peekCard: (name: string, note?: string[]) => void;
@@ -22,6 +24,7 @@ interface TableUiState {
   setPayIds: (ids: ReadonlySet<ObjectId>) => void;
   setStackFocus: (id: ObjectId | null) => void;
   setOpenPanel: (panel: TableUiState["openPanel"]) => void;
+  setTakeback: (takeback: (() => void) | null) => void;
   reset: () => void;
 }
 
@@ -34,6 +37,7 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   payIds: NONE,
   stackFocusId: null,
   openPanel: null,
+  takeback: null,
   peek: (id, note = []) => set({ peekId: id, peekName: null, peekNote: note }),
   unpeek: (id) => {
     if (get().peekId === id) set({ peekId: null, peekNote: [], payIds: NONE });
@@ -45,6 +49,7 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   setPayIds: (ids) => set({ payIds: ids }),
   setStackFocus: (id) => set({ stackFocusId: id }),
   setOpenPanel: (panel) => set({ openPanel: panel }),
+  setTakeback: (takeback) => set({ takeback }),
   reset: () => set({ peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null }),
 }));
 

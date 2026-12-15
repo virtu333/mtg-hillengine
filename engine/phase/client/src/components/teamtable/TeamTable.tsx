@@ -6,6 +6,7 @@ import type { AssistMode, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
 import { usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
+import { undoLastAction } from "../../game/dispatch.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multiplayerStore.ts";
@@ -26,6 +27,7 @@ import { OpeningPrompt } from "./OpeningPrompt.tsx";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
 import { TableSideboard } from "./TableSideboard.tsx";
+import { KeysSheet } from "./KeysSheet.tsx";
 import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
@@ -132,6 +134,15 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   }, []);
   const combat = useTableCombat();
   useEffect(() => resetTable, [resetTable]);
+
+  // Z: ask the opponent for a takeback where the game supports it, else undo
+  // (a game on this device). Neither where table help is off.
+  const setTakeback = useTableStore((s) => s.setTakeback);
+  const takebacks = assistFeatures.takebacks;
+  useEffect(() => {
+    setTakeback(onRequestTakeback ?? (takebacks ? () => void undoLastAction() : null));
+    return () => setTakeback(null);
+  }, [onRequestTakeback, takebacks, setTakeback]);
 
   // Escape closes whatever small panel is open, and only that: it is caught
   // before the game's own shortcuts, which would also cancel a cast or an
@@ -319,7 +330,14 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
             <ReportForm viewer={me} onClose={() => setOpenPanel(null)} />
           </div>
         )}
-        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}
+        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} myTurn={myTurn} />}
+        {openPanel === "keys" && (
+          <KeysSheet
+            opponentName={oppName}
+            top={150}
+            takeback={onRequestTakeback ? "Ask for a takeback" : takebacks ? "Take back" : null}
+          />
+        )}
         <LibraryPrompt />
         <SearchPrompt />
         <OpeningPrompt opponent={opponent} opponentName={oppName} hold={holdOpening} />

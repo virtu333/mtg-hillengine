@@ -1,3 +1,5 @@
+import { useEffect, useRef, type KeyboardEvent } from "react";
+
 import type { Phase, PhaseStop, PhaseStopScope } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
@@ -83,8 +85,31 @@ export function StepStrip({ myTurn, turnLabel, top, left, right }: StepStripProp
   );
 }
 
+/**
+ * Arrow keys move between the toggles: left and right along a row, up and down
+ * between your turn and theirs. Space or Enter switches the focused step (the
+ * button's own activation).
+ */
+function moveFocus(e: KeyboardEvent<HTMLDivElement>): void {
+  const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+  const from = (e.target as Element).closest<HTMLElement>("[data-stop-row]");
+  if (!step || !from || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  const row = Number(from.dataset.stopRow) + step[0];
+  const col = Math.min(Math.max(Number(from.dataset.stopCol) + step[1], 0), STRIP.length - 1);
+  e.currentTarget.querySelector<HTMLElement>(`[data-stop-row="${Math.min(Math.max(row, 0), 1)}"][data-stop-col="${col}"]`)?.focus();
+}
+
 /** Two rows of step toggles (your turn, their turn) and the auto-pass switch. */
-export function StopsEditor({ opponentName, top }: { opponentName: string; top: number }) {
+export function StopsEditor({ opponentName, top, myTurn }: { opponentName: string; top: number; myTurn: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Opened (from S or the Stops button), focus sits on the step the game is in, on the row of whose turn it is.
+  useEffect(() => {
+    const at = Math.max(stripIndex(useGameStore.getState().gameState?.phase), 0);
+    ref.current?.querySelector<HTMLElement>(`[data-stop-row="${myTurn ? 0 : 1}"][data-stop-col="${at}"]`)?.focus();
+    // Only when it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const stops = usePreferencesStore((s) => s.phaseStops);
   const setPhaseStops = usePreferencesStore((s) => s.setPhaseStops);
   const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
@@ -92,7 +117,7 @@ export function StopsEditor({ opponentName, top }: { opponentName: string; top: 
   const row = (mine: boolean) => (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <span style={{ width: 96, fontSize: 12, color: "var(--tt-muted)" }}>{mine ? "Your turn" : `${opponentName}'s turn`}</span>
-      {STRIP.map((s) => {
+      {STRIP.map((s, col) => {
         // With fixed stops the engine always stops you in your own main phases.
         const forced = fixedStops && mine && (s.phase === "PreCombatMain" || s.phase === "PostCombatMain");
         const on = forced || stopsOn(stops, s.phase, mine);
@@ -101,9 +126,12 @@ export function StopsEditor({ opponentName, top }: { opponentName: string; top: 
             key={s.phase}
             type="button"
             className={`tt-tg${on ? " on" : ""}`}
-            disabled={forced}
+            data-stop-row={mine ? 0 : 1}
+            data-stop-col={col}
+            aria-pressed={on}
+            aria-disabled={forced || undefined}
+            onClick={forced ? undefined : () => setPhaseStops(toggledStops(stops, s.phase, mine))}
             style={forced ? { cursor: "default", opacity: 0.8 } : undefined}
-            onClick={() => setPhaseStops(toggledStops(stops, s.phase, mine))}
           >
             {s.label}
           </button>
@@ -113,7 +141,11 @@ export function StopsEditor({ opponentName, top }: { opponentName: string; top: 
   );
   return (
     <div
+      ref={ref}
       className="tt-sheet"
+      role="dialog"
+      aria-label="Stops"
+      onKeyDown={moveFocus}
       style={{ top, left: "50%", transform: "translateX(-50%)", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8 }}
     >
       {row(true)}

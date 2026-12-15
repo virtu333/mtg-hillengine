@@ -1,4 +1,4 @@
-import { getPlayerId } from "../../hooks/usePlayerId";
+import { getCanActForWaitingState, getPlayerId } from "../../hooks/usePlayerId";
 import { useGameStore } from "../../stores/gameStore";
 import { holdsFullControl, usePreferencesStore } from "../../stores/preferencesStore";
 import { isCardGestureHeld, useUiStore } from "../../stores/uiStore";
@@ -8,6 +8,7 @@ import { currentPass, needsBoundPass } from "../../viewmodel/passAdmission";
 import { shouldAutoPass } from "../autoPass";
 import { isAutomaticPassHeld } from "../automaticPassHold";
 import { endPriorityHold, followPriorityHold, holdsPriorityWindow } from "../priorityHold.ts";
+import { endPassRun, followPassRun, usePassRun } from "../passRun.ts";
 import { dispatchAction } from "../dispatch";
 import { createAIController, type AISeatBinding } from "./aiController";
 import { createStaleStateWatchdog } from "../staleStateWatchdog";
@@ -67,6 +68,7 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
   const staleStateWatchdog = createStaleStateWatchdog();
   let unsubscribe: (() => void) | null = null;
   let unsubscribeHold: (() => void) | null = null;
+  let unsubscribeRun: (() => void) | null = null;
   // The engine's current pass offer this controller has scheduled or tried.
   // A new offer (new prompt, new top of stack) starts fresh attempts. A failed
   // submission leaves the offer unchanged, so the same offer is tried again, up
@@ -104,10 +106,15 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
       return null;
     }
     const fullControl = holdsFullControl(usePreferencesStore.getState());
-    if (!shouldAutoPass(gameState, waitingFor, fullControl, store.autoPassRecommended)) {
+    const actor = getPlayerId();
+    // mtg-hillengine fork: a held pass ("keep passing until they act") passes
+    // this window whatever the engine recommends and whatever the passing
+    // mode, as long as this client may send the pass at all.
+    const running = followPassRun(gameState, actor, false)
+      && shouldAutoPass(gameState, waitingFor, false, true);
+    if (!running && !shouldAutoPass(gameState, waitingFor, fullControl, store.autoPassRecommended)) {
       return null;
     }
-    const actor = getPlayerId();
     let key: string | null;
     if (!needsBoundPass(store)) {
       key = JSON.stringify([store.gameSessionGeneration, actor, store.lastCommittedSeq]);
@@ -119,14 +126,21 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     }
     // mtg-hillengine fork: the player asked to stop here ("Stop at my next
     // priority"). Asked only for a pass that would really be sent.
-    if (key !== null && holdsPriorityWindow(gameState)) return null;
+    if (key !== null && !running && holdsPriorityWindow(gameState)) return null;
     return key;
   }
 
   function onWaitingForChanged(): void {
     if (!active) return;
-    const shown = useGameStore.getState().gameState;
+    const live = useGameStore.getState();
+    const shown = live.gameState;
     if (shown) followPriorityHold(shown);
+    // A held pass ends at any decision of this player's that is not priority,
+    // and when what it covered is over (checked again for each window).
+    if (shown) {
+      const decision = live.waitingFor != null && live.waitingFor.type !== "Priority" && getCanActForWaitingState();
+      followPassRun(shown, getPlayerId(), decision);
+    }
     // A held card gesture owns the priority decision until it settles. The offer
     // and its attempt count are left alone, so releasing the card resumes them.
     if (isCardGestureHeld(useUiStore.getState())) {
@@ -231,6 +245,10 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     unsubscribeHold = useUiStore.subscribe((next, prev) => {
       if (isCardGestureHeld(next) !== isCardGestureHeld(prev)) onWaitingForChanged();
     });
+    // Starting a held pass re-runs the check: the window on screen is passed.
+    unsubscribeRun = usePassRun.subscribe((next, prev) => {
+      if (next.run !== prev.run) onWaitingForChanged();
+    });
 
     // Process current state immediately
     onWaitingForChanged();
@@ -240,8 +258,9 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
 
   function stop(): void {
     active = false;
-    // A hold belongs to one game.
+    // A hold, and a held pass, belong to one game.
     endPriorityHold();
+    endPassRun();
 
     staleStateWatchdog.stop();
     clearAutoPassTimeout();
@@ -264,6 +283,11 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     if (unsubscribeHold) {
       unsubscribeHold();
       unsubscribeHold = null;
+    }
+
+    if (unsubscribeRun) {
+      unsubscribeRun();
+      unsubscribeRun = null;
     }
 
     if (opponentController) {

@@ -34,9 +34,11 @@ function seed(spells: number[]) {
   });
 }
 
+/** A tap: on the team table Space passes when it is let go. */
 function space() {
   act(() => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: " ", cancelable: true }));
   });
 }
 

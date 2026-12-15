@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { dispatchAction } from "../../game/dispatch.ts";
-import { dispatchPassTurn } from "../../game/passTurnRequest.ts";
+import { usePassRun, type PassRunKind } from "../../game/passRun.ts";
 import { togglePriorityHold, usePriorityHold } from "../../game/priorityHold.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
@@ -11,6 +11,7 @@ import { holdsFullControl, usePreferencesStore } from "../../stores/preferencesS
 import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
 import { ActionButton } from "../board/ActionButton.tsx";
 import type { CombatPrompt } from "./Combat.tsx";
+import { beginPassPress, cancelPassPress, endPassPress, HOLD_MS, usePassPress } from "./passPress.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -59,6 +60,12 @@ export function useFullControlPerTurn(): void {
   }, [turn]);
 }
 
+/** Starts a held pass from the menu, on the state on screen. */
+function startRun(kind: PassRunKind): void {
+  const state = useGameStore.getState().gameState;
+  if (state) usePassRun.getState().start(kind, state);
+}
+
 /** A click this soon after the main button changed what it says, or what it answers, is dropped. */
 export const BUTTON_SETTLE_MS = 400;
 
@@ -72,24 +79,59 @@ export const BUTTON_SETTLE_MS = 400;
  * which every engine commit replaces, so two identical priority windows in a
  * row still count as two.
  */
-function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean; onClick?: () => void; disabled: boolean }) {
+/**
+ * mtg-hillengine fork: a pass button (`pass`) can also be pressed and held,
+ * like Space: it fills over HOLD_MS, and a full hold starts a held pass
+ * instead of the click. A decision button (`confirm`) is what Enter presses.
+ */
+function MainButton({ text, go, onClick, disabled, pass = false, confirm = false }: {
+  text: string;
+  go: boolean;
+  onClick?: () => void;
+  disabled: boolean;
+  pass?: boolean;
+  confirm?: boolean;
+}) {
   const prompt = useGameStore((s) => s.waitingFor);
+  const filling = usePassPress((s) => s.since != null) && pass;
   const changedAt = useRef(0);
+  // Set when a press on the button became a held pass: the click that ends it is not a pass too.
+  const heldPass = useRef(false);
   useEffect(() => {
     changedAt.current = performance.now();
   }, [text, prompt]);
   return (
     <button
       type="button"
-      className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${filling ? " tt-filling" : ""}`}
       data-main-button=""
+      data-confirm={confirm ? "" : undefined}
+      style={filling ? ({ "--tt-hold-ms": `${HOLD_MS}ms` } as React.CSSProperties) : undefined}
+      onPointerDown={pass ? (e) => {
+        if (e.button !== 0) return;
+        heldPass.current = false;
+        if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
+        beginPassPress(e.shiftKey);
+      } : undefined}
+      onPointerUp={pass ? () => {
+        heldPass.current = endPassPress() === "held";
+      } : undefined}
+      onPointerLeave={pass ? cancelPassPress : undefined}
+      onPointerCancel={pass ? cancelPassPress : undefined}
+      // A long press on touch opens no context menu.
+      onContextMenu={pass ? (e) => e.preventDefault() : undefined}
       onClick={() => {
+        if (heldPass.current) {
+          heldPass.current = false;
+          return;
+        }
         if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
         onClick?.();
       }}
       disabled={disabled}
     >
-      {text}
+      {filling && <span className="tt-fill" aria-hidden />}
+      <span style={{ position: "relative" }}>{text}</span>
     </button>
   );
 }
@@ -114,12 +156,13 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const endOffers = useGameStore((s) => s.endContinuousEffectOffers.length);
   const companion = useGameStore((s) => s.legalActions.some((a) => a.type === "CompanionToHand"));
   const passWithheld = useGameStore(isPassWithheld);
-  const autoPassRefused = useGameStore((s) => s.gameState?.derived?.auto_pass_refusal != null);
   const cancelSeats = useGameStore((s) => s.viewerInteraction?.passTurnCancelSeats?.length ?? null);
   const actionPending = useMultiplayerStore((s) => s.actionPending);
   const fullControl = usePreferencesStore(holdsFullControl);
   const holdArmed = usePriorityHold((s) => s.armed || s.active != null);
   const holding = usePriorityHold((s) => s.active != null);
+  const run = usePassRun((s) => s.run?.kind ?? null);
+  const cancelRun = usePassRun((s) => s.cancel);
   const cancelHold = usePriorityHold((s) => s.cancel);
   const canAct = useCanActForWaitingState();
   const display = useStateDisplay();
@@ -140,9 +183,16 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const resolving = display.autoPass === "stackResolving";
   const canCancel = cancelSeats === null ? endingTurn || resolving : cancelSeats > 0 || resolving;
 
-  const pills: { text: string; off: () => void }[] = [];
+  const pills: { text: string; key?: string; off: () => void }[] = [];
   if (fullControl) pills.push({ text: "Full control this turn", off: () => setFullControl(false) });
   else if (holdArmed) pills.push({ text: holding ? "Holding priority" : "Stop at my next priority", off: cancelHold });
+  if (run) {
+    pills.push({
+      text: run === "stack" ? "Resolving the stack" : run === "turn" ? `Passing until ${opponentName} acts` : "Passing the turn",
+      key: "Esc",
+      off: cancelRun,
+    });
+  }
   if ((endingTurn || resolving) && canCancel) {
     pills.push({
       text: resolving ? "Resolving the stack" : "Passing to end of turn",
@@ -150,13 +200,14 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; go: boolean; onClick?: () => void } | null = null;
+  let button: { text: string; go: boolean; onClick?: () => void; pass?: boolean; confirm?: boolean } | null = null;
   if (combat) {
-    button = { text: combat.button.text, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+    button = { text: combat.button.text, go: true, confirm: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
   } else if (myPriority) {
     button = {
       text: stackLength > 0 ? "Resolve" : "Pass",
       go: true,
+      pass: true,
       onClick: () => {
         if (!passWithheld && !actionPending) void dispatchAction({ type: "PassPriority" });
       },
@@ -181,10 +232,23 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       key: "F",
       onClick: () => setFullControl(!fullControl),
     },
-    ...(myPriority && !endingTurn && !autoPassRefused
-      ? [{ text: "Pass to end of turn", key: "Enter", onClick: () => void dispatchPassTurn() }]
+    // The held passes, for a mouse: the same runs as holding Space.
+    ...(myPriority && !passWithheld
+      ? [
+          {
+            text: stackLength > 0 ? "Resolve the stack" : `Pass until ${opponentName} acts`,
+            key: "Hold Space",
+            onClick: () => startRun(stackLength > 0 ? "stack" : "turn"),
+          },
+          {
+            text: `Pass the turn, even if ${opponentName} acts`,
+            key: "⇧ Hold Space",
+            onClick: () => startRun("always"),
+          },
+        ]
       : []),
-    { text: "Stops", key: "", onClick: () => setOpenPanel("stops") },
+    { text: "Stops", key: "S", onClick: () => setOpenPanel("stops") },
+    { text: "All keys", key: "?", onClick: () => setOpenPanel("keys") },
   ];
 
   return (
@@ -193,11 +257,20 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
         {pills.map((p) => (
           <button key={p.text} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
             {p.text}
-            <span style={{ marginLeft: 8, opacity: 0.7 }}>×</span>
+            <span style={{ marginLeft: 8, opacity: 0.7 }}>{p.key ?? "×"}</span>
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {button && <MainButton text={button.text} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} />}
+          {button && (
+            <MainButton
+              text={button.text}
+              go={button.go}
+              onClick={button.onClick}
+              pass={button.pass}
+              confirm={button.confirm}
+              disabled={!button.go || actionPending}
+            />
+          )}
           <button
             type="button"
             className="tt-caret"
