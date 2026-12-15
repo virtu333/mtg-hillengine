@@ -5,6 +5,7 @@ import { useCastableZoneObjects } from "../../hooks/useCastableZoneObjects.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { playFromHand, previewPayment } from "./handPlay.ts";
+import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { NO_IDS, useTableStore } from "./tableStore.ts";
@@ -41,14 +42,18 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
   );
   // Cards the engine lets you cast from your graveyard or exile right now
   // (flashback, adventures, foretell…) sit at the end of the hand, labelled.
+  // Also cards from exile whoever owns them (Ragavan), and a library top you
+  // may play (Courser of Kruphix).
   const fromGraveyard = useCastableZoneObjects("graveyard", playerId);
   const fromExile = useCastableZoneObjects("exile", playerId);
+  const fromLibrary = useCastableZoneObjects("library", playerId);
   const extras = useMemo(
     () => [
+      ...fromLibrary.map((obj) => ({ obj, chip: obj.owner === playerId ? "Library" : "Their library" })),
       ...fromGraveyard.map((obj) => ({ obj, chip: "Graveyard" })),
-      ...fromExile.map((obj) => ({ obj, chip: "Exile" })),
+      ...fromExile.map((obj) => ({ obj, chip: obj.owner === playerId ? "Exile" : "Their exile" })),
     ],
-    [fromGraveyard, fromExile],
+    [fromLibrary, fromGraveyard, fromExile, playerId],
   );
   const playable = useMemo(
     () => new Set(priority && canAct ? Object.keys(legalActionsByObject).map(Number) : []),
@@ -159,17 +164,47 @@ export function listNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** The opponent's hand: card backs peeking in from the top edge. */
-export function OpponentHand({ playerId, count }: { playerId: PlayerId; count: number }) {
+/**
+ * The opponent's hand: card backs peeking in from the top edge. Cards you know
+ * (revealed by Duress, looked at with Deep-Cavern Bat) show their face and name
+ * until they leave the hand; a hover drops one into view and opens the preview.
+ */
+export function OpponentHand({ playerId }: { playerId: PlayerId }) {
+  const hand = useGameStore((s) => s.gameState?.players[playerId]?.hand ?? NO_HAND);
+  const objects = useGameStore((s) => s.gameState?.objects);
+  const peek = useTableStore((s) => s.peek);
+  const unpeek = useTableStore((s) => s.unpeek);
   // Backs are keyed by position, never by card: which card left their hand is not ours to see.
   return (
     <div
       data-motion-anchor={`hand:${playerId}`}
       style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="tt-back" data-motion-key={`back:${playerId}:${i}`} style={{ marginRight: -44 }} />
-      ))}
+      {hand.map((id, i) => {
+        const obj = objects?.[id];
+        const known = obj?.display_visible_to_viewer === true ? obj : null;
+        return (
+          <div
+            key={i}
+            className={known ? "tt-back tt-known" : "tt-back"}
+            data-motion-key={`back:${playerId}:${i}`}
+            data-known-card={known ? known.name : undefined}
+            aria-label={known ? `${known.name}, in their hand` : undefined}
+            style={{ marginRight: -44 }}
+            onMouseEnter={known ? () => peek(known.id, ["In their hand. You've seen it."]) : undefined}
+            onMouseLeave={known ? () => unpeek(known.id) : undefined}
+          >
+            {known && (
+              <>
+                <CardFace obj={known} size="small" />
+                <span>{known.name}</span>
+              </>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
+
+const NO_HAND: ObjectId[] = [];

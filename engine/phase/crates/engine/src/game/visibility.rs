@@ -19537,6 +19537,7 @@ mod tests {
             decline_runs_continuation: false,
             cardinality: ObjectSelectionCardinality::AnyNumber,
             pending_mana_ability: None,
+            hand_choice: None,
         };
 
         // Zero revealed so far: the chooser sees every option, nobody else sees any.

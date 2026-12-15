@@ -4672,6 +4672,7 @@ fn finish_mana_ability_cost_payment(
                 decline_runs_continuation: false,
                 cardinality: *cardinality,
                 pending_mana_ability: Some(Box::new(pending.clone())),
+                hand_choice: None,
             };
             if settles_completed_frame {
                 debug_assert!(cursor.parent.is_none());

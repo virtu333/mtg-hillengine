@@ -1235,6 +1235,7 @@ fn resume_pending_draw_delivery(
     let mut delivered = 0;
     loop {
         if !pending.current_settled {
+            let knowers = drawn_card_knowers(state, pending.current, pending.player);
             match crate::game::zone_pipeline::move_object(
                 state,
                 crate::game::zone_pipeline::ZoneMoveRequest::draw(
@@ -1246,6 +1247,7 @@ fn resume_pending_draw_delivery(
             ) {
                 crate::game::zone_pipeline::ZoneMoveResult::Done => {
                     pending.current_settled = true;
+                    carry_drawn_card_knowledge(state, pending.current, &knowers);
                 }
                 crate::game::zone_pipeline::ZoneMoveResult::NeedsChoice(_)
                 | crate::game::zone_pipeline::ZoneMoveResult::NeedsAuraAttachmentChoice => {
@@ -1296,6 +1298,47 @@ fn resume_pending_draw_delivery(
         pending.remaining.remove(0);
         pending.current_settled = false;
     }
+}
+
+/// CR 121.1: a draw takes a known card, so whoever knew that exact library
+/// card (a private look such as Mishra's Bauble, or a top every seat saw)
+/// still knows it once it is in the drawer's hand. The seats other than the
+/// drawer whose view identifies `card` right before it moves.
+fn drawn_card_knowers(
+    state: &GameState,
+    card: ObjectId,
+    drawer: crate::types::player::PlayerId,
+) -> Vec<crate::types::player::PlayerId> {
+    // CR 400.2: a top kept revealed by a static (Courser of Kruphix) counts
+    // even when this action has already cleared the display reveal set.
+    let public =
+        crate::game::visibility::revealed_to_every_seat(state, &state.revealed_cards, card)
+            || crate::game::derived::continuously_revealed_cards(state).contains(&card);
+    state
+        .players
+        .iter()
+        .map(|player| player.id)
+        .filter(|&viewer| viewer != drawer)
+        .filter(|&viewer| public || state.viewer_knows_card_identity(viewer, card))
+        .collect()
+}
+
+/// Records the drawn card's new hand occurrence for `knowers`. A draw that a
+/// replacement sent somewhere other than the hand records nothing.
+fn carry_drawn_card_knowledge(
+    state: &mut GameState,
+    card: ObjectId,
+    knowers: &[crate::types::player::PlayerId],
+) {
+    if knowers.is_empty()
+        || !state
+            .objects
+            .get(&card)
+            .is_some_and(|object| object.zone == crate::types::zones::Zone::Hand)
+    {
+        return;
+    }
+    state.remember_card_identities(knowers.iter().copied(), &[card]);
 }
 
 /// Record one settled card draw after its Library → Hand delivery reaches a
