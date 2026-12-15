@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, ObjectId, PlayerId } from "../../adapter/types.ts";
+import { useAssist } from "../../config/assist.ts";
 import { useCastableZoneObjects } from "../../hooks/useCastableZoneObjects.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts";
 import { playFromHand, previewPayment } from "./handPlay.ts";
 import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
@@ -170,8 +172,14 @@ export function listNames(names: string[]): string {
  * until they leave the hand; a hover drops one into view and opens the preview.
  */
 export function OpponentHand({ playerId }: { playerId: PlayerId }) {
-  const hand = useGameStore((s) => s.gameState?.players[playerId]?.hand ?? NO_HAND);
-  const objects = useGameStore((s) => s.gameState?.objects);
+  const gameState = useGameStore((s) => s.gameState);
+  const hand = gameState?.players[playerId]?.hand ?? NO_HAND;
+  const objects = gameState?.objects;
+  const { features } = useAssist();
+  const drawn = useMemo(
+    () => new Set(knownCardsToDraw(knownPileCards(gameState, playerId, "hand"), features.knownCards).map((c) => c.id)),
+    [gameState, playerId, features.knownCards],
+  );
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
   // Backs are keyed by position, never by card: which card left their hand is not ours to see.
@@ -182,7 +190,7 @@ export function OpponentHand({ playerId }: { playerId: PlayerId }) {
     >
       {hand.map((id, i) => {
         const obj = objects?.[id];
-        const known = obj?.display_visible_to_viewer === true ? obj : null;
+        const known = obj && drawn.has(id) ? obj : null;
         return (
           <div
             key={i}

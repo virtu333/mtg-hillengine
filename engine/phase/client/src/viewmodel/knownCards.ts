@@ -16,6 +16,12 @@ export interface KnownPileCard {
   index: number;
   /** Revealed to all players (Duress, Courser of Kruphix), not only to this viewer. */
   shared: boolean;
+  /**
+   * Shown to all players right now by a reveal that is still going on
+   * (Courser of Kruphix's top, a hand played revealed). The rules show these
+   * cards in every assist mode; the rest are remembered from earlier.
+   */
+  revealedNow: boolean;
 }
 
 /** The pile's known cards, in pile order. */
@@ -26,16 +32,23 @@ export function knownPileCards(
 ): KnownPileCard[] {
   const ids = gameState?.players[player]?.[pile];
   if (!gameState || !ids) return [];
-  const publicIds = new Set<ObjectId>([
-    ...(gameState.revealed_cards ?? []),
-    ...(gameState.public_revealed_cards ?? []),
-  ]);
+  const nowIds = new Set<ObjectId>(gameState.revealed_cards ?? []);
+  const publicIds = new Set<ObjectId>([...nowIds, ...(gameState.public_revealed_cards ?? [])]);
   const known: KnownPileCard[] = [];
   ids.forEach((id, index) => {
     if (gameState.objects[id]?.display_visible_to_viewer !== true) return;
-    known.push({ id, index, shared: publicIds.has(id) });
+    known.push({ id, index, shared: publicIds.has(id), revealedNow: nowIds.has(id) });
   });
   return known;
+}
+
+/**
+ * The known cards the table keeps drawing: all of them when the match keeps
+ * known cards (`useAssist().features.knownCards`), otherwise only the ones
+ * revealed right now. Remembering the rest is then up to the player.
+ */
+export function knownCardsToDraw(known: KnownPileCard[], keepKnownCards: boolean): KnownPileCard[] {
+  return keepKnownCards ? known : known.filter((card) => card.revealedNow);
 }
 
 /** The top card of a player's library, when this viewer knows it. */

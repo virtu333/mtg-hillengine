@@ -58,12 +58,12 @@ describe("known cards in hidden piles", () => {
     });
 
     expect(knownPileCards(state, 1, "hand")).toEqual([
-      { id: 1, index: 0, shared: false },
-      { id: 3, index: 2, shared: true },
+      { id: 1, index: 0, shared: false, revealedNow: false },
+      { id: 3, index: 2, shared: true, revealedNow: false },
     ]);
     // A known card deeper in the library is not the top.
     expect(knownLibraryTop(state, 1)).toBeNull();
-    expect(knownPileCards(state, 1, "library")).toEqual([{ id: 5, index: 1, shared: false }]);
+    expect(knownPileCards(state, 1, "library")).toEqual([{ id: 5, index: 1, shared: false, revealedNow: false }]);
   });
 
   it("draws known cards in the opponent's hand face up and the rest as backs", () => {
@@ -176,6 +176,50 @@ describe("known cards in hidden piles", () => {
     const yours = screen.getByRole("button", { name: "Your graveyard, 1 cards, 1 you can choose" });
     expect(theirs.classList.contains("tt-tgt")).toBe(true);
     expect(yours.classList.contains("tt-tgt")).toBe(true);
+  });
+});
+
+describe("known cards in a rehearsal", () => {
+  const rehearsal = { match_type: "Bo1", assist: "Rehearsal" } as unknown as GameState["match_config"];
+
+  it("draws only what is revealed right now in the opponent's hand", () => {
+    show({
+      players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1, hand: [1, 2] })],
+      objects: {
+        1: obj(1, "Shock", "Hand", true),
+        2: obj(2, "Forest", "Hand", true),
+      },
+      // Shock was seen with Duress earlier; Forest is revealed right now.
+      public_revealed_cards: [1],
+      revealed_cards: [2],
+      match_config: rehearsal,
+    });
+    const { container } = render(<OpponentHand playerId={1} />);
+
+    const slots = [...container.querySelectorAll(".tt-back")];
+    expect(slots.map((slot) => slot.getAttribute("data-known-card"))).toEqual([null, "Forest"]);
+  });
+
+  it("drops a top only you saw from the pile but keeps a public one", () => {
+    show({
+      players: [buildPlayer({ id: 0, library: [6] }), buildPlayer({ id: 1, library: [4, 5] })],
+      objects: {
+        4: obj(4, "Lightning Bolt", "Library", true),
+        5: obj(5, "Hidden card", "Library", false),
+        6: obj(6, "Forest", "Library", true, 0),
+      },
+      revealed_cards: [6],
+      match_config: rehearsal,
+    });
+    render(
+      <>
+        <Piles playerId={0} whose="Your" top={0} onView={vi.fn()} />
+        <Piles playerId={1} whose="Their" top={0} onView={vi.fn()} />
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "Their library, 2 cards" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Your library, 1 cards, Forest on top" })).toBeInTheDocument();
   });
 });
 

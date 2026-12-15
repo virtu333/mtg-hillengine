@@ -13,7 +13,7 @@ import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multipla
 import { teamProfileName } from "../../stores/teamIdentity.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { getBoardOpponentIds } from "../../viewmodel/gameStateView.ts";
-import { knownPileCards } from "../../viewmodel/knownCards.ts";
+import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts";
 import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
 import { BattlefieldSide } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
@@ -106,7 +106,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
-  const { mode: assist } = useAssist();
+  const { mode: assist, features: assistFeatures } = useAssist();
   useFullControlPerTurn();
   useLogClosedByDefault();
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
@@ -142,7 +142,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     ? `${myTurn ? "Your" : `${oppName}'s`} turn ${gameState.turn_number}`
     : "";
   const oppHand = gameState?.players[opponent]?.hand.length ?? 0;
-  const oppKnown = knownPileCards(gameState, opponent, "hand").length;
+  const oppKnown = knownCardsToDraw(knownPileCards(gameState, opponent, "hand"), assistFeatures.knownCards).length;
   const score = gameState?.match_score;
   const gameNumber = gameState?.game_number ?? 1;
   const scoreLine = (() => {
