@@ -38,7 +38,7 @@ function Cell({ c, on, pick }: { c?: SimCell; on: boolean; pick: () => void }) {
   if (!c) return <td />;
   const i = c.winRate;
   const bg = i.lo > 0.5 ? '#E3F1E7' : i.hi < 0.5 ? '#FBEBDD' : undefined;
-  const warn = !!(c.boardNotes?.me || c.boardNotes?.opp) || c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || !c.study.replayCheck.startsWith('ok');
+  const warn = !!(c.boardNotes?.me || c.boardNotes?.opp) || c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || c.study.replayCheck.startsWith('FAILED');
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
       <strong style={{ fontSize: 15 }}>{pct(i.p)}</strong>{warn && <span className="small" style={{ color: 'var(--bad)' }}> !</span>}
@@ -69,7 +69,8 @@ function Detail({ c, title }: { c: SimCell; title: string }) {
           </>
           : <div>Nobody sideboarded: games 2 and 3 are main-deck games.</div>)}
         <div>Controls: this deck {control(c.controls.me)}, opponent {control(c.controls.opp)}.</div>
-        {!s.replayCheck.startsWith('ok') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
+        {s.replayCheck.startsWith('FAILED') && <div style={{ color: 'var(--bad)' }}>Replay check {s.replayCheck}.</div>}
+        {s.replayCheck.startsWith('skipped') && <div className="muted">Replay check skipped; the digest still lets a rerun check.</div>}
         {unresolved > 0 && <div>{unresolved} {s.unit === 'bo3' ? 'matches' : 'games'} ended without a result; the win rate could be {pct(c.flipped ? 1 - s.unresolvedRange[1] : s.unresolvedRange[0])}–{pct(c.flipped ? 1 - s.unresolvedRange[0] : s.unresolvedRange[1])}.</div>}
         {c.unverified + c.oppUnverified > 0 && <div>Unverified cards: {c.unverified} in this deck, {c.oppUnverified} in the opponent's.</div>}
         <div className="muted">{s.engine.name} {s.engine.version.slice(0, 9)} · {s.pairs * 2} {s.unit === 'bo3' ? 'matches' : 'games'} from seed {s.baseSeed} · {s.meanTurns.toFixed(1)} turns a game · {s.digest.slice(0, 12)}</div>

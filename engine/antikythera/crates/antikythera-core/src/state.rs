@@ -8320,7 +8320,10 @@ impl GameState {
         source: ObjId,
     ) -> bool {
         use crate::card::StaticCondition as C;
-        let count = |filter: &crate::card::ObjFilter, whose: PlayerId| {
+        // Matching permanents, counted up to `limit`: every use only asks
+        // whether there are at least, or at most, so many, and the filter is
+        // the costliest part of a priority check (hillsim fork patch).
+        let count = |filter: &crate::card::ObjFilter, whose: PlayerId, limit: usize| {
             let filter = &*self.source_filter(filter, Some(source), None);
             self.battlefield
                 .iter()
@@ -8337,6 +8340,7 @@ impl GameState {
                         && (!filter.status.player_quals()
                             || self.player_quals_ok(&filter.status, **id, whose))
                 })
+                .take(limit)
                 .count()
         };
         match cond {
@@ -8354,9 +8358,9 @@ impl GameState {
             // "there are five or more Islands on the battlefield": the
             // filter names no controller.
             C::YouControl { filter, at_least } | C::OnBattlefield { filter, at_least } => {
-                count(filter, you) >= *at_least as usize
+                count(filter, you, *at_least as usize) >= *at_least as usize
             }
-            C::YouControlNone(filter) => count(filter, you) == 0,
+            C::YouControlNone(filter) => count(filter, you, 1) == 0,
             C::PlayerControlsNone(filter) => {
                 let filter = &*self.source_filter(filter, Some(source), None);
                 self.players_in_game().any(|p| {
@@ -8367,15 +8371,15 @@ impl GameState {
                     })
                 })
             }
-            C::YouControlAtMost { filter, n } => count(filter, you) <= *n as usize,
-            C::YouControlEach(filters) => filters.iter().all(|f| count(f, you) > 0),
+            C::YouControlAtMost { filter, n } => count(filter, you, (*n as usize).saturating_add(1)) <= *n as usize,
+            C::YouControlEach(filters) => filters.iter().all(|f| count(f, you, 1) > 0),
             C::DefenderControls {
                 filter,
                 at_least: 0,
             } => self
                 .players_in_game()
                 .filter(|p| *p != you)
-                .any(|p| count(filter, p) == 0),
+                .any(|p| count(filter, p, 1) == 0),
             C::Or(a, b) => self.condition_now(a, you, source) || self.condition_now(b, you, source),
             C::Not(a) => !self.condition_now(a, you, source),
             C::SorceryTiming => {
@@ -8394,7 +8398,7 @@ impl GameState {
             C::DefenderControls { filter, at_least } => self
                 .players_in_game()
                 .filter(|p| *p != you)
-                .any(|p| count(filter, p) >= *at_least as usize),
+                .any(|p| count(filter, p, *at_least as usize) >= *at_least as usize),
             // Judged on the whole declaration (`GameState::set_rules_allow`).
             C::OthersInCombat { .. } => true,
             C::DefenderPoisoned => self

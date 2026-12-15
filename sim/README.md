@@ -4,6 +4,8 @@ Plays the team's decks against each other in best-of-three matches on the team's
 
 ## Run
 
+Build with `cargo build --release`: `Cargo.toml` sets thin LTO and one codegen unit (Cargo doesn't take the engine's release settings from a path dependency) and mimalloc as the allocator. None of them changes a game.
+
 ```
 cd workspace && npm run sim:guides -- ../sim/guides.json http://localhost:8787
 cd ../sim && cargo build --release
@@ -25,6 +27,7 @@ The 17 Standard lists the workspace seeds are in `harness/decks/meta-2026-12-14/
 | `--pilot P` | `skilled` | Pilot for every deck: `skilled` and its variants, `pilot`, `pilot-aggro`, `greedy`, `random`, `mcts:N` (see Pilots). |
 | `--pilot-for NAME=P` | | Pilot for one deck (NAME is the file name without `.txt`). |
 | `--controls N` | 400 | Matches (or games) in each identical-list control. 0 skips them. |
+| `--replay-pairs N` | | At most N pairs a study in the replay check (by default a tenth of the pairs, up to 50 for single games and 20 in best of three). 0 skips it, for exploratory runs; the digest still lets a rerun check. The check costs about a tenth of a run's games. |
 | `--trust FILE` | | Card trust file, `harness/card-trust/standard.tsv`: tab-separated `name`, `status`, `note`. `verified` and `fixed-in-fork` count as trusted. |
 | `--board M` | `guides` | Sideboarding in games 2 and 3: `guides` (a frozen guide where one fits, else the default plan), `default` (the default plan for every deck) or `none`. |
 | `--guides FILE` | | Guide file from `npm run sim:guides`. Repeatable. Without one, `guides` means the default plan everywhere. |
@@ -34,7 +37,7 @@ The 17 Standard lists the workspace seeds are in `harness/decks/meta-2026-12-14/
 
 With the team password set on the server, `export TEAM_PASSWORD=...` before `sim:guides` and `sim:push`.
 
-The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. On a 4-core cloud box, four decks at the defaults (six pairings of 400 matches and four 400-match controls) take about 15 minutes. All 17 meta decks as single games at 50 pairs with 400-game controls took 40 minutes (13,600 games and 6,800 control games; control decks against themselves are the slowest), and as best-of-three matches at 30 pairs without controls 47 minutes (8,160 matches). The 11 development decks alone, as single games at 50 pairs without controls, take 7 to 8 minutes (5,500 games). The one-step `pilot` plays the same four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
+The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. Every pairing, control and replay check of a run shares one pool of threads, one game or match a task, so cores don't wait at the end of one study for its slowest game. On a 4-core cloud box, the 11 development decks as single games at 50 pairs without controls take about 5.3 minutes (5,500 games; 7.2 before the speed-up of 2026-12-15), and as best-of-three matches at 30 pairs about 8.5 minutes (3,300 matches; 12.2 before). All 17 meta decks took 40 minutes as single games at 50 pairs with 400-game controls and 47 as best-of-three matches at 30 pairs before that speed-up; they were not rerun, since six of them are held out for calibration (expect roughly 30 to 35). Control decks against themselves are the slowest games. The one-step `pilot` plays four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
 
 ## Comparing lists of one deck
 
@@ -75,7 +78,7 @@ Three cautions. A difference is the card in this pilot's hands: a card the pilot
 - **Seeds.** Each pairing has its own seeds, derived from `--seed` and the two deck names, the same whatever else is in the run and in whichever order the decks are named. (Before, every pairing used the same seeds, so a deck drew the same hands against every opponent and its results across pairings moved together. No cell was biased, but a deck's average over its opponents was about 1.8 times less certain than its cells suggested.) A change of pilot on the same pairing still plays the same seeds. A changed list does not draw the same hands from them: use `compare` for that.
 - **Identical-list control.** Each deck plays itself with seats fixed. Seat 0 should win half. A failed control points to a pipeline, engine or pilot bug. With a 95% interval, about one control in twenty fails by chance, so rerun a failure on fresh seeds (`--seed`) with more matches before hunting a bug.
 - **Accounting.** Every match or game ends with a result or as unresolved: a game that hit 50,000 decisions (the match crate counts it as a drawn game; hillsim counts the match as unresolved, never as a draw) or an engine or pilot fault. Seeds and messages are kept to reproduce. Pairs with one unresolved member are left out of the interval, and the report gives the range the win rate could take if every unresolved one went one way.
-- **Replay check.** The first tenth of the pairs (at most 20 in best of three, 50 for single games) are played again and must match game for game. Each study also has a digest over every game, which a rerun must reproduce on any thread count.
+- **Replay check.** The first tenth of the pairs (at most 20 in best of three, 50 for single games, fewer with `--replay-pairs`) are played again and must match game for game. Each study also has a digest over every game, which a rerun must reproduce on any thread count.
 - **Study id.** A hash of the deck lists, the order their cards are named in, pilots, unit, seeds, game cap, hillsim sources, engine commit and card database hash, and in best of three the sideboard mode, both plans and the order of the cards in each plan's decks. The order counts because the shuffle is by position: the same 75 written in another order draws other hands from the same seeds (its `hash` in the report stays the same; the study id does not).
 - **Card trust.** Each side lists its main-deck cards not marked verified. Without a trust file every card counts as unchecked.
 
