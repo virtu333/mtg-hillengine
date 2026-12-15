@@ -72,7 +72,7 @@ export const BUTTON_SETTLE_MS = 400;
  * which every engine commit replaces, so two identical priority windows in a
  * row still count as two.
  */
-function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean; onClick?: () => void; disabled: boolean }) {
+function MainButton({ text, go, onClick, disabled, settling = false }: { text: string; go: boolean; onClick?: () => void; disabled: boolean; settling?: boolean }) {
   const prompt = useGameStore((s) => s.waitingFor);
   const changedAt = useRef(0);
   useEffect(() => {
@@ -81,13 +81,13 @@ function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean
   return (
     <button
       type="button"
-      className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${settling ? " tt-settling" : ""}`}
       data-main-button=""
       onClick={() => {
         if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
         onClick?.();
       }}
-      disabled={disabled}
+      disabled={disabled || settling}
     >
       {text}
     </button>
@@ -150,9 +150,14 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; go: boolean; onClick?: () => void } | null = null;
+  let button: { text: string; go: boolean; onClick?: () => void; settling?: boolean } | null = null;
   if (combat) {
-    button = { text: combat.button.text, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+    button = {
+      text: combat.button.text,
+      go: true,
+      settling: combat.button.settling,
+      onClick: () => { if (!actionPending) combat.button.onClick(); },
+    };
   } else if (myPriority) {
     button = {
       text: stackLength > 0 ? "Resolve" : "Pass",
@@ -197,7 +202,9 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {button && <MainButton text={button.text} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} />}
+          {button && (
+            <MainButton text={button.text} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} settling={button.settling} />
+          )}
           <button
             type="button"
             className="tt-caret"

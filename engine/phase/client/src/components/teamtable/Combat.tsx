@@ -25,7 +25,8 @@ export const EMPTY_DECLARATION_SETTLE_MS = 800;
 export interface CombatPrompt {
   prompt: string;
   preview: string | null;
-  button: { text: string; onClick: () => void };
+  /** `settling`: the button would send an empty declaration a click can't send yet (EMPTY_DECLARATION_SETTLE_MS). */
+  button: { text: string; onClick: () => void; settling?: boolean };
   menu: { text: string; onClick: () => void }[];
 }
 
@@ -95,10 +96,22 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   // A prompt showing when the table mounts (a reload) had no Pass click before it.
   const promptAt = useRef(Number.NEGATIVE_INFINITY);
   const seenPrompt = useRef(promptKey);
+  // While a click is still ignored, the button shows it (dimmed) rather than
+  // looking ready and doing nothing.
+  const [settling, setSettling] = useState(false);
   useEffect(() => {
-    if (seenPrompt.current === promptKey) return;
-    seenPrompt.current = promptKey;
-    promptAt.current = performance.now();
+    if (seenPrompt.current !== promptKey) {
+      seenPrompt.current = promptKey;
+      promptAt.current = performance.now();
+    }
+    const left = EMPTY_DECLARATION_SETTLE_MS - (performance.now() - promptAt.current);
+    if (!promptKey || !(left > 0)) {
+      setSettling(false);
+      return;
+    }
+    setSettling(true);
+    const timer = setTimeout(() => setSettling(false), left);
+    return () => clearTimeout(timer);
   }, [promptKey]);
   const settled = () => performance.now() - promptAt.current >= EMPTY_DECLARATION_SETTLE_MS;
 
@@ -176,6 +189,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       preview: attackPreview,
       button: {
         text: n ? `Attack with ${n}` : "No attacks",
+        settling: settling && n === 0,
         onClick: () => {
           if (n === 0) {
             if (settled()) void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
@@ -212,6 +226,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
         // A blocker picked but not yet given its attacker: the button takes the
         // pick back rather than sending the blocks without it.
         text: pendingBlocker != null ? "Cancel" : pairs.length ? "Block" : "No blocks",
+        settling: settling && pendingBlocker == null && pairs.length === 0,
         onClick: () => {
           if (useUiStore.getState().pendingBlocker != null) {
             useUiStore.getState().setPendingBlocker(null);
