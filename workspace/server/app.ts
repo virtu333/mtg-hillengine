@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cardMatchers, findMentions } from '../shared/mentions.ts';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
@@ -16,6 +17,7 @@ import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
+import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 
 export interface AppOptions {
@@ -159,6 +161,23 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (guide) store.put('guides', { id: store.newId(), deckVersionId: v.id, branches: structuredClone(guide.branches), frozen: false, createdAt: now(), updatedAt: now() } satisfies Guide);
     return v;
   };
+  /**
+   * One deck per name in a format (names compared trimmed and ignoring case, archived decks included),
+   * so results, guides and matchup numbers never split between two decks that look the same.
+   */
+  const checkDeckName = (name: string, format: string, self?: string) => {
+    const want = name.trim().toLowerCase();
+    const clash = store.all<Deck>('decks').find((d) => d.id !== self && (d.format ?? 'standard') === format && d.name.trim().toLowerCase() === want);
+    if (clash) throw new HttpError(409, `There is already a ${formatLabel(format)} deck named "${clash.name}"${clash.archived ? ' (archived)' : ''}.`);
+  };
+  /**
+   * Engine and simulator records match decks by a hash of their card names, which needs the card
+   * database to spell names the way the registered lists do. Without it, a record would register
+   * duplicate decks; refuse it for now (503), and the sender tries again later.
+   */
+  const needCards = () => {
+    if (!cards.db.cards.length) throw new HttpError(503, 'The card database is not loaded yet. Try again in a few minutes.');
+  };
   /** Colors of a list's nonland cards, most-used first, with how many cards carry each. */
   const colorsOf = (lists?: DeckLists) => {
     const n = new Map<string, number>();
@@ -254,13 +273,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
   app.post('/api/decks', async (c) => {
     const body = await readJson(c);
-    if (!body.name?.trim()) throw bad('Deck name is required.');
+    if (typeof body.name !== 'string' || !body.name.trim()) throw bad('Deck name is required.');
     const format = body.format ?? 'standard';
     if (!FORMATS[format]) throw bad(`Unknown format "${format}".`);
+    checkDeckName(body.name, format);
     const { lists, source } = listsFromBody(body);
     if (!lists.main.length) throw bad('No cards found in that list.');
     const deck: Deck = { id: store.newId(), name: body.name.trim(), format, kind: body.kind === 'gauntlet' ? 'gauntlet' : 'ours', fieldShare: typeof body.fieldShare === 'number' ? body.fieldShare : undefined, createdAt: now() };
-    const v = store.transaction(() => { store.put('decks', deck); return addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name); });
+    const v = store.transaction(() => { checkDeckName(deck.name, format); store.put('decks', deck); return addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name); });
     return c.json({ deck, version: versionView(v, deck) }, 201);
   });
 
@@ -287,7 +307,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.patch('/api/decks/:id', async (c) => {
     const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
     const body = await readJson(c);
-    if (body.name !== undefined) { if (!String(body.name).trim()) throw bad('Deck name is required.'); deck.name = String(body.name).trim(); }
+    if (body.name !== undefined) {
+      if (!String(body.name).trim()) throw bad('Deck name is required.');
+      checkDeckName(String(body.name), deck.format ?? 'standard', deck.id);
+      deck.name = String(body.name).trim();
+    }
     if (body.kind === 'ours' || body.kind === 'gauntlet') deck.kind = body.kind;
     if (body.fieldShare === null || typeof body.fieldShare === 'number') deck.fieldShare = body.fieldShare ?? undefined;
     if (typeof body.archived === 'boolean') deck.archived = body.archived;
@@ -639,7 +663,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const matchId = c.req.query('matchId') || undefined;
     if (matchId) mustGet<Match>('matches', matchId, 'Match');
     const n: VoiceNote = { id: store.newId(), matchId, game: Number.isInteger(game) && game >= 0 ? game : 0, mime, bytes: buf.length, createdAt: now() };
-    writeFileSync(audioPath(n), buf);
+    writeFileAtomic(audioPath(n), buf);
     return c.json(store.put('voice', n), 201);
   });
   app.get('/api/voice', (c) => {
@@ -741,7 +765,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   // The Phase server records every decision in team games and sends the gzipped log here when
   // the match ends, keyed by the same recordId as the match record. Rows for training come from
   // the engine's exporter (phase-decisions); this keeps the files and pairs them with our notes.
-  type DecisionLog = { id: string; recordId: string; bytes: number; receivedAt: string };
+  /** `engine` names the engine whose match record has the same recordId (older logs: phase-rs). */
+  type DecisionLog = { id: string; recordId: string; engine?: string; bytes: number; receivedAt: string };
+  const ENGINE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
   // Phase record ids are game code, generation and seed joined by dashes; anything else is refused
   // rather than rewritten, so two ids can never share a file.
   const RECORD_ID = /^[A-Za-z0-9_-]{1,200}$/;
@@ -751,13 +777,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
     const recordId = c.req.query('recordId') ?? '';
     if (!RECORD_ID.test(recordId)) throw bad('recordId is required: letters, digits, - and _ only.');
+    const engine = c.req.query('engine') ?? 'phase-rs';
+    if (!ENGINE_NAME.test(engine)) throw bad('engine must be letters, digits, ., - and _ only.');
     if (Number(c.req.header('content-length') ?? 0) > MAX_DECISION_LOG) throw new HttpError(413, 'That log is too large.');
     const buf = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
     // gzip magic number: the log must arrive compressed.
     if (buf.length < 2 || buf[0] !== 0x1f || buf[1] !== 0x8b) throw bad('Send the log gzipped.');
-    writeFileSync(decisionPath(recordId), buf);
+    // Temp file, then rename: a restart mid-write never leaves a cut-off log under the real name.
+    writeFileAtomic(decisionPath(recordId), buf);
     const existing = store.get<DecisionLog>('decisionLogs', decisionLogId(recordId));
-    store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, bytes: buf.length, receivedAt: now() });
+    store.put<DecisionLog>('decisionLogs', { id: decisionLogId(recordId), recordId, engine, bytes: buf.length, receivedAt: now() });
     return c.json({ recordId, bytes: buf.length }, existing ? 200 : 201);
   });
   // Raw logs hold both hands and every result, so they stay with admins and scripts
@@ -783,17 +812,22 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     adminOnly(c);
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
-    const byRecord = new Map(allMatches().filter((m) => m.engine?.recordId).map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));
+    const engineMatches = allMatches().filter((m) => m.engine?.recordId);
+    const byRecord = new Map(engineMatches.map((m) => [`${m.engine!.name}:${m.engine!.recordId}`, m]));
+    // A log from before logs named their engine: the one match with that recordId, whatever its engine.
+    const byId = new Map<string, Match | null>();
+    for (const m of engineMatches) byId.set(m.engine!.recordId!, byId.has(m.engine!.recordId!) ? null : m);
     const deckOf = (versionId?: string) => {
       const v = versionId ? vs.get(versionId) : undefined;
       const d = v ? store.get<Deck>('decks', v.deckId) : undefined;
       return v ? { deck: d?.name, version: v.number, versionId: v.id } : undefined;
     };
     const lines = store.all<DecisionLog>('decisionLogs').map((log) => {
-      const m = byRecord.get(`phase-rs:${log.recordId}`);
+      const m = log.engine ? byRecord.get(`${log.engine}:${log.recordId}`) : byRecord.get(`phase-rs:${log.recordId}`) ?? byId.get(log.recordId) ?? undefined;
       const s = m ? sessions.get(m.sessionId) : undefined;
       return JSON.stringify({
         recordId: log.recordId,
+        engine: log.engine ?? 'phase-rs',
         log: `/api/decisions/${encodeURIComponent(log.recordId)}/log`,
         bytes: log.bytes,
         receivedAt: log.receivedAt,
@@ -985,6 +1019,21 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json({ plan, reconciliation: reconcileStandard(store), snapshot: snapshot && path.basename(snapshot) });
   });
 
+  // ---------- backups (admins) ----------
+  // A consistent copy of the whole database, made now (SQLite VACUUM INTO). Decision logs and
+  // voice recordings are files next to it and are not included.
+  app.get('/api/admin/backup', (c) => {
+    adminOnly(c);
+    if (store.file === ':memory:') throw new HttpError(404, 'This workspace keeps no database file.');
+    const file = path.join(tmpdir(), `workspace-download-${store.newId()}.sqlite`);
+    try {
+      store.backup(file);
+      const buf = readFileSync(file);
+      const stamp = now().replace(/[:.]/g, '-');
+      return c.body(new Uint8Array(buf), 200, { 'content-type': 'application/vnd.sqlite3', 'content-disposition': `attachment; filename="workspace-${stamp}.sqlite"`, 'cache-control': 'no-store' });
+    } finally { rmSync(file, { force: true }); }
+  });
+
   app.get('/api/analytics/outside', (c) => c.json(buildOutsideMatrix(store.all('decks'), store.all<OutsideStudy>('outsideStudies'), c.req.query('id'), formatParam(c.req.query('format')))));
 
   // Outside matchup data (e.g. MTGDecks). Its own collection; never becomes matches. Re-sending a report replaces it.
@@ -1082,6 +1131,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const rec = (await readJson(c)) as GameRecord;
     const problems = validateGameRecord(rec);
     if (problems.length) return c.json({ error: 'Invalid game record.', problems }, 400);
+    needCards();
     const result = store.transaction(() => ingest(rec));
     return c.json(result, result.created ? 201 : 200);
   });
@@ -1093,6 +1143,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const rep = (await readJson(c)) as SimReport;
     const problems = validateSimReport(rep);
     if (problems.length) return c.json({ error: 'Invalid simulation report.', problems }, 400);
+    needCards();
     const format = rep.format ?? 'standard';
     const result = store.transaction(() => rep.studies.map((s) => {
       const existing = store.all<SimStudy>('simStudies').find((x) => x.studyId === s.id);

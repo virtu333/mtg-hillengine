@@ -21,8 +21,13 @@ import type { Store } from './store.ts';
 declare module 'hono' {
   interface ContextVariableMap {
     player?: Player;
-    /** Signed in with the shared team password (Bearer). Counts as an admin. */
+    /** The admin token (ADMIN_TOKEN) or the server's own requests: counts as an admin. */
     legacy?: boolean;
+    /**
+     * The shared team password (Bearer, or Basic from the game site). It may read and send
+     * results (POST /api/ingest/*), nothing else: no edits, no admin routes.
+     */
+    service?: boolean;
   }
 }
 
@@ -36,13 +41,23 @@ export interface AuthOptions {
   publicUrl?: string;
   /** The game client's public origin. Enables the game sign-in hand-off. */
   gameUrl?: string;
-  secureCookies?: boolean;
+  /**
+   * Mark cookies Secure. 'auto' (what the server uses): when the request came over https, by the
+   * proxy's X-Forwarded-Proto or the URL, or else when PUBLIC_URL is https. So `npm start` on
+   * plain http still signs in.
+   */
+  secureCookies?: boolean | 'auto';
   fetch?: typeof fetch;
   /** A per-process secret for the server's own requests (start-up seeding). Never leaves the process. */
   internalToken?: string;
   /** The game server's PHASE_WORKSPACE_TOKEN. Signs the tickets a signed-in profile spectates with. */
   spectateKey?: string;
+  /** A bearer token with admin rights, for scripts that export or administer (ADMIN_TOKEN). Off when unset. */
+  adminToken?: string;
 }
+
+/** What the team password may write: engine, simulator and outside results. */
+export const SERVICE_WRITES = /^\/api\/ingest\/(match|decisions|sim|outside)$/;
 
 export interface Session { id: string; playerId: string; createdAt: string; expiresAt: string; via?: 'game' }
 /** A code anyone can join with until it expires or an admin revokes it. `joined` lists who used it. `usedBy` marks an old single-use code that was spent. */
@@ -124,10 +139,16 @@ export class AuthError extends Error { constructor(public status: number, messag
 export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHandler; authRequired: () => boolean } {
   const { store, teamPassword, discord, gameUrl } = opts;
   const doFetch = opts.fetch ?? fetch;
-  const secure = opts.secureCookies ?? false;
+  const secureFor = (c: Context): boolean => {
+    if (opts.secureCookies !== 'auto') return opts.secureCookies ?? false;
+    const proto = c.req.header('x-forwarded-proto')?.split(',')[0].trim().toLowerCase();
+    if (proto) return proto === 'https';
+    if (new URL(c.req.url).protocol === 'https:') return true;
+    return !!opts.publicUrl?.startsWith('https://') && !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(c.req.url);
+  };
   const players = () => store.all<Player>('players');
   const byName = (name: string) => players().find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
-  const authRequired = () => !!teamPassword || players().some(hasLogin);
+  const authRequired = () => !!teamPassword || !!opts.adminToken || players().some(hasLogin);
 
   // Short-lived things live in memory: a restart only cancels a sign-in in progress.
   const oauthStates = new Map<string, { next: string; linkTo?: string; exp: number }>();
@@ -140,12 +161,12 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     for (const [k, v] of failures) if (v.until < t) failures.delete(k);
   };
 
-  const cookieOpts = { httpOnly: true, secure, sameSite: 'Lax' as const, path: '/' };
+  const cookieOpts = (c: Context) => ({ httpOnly: true, secure: secureFor(c), sameSite: 'Lax' as const, path: '/' });
 
   function startSession(c: Context, player: Player, via?: 'game') {
     const t = token();
     store.put<Session>('authSessions', { id: sha(t), playerId: player.id, createdAt: nowIso(), expiresAt: inDays(SESSION_DAYS), ...(via ? { via } : {}) });
-    setCookie(c, COOKIE, t, { ...cookieOpts, maxAge: SESSION_DAYS * 86400 });
+    setCookie(c, COOKIE, t, { ...cookieOpts(c), maxAge: SESSION_DAYS * 86400 });
   }
 
   function sessionPlayer(c: Context): { player: Player; session: Session } | undefined {
@@ -166,8 +187,10 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
 
   const identify: MiddlewareHandler = async (c, next) => {
     const sp = sessionPlayer(c);
+    const bearer = c.req.header('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
     if (sp) c.set('player', sp.player);
-    else if (opts.internalToken && sameSecret(c.req.header('authorization')?.replace(/^Bearer\s+/i, '') ?? '', opts.internalToken)) c.set('legacy', true);
+    else if (opts.internalToken && sameSecret(bearer, opts.internalToken)) c.set('legacy', true);
+    else if (opts.adminToken && bearer && sameSecret(bearer, opts.adminToken)) c.set('legacy', true);
     else if (teamPassword) {
       // Bearer <password> from scripts and the engine; Basic (any user) from the Phase site's
       // old basic auth, whose nginx passes the header through for the team-deck feed.
@@ -175,7 +198,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
       const basic = /^Basic\s+(.+)$/i.exec(header);
       const decoded = basic ? Buffer.from(basic[1], 'base64').toString() : '';
       const got = basic ? decoded.slice(decoded.indexOf(':') + 1) : header.replace(/^Bearer\s+/i, '');
-      if (got && sameSecret(got, teamPassword)) c.set('legacy', true);
+      if (got && sameSecret(got, teamPassword)) c.set('service', true);
     }
     await next();
   };
@@ -193,7 +216,13 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   };
 
   const guard: MiddlewareHandler = async (c, next) => {
-    if (authRequired() && !c.get('player') && !c.get('legacy')) return c.json({ error: 'Sign in required.' }, 401);
+    if (authRequired() && !c.get('player') && !c.get('legacy')) {
+      if (!c.get('service')) return c.json({ error: 'Sign in required.' }, 401);
+      const read = c.req.method === 'GET' || c.req.method === 'HEAD';
+      if (!read && !(c.req.method === 'POST' && SERVICE_WRITES.test(c.req.path))) {
+        return c.json({ error: 'The team password can only read and send results. Sign in, or use the admin token.' }, 403);
+      }
+    }
     await next();
   };
 
@@ -263,6 +292,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     const p = c.get('player');
     if (p) return c.json(view(p));
     if (c.get('legacy')) return c.json({ legacy: true, admin: true });
+    if (c.get('service')) return c.json({ service: true, admin: false });
     return c.json({ error: 'Sign in required.' }, 401);
   });
 
@@ -335,7 +365,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     const linkTo = c.req.query('link') ? c.get('player')?.id : undefined;
     oauthStates.set(state, { next: safeNext(c.req.query('next')), linkTo, exp: Date.now() + 10 * 60e3 });
     // Tie the state to this browser, so nobody can hand someone else a finished sign-in.
-    setCookie(c, OAUTH_COOKIE, state, { ...cookieOpts, maxAge: 10 * 60 });
+    setCookie(c, OAUTH_COOKIE, state, { ...cookieOpts(c), maxAge: 10 * 60 });
     const q = new URLSearchParams({
       client_id: discord.clientId, response_type: 'code', redirect_uri: `${origin(c)}/api/auth/discord/callback`,
       scope: discord.guildId ? 'identify guilds' : 'identify', state, prompt: 'none',
@@ -391,7 +421,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     }
     const t = token();
     pending.set(sha(t), { discordId: user.id, discordName, suggested: discordName.slice(0, NAME_MAX), inGuild, next: st.next, exp: Date.now() + 15 * 60e3 });
-    setCookie(c, PENDING_COOKIE, t, { ...cookieOpts, maxAge: 15 * 60 });
+    setCookie(c, PENDING_COOKIE, t, { ...cookieOpts(c), maxAge: 15 * 60 });
     return c.redirect(`/?signup=discord&next=${encodeURIComponent(st.next)}`);
   });
 
@@ -411,7 +441,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   app.get('/api/auth/sso/start', (c) => {
     if (!gameUrl || !opts.publicUrl) return c.text('Game sign-in needs GAME_URL and PUBLIC_URL on the workspace.', 404);
     const nonce = token();
-    setCookie(c, SSO_COOKIE, nonce, { ...cookieOpts, maxAge: 10 * 60 });
+    setCookie(c, SSO_COOKIE, nonce, { ...cookieOpts(c), maxAge: 10 * 60 });
     const next = safeNext(c.req.header('x-original-uri'));
     return c.redirect(`${opts.publicUrl.replace(/\/$/, '')}/api/auth/sso?${new URLSearchParams({ next, nonce })}`);
   });

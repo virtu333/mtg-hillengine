@@ -262,7 +262,7 @@ fn illegal_sideboard_aborts() {
     );
     assert_eq!(m.games.len(), 1);
     assert!(matches!(m.end, MatchEnd::Aborted { .. }));
-    let body = antikythera_match::ingest::to_workspace(&m, ["a", "b"], None);
+    let body = antikythera_match::ingest::to_workspace(&m, ["a", "b"], "standard", None);
     assert_eq!(body["complete"], false);
 }
 
@@ -323,7 +323,8 @@ fn workspace_body_has_the_ingest_shape() {
         &mut greedy(),
         &mut greedy(),
     );
-    let body = antikythera_match::ingest::to_workspace(&m, ["sim:a", "sim:b"], Some("s1"));
+    let body = antikythera_match::ingest::to_workspace(&m, ["sim:a", "sim:b"], "modern", Some("s1"));
+    assert_eq!(body["format"], "modern");
     assert_eq!(body["engine"]["name"], "antikythera");
     assert_eq!(body["seats"].as_array().unwrap().len(), 2);
     assert_eq!(body["complete"], true);

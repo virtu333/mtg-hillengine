@@ -18,7 +18,7 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
    - Variables:
      - `PHASE_NO_SANDBOX` = `1`
      - `PHASE_FIXED_STOPS` = `1` (MTGO-style stops)
-     - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (use the workspace service's name in place of `workspace`)
+     - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8080` (use the workspace service's name in place of `workspace`; the port is the workspace's `PORT`, 8080 on Railway, not the local default 8787). Finished matches and decision logs wait in an outbox on the volume (`/data/decisions/outbox`, or `PHASE_OUTBOX_DIR`) until the workspace takes them, so a workspace redeploy or outage loses nothing. Records the workspace rejects as malformed move to `outbox/refused/`.
      - `PHASE_WORKSPACE_TOKEN` = `${{workspace.TEAM_PASSWORD}}`. With it set, watching a game needs a ticket the workspace signs for a signed-in profile (`/api/auth/spectate-ticket`, with `PHASE_SERVER_TOKEN` or else `TEAM_PASSWORD`, so the two must match), so only the team's profiles can spectate.
      - `PHASE_ALLOWED_ORIGIN` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}`
      - `PHASE_DECISIONS_DIR` = `/data/decisions` (records every decision in games between people; see [docs/decision-logs.md](../../docs/decision-logs.md))
@@ -28,10 +28,10 @@ The images are built by `.github/workflows/phase-images.yml` on every push to `m
      - `TEAM_PASSWORD` = `${{workspace.TEAM_PASSWORD}}`
      - `PHASE_MULTIPLAYER_SERVER_URL` = `wss://${{phase-server.RAILWAY_PUBLIC_DOMAIN}}/ws`
      - `PHASE_RECORDING_NOTICE` = `Games here are recorded for team training data.` (one line on the multiplayer lobby; set it whenever `PHASE_DECISIONS_DIR` is on)
-     - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8787` (same as the server's). Lists the workspace's Standard decks in every player's Phase deck list, as "Name (team)" and "Name (gauntlet)", refreshed each time Phase starts.
+     - `PHASE_WORKSPACE_URL` = `http://${{workspace.RAILWAY_PRIVATE_DOMAIN}}:8080` (same as the server's). Lists the workspace's Standard decks in every player's Phase deck list, as "Name (team)" and "Name (gauntlet)", refreshed each time Phase starts.
    - Networking → Generate Domain, port 8080.
 5. Sign-in through workspace profiles (replaces the basic-auth prompt). On `phase-web`:
-   - `TEAM_SIGN_IN` = `profiles` (uses `PHASE_WORKSPACE_URL` from step 4)
+   - `TEAM_SIGN_IN` = `profiles` (uses `PHASE_WORKSPACE_URL` from step 4). Without a usable `PHASE_WORKSPACE_URL`, or with any other `TEAM_SIGN_IN` value, the container stops at start rather than serving the client open.
    - Optional, to put the game socket behind the same sign-in: `PHASE_SERVER_UPSTREAM` = `http://${{phase-server.RAILWAY_PRIVATE_DOMAIN}}:9374`, and change `PHASE_MULTIPLAYER_SERVER_URL` to `wss://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}/ws`.
 
    On the workspace: `GAME_URL` = `https://${{phase-web.RAILWAY_PUBLIC_DOMAIN}}` and `PUBLIC_URL` = `https://${{RAILWAY_PUBLIC_DOMAIN}}`. With `TEAM_SIGN_IN=profiles`, `TEAM_PASSWORD` on `phase-web` is ignored.
