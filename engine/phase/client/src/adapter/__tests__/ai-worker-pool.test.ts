@@ -9,6 +9,7 @@ const workerHarness = vi.hoisted(() => ({
     loadCardDbFromUrl: vi.fn().mockResolvedValue(1),
     restoreState: vi.fn().mockResolvedValue(undefined),
     getAiScoredCandidates: vi.fn(),
+    setAiClosedDecklists: vi.fn().mockResolvedValue(1),
     dispose: vi.fn(),
   })),
   nextWorker: 0,
@@ -48,6 +49,19 @@ describe("AiWorkerPool", () => {
       expect(pool.isCardDbLoaded).toBe(true);
     } finally {
       encode.mockRestore();
+    }
+  });
+
+  it("installs the closed decklists in every worker, once per list set", async () => {
+    const pool = new AiWorkerPool(2);
+    const lists = JSON.stringify([{ name: "UW Control", weight: 1, main: ["Island"] }]);
+
+    await pool.setAiClosedDecklists(lists);
+    await pool.setAiClosedDecklists(lists);
+
+    for (const worker of workers) {
+      expect(worker.setAiClosedDecklists).toHaveBeenCalledOnce();
+      expect(worker.setAiClosedDecklists).toHaveBeenCalledWith(lists);
     }
   });
 

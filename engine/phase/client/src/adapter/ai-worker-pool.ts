@@ -41,6 +41,16 @@ export class AiWorkerPool {
     this.cardDbLoaded = true;
   }
 
+  /** Fork: the closed-decklist candidates each worker scores with. Every worker is its own
+   *  engine, so each needs them; without them a hand-reading bot reads the registered list. */
+  private closedDecklists: string | null = null;
+
+  async setAiClosedDecklists(listsJson: string): Promise<void> {
+    if (this.closedDecklists === listsJson) return;
+    await Promise.all(this.workers.map((worker) => worker.setAiClosedDecklists(listsJson)));
+    this.closedDecklists = listsJson;
+  }
+
   invalidateCardDb(): void {
     this.cardDbLoaded = false;
   }

@@ -1074,6 +1074,16 @@ export class WasmAdapter
     const pool = await this.ensureAiPool();
     if (!pool) return null;
     const generation = this.aiPoolGeneration;
+    // Fork: the workers score with the same closed decklists as the main engine.
+    if (wantsClosedDecklists(difficulty)) {
+      try {
+        await pool.setAiClosedDecklists(JSON.stringify(closedDecklists()));
+      } catch (error) {
+        console.warn("Closed decklists unavailable in AI workers; scoring on the main engine", error);
+        return null;
+      }
+      if (generation !== this.aiPoolGeneration) return null;
+    }
     const stateJson = await engine.exportState();
     if (generation !== this.aiPoolGeneration) return null;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
