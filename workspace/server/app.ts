@@ -220,8 +220,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
   };
-  /** A guide nobody has written in yet: no swaps and no notes in any matchup. */
-  const blankGuide = (g: Guide) => !g.frozen && g.branches.every((b) => !b.ins.length && !b.outs.length && !b.note?.trim() && !b.condition?.trim() && (b.opponent === 'unknown' || !b.opponent.trim()));
+  /** A guide nobody has written in yet: never changed since it was started, with no swaps or notes. */
+  const blankGuide = (g: Guide) => !g.frozen && g.updatedAt === g.createdAt && g.branches.every((b) => !b.ins.length && !b.outs.length && !b.note?.trim() && !b.condition?.trim() && (b.opponent === 'unknown' || !b.opponent.trim()));
   const guideView = (g: Guide) => {
     const v = store.get<DeckVersion>('versions', g.deckVersionId);
     const deck = v && store.get<Deck>('decks', v.deckId);
@@ -1275,7 +1275,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const blank = store.all<Guide>('guides').find((x) => x.deckVersionId === v.id && blankGuide(x));
       if (blank) return c.json(guideView(blank), 200);
     }
-    const g: Guide = { id: store.newId(), deckVersionId: v.id, branches: branches ?? [{ id: store.newId(), opponent: 'unknown', side: 'either', ins: [], outs: [] }], frozen: false, createdAt: now(), updatedAt: now() };
+    const at = now();
+    const g: Guide = { id: store.newId(), deckVersionId: v.id, branches: branches ?? [{ id: store.newId(), opponent: 'unknown', side: 'either', ins: [], outs: [] }], frozen: false, createdAt: at, updatedAt: at };
     return c.json(guideView(store.put('guides', g)), 201);
   });
   /** One kept state per editing spell: a player's saves within this long of their last one join it. */

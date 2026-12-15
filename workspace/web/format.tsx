@@ -37,24 +37,37 @@ export function FormatMenu({ value, onChange, dark }: { value?: string; onChange
   const pick = onChange ?? ctx.setFormat;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // In the nav the list is placed against the window: on a phone the nav is a scrolling row, which
+  // would clip a list placed inside it.
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const toggle = () => {
+    const r = box.current?.getBoundingClientRect();
+    setAt(dark && r ? { top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - 208)) } : null);
+    setOpen(!open);
+  };
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
       if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false);
     };
+    const shut = () => setOpen(false);
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', close);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
+    // A list placed against the window would drift from its button on scroll or resize.
+    window.addEventListener('resize', shut);
+    box.current?.closest('.nav')?.addEventListener('scroll', shut);
+    const nav = box.current?.closest('.nav');
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); window.removeEventListener('resize', shut); nav?.removeEventListener('scroll', shut); };
   }, [open]);
   if (ctx.formats.length < 2) return null;
   return (
     <div className={`fmenu${dark ? ' dark' : ''}`} ref={box}>
-      <button type="button" className="fmenu-btn" aria-label="Format" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="fmenu-btn" aria-label="Format" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
         <FormatDot format={cur} /><span className="grow">{formatName(cur)}</span>
         <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
       </button>
       {open && (
-        <div role="menu" className="fmenu-list">
+        <div role="menu" className="fmenu-list" style={at ? { position: 'fixed', top: at.top, left: at.left } : undefined}>
           {ctx.formats.map((f) => (
             <button key={f} type="button" role="menuitemradio" aria-checked={f === cur} className={f === cur ? 'on' : ''} onClick={() => { pick(f); setOpen(false); }}>
               <FormatDot format={f} /><span className="grow">{formatName(f)}</span>
