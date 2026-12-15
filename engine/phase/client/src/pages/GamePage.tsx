@@ -1136,8 +1136,10 @@ function GamePageContent({
   const gameMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const preferencesReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
   const zoneViewerReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
-  // Fork: whether the open zone viewer was opened for a choice (see the auto-open effect).
-  const zoneViewerAutoOpened = useRef(false);
+  // Fork: whether the open zone viewer was opened while a choice in a pile was
+  // open, and whether one is open now (both kept by the auto-open effect).
+  const zoneViewerForChoice = useRef(false);
+  const pileChoiceOpen = useRef(false);
   const resolvedZoneViewerReturnFocusRef = useMemo<
     RefObject<HTMLElement | SVGElement | null>
   >(
@@ -1520,17 +1522,19 @@ function GamePageContent({
       return;
     }
     const wf = engineWaitingFor;
-    // Fork: a viewer this effect opened for a choice closes once no choice in
-    // a pile is open (the pick was made, or the turn moved on). Left open, its
-    // backdrop covered the table's main button (team launch smoke test,
-    // 2026-12-15). A pile the player opened stays open.
-    const closeAutoOpened = () => {
-      if (!zoneViewerAutoOpened.current) return;
-      zoneViewerAutoOpened.current = false;
+    // Fork: a viewer opened while a choice in a pile was open (by this effect,
+    // or by the player clicking a glowing pile) closes once no such choice is
+    // open: the pick was made, or the turn moved on. Left open, its backdrop
+    // covered the table's main button (team launch smoke test, 2026-12-15).
+    // A pile the player opened outside a choice stays open.
+    const closeForChoice = () => {
+      pileChoiceOpen.current = false;
+      if (!zoneViewerForChoice.current) return;
+      zoneViewerForChoice.current = false;
       setViewingZone(null);
     };
     if (!canActForWaitingState) {
-      closeAutoOpened();
+      closeForChoice();
       return;
     }
 
@@ -1546,19 +1550,22 @@ function GamePageContent({
       groups.add(`${pile.zone}:${pile.playerId}`);
       if (!firstHit) firstHit = pile;
     }
+    if (groups.size === 0) {
+      closeForChoice();
+      return;
+    }
+    pileChoiceOpen.current = true;
     // Only auto-open when there's a single zone+owner to open. Otherwise the
     // zone control glow prompts the user to pick.
     if (groups.size === 1 && firstHit) {
       zoneViewerReturnFocusRef.current = gameMenuTriggerRef.current;
-      zoneViewerAutoOpened.current = true;
+      zoneViewerForChoice.current = true;
       setViewingZone(firstHit);
-    } else if (groups.size === 0) {
-      closeAutoOpened();
     }
   }, [canActForWaitingState, engineWaitingFor, objects, gameState]);
 
   const handleZoneViewerClose = useCallback(() => {
-    zoneViewerAutoOpened.current = false;
+    zoneViewerForChoice.current = false;
     setViewingZone(null);
   }, []);
 
@@ -1795,7 +1802,7 @@ function GamePageContent({
     ) => {
       zoneViewerReturnFocusRef.current =
         launcher ?? gameMenuTriggerRef.current;
-      zoneViewerAutoOpened.current = false;
+      zoneViewerForChoice.current = pileChoiceOpen.current;
       setViewingZone({ zone, playerId: zonePlayerId });
     },
     [],
