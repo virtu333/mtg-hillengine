@@ -1,0 +1,32 @@
+import { usePreferencesStore } from "../../stores/preferencesStore.ts";
+
+/**
+ * The ⋯ menu's payment switch, the same setting as Spell payment in
+ * Settings: tap your own lands for each spell ("By hand", the team default),
+ * or let the engine tap them ("Auto"). With "By hand", Pay in the payment
+ * panel still taps whatever is left.
+ */
+export function PaymentMenuItem() {
+  const mode = usePreferencesStore((s) => s.spellPaymentMode);
+  const setMode = usePreferencesStore((s) => s.setSpellPaymentMode);
+  const byHand = mode === "manual";
+  return (
+    <div className="tt-mi tt-m-row" role="group" aria-label="Pay mana">
+      <span>Pay mana</span>
+      <span className="tt-m-seg">
+        <button type="button" className={`tt-m-opt${byHand ? " on" : ""}`} aria-pressed={byHand} onClick={() => setMode("manual")}>
+          By hand
+        </button>
+        <button
+          type="button"
+          className={`tt-m-opt${byHand ? "" : " on"}`}
+          aria-pressed={!byHand}
+          // "Ask before sacrificing" (Settings) is automatic too: keep it.
+          onClick={() => { if (byHand) setMode("auto"); }}
+        >
+          Auto
+        </button>
+      </span>
+    </div>
+  );
+}

@@ -360,7 +360,8 @@ function buildDefaultPreferences(): PreferencesState {
     collapseLands: "auto",
     collapseSupport: "auto",
     tapRotation: "mtga",
-    spellPaymentMode: "auto",
+    // mtg-hillengine fork: team players tap their own lands (Dave, 2026-12-15).
+    spellPaymentMode: isTeamMode() ? "manual" : "auto",
     handSort: "none",
     showKeywordStrip: true,
     battlefieldPeekOnHover: true,
@@ -1386,5 +1387,22 @@ if (isTeamMode()) {
     }
   } catch {
     // Storage unavailable: the defaults above still apply to new players.
+  }
+}
+
+// Team build: players pay for spells by tapping lands themselves (Dave,
+// 2026-12-15). Stores saved before that hold the old automatic default, which
+// almost no one chose; they move to manual once. Choosing automatic payment in
+// Settings or the table's menu afterwards sticks.
+const TEAM_MANUAL_PAYMENT_KEY = "phase-team-manual-payment";
+if (isTeamMode()) {
+  try {
+    if (localStorage.getItem(TEAM_MANUAL_PAYMENT_KEY) === null) {
+      localStorage.setItem(TEAM_MANUAL_PAYMENT_KEY, "1");
+      const prefs = usePreferencesStore.getState();
+      if (prefs.spellPaymentMode === "auto") prefs.setSpellPaymentMode("manual");
+    }
+  } catch {
+    // Storage unavailable: the default above still applies to new players.
   }
 }
