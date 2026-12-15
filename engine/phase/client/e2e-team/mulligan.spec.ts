@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { choosePlayFirst, closeTable, knownBug, raceSecondClick, expect, mulliganEntry, openTable } from "./harness/game";
+import { choosePlayFirst, closeTable, raceSecondClick, expect, mulliganEntry, openTable } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -23,7 +23,6 @@ test.describe("opening hand", () => {
       const prompt = page.getByRole("dialog", { name: "Opening hand" });
       await expect(prompt).toBeVisible();
       expect(mulliganEntry(t)?.mulligan_count).toBe(0);
-      if (second === "quick click") knownBug("a quick second click carries onto the new hand (PR 131)");
       // The second click lands just after the new hand is on screen.
       // The opponent hasn't decided, so the browser seat's count stays in the pending list.
       await raceSecondClick(

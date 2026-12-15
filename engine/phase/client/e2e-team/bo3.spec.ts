@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { closeTable, create, expect, keepBoth, knownBug, sandboxGame, setPhase, type Table } from "./harness/game";
+import { closeTable, create, expect, keepBoth, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 import { FakeWorkspace } from "./harness/workspace";
@@ -58,7 +58,6 @@ test.describe("between games", () => {
       await hostBoards(t);
       await t.host.until("game 2's opening", () => t.host.state?.waiting_for.type === "MulliganDecision");
       await keepBoth(t);
-      knownBug("game 1 permanents drawn as empty outlines in game 2 (table mechanics fixes thread)");
       await expect(page.getByRole("button", { name: "Grizzly Bears" })).toHaveCount(0);
       // Nothing from game 1 is drawn, not even as an empty outline.
       await page.waitForTimeout(1_000);
@@ -80,7 +79,6 @@ test.describe("between games", () => {
       await t.host.until("sideboarding", () => sideboarding(t));
       const box = page.getByRole("textbox", { name: /Notes on game 1/ });
       await box.fill("Kept a two-lander on the draw");
-      knownBug("Ready remounts the notes and the reload wipes the text (table mechanics fixes thread)");
       await page.getByRole("button", { name: "Ready" }).click();
       await page.waitForTimeout(1_500);
       await expect(page.getByRole("textbox", { name: /Notes on game 1/ })).toHaveValue("Kept a two-lander on the draw");
@@ -107,7 +105,6 @@ test.describe("between games", () => {
       await page.getByRole("group", { name: "Play or draw" }).getByRole("button", { name: "Draw" }).click();
       await page.getByRole("button", { name: "Ready" }).click();
       await page.getByRole("button", { name: "Change" }).click();
-      knownBug("a loss reason picked before the saved note loads erases it (table mechanics fixes thread)");
       await page.getByRole("group", { name: "Why you lost" }).getByRole("button", { name: "Mulligans and draws" }).click();
       await page.waitForTimeout(2_500);
       expect(workspace.noteFor(1)).toMatchObject({ note: "Flooded out", lossReason: "Mulligans and draws" });

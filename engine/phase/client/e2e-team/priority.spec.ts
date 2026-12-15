@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { closeTable, knownBug, create, raceSecondClick, expect, hostCasts, mainButton, sandboxGame, setPhase } from "./harness/game";
+import { closeTable, create, raceSecondClick, expect, hostCasts, mainButton, sandboxGame, setPhase } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -33,7 +33,6 @@ test.describe("passing priority", () => {
       const resolve = mainButton(guest.page, "Resolve");
       await expect(resolve).toBeEnabled();
       await guest.page.waitForTimeout(500);
-      if (second === "quick click") knownBug("Resolve's click guard only resets when its label changes (PR 134)");
       // One pass: Pyretic Ritual resolves, Ana passes again, and Ben is asked
       // about Desperate Ritual. The second click lands just after that.
       await raceSecondClick(
