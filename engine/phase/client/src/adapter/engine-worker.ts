@@ -14,6 +14,7 @@ import init, {
   initialize_draft_match_host_game,
   submit_action,
   drive_contest_js,
+  concede_local_match,
   request_takeback_js,
   respond_takeback_js,
   cancel_takeback_js,
@@ -931,6 +932,7 @@ self.onmessage = async (e: MessageEvent<EngineRequest>) => {
           contest: (command) => drive_contest_js(
             command.nowMs, Uint8Array.from(command.aiPlayers), Uint8Array.from(command.awayPlayers), command.clicks,
           ),
+          matchConcede: concede_local_match,
         }));
         break;
       }

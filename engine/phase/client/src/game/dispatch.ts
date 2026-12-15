@@ -141,8 +141,17 @@ type PassBinding =
 
 type QueueDropCause = "queue-dropped" | "card-gesture-held";
 
+/** The engine action a command carries, if it is one. */
+function engineActionOf(action: DispatchCommand): GameAction | undefined {
+  return action.type === "PassTurnInteraction" || action.type === "ConcedeLocalMatch" ? undefined : action;
+}
+
 /** An opaque Pass turn response shares action sequencing, never action reconstruction. */
-type DispatchCommand = GameAction | { type: "PassTurnInteraction"; submission: InteractionSubmission };
+type DispatchCommand =
+  | GameAction
+  | { type: "PassTurnInteraction"; submission: InteractionSubmission }
+  // mtg-hillengine fork: a local best-of-three's "Concede entire match" (see `dispatchLocalMatchConcede`).
+  | { type: "ConcedeLocalMatch" };
 
 interface PendingLocalAction {
   kind: "local";
@@ -551,7 +560,7 @@ function passTurnStillApplies(submission: InteractionSubmission): boolean {
 }
 
 function isStandingLocalAction(action: DispatchCommand): boolean {
-  return action.type === "SetPhaseStops" || action.type === "SetPriorityPassingMode"
+  return action.type === "ConcedeLocalMatch" || action.type === "SetPhaseStops" || action.type === "SetPriorityPassingMode"
     || action.type === "CancelAutoPass" || action.type === "SetMayTriggerAutoChoice"
     || action.type === "SetReplacementAutoChoice";
 }
@@ -829,7 +838,9 @@ async function runAction(
     try {
       localResult = await submitLocalMutation(binding, action.type === "PassTurnInteraction"
         ? { kind: "interaction", actor, submission: action.submission }
-        : proposal
+        : action.type === "ConcedeLocalMatch"
+          ? { kind: "matchConcede", actor }
+          : proposal
           ? { kind: "proposal", proposal }
           : interactionPass
             ? { kind: "interaction", actor, submission: interactionPass }
@@ -933,6 +944,8 @@ async function runAction(
         result = await adapter.submitInteraction(interactionPass, actor);
       } else if (!proposal) {
         if (action.type === "PassTurnInteraction") return dropped();
+        // A match concede outside a local game is the transport's (sendMatchConcede).
+        if (action.type === "ConcedeLocalMatch") return refuse(new Error("Match concede needs a local game"));
         result = await adapter.submitAction(action, actor);
       } else {
         if (!adapter.submitAiActionProposal) {
@@ -1194,7 +1207,7 @@ async function processQueue(generation: DispatchGeneration): Promise<void> {
       }
       debugLog(`processQueue error (${next.kind}): ${err instanceof Error ? err.message : String(err)}`);
       if (next.kind === "local" && !next.quiet) {
-        reportActionError(err, next.action.type === "PassTurnInteraction" ? undefined : next.action);
+        reportActionError(err, engineActionOf(next.action));
       }
       next.reject(err);
       // If processAction escalated to Layer 3 (notifyEngineLost already
@@ -1300,8 +1313,9 @@ async function admitAction(
     return decide({ status: "superseded", cause: "recovery" });
   }
 
-  const submittedAction = action.type !== "PassTurnInteraction" && actor === getPlayerId()
-    ? applySpellPaymentPreference(action) : action;
+  const engineAction = engineActionOf(action);
+  const submittedAction = engineAction && actor === getPlayerId()
+    ? applySpellPaymentPreference(engineAction) : action;
   // Snapshot the prompt object that caused this action. The same action from
   // the same actor is a duplicate only while it answers the same prompt.
   const currentDecision = useGameStore.getState();
@@ -1400,7 +1414,7 @@ async function admitAction(
   } catch (e) {
     if (!isDispatchContextCurrent(generation, session)) return decide({ status: "superseded", cause: lostContextCause() });
     debugLog(`dispatch error for ${submittedAction.type}: ${e instanceof Error ? e.message : String(e)}`);
-    if (!quiet) reportActionError(e, submittedAction.type === "PassTurnInteraction" ? undefined : submittedAction);
+    if (!quiet) reportActionError(e, engineActionOf(submittedAction));
     throw e;
   } finally {
     if (isCurrentDispatchGeneration(generation)) inFlightLocalAction = null;
@@ -1417,6 +1431,15 @@ export async function dispatchAction(
   // lost-state recovery) and every supersession resolve; only a thrown failure rejects.
   const outcome = await dispatchActionInternal(action, actor, null, undefined, undefined, opts?.automated ?? false);
   if (outcome.status === "superseded" && outcome.cause === "card-gesture-held") opts?.onCardGestureDrop?.();
+}
+
+/**
+ * mtg-hillengine fork: "Concede entire match" in a local best-of-three against
+ * the bot. The engine records a match forfeit, as the server does online, so
+ * the conceded match ends on its result screen instead of leaving the game.
+ */
+export function dispatchLocalMatchConcede(actor: number = getPlayerId()): Promise<DispatchOutcome> {
+  return dispatchActionInternal({ type: "ConcedeLocalMatch" }, actor, null);
 }
 
 /**
