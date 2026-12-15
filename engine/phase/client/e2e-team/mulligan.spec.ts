@@ -30,6 +30,7 @@ test.describe("opening hand", () => {
         prompt.getByRole("button", { name: "Mulligan", exact: true }),
         async () => (mulliganEntry(t)?.mulligan_count ?? 0) >= 1 && (await page.getByRole("dialog", { name: "Mulligan to 6" }).isVisible()),
         second,
+        '[role="dialog"][aria-label="Mulligan to 6"]',
       );
       await page.waitForTimeout(1_500);
       expect(mulliganEntry(t)?.mulligan_count).toBe(1);
