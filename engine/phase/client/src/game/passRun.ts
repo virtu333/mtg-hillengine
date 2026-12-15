@@ -1,0 +1,90 @@
+import { create } from "zustand";
+
+import type { GameState, PlayerId } from "../adapter/types.ts";
+
+/**
+ * mtg-hillengine fork: "keep passing until they act", the team table's held
+ * pass (hold Space, or press and hold the main button).
+ *
+ * The client sends each pass itself, through the game loop's automatic pass,
+ * so no engine request is involved: the engine's own Pass turn stops at the
+ * player's stops and declares no attackers for them, and this run does
+ * neither. It passes every window that comes to the player until one of:
+ *
+ * - "stack" run (started with something on the stack): the stack empties, or
+ *   an object that was not on it at the start appears (a response, a trigger).
+ * - "turn" run (started on an empty stack): an object the player doesn't
+ *   control is on the stack (they acted), or the turn ends.
+ * - "always" run ("pass the turn, even if they act"): the turn ends.
+ * - either: the game asks the player anything but priority (attackers,
+ *   blockers, a target, a choice). A pass never answers those.
+ *
+ * A run belongs to one game: the game loop clears it when it stops.
+ */
+export type PassRunKind = "stack" | "turn" | "always";
+
+interface PassRun {
+  kind: PassRunKind;
+  /** Turn the run started on: a "turn" run ends with it. */
+  turn: number;
+  /** Stack ids when the run started: a "stack" run stops at any other. */
+  stackIds: string[];
+}
+
+interface PassRunState {
+  run: PassRun | null;
+  start: (kind: PassRunKind, state: GameState) => void;
+  cancel: () => void;
+}
+
+export const usePassRun = create<PassRunState>((set) => ({
+  run: null,
+  start: (kind, state) =>
+    set({ run: { kind, turn: state.turn_number, stackIds: state.stack.map((entry) => String(entry.id)) } }),
+  cancel: () => set({ run: null }),
+}));
+
+/** The run a held pass starts in this state: the stack if it has anything, else the rest of the turn. */
+export function passRunKindFor(state: GameState): PassRunKind {
+  return state.stack.length > 0 ? "stack" : "turn";
+}
+
+/**
+ * Whether `run` still covers this state for `me`. `decisionIsMine` is true when
+ * the game asks `me` anything but priority. Pure: the caller ends the run.
+ */
+export function passRunCovers(run: PassRun, state: GameState, me: PlayerId, decisionIsMine: boolean): boolean {
+  // The run never answers a decision: attackers, blockers, a target, a choice.
+  if (decisionIsMine) return false;
+  if (run.kind === "stack") {
+    if (state.stack.length === 0) return false;
+    const started = new Set(run.stackIds);
+    return state.stack.every((entry) => started.has(String(entry.id)));
+  }
+  if (state.turn_number !== run.turn) return false;
+  if (run.kind === "always") return true;
+  // Anything of theirs on the stack, on top or under the player's own trigger, means they acted.
+  return state.stack.every((entry) => entry.controller === me);
+}
+
+/** Whether a run is going and covers this state's priority window for `me` (no decision pending). */
+export function passRunCoversNow(state: GameState, me: PlayerId): boolean {
+  const { run } = usePassRun.getState();
+  return run != null && passRunCovers(run, state, me, false);
+}
+
+/**
+ * Follows the live state: ends a run that no longer covers it. Returns whether
+ * a run is still going, i.e. whether a priority window of `me`'s should be passed.
+ */
+export function followPassRun(state: GameState, me: PlayerId, decisionIsMine: boolean): boolean {
+  const { run } = usePassRun.getState();
+  if (!run) return false;
+  if (passRunCovers(run, state, me, decisionIsMine)) return true;
+  usePassRun.setState({ run: null });
+  return false;
+}
+
+export function endPassRun(): void {
+  if (usePassRun.getState().run) usePassRun.setState({ run: null });
+}
