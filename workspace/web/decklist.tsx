@@ -80,7 +80,10 @@ export function useCardPreview(cards: Cards) {
   return { handlers, node };
 }
 
-function TextList({ main, side, cards }: { main: Entry[]; side: Entry[]; cards: Cards }) {
+/** Cards that may not work right in games, by name, with the rules text the game doesn't handle. */
+type Gaps = Record<string, string>;
+
+function TextList({ main, side, cards, gaps }: { main: Entry[]; side: Entry[]; cards: Cards; gaps?: Gaps }) {
   const { handlers, node } = useCardPreview(cards);
   const block = (title: ReactNode, entries: Entry[], key: string, cls = '') => (
     <div key={key} className={`dl-group ${cls}`}>
@@ -88,7 +91,7 @@ function TextList({ main, side, cards }: { main: Entry[]; side: Entry[]; cards: 
       {entries.map((e) => (
         <div key={e.name} className="dl-row">
           <span className="dl-qty">{e.qty}</span>
-          <span className={`dl-name${cards[e.name] ? '' : ' bad'}`} title={cards[e.name]?.typeLine} {...handlers(e.name)}>{e.name}</span>
+          <span className={`dl-name${cards[e.name] ? '' : ' bad'}${gaps?.[e.name] ? ' gap-card' : ''}`} title={gaps?.[e.name] ?? cards[e.name]?.typeLine} {...handlers(e.name)}>{e.name}</span>
           <ManaCost cost={cards[e.name]?.manaCost} />
         </div>
       ))}
@@ -134,7 +137,7 @@ function VisualList({ title, entries, cards }: { title: ReactNode; entries: Entr
 
 const VIEW_KEY = 'decklist-view';
 
-export function Decklist({ main, side, cards, mainCount, sideCount, extra }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number; extra?: ReactNode }) {
+export function Decklist({ main, side, cards, mainCount, sideCount, extra, gaps }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number; extra?: ReactNode; gaps?: Gaps }) {
   const [view, setView] = useState<'list' | 'visual'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'list'; } catch { return 'list'; } });
   const pick = (v: 'list' | 'visual') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked */ } };
   return (
@@ -148,7 +151,7 @@ export function Decklist({ main, side, cards, mainCount, sideCount, extra }: { m
         ))}
       </div>
       {view === 'list' ? (
-        <TextList main={main} side={side} cards={cards} />
+        <TextList main={main} side={side} cards={cards} gaps={gaps} />
       ) : (
         <>
           <VisualList title={null} entries={main} cards={cards} />
