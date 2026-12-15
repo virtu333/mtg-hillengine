@@ -1364,6 +1364,7 @@ export type SpellCostCriterion =
 
 export type SpecialAction =
   | "CompanionToHand"
+  | "PlayFromOutsideGame"
   | "UnlockDoor"
   | "Plot"
   | "TurnFaceUp"
@@ -3453,7 +3454,7 @@ export type WaitingFor =
   | { type: "RevealChoice"; data: { player: PlayerId; cards: ObjectId[]; filter: unknown; optional?: boolean; decline_runs_continuation?: boolean; cardinality?: ObjectSelectionCardinality; pending_mana_ability?: unknown; hand_choice?: RevealHandChoice | null } }
   | { type: "SearchChoice"; data: { player: PlayerId; library_owner?: PlayerId | null; cards: ObjectId[]; count: number; reveal?: boolean; up_to?: boolean; allows_partial_find?: boolean; constraint?: SearchSelectionConstraint; ordering_hint?: SearchOrderingHint; split?: SearchDestinationSplit | null } }
   | { type: "SearchPartitionChoice"; data: { player: PlayerId; cards: ObjectId[]; primary_destination: Zone; primary_count: number; primary_enter_tapped: boolean; rest_destination: Zone; source_id: ObjectId } }
-  | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone; distinct_names?: boolean; pick_step?: OutsideGamePickStep } }
+  | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone; distinct_names?: boolean; pick_step?: OutsideGamePickStep; play_this_turn?: boolean } }
   | { type: "ChooseOneOfBranch"; data: { player: PlayerId; controller: PlayerId; source_id: ObjectId; branches: unknown[]; branch_descriptions?: string[]; parent_targets?: TargetRef[]; parent_target_pins?: (ObjectIncarnationRef | null)[]; context?: unknown; remaining_players?: PlayerId[] } }
   | { type: "TriggerTargetSelection"; data: { player: PlayerId; trigger_controller?: PlayerId; trigger_event?: GameEvent; trigger_events?: GameEvent[]; target_slots: TargetSelectionSlot[]; mode_labels?: (string | null)[]; target_constraints?: TargetSelectionConstraint[]; selection: TargetSelectionProgress; source_id?: ObjectId; description?: string } }
   // Fork: both seats board at once. `pending` holds the seats still boarding
@@ -4133,6 +4134,7 @@ export type GameAction =
   | { type: "ChooseSecretAgendaNames"; data: { names: string[] } }
   | { type: "DeclareCompanion"; data: { choice: CompanionDeclaration } }
   | { type: "CompanionToHand" }
+  | { type: "PlayFromOutsideGame" }
   // CR 116.2c: special action — pay a continuous effect's printed termination
   // cost to end it. `group` is an engine-minted group key (see
   // `EndEffectPermission`), NOT a `TransientContinuousEffect.id`.

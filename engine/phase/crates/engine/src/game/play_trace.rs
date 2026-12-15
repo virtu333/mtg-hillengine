@@ -1067,6 +1067,7 @@ fn classify(action: &GameAction, prompt: &WaitingFor) -> Choice {
         | GameAction::ChooseSecretAgendaNames { .. }
         | GameAction::DeclareCompanion { .. }
         | GameAction::CompanionToHand
+        | GameAction::PlayFromOutsideGame
         | GameAction::DiscoverChoice { .. }
         | GameAction::GraveyardPaidCastChoice { .. }
         | GameAction::CascadeChoice { .. }

@@ -5492,6 +5492,15 @@ pub(crate) fn priority_actions_with_probe(
         ));
     }
 
+    // CR 400.11b: use a Wish permission — pick a sideboard card to play now.
+    if crate::game::effects::search_outside_game::can_play_from_outside_game(state, player) {
+        actions.push(candidate(
+            GameAction::PlayFromOutsideGame,
+            TacticalClass::Utility,
+            Some(player),
+        ));
+    }
+
     // CR 116.2c: pay a continuous effect's printed cost to end it ("You may pay
     // {W} to end this effect"). No timing gate — the rule grants the action "any
     // time they have priority, unless that effect specifies another timing

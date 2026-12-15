@@ -7526,10 +7526,10 @@ pub(super) fn handle_resolution_choice(
                                 destination,
                             )
                             .map_err(|error| EngineError::InvalidAction(format!("{error:?}")))?;
-                        // CR 400.11b: Wish lets the card be played this turn
-                        // only; it goes back outside the game at cleanup.
-                        if play_this_turn && destination == Zone::Hand {
-                            effects::search_outside_game::mark_playable_this_turn(
+                        // CR 400.11b: the card picked to play now under a
+                        // Wish permission waits in hand for the next action.
+                        if play_this_turn {
+                            effects::search_outside_game::record_outside_game_pick(
                                 state,
                                 player,
                                 sideboard_index,

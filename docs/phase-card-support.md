@@ -379,31 +379,29 @@ time, so a replacement can't see the amount. The change:
 - Card data regenerated: only Damping Sphere changed (gained). Also refreshed
   `workspace/seed/card-gaps.json`, which still listed Tamiyo and Ral.
 
-## Wish (Dec 15, still a gap)
+## Wish (Dec 15)
 
-Still listed as a gap. The ruling says the card is chosen when you play it,
-not when Wish resolves (Ruby Storm: Wish, Manamorphose, then pick). The model
-below chooses at resolution, so its census row is back until a one-use
-permission through the turn replaces it.
+"You may play a card you own from outside the game this turn." The ruling says
+the card is chosen when you play it, not when Wish resolves (Ruby Storm: Wish,
+Manamorphose, then pick), so resolving Wish now only grants a one-use
+permission for the turn (`GameState::outside_game_play_permissions`).
 
-
-"You may play a card you own from outside the game this turn." Phase already
-offered the sideboard and put the chosen card into hand, where it stayed for
-good. Now the card is recorded (`OutsideGameCardUse::playable_this_turn`), and
-at the start of cleanup, before the hand-size check (CR 514.1), a recorded card
-still in hand leaves the game and its sideboard copy is free again. A card
-played that turn stays in the game. Burning Wish and the other "put it into
-your hand" wishes are unchanged.
-
+- At priority the player gets a "Play from Sideboard" button
+  (`GameAction::PlayFromOutsideGame`). It opens the sideboard; the picked card
+  goes to hand and must be played with the player's next action (cast, or
+  played as a land with the land drop). Mana abilities don't count as that
+  action. Anything else puts the card back outside the game and leaves the
+  permission unused. A cancelled cast keeps the pick. Picking nothing changes
+  nothing.
+- The permission ends at cleanup (CR 514.2); a pick still in hand leaves the
+  game first, before the hand-size check.
+- Only sideboard cards are offered (not a revealed companion).
+- The opponent's view doesn't carry the permission.
 - Wish is told apart by its parsed "this turn" duration (only Wish and
-  Playtest Wish carry one on this effect).
-- Tests: `wish_play_this_turn.rs` (4).
-- Known gaps of the hand model: while it waits in hand the card can be
-  discarded, pitched or cycled, which real Wish doesn't allow, and it then
-  stays in the game. A revealed companion or face-up exile card taken by Wish
-  isn't recorded.
-- Card data regenerated: only Wish changed (gained). Removed its
-  `confirmed-misparses.toml` row.
+  Playtest Wish carry one on this effect). Burning Wish and the other "put it
+  into your hand" wishes still choose at resolution.
+- Tests: `wish_play_this_turn.rs` (9).
+- Removed its `confirmed-misparses.toml` row.
 
 ## Surgical Extraction, Sanctum Prelate, The Wandering Minstrel (Dec 15)
 

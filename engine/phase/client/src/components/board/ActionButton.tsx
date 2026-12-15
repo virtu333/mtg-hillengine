@@ -95,6 +95,10 @@ export function ActionButton() {
   const canCompanionToHand = useGameStore((s) =>
     s.legalActions.some((a) => a.type === "CompanionToHand"),
   );
+  // CR 400.11b: a Wish permission to use — pick a sideboard card to play now.
+  const canPlayFromOutsideGame = useGameStore((s) =>
+    s.legalActions.some((a) => a.type === "PlayFromOutsideGame"),
+  );
 
   // CR 116.2c: this ordered offer list is projected by the engine. Each action
   // already carries its engine-authored display name and cost, so the frontend
@@ -468,6 +472,15 @@ export function ActionButton() {
                 {t("actionButton.companionToHand")}
               </button>
             )}
+            {!isResolvingStack && canPlayFromOutsideGame && (
+              <button
+                disabled={actionBlocked}
+                onClick={() => dispatchAction({ type: "PlayFromOutsideGame" })}
+                className={gameButtonClass({ tone: "amber", size: "md", disabled: actionBlocked, className: secondaryButtonClass })}
+              >
+                {t("actionButton.playFromOutsideGame")}
+              </button>
+            )}
             {/* CR 116.2c: pay a continuous effect's printed termination cost.
                 No timing gate — the engine offers this at any priority window
                 for as long as the effect lives and the cost is payable. */}
@@ -536,6 +549,15 @@ export function ActionButton() {
                 className={gameButtonClass({ tone: "amber", size: "md", disabled: actionBlocked, className: secondaryButtonClass })}
               >
                 {t("actionButton.companionToHand")}
+              </button>
+            )}
+            {canPlayFromOutsideGame && !idle && (
+              <button
+                disabled={actionBlocked}
+                onClick={() => dispatchAction({ type: "PlayFromOutsideGame" })}
+                className={gameButtonClass({ tone: "amber", size: "md", disabled: actionBlocked, className: secondaryButtonClass })}
+              >
+                {t("actionButton.playFromOutsideGame")}
               </button>
             )}
             {/* CR 116.2c: pay a continuous effect's printed termination cost.
