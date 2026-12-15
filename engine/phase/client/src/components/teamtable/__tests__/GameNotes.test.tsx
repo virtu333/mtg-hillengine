@@ -91,16 +91,18 @@ describe("game notes", () => {
     const ws = workspace([{ game: 1, note: "Kept a one-lander" }]);
     render(<GameNotes matchKey="ABCD-3" game={1} lost />);
 
+    // The reason saves on its own; the workspace keeps the note.
     fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
     await act(async () => vi.advanceTimersByTimeAsync(2000));
-    expect(ws.puts).toEqual([]);
+    expect(ws.puts).toEqual([{ key: "ABCD-3", game: 1, lossReason: "Mulligans and draws" }]);
 
     await act(async () => {
       ws.load();
       await vi.advanceTimersByTimeAsync(2000);
     });
     expect(screen.getByRole("textbox")).toHaveValue("Kept a one-lander");
-    expect(ws.puts).toEqual([{ key: "ABCD-3", game: 1, note: "Kept a one-lander", lossReason: "Mulligans and draws" }]);
+    expect(screen.getByRole("button", { name: "Mulligans and draws" })).toHaveAttribute("aria-pressed", "true");
+    expect(ws.puts).toHaveLength(1);
   });
 
   // Outside review 2026-12-15: a 502 on the first read read as "no note", and
@@ -124,7 +126,7 @@ describe("game notes", () => {
     expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly");
     expect(screen.getByRole("button", { name: "Mulligans and draws" })).toHaveAttribute("aria-pressed", "true");
     await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(ws.puts.at(-1)).toEqual({ key: "ABCD-12", game: 1, note: "Kept a one-lander", lossReason: "Mulligans and draws" });
+    expect(ws.puts).toEqual([{ key: "ABCD-12", game: 1, lossReason: "Mulligans and draws" }]);
   });
 
   it("takes no typing while the saved note can't be read", async () => {
@@ -151,7 +153,7 @@ describe("game notes", () => {
     });
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     first.unmount();
-    expect(ws.puts).toEqual([{ key: "EFGH-1", game: 1, note: "Flooded.", lossReason: "" }]);
+    expect(ws.puts).toEqual([{ key: "EFGH-1", game: 1, note: "Flooded." }]);
 
     render(<GameNotes matchKey="EFGH-1" game={1} lost={false} />);
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
@@ -208,7 +210,7 @@ describe("game notes", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     unmount();
     await act(async () => vi.advanceTimersByTimeAsync(0));
-    expect(first.puts).toEqual([{ key: "ABCD-11", game: 1, note: "Flooded.", lossReason: "" }]);
+    expect(first.puts).toEqual([{ key: "ABCD-11", game: 1, note: "Flooded." }]);
 
     const second = workspace([]);
     render(<GameNotes matchKey="ABCD-11" game={1} lost />);
@@ -217,7 +219,7 @@ describe("game notes", () => {
       second.load();
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(second.puts).toEqual([{ key: "ABCD-11", game: 1, note: "Flooded.", lossReason: "" }]);
+    expect(second.puts).toEqual([{ key: "ABCD-11", game: 1, note: "Flooded." }]);
 
     // Sent: a later box doesn't send it again.
     cleanup();
@@ -241,7 +243,7 @@ describe("game notes", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(ws.puts.at(-1)).toEqual({ key: "ABCD-9", game: 1, note: "Flooded twice.", lossReason: "Mulligans and draws" });
+    expect(ws.puts).toEqual([{ key: "ABCD-9", game: 1, note: "Flooded twice." }]);
   });
   // Outside review 2026-12-15 (second round): typing while the saved note
   // was still loading replaced it, unseen, once it arrived.
@@ -265,7 +267,7 @@ describe("game notes", () => {
 
   // Same review: a reason saved alone showed "Saved to the workspace" while
   // the note written earlier was still waiting to be sent.
-  it("sends a note this page wrote along with a reason picked before the read", async () => {
+  it("sends a note this page couldn't save from the next box, before its read", async () => {
     // A note this page wrote whose save failed, then the box closed.
     const first = workspace([], { putOk: false });
     const { unmount } = render(<GameNotes matchKey="ABCD-15" game={1} lost />);
@@ -278,13 +280,16 @@ describe("game notes", () => {
     await act(async () => vi.advanceTimersByTimeAsync(0));
 
     // The next box can't read the saved note at first. The note was written
-    // after a read, so it goes with the reason rather than waiting.
+    // after a read, so it goes at once rather than waiting for this read.
     const ws = flakyWorkspace([{ game: 1, note: "" }]);
     render(<GameNotes matchKey="ABCD-15" game={1} lost />);
     await act(async () => vi.advanceTimersByTimeAsync(0));
     fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
     await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(ws.puts).toEqual([{ key: "ABCD-15", game: 1, note: "Flooded.", lossReason: "Mulligans and draws" }]);
+    expect(ws.puts).toEqual([
+      { key: "ABCD-15", game: 1, note: "Flooded." },
+      { key: "ABCD-15", game: 1, lossReason: "Mulligans and draws" },
+    ]);
 
     await act(async () => vi.advanceTimersByTimeAsync(3000));
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
@@ -353,12 +358,12 @@ describe("game notes", () => {
     });
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     window.dispatchEvent(new Event("pagehide"));
-    expect(ws.puts).toEqual([{ key: "ABCD-18", game: 1, note: "Flooded.", lossReason: "" }]);
-    const put = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(ws.puts.filter((p) => p.key === "ABCD-18")).toEqual([{ key: "ABCD-18", game: 1, note: "Flooded." }]);
+    const put = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "PUT" && String(init.body).includes("ABCD-18"));
     expect(put?.[1]?.keepalive).toBe(true);
     // Not sent a second time once the delay runs out.
     await act(async () => vi.advanceTimersByTimeAsync(2000));
-    expect(ws.puts).toHaveLength(1);
+    expect(ws.puts.filter((p) => p.key === "ABCD-18")).toHaveLength(1);
   });
 
   it("tries the read again when it never answers", async () => {
@@ -418,7 +423,7 @@ describe("game notes", () => {
       .mock.calls.filter(([, init]) => init?.method === "PUT")
       .map(([, init]) => JSON.parse(init?.body as string) as Put);
     // Game one's edit went to game one, at once as the box changed; game two got nothing.
-    expect(notes).toEqual([{ key: "ABCD-21", game: 1, note: "game one, edited", lossReason: "" }]);
+    expect(notes).toEqual([{ key: "ABCD-21", game: 1, note: "game one, edited" }]);
   });
 
   /** PUTs wait for the test to answer them (`answer(i, ok)`, or a status); reads answer with `rows` at once. */
@@ -485,13 +490,15 @@ describe("game notes", () => {
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(ws.puts.map((p) => p.note)).toEqual(["v1"]);
 
-    // v1 never answers: after the timeout v2 goes, and fails too.
-    await act(async () => vi.advanceTimersByTimeAsync(10000));
-    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2"]);
-    await ws.answer(1, false);
+    // v1 never answers: after the timeout it counts as failed.
+    await act(async () => vi.advanceTimersByTimeAsync(9000));
     expect(screen.getByText("Couldn't save. Trying again…")).toBeInTheDocument();
 
-    // Tried again on a timer (the second failure in a row waits 10 s), with no typing.
+    // Tried again on a timer with the latest text, with no typing; a second
+    // failure in a row waits longer.
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2"]);
+    await ws.answer(1, false);
     await act(async () => vi.advanceTimersByTimeAsync(9000));
     expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2"]);
     await act(async () => vi.advanceTimersByTimeAsync(1000));
@@ -551,9 +558,9 @@ describe("game notes", () => {
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     document.dispatchEvent(new Event("visibilitychange"));
     visibility.mockRestore();
-    expect(ws.puts).toEqual([{ key: "ABCD-26", game: 1, note: "Flooded.", lossReason: "" }]);
+    expect(ws.puts.filter((p) => p.key === "ABCD-26")).toEqual([{ key: "ABCD-26", game: 1, note: "Flooded." }]);
     await act(async () => vi.advanceTimersByTimeAsync(2000));
-    expect(ws.puts).toHaveLength(1);
+    expect(ws.puts.filter((p) => p.key === "ABCD-26")).toHaveLength(1);
     expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
   });
 
@@ -595,5 +602,168 @@ describe("game notes", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
+  });
+
+  // Third fresh review: the copy sent when the page was hidden skipped the
+  // queue, so an older save answered later could leave older text saved.
+  it("sends the latest text last when the page is hidden with a save out", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-28" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "v1" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(box, { target: { value: "v2" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(box, { target: { value: "v3" } });
+    window.dispatchEvent(new Event("pagehide"));
+    const mine = () => ws.puts.filter((p) => p.key === "ABCD-28").map((p) => p.note);
+    expect(mine()).toEqual(["v1", "v3"]);
+
+    // The copy sent on hide lands first; v1 answers after it.
+    await ws.answer(ws.puts.findIndex((p) => p.key === "ABCD-28" && p.note === "v3"));
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    await ws.answer(ws.puts.findIndex((p) => p.key === "ABCD-28" && p.note === "v1"));
+    expect(mine()).toEqual(["v1", "v3", "v3"]);
+    await ws.answer(ws.puts.length - 1);
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  // Same review: a save sent as the box closed (Ready) was never tried again
+  // when it failed and no box for that game opened afterwards.
+  it("tries a failed save again after its box has closed", async () => {
+    const ws = heldSaves();
+    const { unmount } = render(<GameNotes matchKey="ABCD-29" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    unmount();
+    expect(ws.puts).toEqual([{ key: "ABCD-29", game: 1, note: "Flooded." }]);
+    await ws.answer(0, 502);
+
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(ws.puts).toHaveLength(2);
+    await ws.answer(1);
+    await act(async () => vi.advanceTimersByTimeAsync(60000));
+    expect(ws.puts).toHaveLength(2);
+  });
+
+  // Same review: one "unsent" flag covered both fields, so an unsent reason
+  // made this page's old note win over a newer one saved on another device.
+  it("keeps a newer note saved elsewhere while only this page's reason is unsent", async () => {
+    const ws = heldSaves();
+    const { unmount } = render(<GameNotes matchKey="ABCD-30" game={1} lost />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "From the table." } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    await ws.answer(0);
+    fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    await ws.answer(1, 502);
+    // Sent again as the box closes, and failing again.
+    unmount();
+    expect(ws.puts.map((p) => p.lossReason)).toEqual([undefined, "Matchup", "Matchup"]);
+    await ws.answer(2, 502);
+
+    const later = workspace([{ game: 1, note: "From the phone." }]);
+    render(<GameNotes matchKey="ABCD-30" game={1} lost />);
+    await act(async () => {
+      later.load();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("From the phone.");
+    expect(screen.getByRole("button", { name: "Matchup" })).toHaveAttribute("aria-pressed", "true");
+    expect(later.puts).toEqual([{ key: "ABCD-30", game: 1, lossReason: "Matchup" }]);
+  });
+
+  it("never sends this page's saved note again before the box has read the newer one", async () => {
+    const ws = workspace([]);
+    const { unmount } = render(<GameNotes matchKey="ABCD-31" game={1} lost />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "From the table." } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    unmount();
+
+    // Edited on another device since; this box's first read fails.
+    const later = flakyWorkspace([{ game: 1, note: "From the phone." }]);
+    render(<GameNotes matchKey="ABCD-31" game={1} lost />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(later.puts).toEqual([{ key: "ABCD-31", game: 1, lossReason: "Matchup" }]);
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.getByRole("textbox")).toHaveValue("From the phone.");
+  });
+
+  it("stops trying when the workspace refuses the note itself", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-32" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    await ws.answer(0, 400);
+    expect(screen.getByText("Couldn't save this note.")).toBeInTheDocument();
+    await act(async () => vi.advanceTimersByTimeAsync(60000));
+    expect(ws.puts).toHaveLength(1);
+  });
+
+  it("reads the saved note again once a save works after a sign-out", async () => {
+    let signedIn = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "PUT") return Promise.resolve({ ok: true, status: 200 });
+        return Promise.resolve(signedIn ? { ok: true, status: 200, json: () => Promise.resolve([{ game: 1, note: "old" }]) } : { ok: false, status: 401 });
+      }),
+    );
+    render(<GameNotes matchKey="ABCD-33" game={1} lost />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText("Sign in to the workspace to save notes.")).toBeInTheDocument();
+
+    // Signed in again in another tab; a reason picked now saves, and the box opens at once.
+    signedIn = true;
+    fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.queryByText("Sign in to the workspace to save notes.")).toBeNull();
+    expect(screen.getByRole("textbox")).toHaveValue("old");
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  // Same review: a save was matched by its text, so typing A, AB, then A
+  // again showed Saved when the first A was answered, with AB still to go.
+  it("says Saved by what was written last, not by matching text", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-34" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "A" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(box, { target: { value: "AB" } });
+    fireEvent.change(box, { target: { value: "A" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    await ws.answer(0);
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(ws.puts.map((p) => p.note)).toEqual(["A", "A"]);
+    await ws.answer(1);
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  it("sends only what changed, so a reason saved earlier isn't sent again with the note", async () => {
+    const ws = workspace([]);
+    render(<GameNotes matchKey="ABCD-35" game={1} lost />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts).toEqual([
+      { key: "ABCD-35", game: 1, lossReason: "Matchup" },
+      { key: "ABCD-35", game: 1, note: "Flooded." },
+    ]);
   });
 });
