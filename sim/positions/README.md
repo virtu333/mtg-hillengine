@@ -29,6 +29,7 @@ The positions say what the right play is. Most come from strategy articles, turn
 | `mulligans.pos` | mulligans |
 | `selection.pos` | card selection |
 | `4c-green.pos` | 4c Control against Mono-Green Landfall with the real lists |
+| `4c-green-boards.pos` | 4c Control against Mono-Green Landfall on small boards, from an outside play study (`../results/2026-12-15-outside-play-study.md`) |
 
 Positions that use real lists use development decks only, never a held-out deck (`../README.md`, "Calibration").
 
@@ -87,6 +88,8 @@ mode "Text"                      a mode of a modal spell
 bottom "Name"                    scry to the bottom, or a mulligan's bottom card
 mill "Name"                      surveil into the graveyard
 ```
+
+`activate` is never a mana ability: tapping Great Hall of the Biblioplex for mana does not meet `want activate "Great Hall of the Biblioplex"`, and making it a creature does.
 
 Each of these takes, in any order after the names:
 
