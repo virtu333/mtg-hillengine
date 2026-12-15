@@ -15,6 +15,47 @@ import { useMe } from '../auth.tsx';
 import { isFocus } from '../../shared/model.ts';
 import type { DeckDetail, DeckSummary, Issue, VersionView } from '../types.ts';
 
+interface DeckEventList { key: string; pilot: string; variant?: string; versionId?: string; version: string; final?: { id: string; current: boolean; version: string } }
+interface DeckEvents {
+  upcoming: { id: string; name: string; start: string; end: string; target?: boolean; people: Record<string, string>; window: { from: string; to: string }; lists: DeckEventList[]; focusFrom?: string; games: number; record: { w: number; l: number; d: number } }[];
+  past: { id: string; name: string; start: string; end: string; results: { player: string; record: string; finish: string }[] }[];
+}
+const eventDates = (e: { start: string; end: string }) => (e.end && e.end !== e.start ? `${fmtDate(e.start)} – ${fmtDate(e.end)}` : fmtDate(e.start));
+
+/** Events this deck is tested for, with its lists, and past events where someone played it. */
+function DeckEventsTab({ d, onPick }: { d: DeckEvents; onPick: (versionId: string) => void }) {
+  return (
+    <div className="col" style={{ gap: 16 }}>
+      {d.upcoming.length > 0 && (
+        <table className="t">
+          <thead><tr><th>Upcoming</th><th style={{ width: '24%' }}>Testing</th><th>Lists</th></tr></thead>
+          <tbody>{d.upcoming.map((e) => (
+            <tr key={e.id}>
+              <td><a href={`#/events/${e.id}`}>{e.name}</a><div className="small muted">{eventDates(e)}</div></td>
+              <td>{e.games ? `${e.games} game${e.games === 1 ? '' : 's'}, ${rec(e.record)}` : <span className="muted">No games yet</span>}</td>
+              <td>{e.lists.length ? e.lists.map((l) => (
+                <div key={l.key}>{l.pilot} {l.versionId ? <button className="link" onClick={() => onPick(l.versionId!)}>{l.version}</button> : <span className="muted">{l.version}</span>}
+                  <span className="small muted">{l.final ? (l.final.current ? ' · final' : ` · final is ${l.final.version}`) : ''}</span></div>
+              )) : <span className="muted">None yet</span>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+      {d.past.length > 0 && (
+        <table className="t">
+          <thead><tr><th>Played at</th><th style={{ width: '24%' }}>Player</th><th style={{ width: '16%' }}>Record</th><th>Finish</th></tr></thead>
+          <tbody>{d.past.flatMap((e) => e.results.map((r, i) => (
+            <tr key={e.id + r.player}>
+              <td>{i === 0 && <><a href={`#/events/${e.id}`}>{e.name}</a><div className="small muted">{eventDates(e)}</div></>}</td>
+              <td>{r.player}</td><td>{r.record}</td><td>{r.finish}</td>
+            </tr>
+          )))}</tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 export function DecksPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
   const [q, setQ] = useState('');
@@ -105,7 +146,8 @@ function DeckLink({ d, on, mark }: { d: DeckSummary; on: boolean; mark?: boolean
 function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
   const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<'list' | 'guide'>('list');
+  const [tab, setTab] = useState<'list' | 'guide' | 'events'>('list');
+  const evs = useApi<DeckEvents>(`/decks/${id}/events`, [id]);
   const [confirmMain, setConfirmMain] = useState(false);
   const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -136,6 +178,13 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
     catch (e: any) { toast(e.message); }
   };
   const playable = !!game && playableInPhase(data.deck, true);
+  const finals: Record<string, string> = {};
+  for (const f of data.finals ?? []) finals[f.versionId] = `Final for ${f.event} · ${f.pilot}`;
+  const vFinals = (data.finals ?? []).filter((f) => f.versionId === v.id);
+  // The event this deck is being tested for: the next one the team plans for, while it is a focus deck.
+  const up = evs.data?.upcoming ?? [];
+  const next = focus ? up.find((e) => e.lists.length) ?? up.find((e) => e.target) ?? up[0] : undefined;
+  const pilots = next ? [...new Set(next.lists.map((l) => l.pilot))] : [];
 
   return (
     <section className="card col" style={{ flex: '999 1 520px', gap: 20 }} aria-label={data.deck.name}>
@@ -155,7 +204,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
 
       {data.versions.length > 1 && (
         <div className="builds">
-          <BuildTree versions={data.versions} selected={v.id} onSelect={(id) => { setSel(id); setConfirmMain(false); }} records={data.records} />
+          <BuildTree versions={data.versions} selected={v.id} onSelect={(id) => { setSel(id); setConfirmMain(false); }} records={data.records} finals={finals} />
           <div className="col" style={{ flex: '1 1 240px', gap: 6, minWidth: 0 }}>
             <div className="bar" style={{ gap: 8, alignItems: 'baseline' }}>
               <strong>v{v.number} · {line.name}</strong>
@@ -172,6 +221,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
               </div>
             )}
             {v.notes && <div className="small muted">{v.notes}</div>}
+            {vFinals.map((f) => <div key={f.id} className="small">Final for {f.eventId ? <a href={`#/events/${f.eventId}`}>{f.event}</a> : f.event} · {f.pilot} · <a href={`#/packets/${f.id}`}>Print</a></div>)}
             {v.variant && v.id === tip.id && (
               <div className="bar" style={{ gap: 10 }}>
                 <Hint tip="Make this variant the deck's main list."><button className="btn small" onClick={makeMain}>{confirmMain ? 'Make main anyway' : 'Make main'}</button></Hint>
@@ -182,13 +232,21 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
         </div>
       )}
       {data.versions.length === 1 && v.notes && <div className="muted">{v.notes}</div>}
+      {next && (
+        <div className="deck-event small">
+          <a href={`#/events/${next.id}`}>{next.name}</a>, {eventDates(next)}
+          {next.focusFrom && next.focusFrom > next.window.from ? ` · focus since ${fmtDate(next.focusFrom)}` : ''}
+          {pilots.length > 0 && ` · lists by ${pilots.join(' and ')}`}
+        </div>
+      )}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
 
       <div className="tabs">
         <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
         <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
+        {!!(evs.data?.upcoming.length || evs.data?.past.length) && <button className={`btn small ${tab === 'events' ? 'on' : 'ghost'}`} onClick={() => setTab('events')} aria-pressed={tab === 'events'}>Events</button>}
       </div>
-      {tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : (
+      {tab === 'events' && evs.data ? <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} /> : tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : (
         <>
           <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<ManaCurve main={v.main} cards={data.cards} />} />
           <CardNotes deckId={data.deck.id} />
