@@ -15,6 +15,7 @@ import { descriptionOf } from "../zone/CommandZone.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { clickObject } from "./objectClick.ts";
 import { plateDelayedTriggers } from "./objectMarks.ts";
+import { usePromptClickGuard } from "./promptClick.ts";
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
@@ -55,6 +56,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
   const canAct = useCanActForWaitingState();
   const targetable = canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId);
   const targeted = useStackHighlights().players.get(playerId);
+  const fresh = usePromptClickGuard();
   const ring = targetable || targeted ? "tt-tgt" : hasPriority ? "tt-ring" : "";
   return (
     <div className="tt-plate" style={{ top }}>
@@ -64,8 +66,8 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
         data-motion-anchor={`life:${playerId}`}
         style={{ background: near ? "#1e2c4a" : "#3a2a1c", cursor: targetable ? "pointer" : "default" }}
         aria-label={targetable ? `Target ${name}` : `${name}: ${life} life`}
-        onClick={() => {
-          if (targetable) void dispatchAction({ type: "ChooseTarget", data: { target: { Player: playerId } } });
+        onClick={(event) => {
+          if (targetable && fresh(event)) void dispatchAction({ type: "ChooseTarget", data: { target: { Player: playerId } } });
         }}
       >
         {life}
