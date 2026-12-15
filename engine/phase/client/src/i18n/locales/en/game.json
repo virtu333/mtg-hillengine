@@ -1912,8 +1912,7 @@
       "titleGraveyard": "Exile cards from your graveyard",
       "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
       "subtitleTotal": "Exile cards with a total of {{value}} or more",
-      "cardTypes_one": "{{count}} card type of {{value}}",
-      "cardTypes_other": "{{count}} card types of {{value}}",
+      "cardTypes": "{{count}} of {{value}} card types",
       "total": "{{total}} of {{value}}"
     },
     "unknownCost": {

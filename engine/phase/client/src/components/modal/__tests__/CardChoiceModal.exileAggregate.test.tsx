@@ -87,12 +87,12 @@ describe("ExileAggregate cost (Nethergoyf escape)", () => {
     select("Opt");
     select("Shock");
     select("Mountain");
-    expect(screen.getByText(/2 card types of 4/)).toBeInTheDocument();
+    expect(screen.getByText(/2 of 4 card types/)).toBeInTheDocument();
     expect(confirm()).toBeDisabled();
     select("Llanowar Elves");
     expect(confirm()).toBeDisabled();
     select("Mishra's Bauble");
-    expect(screen.getByText(/4 card types of 4/)).toBeInTheDocument();
+    expect(screen.getByText(/4 of 4 card types/)).toBeInTheDocument();
     fireEvent.click(confirm());
     expect(dispatchMock).toHaveBeenCalledExactlyOnceWith({
       type: "SelectCards",
