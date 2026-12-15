@@ -2254,6 +2254,7 @@ mod post_load_creators {
                 player: P1,
                 sideboard_index: 0,
                 count: 1,
+                playable_this_turn: Vec::new(),
             });
 
         // Three Living Wish fetches from the one entry: the sideboard holds four copies,

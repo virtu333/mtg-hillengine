@@ -7161,6 +7161,107 @@ fn produce_mana_modification(
         .and_then(|def| def.mana_modification.clone())
 }
 
+/// CR 106.12b + CR 614.1a: a replacement that reads a mana ability's whole
+/// production — "If a land is tapped for two or more mana, it produces {C}
+/// instead of any other type and amount." (Damping Sphere). Mana enters the
+/// pool one unit at a time (`produce_mana_with_attributes_from_source_quality`),
+/// so a replacement gated on the production's amount is applied here, to the
+/// whole production of `count` mana (the first of which is `first`), before
+/// the units are deposited. Returns the one mana type the production becomes
+/// and the replacement that did it, or `None` when no such replacement
+/// applies. CR 614.5: the caller marks that replacement as applied on the
+/// unit it then deposits, so a later multiplier (Mana Reflection) that raises
+/// the unit's amount does not bring it back.
+///
+/// Gap: CR 616.1 lets the land's controller order this against other mana
+/// replacements (Contamination); it is always applied first here.
+pub(crate) fn whole_mana_production_replacement(
+    state: &GameState,
+    source_id: ObjectId,
+    player_id: PlayerId,
+    tapped_for_mana: bool,
+    first: ManaType,
+    count: u32,
+) -> Option<(ManaType, ReplacementId)> {
+    use crate::types::ability::ManaModification;
+    if count < 2 {
+        return None;
+    }
+    if !whole_mana_production_replacement_active(state) {
+        return None;
+    }
+    let mut event =
+        ProposedEvent::produce_mana_with_context(source_id, player_id, first, tapped_for_mana);
+    if let ProposedEvent::ProduceMana { count: amount, .. } = &mut event {
+        *amount = count;
+    }
+    find_applicable_replacements(state, &event, replacement_registry())
+        .into_iter()
+        .find_map(|rid| {
+            let definition = state
+                .objects
+                .get(&rid.source)
+                .and_then(|obj| obj.replacement_definitions.get_by_rid(rid))?;
+            match &definition.mana_modification {
+                Some(ManaModification::ReplaceWithOne { mana_type })
+                    if reads_whole_production(definition) =>
+                {
+                    Some((*mana_type, rid))
+                }
+                _ => None,
+            }
+        })
+}
+
+fn reads_whole_production(definition: &ReplacementDefinition) -> bool {
+    use crate::types::ability::{ManaModification, ReplacementCondition};
+    definition.event == ReplacementEvent::ProduceMana
+        && matches!(
+            definition.mana_modification,
+            Some(ManaModification::ReplaceWithOne { .. })
+        )
+        && matches!(
+            definition.condition,
+            Some(ReplacementCondition::ProducedManaAtLeast { .. })
+        )
+}
+
+/// Whether a battlefield permanent has a replacement that reads a whole mana
+/// production (Damping Sphere), so callers on hot payment-planning paths can
+/// skip sizing a production when none does. A cheap prefilter over the
+/// battlefield only: a Sphere in a hand or library doesn't count, and
+/// `find_applicable_replacements` still decides whether one functions.
+pub(crate) fn whole_mana_production_replacement_active(state: &GameState) -> bool {
+    state.battlefield.iter().any(|id| {
+        state.objects.get(id).is_some_and(|object| {
+            !object.is_phased_out()
+                && object
+                    .replacement_definitions
+                    .iter_all()
+                    .any(reads_whole_production)
+        })
+    })
+}
+
+/// [`whole_mana_production_replacement`] over a list of produced units.
+pub(crate) fn whole_mana_production_replacement_of(
+    state: &GameState,
+    source_id: ObjectId,
+    player_id: PlayerId,
+    tapped_for_mana: bool,
+    produced: &[ManaType],
+) -> Option<(ManaType, ReplacementId)> {
+    let first = *produced.first()?;
+    whole_mana_production_replacement(
+        state,
+        source_id,
+        player_id,
+        tapped_for_mana,
+        first,
+        u32::try_from(produced.len()).unwrap_or(u32::MAX),
+    )
+}
+
 /// CR 106.3 + CR 614.1a: the type and amount a production of `count` mana of
 /// `mana_type` becomes under `modification`. Shared by the runtime applier and
 /// the CR 106.7 order search, so the two cannot drift. The one-pass reading
@@ -7176,6 +7277,10 @@ fn apply_mana_modification(
         Some(ManaModification::ReplaceWith {
             mana_type: replacement,
         }) => (*replacement, count),
+        // CR 106.12b: "instead of any other type and amount" — one mana.
+        Some(ManaModification::ReplaceWithOne {
+            mana_type: replacement,
+        }) => (*replacement, count.min(1)),
         Some(ManaModification::Multiply { factor }) => (mana_type, count.saturating_mul(*factor)),
         None => (mana_type, count),
     }
@@ -7268,7 +7373,7 @@ fn any_production_watching_replacement(
 /// applies the same replacements, and the union has a closed form read in one
 /// candidate lookup ([`produced_mana_types_applying_all`]); every
 /// `ProduceMana` replacement the parser produces today is condition-free
-/// (Damping Sphere's, which reads the amount, does not parse yet). With one,
+/// except Damping Sphere's, which reads the amount. With one,
 /// the orders are searched ([`produced_mana_types_in_every_order`]). Both
 /// answers are exact:
 /// there is no work cap and no single-order fallback.
@@ -7330,6 +7435,12 @@ fn produced_mana_types_applying_all(
             Some(ManaModification::ReplaceWith {
                 mana_type: rewritten,
             }) => rewritten_types = rewritten_types.with(rewritten),
+            Some(ManaModification::ReplaceWithOne {
+                mana_type: rewritten,
+            }) => {
+                rewritten_types = rewritten_types.with(rewritten);
+                amount = amount.min(1);
+            }
             Some(ManaModification::Multiply { factor }) => {
                 amount = amount.saturating_mul(factor);
             }
@@ -9678,6 +9789,13 @@ fn evaluate_replacement_condition(
             super::layers::evaluate_condition(state, condition, controller, source_id)
         }
         ReplacementCondition::HasMaxSpeed => super::speed::has_max_speed(state, controller),
+        // CR 106.12b + CR 614.1a: "tapped for two or more mana" reads the
+        // whole production the event carries
+        // (`mana_payment::produce_whole_mana_production`).
+        ReplacementCondition::ProducedManaAtLeast { amount } => matches!(
+            event,
+            ProposedEvent::ProduceMana { count, .. } if *count >= *amount
+        ),
         // CR 702.138b–c: check whether the entering permanent escaped.
         ReplacementCondition::CastViaEscape => entry_was_cast_with_escape(state, event),
         // CR 702.188a: applies only when the source permanent's spell was cast
@@ -16884,7 +17002,9 @@ fn mana_commute_class(modification: &crate::types::ability::ManaModification) ->
     use crate::types::ability::ManaModification;
     match modification {
         ManaModification::Multiply { .. } => CommuteClass::Multiplicative,
-        ManaModification::ReplaceWith { .. } => CommuteClass::NonCommuting,
+        ManaModification::ReplaceWith { .. } | ManaModification::ReplaceWithOne { .. } => {
+            CommuteClass::NonCommuting
+        }
     }
 }
 

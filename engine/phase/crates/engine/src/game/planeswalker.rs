@@ -8,7 +8,7 @@ use crate::types::mana::ManaCost;
 use crate::types::player::PlayerId;
 
 use super::ability_utils::{
-    assign_selected_slots_in_chain, auto_select_targets_for_ability,
+    assign_selected_slots_in_chain, auto_select_targets_for_play,
     begin_target_selection_for_ability, build_target_slots, declared_targets_in_chain,
     random_select_targets_for_ability,
 };
@@ -357,7 +357,7 @@ pub fn handle_activate_loyalty_with_payment_mode(
                 &target_constraints,
             )?)
         } else {
-            auto_select_targets_for_ability(state, &resolved, &target_slots, &target_constraints)?
+            auto_select_targets_for_play(state, &resolved, &target_slots, &target_constraints)?
         };
 
         if let Some(targets) = resolved_targets {

@@ -326,7 +326,7 @@ fn choco_look_four(lands: usize) -> ChocoPause {
 
 /// R1 (F1 core): CR 701.20e — a 1-land pile and a 3-land pile project
 /// byte-identical first prompts to every non-chooser (full-pile placeholder
-/// selectables, printed count 1, no second-keep payload), while the chooser
+/// selectables, printed count 1, the pending hand keep stripped), while the chooser
 /// sees the true 1-vs-3 eligibility and completes the keep. Pre-fix the
 /// opponent saw 1 vs 3 selectables — the leak.
 #[test]
@@ -362,10 +362,12 @@ fn pg_first_prompt_hides_eligibility_across_land_counts() {
                     *selectable_cards, pause.land_ids,
                     "chooser sees the true {lands}-land eligibility"
                 );
-                assert!(
-                    second_keep.is_none(),
-                    "the conditional hand keep is fenced: no pending payload"
-                );
+                // CR 608.2c: the "If you don't" hand keep is pending, over
+                // all four cards.
+                let pending = second_keep.as_ref().expect("the hand keep is pending");
+                assert!(pending.only_if_first_declined);
+                assert_eq!(pending.destination, Some(Zone::Hand));
+                assert_eq!(pending.selectable_cards.len(), 4);
                 assert_eq!(*public_keep_count, Some(1), "printed count carried");
             }
             other => panic!("expected DigChoice, got {other:?}"),
@@ -388,7 +390,7 @@ fn pg_first_prompt_hides_eligibility_across_land_counts() {
                 assert_placeholders(selectable_cards, 4, "opponent selectables");
                 assert!(
                     second_keep.is_none(),
-                    "no pending payload to strip (fence-consistent)"
+                    "a private pile strips the pending hand keep"
                 );
                 assert_eq!(*public_keep_count, Some(1));
             }
@@ -445,7 +447,8 @@ fn pg_first_prompt_opponent_views_agree_across_land_counts() {
 
 /// R1 hostile: CR 608.2d + CR 701.20e — a 0-land pile projects the FULL pile
 /// (4 placeholders, not 0) with the printed count; the empty submit on the
-/// `up_to` prompt bottoms all four (`kept.len() <= keep_count` gate).
+/// `up_to` prompt is accepted (`kept.len() <= keep_count` gate) and leads to
+/// the hand keep.
 #[test]
 fn pg_zero_land_pile_projects_full_pile_and_completes_on_empty_submit() {
     let mut pause = pg_first_prompt(0, 4);
@@ -479,19 +482,39 @@ fn pg_zero_land_pile_projects_full_pile_and_completes_on_empty_submit() {
         .runner
         .act(GameAction::SelectCards { cards: vec![] })
         .expect("declining on an up_to prompt must be accepted");
-    assert_priority_empty(&pause.runner);
+    // CR 608.2c: "If you don't" — no land was put onto the battlefield, so
+    // the hand keep follows over the same four cards.
+    match &pause.runner.state().waiting_for {
+        WaitingFor::DigChoice {
+            keep_count,
+            up_to,
+            selectable_cards,
+            ..
+        } => {
+            assert_eq!(*keep_count, 1);
+            assert!(!up_to, "the hand keep is mandatory");
+            assert_eq!(selectable_cards.len(), 4);
+        }
+        other => panic!("expected the hand-keep DigChoice, got {other:?}"),
+    }
+    let taken = pause.looked[0];
+    pause
+        .runner
+        .act(GameAction::SelectCards { cards: vec![taken] })
+        .expect("the hand keep takes one card");
     pause.runner.advance_until_stack_empty();
+    assert_priority_empty(&pause.runner);
     let st = pause.runner.state();
     let library: Vec<ObjectId> = st.players[0].library.iter().copied().collect();
-    assert_eq!(library.len(), 5, "four bottomed plus the sentinel");
+    assert_eq!(library.len(), 4, "three bottomed plus the sentinel");
     let bottom: std::collections::HashSet<ObjectId> =
-        library[library.len() - 4..].iter().copied().collect();
+        library[library.len() - 3..].iter().copied().collect();
     assert_eq!(
         bottom,
-        pause.looked.iter().copied().collect(),
-        "the bottom four are exactly the looked-at cards"
+        pause.looked[1..].iter().copied().collect(),
+        "the bottom three are exactly the cards not taken"
     );
-    assert!(st.players[0].hand.is_empty(), "nothing went to hand");
+    assert_eq!(st.objects[&taken].zone, Zone::Hand);
     assert!(st.battlefield.is_empty(), "no land entered");
 }
 

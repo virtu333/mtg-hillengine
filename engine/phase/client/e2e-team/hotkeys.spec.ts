@@ -294,6 +294,32 @@ test.describe("deciding and other keys", () => {
     }
   });
 
+  test("a picked-up card: Space neither passes nor plays it, Enter plays it", async ({ browser }) => {
+    // Hotkeys with the pick-up flow (PR 144): while a hand card is up, the
+    // main button plays it and Enter presses that; Space passes nothing.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await bensTurn(t);
+      const lands = () => host.objectsNamed("Mountain", "Battlefield").filter((o) => o.controller === t.me).length;
+      const before = lands();
+      await page.locator(".tt-hand [data-object-id]").first().click();
+      await expect(mainButton(page, "Play Mountain")).toBeVisible();
+      await page.waitForTimeout(SETTLE);
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(1_000);
+      expect(host.state!.phase).toBe("PreCombatMain");
+      expect(host.waitingSeat()).toBe(t.me);
+      expect(lands()).toBe(before);
+      await page.keyboard.press("Enter");
+      await host.until("the land played", () => lands() === before + 1);
+      expect(host.state!.phase).toBe("PreCombatMain");
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("S opens Stops on the current step; arrows move, Space switches a step and does not pass", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {

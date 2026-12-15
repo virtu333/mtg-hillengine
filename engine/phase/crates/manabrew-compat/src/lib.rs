@@ -7210,6 +7210,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
         bind_interaction_authority(&mut state, InteractionSessionId("outside-game".to_string()))
             .expect("valid interaction authority binding");

@@ -17862,6 +17862,9 @@ fn parse_opponent_put_land_sacrifice_replacement(
 /// the bare definition is returned and the static effect is recorded without
 /// functional replacement (pending follow-up work for color-choice cards).
 fn parse_mana_replacement(norm_lower: &str, original_text: &str) -> Option<ReplacementDefinition> {
+    if let Some(def) = parse_tapped_for_amount_mana_replacement(norm_lower, original_text) {
+        return Some(def);
+    }
     if !nom_primitives::scan_contains(norm_lower, "would produce mana")
         && !nom_primitives::scan_contains(norm_lower, "tapped for mana")
         && !nom_primitives::scan_contains(norm_lower, "tap a permanent for mana")
@@ -17903,6 +17906,41 @@ fn parse_mana_replacement(norm_lower: &str, original_text: &str) -> Option<Repla
         ),
         None => Some(def.mana_replacement_scope(scope)),
     }
+}
+
+/// CR 106.12b + CR 614.1a: "If a land is tapped for two or more mana, it
+/// produces {C} instead of any other type and amount." (Damping Sphere). The
+/// amount gate reads the whole mana ability's production
+/// (`ReplacementCondition::ProducedManaAtLeast`), and "any other type and
+/// amount" makes the production one mana (`ManaModification::ReplaceWithOne`).
+fn parse_tapped_for_amount_mana_replacement(
+    norm_lower: &str,
+    original_text: &str,
+) -> Option<ReplacementDefinition> {
+    let (amount, mana_type) = nom_parse_lower(norm_lower.trim(), |input| {
+        all_consuming(|input| {
+            let (input, _) = tag::<_, _, OracleError<'_>>("if a land is tapped for ").parse(input)?;
+            let (input, amount) = nom_primitives::parse_number(input)?;
+            let (input, _) = tag(" or more mana, it produces ").parse(input)?;
+            let (input, mana_type) = alt((
+                nom_primitives::parse_braced_mana_type,
+                value(ManaType::Colorless, tag("colorless mana")),
+            ))
+            .parse(input)?;
+            let (input, _) = tag(" instead of any other type and amount").parse(input)?;
+            let (input, _) = opt(tag(".")).parse(input)?;
+            Ok((input, (amount, mana_type)))
+        })
+        .parse(input)
+    })?;
+    Some(
+        ReplacementDefinition::new(ReplacementEvent::ProduceMana)
+            .mana_modification(ManaModification::ReplaceWithOne { mana_type })
+            .mana_replacement_scope(ManaReplacementScope::TappedForMana)
+            .valid_card(TargetFilter::Typed(TypedFilter::land()))
+            .condition(ReplacementCondition::ProducedManaAtLeast { amount })
+            .description(original_text.to_string()),
+    )
 }
 
 fn parse_mana_multiplier_replacement(
@@ -32021,6 +32059,30 @@ Escape—{4}{B}{G}, Exile six other cards from your graveyard.";
         );
         // Mana source must be a land for the replacement to fire.
         assert!(matches!(def.valid_card, Some(TargetFilter::Typed(_))));
+    }
+
+    /// CR 106.12b + CR 614.1a: Damping Sphere's first line gates on the whole
+    /// production's amount and collapses it to one {C}.
+    #[test]
+    fn damping_sphere_two_or_more_mana_becomes_one_colorless() {
+        let def = parse_replacement_line(
+            "If a land is tapped for two or more mana, it produces {C} instead of any other type and amount.",
+            "Damping Sphere",
+        )
+        .expect("Damping Sphere's mana line is a ProduceMana replacement");
+        assert_eq!(def.event, ReplacementEvent::ProduceMana);
+        assert_eq!(
+            def.mana_modification,
+            Some(ManaModification::ReplaceWithOne {
+                mana_type: ManaType::Colorless
+            })
+        );
+        assert_eq!(
+            def.condition,
+            Some(ReplacementCondition::ProducedManaAtLeast { amount: 2 })
+        );
+        assert_eq!(def.mana_replacement_scope, ManaReplacementScope::TappedForMana);
+        assert_eq!(def.valid_card, Some(TargetFilter::Typed(TypedFilter::land())));
     }
 
     #[test]

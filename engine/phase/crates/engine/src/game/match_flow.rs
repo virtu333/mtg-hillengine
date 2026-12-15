@@ -1721,6 +1721,7 @@ mod tests {
                 player: PlayerId(0),
                 sideboard_index: 0,
                 count: 1,
+                playable_this_turn: Vec::new(),
             });
 
         let choose =

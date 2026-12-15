@@ -9,8 +9,10 @@ import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFa
 import { BattlefieldSide } from "../Battlefield.tsx";
 import { useTableStore } from "../tableStore.ts";
 import actOfTreason from "./fixtures/card-states/act-of-treason.json";
+import disfigureOnCounters from "./fixtures/card-states/disfigure-on-counters.json";
 import elementalAppeal from "./fixtures/card-states/elemental-appeal.json";
 import floodpitsDrowner from "./fixtures/card-states/floodpits-drowner.json";
+import flyingUntilCombat from "./fixtures/card-states/flying-until-combat.json";
 import giantGrowth from "./fixtures/card-states/giant-growth.json";
 import pressForAnswers from "./fixtures/card-states/press-for-answers.json";
 import snakeskinVeil from "./fixtures/card-states/snakeskin-veil.json";
@@ -85,6 +87,37 @@ describe("team table card states, from real engine states", () => {
     expect(pt.classList.contains("tt-brief")).toBe(true);
     expect(pt.classList.contains("tt-big")).toBe(true);
     expect([...pt.querySelectorAll("span")].map((s) => s.className)).toEqual(["fup", "fup"]);
+  });
+
+  // Outside review of PR 140: a 2/2 with three +1/+1 counters shrunk to 3/3
+  // by Disfigure filled green, since 3 is above the printed 2.
+  it("fills a this-turn shrink red even when the creature is still above its printed size", () => {
+    load(disfigureOnCounters);
+    const { container } = side(1);
+    const pt = cardNamed(container, "Grizzly Bears").querySelector(".tt-pt")!;
+    expect(pt.textContent).toBe("3/3");
+    expect(pt.classList.contains("tt-brief")).toBe(true);
+    expect(pt.classList.contains("tt-big")).toBe(false);
+    expect([...pt.querySelectorAll("span")].map((s) => s.className)).toEqual(["fdown", "fdown"]);
+  });
+
+  it("keeps the lasting color when this turn's effects net out", () => {
+    // Disfigure's state, with this turn's change made zero: the counters still lift it above printed.
+    const wire = structuredClone(disfigureOnCounters) as { derived: { this_turn_changes: Record<string, Record<string, unknown>> } };
+    for (const change of Object.values(wire.derived.this_turn_changes)) Object.assign(change, { power_change: 0, toughness_change: 0 });
+    load(wire);
+    const { container } = side(1);
+    const pt = cardNamed(container, "Grizzly Bears").querySelector(".tt-pt")!;
+    expect(pt.classList.contains("tt-brief")).toBe(true);
+    expect([...pt.querySelectorAll("span")].map((s) => s.className)).toEqual(["up", "up"]);
+  });
+
+  it("says a keyword granted until end of combat ends with combat", () => {
+    load(flyingUntilCombat);
+    const { container } = side(0);
+    const titles = [...cardNamed(container, "Grizzly Bears").querySelectorAll<HTMLElement>(".tt-abc")].map((c) => c.title);
+    expect(titles).toContain("Flying until the end of combat");
+    expect(titles).toContain("Trample until the end of the turn");
   });
 
   it("colors a lasting change from an Aura without the fill or the ring", () => {
@@ -219,6 +252,6 @@ describe("team table land piles", () => {
     const pile = cardNamed(container, "Forest");
     expect(pile.classList.contains("tt-pay")).toBe(true);
     // The ring is drawn again above the pile's copies.
-    expect(pile.querySelector(".tt-ring")).not.toBeNull();
+    expect(pile.querySelector(".tt-card-ring")).not.toBeNull();
   });
 });

@@ -27,12 +27,59 @@ import {
   cancelPassPress,
   endPassPress,
   isPassPressPending,
-  priorityWindowKey,
 } from "../components/teamtable/passPress.ts";
-import { useTableStore } from "../components/teamtable/tableStore.ts";
+import { priorityWindowKey, useTableStore } from "../components/teamtable/tableStore.ts";
 
 function isActivationKey(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
+}
+
+const CONTROL = "button, a[href], summary, [role=button], [role=menuitem], [role=option], [role=checkbox], [role=radio], [role=tab], [role=switch]";
+
+/**
+ * mtg-hillengine fork: the control the player moved focus to with the
+ * keyboard (Tab, arrows), if focus is still there. A control that took focus
+ * from a click is not it, so Enter after a click on a card still passes the
+ * turn instead of clicking that card again. Only the navigation keys count:
+ * focus the app moves itself after another key (a card detail closed with
+ * Esc hands focus back to its card, a dialog's Enter restores focus) is not
+ * the player's pick. Read at focus time: a browser marks any focused control
+ * `:focus-visible` once a key is pressed, so the keydown itself can't tell
+ * the two apart.
+ */
+const NAVIGATION_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
+let lastInput: "navigation" | "other" | null = null;
+let keyboardFocused: Element | null = null;
+
+function trackFocusOrigin(): () => void {
+  const onKey = (e: KeyboardEvent) => {
+    lastInput = NAVIGATION_KEYS.has(e.key) ? "navigation" : "other";
+  };
+  const onPointer = () => {
+    lastInput = null;
+    keyboardFocused = null;
+  };
+  const onFocusIn = (e: FocusEvent) => {
+    keyboardFocused = lastInput === "navigation" && e.target instanceof Element ? e.target : null;
+  };
+  const onFocusOut = (e: FocusEvent) => {
+    if (e.target === keyboardFocused) keyboardFocused = null;
+  };
+  window.addEventListener("keydown", onKey, true);
+  window.addEventListener("pointerdown", onPointer, true);
+  window.addEventListener("focusin", onFocusIn, true);
+  window.addEventListener("focusout", onFocusOut, true);
+  return () => {
+    window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("pointerdown", onPointer, true);
+    window.removeEventListener("focusin", onFocusIn, true);
+    window.removeEventListener("focusout", onFocusOut, true);
+  };
+}
+
+/** A control the player reached with the keyboard owns Enter: Enter on a focused card plays that card. */
+function keyboardFocusedControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target === keyboardFocused && target !== document.body && target.matches(CONTROL);
 }
 
 /**
@@ -114,10 +161,12 @@ export function useKeyboardShortcuts({
     // mtg-hillengine fork: when the current priority window opened. On the
     // team table a Space press this soon after a new window (a new spell on
     // the stack, a new step) was meant for the window before it: two quick
-    // presses under one Resolve must not also pass on the next spell. A
-    // window is its prompt plus the stack, so unrelated state updates that
-    // repeat the same prompt don't restart the wait.
-    const windowKey = priorityWindowKey;
+    // presses under one Resolve must not also pass on the next spell, and two
+    // quick presses in main 1 must not also pass main 2. A window is its
+    // prompt plus where the game is (game, turn, step, stack), so unrelated
+    // state updates that repeat the same prompt don't restart the wait.
+    const windowKey = (s: ReturnType<typeof useGameStore.getState>): string =>
+      `${JSON.stringify(s.waitingFor)}|${priorityWindowKey(s.gameState)}`;
     let seenWindow = windowKey(useGameStore.getState());
     let windowOpenedAt = Number.NEGATIVE_INFINITY;
     const unsubscribeWindow = useGameStore.subscribe((s) => {
@@ -294,6 +343,13 @@ export function useKeyboardShortcuts({
           break;
 
         case "Enter": {
+          // A held Enter repeats: only the press counts, so holding it never
+          // arms the pass again on each new turn.
+          if (e.repeat) {
+            e.preventDefault();
+            break;
+          }
+          if (keyboardFocusedControl(e.target)) break;
           e.preventDefault();
           // mtg-hillengine fork: on the team table Enter only confirms what
           // the main button says (attackers, blockers, a cast). It never
@@ -314,6 +370,10 @@ export function useKeyboardShortcuts({
           // current turn's end.
           if (canCancelAutoPass) {
             dispatchAction({ type: "CancelAutoPass" });
+          } else if (document.documentElement.hasAttribute("data-team-table") && waitingFor != null && waitingFor.type !== "Priority" && getCanActForWaitingState()) {
+            // mtg-hillengine fork: on the team table Enter never passes the
+            // turn past a decision that is still open (blocks, a target, an
+            // amount): that decision is answered with its own button.
           } else if (mayArmPassTurn && !gameState?.derived?.auto_pass_refusal) {
             // The same engine answer as the Pass turn button, not the manual-pass one: a seat that already passed may
             // still arm its own auto-pass.
@@ -555,6 +615,7 @@ export function useKeyboardShortcuts({
       cancelPassPress();
     };
 
+    const stopTrackingFocus = trackFocusOrigin();
     window.addEventListener("keydown", captureHeldKeyHandler, true);
     window.addEventListener("keyup", keyupHandler, true);
     window.addEventListener("blur", blurHandler);
@@ -563,6 +624,7 @@ export function useKeyboardShortcuts({
       unsubscribeWindow();
       cancelPassPress();
       mounted = false;
+      stopTrackingFocus();
       window.removeEventListener("keydown", captureHeldKeyHandler, true);
       window.removeEventListener("keydown", handler);
       window.removeEventListener("keyup", keyupHandler, true);

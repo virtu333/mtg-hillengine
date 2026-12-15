@@ -3559,6 +3559,39 @@ pub fn auto_select_targets_for_ability(
     }
 }
 
+/// CR 601.2c + CR 602.2b: whether a player's own spell or activated ability
+/// asks for its targets even when only one assignment is legal. Phase normally
+/// declares a lone target for the player. With fixed stops (the session
+/// capability for matches between people) the player picks it themselves, so
+/// nothing is decided for them before they commit to the play and they can
+/// still cancel. Only an object target asks: a lone player target (the one
+/// opponent) is no decision, and an assignment of no targets has nothing to
+/// show. Triggered abilities keep the automatic declaration.
+pub fn play_asks_for_lone_target<'a>(
+    state: &GameState,
+    targets: impl IntoIterator<Item = &'a TargetRef>,
+) -> bool {
+    state.format_config.fixed_stops
+        && targets
+            .into_iter()
+            .any(|target| matches!(target, TargetRef::Object(_)))
+}
+
+/// [`auto_select_targets_for_ability`] for a spell being cast or an ability
+/// being activated: `Ok(None)` (ask the player) where
+/// [`play_asks_for_lone_target`] keeps a lone object target for them to pick.
+pub fn auto_select_targets_for_play(
+    state: &GameState,
+    ability: &ResolvedAbility,
+    target_slots: &[TargetSelectionSlot],
+    constraints: &[TargetSelectionConstraint],
+) -> Result<Option<Vec<Option<TargetRef>>>, EngineError> {
+    Ok(
+        auto_select_targets_for_ability(state, ability, target_slots, constraints)?
+            .filter(|targets| !play_asks_for_lone_target(state, targets.iter().flatten())),
+    )
+}
+
 pub fn has_legal_target_assignment_for_ability(
     state: &GameState,
     ability: &ResolvedAbility,

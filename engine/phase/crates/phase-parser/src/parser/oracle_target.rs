@@ -5247,6 +5247,20 @@ fn parse_type_phrase_folding_unbound<'a>(
         }
     }
 
+    // CR 303.4b + CR 205.4c: an "other than" exclusion may also TRAIL the zone
+    // clause ("target card in a graveyard other than a basic land card",
+    // Surgical Extraction).
+    {
+        let remaining_other_than = lower[pos..].trim_start();
+        let other_than_offset = lower[pos..].len() - remaining_other_than.len();
+        if let Ok((rest, prop)) = parse_other_than_exclusion(remaining_other_than) {
+            if !properties.contains(&prop) {
+                properties.push(prop);
+            }
+            pos += other_than_offset + (remaining_other_than.len() - rest.len());
+        }
+    }
+
     // CR 202.3 + CR 608.2c + CR 115.2: a mana-value clause may TRAIL a zone clause
     // ("target creature card in your graveyard with mana value X/4 or less/less than
     // or equal to the number of permanent cards in your graveyard" — Lazav the
@@ -11190,6 +11204,25 @@ fn parse_other_than_exclusion(input: &str) -> OracleResult<'_, FilterProp> {
     preceded(
         tag("other than "),
         alt((
+            // CR 205.4c: "other than a basic land card" (Surgical Extraction,
+            // Kotose) excludes basic lands. Only lands carry the basic
+            // supertype, so the supertype alone draws the line.
+            value(
+                FilterProp::NotSupertype {
+                    value: Supertype::Basic,
+                },
+                terminated(
+                    tag("a basic land card"),
+                    // "a basic land card name" is a name choice, not an exclusion.
+                    (
+                        not(tag(" name")),
+                        peek(alt((
+                            value((), eof),
+                            value((), satisfy(|c: char| !c.is_alphanumeric() && c != '\'')),
+                        ))),
+                    ),
+                ),
+            ),
             map(nom_target::parse_granting_object_ref, |reference| {
                 FilterProp::DistinctFrom {
                     reference: Box::new(reference),
@@ -15378,6 +15411,40 @@ mod tests {
                 ],
             }
         );
+    }
+
+    /// CR 205.4c: "other than a basic land card" excludes basic lands whether
+    /// it trails the zone clause (Surgical Extraction) or precedes it (Kotose).
+    #[test]
+    fn other_than_a_basic_land_card_excludes_basic_lands() {
+        for text in [
+            "target card in a graveyard other than a basic land card",
+            "target card other than a basic land card from an opponent's graveyard",
+        ] {
+            let (filter, rest) = parse_target(text);
+            assert_eq!(rest.trim(), "", "{text}: {filter:?}");
+            let TargetFilter::Typed(typed) = &filter else {
+                panic!("{text}: {filter:?}");
+            };
+            assert!(
+                typed.properties.contains(&FilterProp::NotSupertype {
+                    value: Supertype::Basic
+                }),
+                "{text}: {filter:?}"
+            );
+            assert!(
+                typed
+                    .properties
+                    .iter()
+                    .any(|prop| matches!(prop, FilterProp::InZone { zone: Zone::Graveyard })),
+                "{text}: {filter:?}"
+            );
+        }
+        // "a basic land card name" names a card; it is not an exclusion.
+        assert!(!matches!(
+            parse_other_than_exclusion("other than a basic land card name"),
+            Ok((_, FilterProp::NotSupertype { .. }))
+        ));
     }
 
     /// CR 115.1: the recognizer for a remainder that still belongs to the

@@ -4,6 +4,7 @@ import { getCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { passRunKindFor, usePassRun } from "../../game/passRun.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
+import { priorityWindowKey, useTableStore } from "./tableStore.ts";
 
 /**
  * mtg-hillengine fork: one press of the pass control on the team table, from
@@ -19,27 +20,23 @@ export const HOLD_MS = 500;
 type GameStoreState = ReturnType<typeof useGameStore.getState>;
 
 /**
- * A priority window: the game, turn and step, its prompt, and the stack.
- * Unrelated state updates that repeat the same prompt keep the same window;
- * two steps with the same prompt and an empty stack (main 1, then main 2) do not.
+ * A priority window: its prompt plus where the game is (game, turn, step,
+ * stack). Unrelated state updates that repeat the same prompt keep the same
+ * window; main 1 and main 2 with an empty stack are two windows. The same key
+ * as the Space settle in useKeyboardShortcuts.
  */
-export function priorityWindowKey(s: GameStoreState): string {
-  const g = s.gameState;
-  const stack = g?.stack ?? [];
-  return [
-    g?.game_number ?? "",
-    g?.turn_number ?? "",
-    g?.phase ?? "",
-    JSON.stringify(s.waitingFor),
-    stack.length,
-    stack[stack.length - 1]?.id ?? "",
-  ].join("|");
+export function passWindowKey(s: GameStoreState): string {
+  return `${JSON.stringify(s.waitingFor)}|${priorityWindowKey(s.gameState)}`;
 }
 
-/** Whether this client may pass the window on screen now. */
+/**
+ * Whether this client may pass the window on screen now. Not while a hand
+ * card is picked up: the main button then plays it (Enter), and Esc puts it back.
+ */
 export function mayPassNow(): boolean {
   const store = useGameStore.getState();
-  return store.waitingFor?.type === "Priority" && getCanActForWaitingState() && !isPassWithheld(store);
+  return store.waitingFor?.type === "Priority" && getCanActForWaitingState() && !isPassWithheld(store)
+    && useTableStore.getState().liftedId == null;
 }
 
 /** What the main button draws while a press is held: its fill. */
@@ -73,12 +70,12 @@ export function beginPassPress(shift: boolean, source: PressSource): void {
   const start = useGameStore.getState();
   const current: Press = {
     source,
-    window: priorityWindowKey(start),
+    window: passWindowKey(start),
     shift,
     timer: setTimeout(() => {
       if (press !== current) return;
       const store = useGameStore.getState();
-      const same = priorityWindowKey(store) === current.window;
+      const same = passWindowKey(store) === current.window;
       clear();
       if (!same || !mayPassNow() || !store.gameState) return;
       // The game loop passes this window, and every one after it the run covers.
@@ -99,7 +96,7 @@ export function endPassPress(source: PressSource): "tap" | "dropped" {
   const current = press;
   if (!current || current.source !== source) return "dropped";
   clear();
-  if (priorityWindowKey(useGameStore.getState()) !== current.window || !mayPassNow()) return "dropped";
+  if (passWindowKey(useGameStore.getState()) !== current.window || !mayPassNow()) return "dropped";
   return "tap";
 }
 

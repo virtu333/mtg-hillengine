@@ -40,9 +40,13 @@ export interface CardLook {
   borrowed: boolean;
   /** What an effect ending this turn changed (P/T, creature, control, abilities). */
   thisTurn: readonly ThisTurnChange[];
-  /** Keywords it has until the end of the turn. */
   /** Keyword kinds it has only until the end of the turn or combat. */
   briefKeywords: readonly KeywordKind[];
+  /** Of those, the kinds that end with combat. */
+  combatKeywords: readonly KeywordKind[];
+  /** How far this turn's effects moved its power and toughness (now minus without them). */
+  powerChange: number | null;
+  toughnessChange: number | null;
   /** An effect has taken all its abilities. */
   lostAbilities: boolean;
   /** Its controller's next untap step won't untap it. */
@@ -54,6 +58,9 @@ export const PLAIN_LOOK: CardLook = {
   borrowed: false,
   thisTurn: [],
   briefKeywords: [],
+  combatKeywords: [],
+  powerChange: null,
+  toughnessChange: null,
   lostAbilities: false,
   doesntUntap: false,
 };
@@ -120,6 +127,9 @@ export function buildObjectMarks(gameState: GameState | null | undefined): Map<O
         borrowed,
         thisTurn: changes?.changed ?? [],
         briefKeywords: changes?.keywords ?? [],
+        combatKeywords: changes?.keywords_until_combat ?? [],
+        powerChange: changes?.power_change ?? null,
+        toughnessChange: changes?.toughness_change ?? null,
         lostAbilities: lostAll.has(id),
         doesntUntap: doesntUntap.has(id),
       });
@@ -231,6 +241,9 @@ export function marksSignature(marks: ObjectMarks): string {
     look.doesntUntap ? "untap" : "",
     ...look.thisTurn,
     ...look.briefKeywords,
+    ...look.combatKeywords.map((kind) => `combat:${kind}`),
+    look.powerChange != null ? `p${look.powerChange}` : "",
+    look.toughnessChange != null ? `t${look.toughnessChange}` : "",
   ].filter(Boolean);
   return [...marks.tags, ...flags].join("|");
 }
