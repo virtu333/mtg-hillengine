@@ -8,6 +8,7 @@ import {
 import { Explainer, fmtDate, go, Hint, Modal, pct, Term, useApi, useHint, useToast } from '../ui.tsx';
 import { PacketForm } from './Packets.tsx';
 import type { DeckSummary } from '../types.ts';
+import { played, winRate } from '../../shared/stats.ts';
 
 const FORMAT_NAMES: Record<string, string> = { standard: 'Standard', pioneer: 'Pioneer', modern: 'Modern', limited: 'Limited', other: 'Other' };
 const formatName = (f: string) => FORMAT_NAMES[f] ?? '';
@@ -422,7 +423,10 @@ function PlanTab({ d, onEdit }: { d: EventDetail; onEdit: () => void }) {
   const at = (day: string) => (daysBetween(from, day) / total) * 100;
   const todayIso = new Date().toLocaleDateString('en-CA');
   const todayPct = todayIso >= from && todayIso <= to ? at(todayIso) : null;
-  const wins = (r: EventPlan['rows'][number]) => (r.wins + r.losses ? pct(r.wins / (r.wins + r.losses)) : '');
+  const wins = (r: EventPlan['rows'][number]) => {
+    const rec = { w: r.wins, l: r.losses, d: r.draws };
+    return played(rec) ? pct(winRate(rec)) : '';
+  };
   return (
     <div className="col" style={{ gap: 20, maxWidth: 900 }}>
       <div className="card col" style={{ gap: 14 }}>
