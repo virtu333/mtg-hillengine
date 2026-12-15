@@ -11,6 +11,7 @@ import { clearWsSession } from "../../services/multiplayerSession.ts";
 import { saveActiveGame, useGameStore } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
+import { pickedDeckLoaded } from "./teamDeck.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
 import "./teamTable.css";
 import "./teamStart.css";
@@ -151,7 +152,9 @@ export function TeamStart() {
   const [invite, setInvite] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const [deckReady, setDeckReady] = useState(() => deckName != null && loadSavedDeck(deckName) != null);
+  // The deck version the workspace picked: an older list cached under the same name waits for the feed.
+  const version = params.get("version");
+  const [deckReady, setDeckReady] = useState(() => deckName != null && pickedDeckLoaded(deckName, version));
   const [deckMissing, setDeckMissing] = useState(false);
   const [games, setGames] = useState<{ game: LobbyGame; source: LobbySource }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -165,7 +168,7 @@ export function TeamStart() {
     if (deckReady || deckName == null) return;
     const started = Date.now();
     const timer = window.setInterval(() => {
-      if (loadSavedDeck(deckName)) {
+      if (pickedDeckLoaded(deckName, version)) {
         setDeckReady(true);
         window.clearInterval(timer);
       } else if (Date.now() - started > DECK_WAIT_MS) {
@@ -174,7 +177,7 @@ export function TeamStart() {
       }
     }, 400);
     return () => window.clearInterval(timer);
-  }, [deckName, deckReady]);
+  }, [deckName, deckReady, version]);
 
   const playBot = useCallback(() => {
     const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
@@ -378,6 +381,7 @@ export function TeamStart() {
   const hosting = hostingStatus !== "idle";
   let status: string;
   if (deckName == null) status = "No deck was picked.";
+  else if (deckMissing && deckName != null && loadSavedDeck(deckName)) status = `This is an older list of ${deckName} than the one you picked. Reload the page to get it.`;
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
   else if (opponent !== "teammate") status = "Starting…";

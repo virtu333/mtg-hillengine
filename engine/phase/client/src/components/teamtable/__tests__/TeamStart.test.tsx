@@ -3,13 +3,20 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LobbyGame } from "../../../adapter/types.ts";
-import { ACTIVE_DECK_KEY } from "../../../constants/storage.ts";
+import { ACTIVE_DECK_KEY, saveDeckOrigins } from "../../../constants/storage.ts";
 import { useMultiplayerStore, type LobbySource } from "../../../stores/multiplayerStore.ts";
 import { joinable, TeamStart } from "../TeamStart.tsx";
 
 vi.mock("../../../constants/storage.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../constants/storage.ts")>()),
   loadSavedDeck: (name: string) => (name === "Dimir Control (team)" ? { main_deck: [], sideboard: [] } : null),
+}));
+
+// The team feed as last fetched (the real cache lives in IndexedDB).
+let cachedTeamFeed: unknown = null;
+vi.mock("../../../services/feedPersistence.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../services/feedPersistence.ts")>()),
+  getCachedFeed: (id: string) => (id === "team-decks" ? cachedTeamFeed : null),
 }));
 
 vi.mock("../../../services/deckSubmission.ts", async (importOriginal) => ({
@@ -76,6 +83,44 @@ describe("team start page", () => {
     show("vs=goldfish&match=bo1");
     const where = await screen.findByTestId("where");
     expect(where.textContent).toMatch(/^\/game\/[0-9a-f-]+\?mode=ai&difficulty=Goldfish&format=Standard&players=2&match=bo1$/);
+  });
+
+  describe("the list the workspace picked", () => {
+    const feed = (versionId: string) => ({
+      id: "team-decks",
+      name: "Team Decks",
+      version: 1,
+      updated: "2026-12-15T00:00:00Z",
+      decks: [{ name: "Dimir Control (team)", colors: ["U", "B"], main: [], sideboard: [], versionId }],
+    });
+    beforeEach(() => {
+      vi.useFakeTimers();
+      saveDeckOrigins({ "Dimir Control (team)": "team-decks" });
+      cachedTeamFeed = feed("v1");
+    });
+    afterEach(() => {
+      saveDeckOrigins({});
+      cachedTeamFeed = null;
+    });
+
+    it("waits for the picked version instead of launching an older list with the same name", async () => {
+      show("vs=goldfish&match=bo1&version=v2");
+      expect(screen.getByText("Getting your deck…")).toBeInTheDocument();
+      cachedTeamFeed = feed("v2");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(screen.getByTestId("where").textContent).toMatch(/^\/game\//);
+    });
+
+    it("says the list is older than the pick when the feed never brings it", async () => {
+      show("vs=goldfish&match=bo1&version=v2");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(31_000);
+      });
+      expect(screen.getByText(/older list of Dimir Control \(team\)/)).toBeInTheDocument();
+      expect(screen.queryByTestId("where")).toBeNull();
+    });
   });
 
   it("joins a teammate who is waiting", async () => {
