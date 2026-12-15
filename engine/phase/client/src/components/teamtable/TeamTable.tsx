@@ -28,6 +28,7 @@ import { TableGameOver } from "./TableGameOver.tsx";
 import { TableSideboard } from "./TableSideboard.tsx";
 import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
+import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
 import { StepStrip, StopsEditor } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
@@ -131,6 +132,21 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openPanel, setOpenPanel]);
 
+  // "!" opens the problem report, wherever the pointer is. Not while typing.
+  useEffect(() => {
+    if (!canReport()) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "!" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpenPanel("report");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [setOpenPanel]);
+
   const opponent = getBoardOpponentIds(gameState, me)[0] ?? (me === 0 ? 1 : 0);
   // Subscribe so names arriving from the server redraw the plates.
   useMultiplayerStore((s) => s.playerNames);
@@ -214,6 +230,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
               </button>
             )}
             <MotionMenuItems />
+            {canReport() && (
+              <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
+                Report a problem <span className="tt-mk">!</span>
+              </button>
+            )}
             <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
               Settings
             </button>
@@ -225,6 +246,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
                 Concede
               </button>
             )}
+          </div>
+        )}
+        {openPanel === "report" && (
+          <div className="tt-menu" style={{ top: 60, right: 28 }}>
+            <ReportForm viewer={me} onClose={() => setOpenPanel(null)} />
           </div>
         )}
         {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} />}
