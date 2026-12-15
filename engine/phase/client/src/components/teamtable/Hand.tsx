@@ -171,7 +171,7 @@ export function listNames(names: string[]): string {
  * (revealed by Duress, looked at with Deep-Cavern Bat) show their face and name
  * until they leave the hand; a hover drops one into view and opens the preview.
  */
-export function OpponentHand({ playerId }: { playerId: PlayerId }) {
+export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Opens or closes the read panel. */ onRead?: () => void }) {
   const gameState = useGameStore((s) => s.gameState);
   const hand = gameState?.players[playerId]?.hand ?? NO_HAND;
   const objects = gameState?.objects;
@@ -186,8 +186,18 @@ export function OpponentHand({ playerId }: { playerId: PlayerId }) {
   return (
     <div
       data-motion-anchor={`hand:${playerId}`}
-      style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}
+      style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44, pointerEvents: onRead ? "none" : undefined }}
     >
+      {/* The backs open the read panel; the strip around them stays click-through. */}
+      {onRead && hand.length > 0 && (
+        <button
+          type="button"
+          className="tt-read-open"
+          aria-label="Read their hand"
+          onClick={onRead}
+          style={{ pointerEvents: "auto" }}
+        />
+      )}
       {hand.map((id, i) => {
         const obj = objects?.[id];
         const known = obj && drawn.has(id) ? obj : null;
@@ -198,7 +208,8 @@ export function OpponentHand({ playerId }: { playerId: PlayerId }) {
             data-motion-key={`back:${playerId}:${i}`}
             data-known-card={known ? known.name : undefined}
             aria-label={known ? `${known.name}, in their hand` : undefined}
-            style={{ marginRight: -44 }}
+            style={{ marginRight: -44, pointerEvents: onRead ? "auto" : undefined, cursor: onRead ? "pointer" : undefined }}
+            onClick={onRead}
             onMouseEnter={known ? () => peek(known.id, ["In their hand. You've seen it."]) : undefined}
             onMouseLeave={known ? () => unpeek(known.id) : undefined}
           >
