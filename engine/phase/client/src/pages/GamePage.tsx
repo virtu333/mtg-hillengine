@@ -70,8 +70,7 @@ import { DiceRollOverlay } from "../components/animation/DiceRollOverlay.tsx";
 import { UnActionsHost } from "../components/unactions/UnActionsHost.tsx";
 import { ScryOutcomeOverlay } from "../components/animation/ScryOutcomeOverlay.tsx";
 import { flashStartingPlayerContest } from "../game/diceContest.ts";
-import { dispatchLocalMatchConcede } from "../game/dispatch.ts";
-import { clearFinishedGameRecords } from "../services/gamePersistence.ts";
+import { dispatchLocalMatchConcede, reachedEngine } from "../game/dispatch.ts";
 import { loopDetectionModeFromQuery } from "../game/loopDetectionMode.ts";
 import { BattlefieldBackground } from "../components/board/BattlefieldBackground.tsx";
 import { BoardContextMenu } from "../components/board/BoardContextMenu.tsx";
@@ -1400,11 +1399,12 @@ function GamePageContent({
       return;
     }
     void dispatchLocalMatchConcede(playerId)
-      .then(() => {
+      .then((outcome) => {
         // A finished game is never saved, so its last saved position would
-        // still be offered for Resume.
-        if (gameId && useGameStore.getState().gameState?.match_phase === "Completed") {
-          void clearFinishedGameRecords(gameId);
+        // still be offered for Resume. The engine can take the forfeit before
+        // the board shows it, so this goes by the engine's answer.
+        if (gameId && reachedEngine(outcome)) {
+          void clearGame(gameId, { keepActivePointer: true });
         }
       })
       .catch((err) => {

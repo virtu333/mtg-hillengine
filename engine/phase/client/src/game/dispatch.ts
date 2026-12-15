@@ -1438,8 +1438,8 @@ export async function dispatchAction(
  * the bot. The engine records a match forfeit, as the server does online, so
  * the conceded match ends on its result screen instead of leaving the game.
  */
-export async function dispatchLocalMatchConcede(actor: number = getPlayerId()): Promise<void> {
-  await dispatchActionInternal({ type: "ConcedeLocalMatch" }, actor, null);
+export function dispatchLocalMatchConcede(actor: number = getPlayerId()): Promise<DispatchOutcome> {
+  return dispatchActionInternal({ type: "ConcedeLocalMatch" }, actor, null);
 }
 
 /**

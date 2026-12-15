@@ -193,8 +193,13 @@ export function companionCandidates(request: any): any;
 
 /**
  * mtg-hillengine fork: "Concede entire match" in a local best-of-three
- * against the bot. Returns `submit_action`'s outcome shape; a refused forfeit,
- * or any call in a multiplayer session, is a rejection.
+ * against the bot. Online, the server applies the same forfeit for the seat
+ * bound to the connection (server-core `handle_match_concede_outcome`). A
+ * local game has no transport, so, as for [`submit_action`], the caller passes
+ * the local human's seat. Returns `submit_action`'s outcome shape: a forfeit
+ * the engine refuses (not a best-of-three, already over) and any call in a
+ * multiplayer session, where the transport owns match concedes, come back as
+ * a rejection. An error string means only that no game is installed.
  */
 export function concede_local_match(actor: number): any;
 

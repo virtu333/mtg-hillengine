@@ -468,7 +468,14 @@ export async function loadGameStrict(gameId: string): Promise<PersistedGameState
   return state === undefined ? null : migratePersistedGameState(state);
 }
 
-export async function clearGame(gameId: string): Promise<void> {
+/**
+ * `keepActivePointer` (mtg-hillengine fork): a finished bot match keeps the
+ * pointer, which the result screen's Play again reads for the bot's decks.
+ */
+export async function clearGame(
+  gameId: string,
+  { keepActivePointer = false }: { keepActivePointer?: boolean } = {},
+): Promise<void> {
   const pointer = activeGamePointerToken();
   try {
     await withGameWriteLock(gameId, async () => {
@@ -480,24 +487,9 @@ export async function clearGame(gameId: string): Promise<void> {
       await del(P2P_HOST_KEY_PREFIX + gameId, getGameStore());
     });
   } catch { /* best effort */ }
-  if (!ownsActiveGame(gameId, pointer)) return;
+  if (keepActivePointer || !ownsActiveGame(gameId, pointer)) return;
   if (await hasTerminalCleanup(gameId).catch(() => true)) return;
   if (ownsActiveGame(gameId, pointer)) clearActiveGame();
-}
-
-/**
- * mtg-hillengine fork: drop a finished game's saved position and checkpoints,
- * but keep the active-game pointer, which the result screen's Play again reads
- * for the bot's decks. A finished game is never saved, so without this its
- * last saved position would be offered for Resume.
- */
-export async function clearFinishedGameRecords(gameId: string): Promise<void> {
-  try {
-    await withGameWriteLock(gameId, async () => {
-      await del(GAME_KEY_PREFIX + gameId, getGameStore());
-      await del(GAME_CHECKPOINTS_PREFIX + gameId, getGameStore());
-    });
-  } catch { /* best effort */ }
 }
 
 /** Remove every game-scoped record before reusing a game ID for a fresh start. */

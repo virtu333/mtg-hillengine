@@ -3426,8 +3426,8 @@ fn concede_local_match_inner(actor: PlayerId) -> Result<SubmittedAction, String>
         return Ok(refused());
     };
     invalidate_ai_proposals();
-    // The replay log is kept: it replays up to the forfeit, as a game concede's
-    // log replays up to the Concede.
+    // The replay log is kept, and ends at the position before the forfeit: the
+    // forfeit is not a `GameAction`, so it has no replay entry of its own.
     Ok(SubmittedAction::Applied {
         result: Box::new(result),
         takeback: None,
