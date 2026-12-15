@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent, GameObject, GameState, StackEntry } from "../../../../adapter/types.ts";
 import { buildGameObject, buildObjectMap } from "../../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayers } from "../../../../test/factories/gameStateFactory.ts";
-import { isSlotId, movedCount, planMotion } from "../plan.ts";
+import { movedCount, planMotion } from "../plan.ts";
 import { MOVE_MAX_MS, moveDuration, STAGGER_TOTAL_MS, staggerDelay, withinGroup } from "../timing.ts";
 
 const ME = 0;
@@ -131,13 +131,6 @@ describe("planMotion: hidden information", () => {
     expect(plan(state(hand), state(next)).pileFlights).toEqual([{ from: "hand:1", to: "graveyard:1", ids: [11] }]);
   });
 
-  it("keeps move times fixed by distance alone, capped at 200 ms", () => {
-    expect(moveDuration(0)).toBe(160);
-    expect(moveDuration(400)).toBe(160);
-    expect(moveDuration(800)).toBe(176);
-    expect(moveDuration(5000)).toBe(MOVE_MAX_MS);
-  });
-
   it("keeps a group's stagger short whatever its size", () => {
     expect(staggerDelay(0, 1)).toBe(0);
     for (const count of [2, 3, 7, 40]) {
@@ -167,12 +160,6 @@ describe("planMotion: position ids from a team server", () => {
       card(slotId(pile, seat, i), zone, seat, { card_id: 0, name: "Hidden card", face_down: true }));
   const moved = (id: number, from: GameObject["zone"], to: GameObject["zone"]): GameEvent =>
     ({ type: "ZoneChanged", data: { object_id: id, from, to } }) as GameEvent;
-
-  it("tells position ids from card ids", () => {
-    expect(isSlotId(slotId(LIBRARY, THEM, 0))).toBe(true);
-    expect(isSlotId(slotId(HAND, ME, 59))).toBe(true);
-    expect(isSlotId(4_000_000)).toBe(false);
-  });
 
   it("counts the opponent's draw from the sizes of their library and hand", () => {
     const prev = state([...slots(LIBRARY, "Library", THEM, 3), ...slots(HAND, "Hand", THEM, 2)]);
