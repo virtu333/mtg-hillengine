@@ -11,7 +11,7 @@
   "board": "none",
   "studies": [
     {
-      "id": "90b3cd9ffb6a5196",
+      "id": "4eff63f7f17dfda8",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -85,10 +85,10 @@
       ],
       "digest": "306a628b71e500c0791fbff8a9d750171ba56806802b94428b857b7029130938",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 33.62688325000001
+      "seconds": 48.742115920000025
     },
     {
-      "id": "d22bf34a3d926642",
+      "id": "42e13c311e919e1f",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -157,10 +157,10 @@
       ],
       "digest": "c241a720a9bb5d8e4f814449ae93f31eb1b9386b46bb9d96042d7897d9f9c5bf",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.925972787999996
+      "seconds": 39.340351826
     },
     {
-      "id": "e987d2d28421a369",
+      "id": "7718eac53e9a4fac",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -229,10 +229,10 @@
       ],
       "digest": "633ef67c3ab53a47ff13d2070e6d5300a3fc520886d42110dbeda7dc9a5db6f8",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 51.389927773999986
+      "seconds": 89.66626916999998
     },
     {
-      "id": "ee6d1cf36aa898c1",
+      "id": "cf9bbc67298c2531",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -301,10 +301,10 @@
       ],
       "digest": "8cb89f0d87d1f1532d86649315c7d21b3c0a17671e33179f3a3db4c337685f77",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 51.57144443000003
+      "seconds": 82.49902727300004
     },
     {
-      "id": "90ed90b8078ca5ed",
+      "id": "b7b38db89985ed5e",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -394,10 +394,10 @@
       ],
       "digest": "0f441c0f0724ee43440a5cb0f2ef45b7ff4679a81cdf367ea0f4ca4ff2445e08",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 15.225542869000005
+      "seconds": 15.047462411000009
     },
     {
-      "id": "0000505a8f38456b",
+      "id": "2d7e9d5ea1b4f221",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -466,10 +466,10 @@
       ],
       "digest": "44ad376d4e1e51f0cfe004065724a852fc01e7a6de1ce57f581693ce93dce574",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 39.74964412400001
+      "seconds": 37.15885902400001
     },
     {
-      "id": "6171479a29314f1d",
+      "id": "30c2c567f03f7f80",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -548,10 +548,10 @@
       ],
       "digest": "774f71ad5cefc7ff8e38ad81b2fd86c695015fee9af713a529775bfd2d7ce2fe",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 41.86515134300002
+      "seconds": 41.525240183
     },
     {
-      "id": "73bb21ccbc1759a3",
+      "id": "0b25159bdf4b39ae",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -634,10 +634,10 @@
       ],
       "digest": "6f822235cd3f8d2fb020ac18a127526d94b3a2958ffb7eae552e7c4c59f249a5",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 23.39056443900001
+      "seconds": 23.173702544999998
     },
     {
-      "id": "6732aea90b528776",
+      "id": "d6941435515489d9",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -716,10 +716,10 @@
       ],
       "digest": "b1b531344445fb2ff9aa1041c5e7d8ae8673f311bbc3fe2e9d08b45328e5ecc0",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.612608272999998
+      "seconds": 12.085936880999997
     },
     {
-      "id": "f6867c0cd61f08d6",
+      "id": "050e25dfc0b25f8f",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -794,10 +794,10 @@
       ],
       "digest": "a95f8b3ebcc547a8ac00a063692a2daaf845b04f841b0627de210ae91c5dc677",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 55.16756131699999
+      "seconds": 51.698297201999985
     },
     {
-      "id": "965bd045185636b0",
+      "id": "adae93531587e01b",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -866,10 +866,10 @@
       ],
       "digest": "3cb17a9142a34036f8fd53d39e4f6b8f3591bfe0791eb03e8feee958715d2df6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 58.90298705499999
+      "seconds": 28.978889025
     },
     {
-      "id": "5ad3e6bf5e3f9c56",
+      "id": "c4cb9c1cb08ba693",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -938,10 +938,10 @@
       ],
       "digest": "7e7febe3a2d12d8f29f9b63ebce21d723833d3e9e656f9aac8bef557fbc66eca",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 82.44379796899999
+      "seconds": 41.365339035999995
     },
     {
-      "id": "7e18c54e08d87e39",
+      "id": "6668377a83da423b",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1010,10 +1010,10 @@
       ],
       "digest": "ed75c5886504b955f7cb315b74089734278fdc8f01aa0119b82b65233e722c91",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 92.481215772
+      "seconds": 51.33137187999997
     },
     {
-      "id": "bae70cea15d73468",
+      "id": "de3e39c8fbe89c28",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1103,10 +1103,10 @@
       ],
       "digest": "076bb81358212d053882112e1085eb44338d0fbfa68e04b1a627042c6f1ed125",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 18.325786739000012
+      "seconds": 23.545666016000002
     },
     {
-      "id": "dc1da58141c6505c",
+      "id": "04643840931824e2",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1175,10 +1175,10 @@
       ],
       "digest": "623b687c1785c131c5cc1ead6773060cca9241a6f74407f0841225c1208a453b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 25.925897371
+      "seconds": 45.84312276600001
     },
     {
-      "id": "68e2ff9f3e25004b",
+      "id": "ecfbc1313a9450c8",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1257,10 +1257,10 @@
       ],
       "digest": "54c4e78fcc0853e50fccd9548f8e4ac1a2788ee60c44bafb0cbdb278a08ac749",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 36.295029939
+      "seconds": 72.17057258999995
     },
     {
-      "id": "a22d2dc6abcf4796",
+      "id": "e7bfe45e935fbda4",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1343,10 +1343,10 @@
       ],
       "digest": "2eccdc616b882e87d0399b74389f3c10ab62cbcdd42152b07851b7b34f46848d",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 23.61860414399999
+      "seconds": 30.210630921
     },
     {
-      "id": "b27a4154e188ef6e",
+      "id": "66ba2d419238b1fe",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1425,10 +1425,10 @@
       ],
       "digest": "49d295d54530cd67de6322478dadf2053fcd74a4f4bebdf17ea01041e95e9e92",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.877796484000003
+      "seconds": 25.671718913000007
     },
     {
-      "id": "cbfeb89be2dc9c8d",
+      "id": "ebc5cf8b9242cc73",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1503,10 +1503,10 @@
       ],
       "digest": "ff395d617c14b1bd16edda3935d3414a5929d1cd7a74d272c78614070cc5400a",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.353119685999996
+      "seconds": 39.36066448999999
     },
     {
-      "id": "c3b8f0fbfbee308a",
+      "id": "f30ddc9a977facd9",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1569,10 +1569,10 @@
       ],
       "digest": "29c3d96ba28fd1ff29b562c0235c7fb9c7de82981a7a1a624818a13a563952fa",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 49.41233855300001
+      "seconds": 29.222538356999998
     },
     {
-      "id": "da82523e890863a1",
+      "id": "714514f9518fa4c3",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1635,10 +1635,10 @@
       ],
       "digest": "7ee5f64c99d7c5d2eda3b1fd1c1df16eff2973c46c440022e723823efc2add26",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.413105131000005
+      "seconds": 34.394044078000015
     },
     {
-      "id": "10a935f96832b039",
+      "id": "4c1a419d42b8652b",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1723,10 +1723,10 @@
       ],
       "digest": "fe66cec6c534a7427d73a067d7a89d9558e7d0ffb232494e7eb003c4e6515f3e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.949298028
+      "seconds": 24.791590810000002
     },
     {
-      "id": "91244348428b3416",
+      "id": "b2199a249d79b698",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1789,10 +1789,10 @@
       ],
       "digest": "5fa61e237fd9c6f3ec4d9060512762e87e5b90267f44eb2db93dd0cedd9fb241",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.735740234999994
+      "seconds": 28.181698297999997
     },
     {
-      "id": "d86a7a4640cce95f",
+      "id": "385b69add7ab53fe",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1866,10 +1866,10 @@
       ],
       "digest": "a09e9f5d900eb1dac75d40eba00e4a7e28a7bce08c59c251fc1a243596edf66e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 39.164029234000004
+      "seconds": 55.675367717
     },
     {
-      "id": "de8dc910da3511dd",
+      "id": "028065d00c0d6bbb",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1947,10 +1947,10 @@
       ],
       "digest": "699263d7e1917bf2164ed8485a60462d5f665fc2c0e6f1eb46f0b0c34fd3a2d3",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 35.310081284999995
+      "seconds": 26.738128174000003
     },
     {
-      "id": "0a4493dc477f2688",
+      "id": "a3e4732734407ad3",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -2024,10 +2024,10 @@
       ],
       "digest": "e14213b8579b309947181d4a1f05a4383569cbd77b2b0e627e98f9bf7450ea81",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 25.57489676900001
+      "seconds": 22.639507837999997
     },
     {
-      "id": "941e3c96458e90ec",
+      "id": "fd0c161cc6e43ce7",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -2097,10 +2097,10 @@
       ],
       "digest": "89391a4dd847a5774ba96ce7202424c74e060a05678bfd3d14ee685362e22f5b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 35.34638973599999
+      "seconds": 33.956552466000005
     },
     {
-      "id": "61212da5d2a4b838",
+      "id": "c78e639e374a15a5",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2163,10 +2163,10 @@
       ],
       "digest": "10e820cbc68121a1d0f44cd777856f796ec382ef08614db7812dd41f170a9298",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 41.38728729600001
+      "seconds": 67.29290544499999
     },
     {
-      "id": "88aa5e28508216f0",
+      "id": "70ca3756c443922a",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2251,10 +2251,10 @@
       ],
       "digest": "259b8f689b16857f39c2a11b192fab55a57da33a4148be84b1c997824932ffba",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 20.326338949000007
+      "seconds": 37.65407951799999
     },
     {
-      "id": "716c2a1951435292",
+      "id": "bec1b9811df60ed8",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2317,10 +2317,10 @@
       ],
       "digest": "59334bbc845edde8b8fb8bda3a7fc8467ec6604aac879c6269172765d59f285c",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 30.22048960399999
+      "seconds": 53.241187479
     },
     {
-      "id": "fcaf59044af7457d",
+      "id": "66809a05eddb91b8",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2394,10 +2394,10 @@
       ],
       "digest": "757e21ec8fcef17acf5d7543765c7b8f7b449b667da2b557566ebcc9d6f08d0b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 37.81435785699999
+      "seconds": 65.67326460199997
     },
     {
-      "id": "167001be0ac769d9",
+      "id": "190fb4d1676a5c75",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2475,10 +2475,10 @@
       ],
       "digest": "d3fc49274f4d9aa575fa857feca0eb0f8b3a2dc5e08f6afa4420ce075d87048a",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 38.594077658
+      "seconds": 49.00196580099997
     },
     {
-      "id": "bc1141ea9e873240",
+      "id": "ea888c559b288874",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2552,10 +2552,10 @@
       ],
       "digest": "38c3aed85de433b5282de36d0cf65b24679a899e8506654826c454104e2c7f30",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 22.176649441999995
+      "seconds": 23.513659211000014
     },
     {
-      "id": "690c75ee284f4a23",
+      "id": "9c480ddc19f11279",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2625,10 +2625,10 @@
       ],
       "digest": "40b9dc5413332878e24b92cbd281407cf5a8c98c2bcb1d0e467ca0dc18233d2f",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 39.49242849400001
+      "seconds": 41.639956987000005
     },
     {
-      "id": "5d0f8cf146f40d9a",
+      "id": "9762c7102a434328",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2713,10 +2713,10 @@
       ],
       "digest": "abea4286c07c1891afbc2ec0005e863917a4d9dfc51e23cdeb7621d16de84680",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.107687704
+      "seconds": 24.216621325
     },
     {
-      "id": "1be65d704d32388f",
+      "id": "6f6c9c1ab21c83bc",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2779,10 +2779,10 @@
       ],
       "digest": "9aa5af6121fa899063b3d2a414b8d648c3d89a476814e1e990adca612a6b7b58",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 32.90603577299999
+      "seconds": 43.530808341999986
     },
     {
-      "id": "39fd14722294e6f8",
+      "id": "0bfb7172c21fc519",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2856,10 +2856,10 @@
       ],
       "digest": "b39edb1f200b8e4c7a1c1befe73448f84a37872fd76fc4d7c89ee8a53fca0979",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 40.402102334
+      "seconds": 38.762043527999985
     },
     {
-      "id": "0ca84518530d1fd7",
+      "id": "8c21e934a0d74f55",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2937,10 +2937,10 @@
       ],
       "digest": "f2f49ec5595cf2274c502c43e2aaf17779821a48819c559e704f305c2aa2d687",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 30.523054145000003
+      "seconds": 42.41558831000001
     },
     {
-      "id": "f0824be98650bbd6",
+      "id": "42c222986dc069ba",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -3014,10 +3014,10 @@
       ],
       "digest": "40bc85d2029c98eb7fe378f4b8787b03312682127794fac8fc58bd43543aed82",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.526625284
+      "seconds": 18.64811105599999
     },
     {
-      "id": "6bb47363600e205f",
+      "id": "8b017c8f705c9247",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -3087,10 +3087,10 @@
       ],
       "digest": "1dce96fa5a17e461ce52e88880f6c572d05c9577a33b4941bf0f5547ec765120",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 33.920819335000004
+      "seconds": 35.643913078
     },
     {
-      "id": "1e94e02c6439b16a",
+      "id": "b579792800c25316",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3175,10 +3175,10 @@
       ],
       "digest": "5ed4ad679db1f76ca9efbc880dcb68e35436b5a25ee3cae56acd8ce05404ef01",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 18.520354215000005
+      "seconds": 14.266998059999999
     },
     {
-      "id": "35204f69f6a777bd",
+      "id": "78e71661e1ffac24",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3273,10 +3273,10 @@
       ],
       "digest": "3afb9536cb580102bb6372603c536398a25f5ac9594243075e2c2504a60cb519",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 22.288924211999998
+      "seconds": 22.042244494999988
     },
     {
-      "id": "133088553890aadf",
+      "id": "2527948c4d26342f",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3375,10 +3375,10 @@
       ],
       "digest": "690f9de36e2c152c30db05ca2e1aa38648ec7728f3b02df4b0e420526042c009",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 14.664877107999995
+      "seconds": 13.226565477
     },
     {
-      "id": "7045ec8dd579764c",
+      "id": "4129a7cb44c3184a",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3473,10 +3473,10 @@
       ],
       "digest": "323ede3ef88979648e6de8536a5bd83b56a0781cd06a5b7ce07c9bd9cb7afd26",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 11.145776332999999
+      "seconds": 10.171481393999999
     },
     {
-      "id": "63943e20277d0c84",
+      "id": "c71c464e51445f43",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3567,10 +3567,10 @@
       ],
       "digest": "8ebd9b9ec768d0e60fc837c735719b9091181d34e9a9433cc38ecec6a08ab0cd",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 10.702094844000003
+      "seconds": 11.651463792999998
     },
     {
-      "id": "d92182c11203109d",
+      "id": "bc5e1c480b553b92",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3644,10 +3644,10 @@
       ],
       "digest": "7dce02888feee79f2a2e28973ce705ba2043021e45a1e35e153b74653bda2605",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 28.703214190000015
+      "seconds": 42.71257561100001
     },
     {
-      "id": "aa89499808978417",
+      "id": "05c132dbbf00f4da",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3725,10 +3725,10 @@
       ],
       "digest": "0e71b86c5173e8c1584f4f12b661552e537ff1f41be54faacd5962037b35c382",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 22.326654925000003
+      "seconds": 25.7872625
     },
     {
-      "id": "03d334e419b36570",
+      "id": "13f8a7f9fe7907ee",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3802,10 +3802,10 @@
       ],
       "digest": "e56b9dd382d73f33f1cb8d9919f3a23a0a4d27bae608df51e3cfd5ad1d93df07",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 12.477715952000004
+      "seconds": 13.704724511
     },
     {
-      "id": "f5a4908532752d73",
+      "id": "7ecc2f23aa4f338c",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3875,10 +3875,10 @@
       ],
       "digest": "c4f7a720b74ba379c83a3342180b9d0675bb0275697beec6b7ab943b70cbd853",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 26.851759203
+      "seconds": 26.083189222999984
     },
     {
-      "id": "996241c7ee847c2f",
+      "id": "20a1d2473db3dd30",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -3966,10 +3966,10 @@
       ],
       "digest": "533a910bc7474236ba0b0a7f56cf0071f18e2c1cc8c76278fa188dab523335ea",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 32.719995429
+      "seconds": 36.010734066
     },
     {
-      "id": "3ce2cdc399669e01",
+      "id": "65392e62cb12b679",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -4053,10 +4053,10 @@
       ],
       "digest": "5511d65ac23b4bd0ea7c350e6d8e2c961c63e9a7cdbb07b40a1f8db06a80ac04",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.559664412999997
+      "seconds": 18.747975398999987
     },
     {
-      "id": "a7fd34946ca6ee99",
+      "id": "d9e53b31311c1f74",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -4136,10 +4136,10 @@
       ],
       "digest": "ad85befdfd5ef636c3c57db7d978a60346f14bab23c5227383c98fb46493990d",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 29.730356968000006
+      "seconds": 32.584523619
     },
     {
-      "id": "1b294f085f04fdcd",
+      "id": "34708c0f071e09eb",
       "a": {
         "name": "mono-green-landfall",
         "hash": "0cabbae6f93f",
@@ -4227,10 +4227,10 @@
       ],
       "digest": "3a565acddfd73d7fea1fb57d03ffca6179ce9e2a793be81bb051ff0ff5c30af1",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 12.802422044000005
+      "seconds": 15.39579921600001
     },
     {
-      "id": "03bf5a3f5b9c3cb3",
+      "id": "4a2824a94209b79a",
       "a": {
         "name": "mono-green-landfall",
         "hash": "0cabbae6f93f",
@@ -4314,10 +4314,10 @@
       ],
       "digest": "39fc1d7d4275f93f8b3308e7ce33299ebd2760110cc8fe6ba4c3be652dd88622",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 32.790052403999994
+      "seconds": 35.753496853
     },
     {
-      "id": "27ee1949f2fec0b8",
+      "id": "7c6295189ade7a1b",
       "a": {
         "name": "selesnya-aggro",
         "hash": "eb6376808a17",
@@ -4397,9 +4397,9 @@
       ],
       "digest": "1da881d3b2728d0fea7b26a9b5ce5565e2473bc7d3f536cc84b42244722508e2",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 16.87683807800001
+      "seconds": 17.088116404000004
     }
   ],
   "controls": [],
-  "seconds": 467.953543561
+  "seconds": 536.196350068
 }

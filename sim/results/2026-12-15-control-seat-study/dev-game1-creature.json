@@ -11,7 +11,7 @@
   "board": "none",
   "studies": [
     {
-      "id": "90b3cd9ffb6a5196",
+      "id": "4eff63f7f17dfda8",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -85,10 +85,10 @@
       ],
       "digest": "306a628b71e500c0791fbff8a9d750171ba56806802b94428b857b7029130938",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 32.51705235600002
+      "seconds": 76.52963735699997
     },
     {
-      "id": "13b21b97598e20a5",
+      "id": "3d61cae0602dfacc",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -157,10 +157,10 @@
       ],
       "digest": "ff68f6439b566f9f424a1377e191ad6a20b4cc1791cf8502a788db69bc605644",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 26.97799050999999
+      "seconds": 51.81336258199998
     },
     {
-      "id": "e987d2d28421a369",
+      "id": "7718eac53e9a4fac",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -229,10 +229,10 @@
       ],
       "digest": "633ef67c3ab53a47ff13d2070e6d5300a3fc520886d42110dbeda7dc9a5db6f8",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 53.54421717400001
+      "seconds": 129.53668633699996
     },
     {
-      "id": "ee6d1cf36aa898c1",
+      "id": "cf9bbc67298c2531",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -301,10 +301,10 @@
       ],
       "digest": "8cb89f0d87d1f1532d86649315c7d21b3c0a17671e33179f3a3db4c337685f77",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 58.36842160100001
+      "seconds": 137.78617694099998
     },
     {
-      "id": "90ed90b8078ca5ed",
+      "id": "b7b38db89985ed5e",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -394,10 +394,10 @@
       ],
       "digest": "0f441c0f0724ee43440a5cb0f2ef45b7ff4679a81cdf367ea0f4ca4ff2445e08",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.971893260999998
+      "seconds": 41.844371970999994
     },
     {
-      "id": "0000505a8f38456b",
+      "id": "2d7e9d5ea1b4f221",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -466,10 +466,10 @@
       ],
       "digest": "44ad376d4e1e51f0cfe004065724a852fc01e7a6de1ce57f581693ce93dce574",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 42.73927840199999
+      "seconds": 109.90965986200001
     },
     {
-      "id": "a2fd52f80c924ce8",
+      "id": "3d814c7607dc6c05",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -503,22 +503,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 55,
-        "l": 45,
+        "w": 56,
+        "l": 44,
         "d": 0
       },
       "win_rate": {
-        "p": 0.55,
-        "lo": 0.45200000000000007,
-        "hi": 0.648
+        "p": 0.56,
+        "lo": 0.464471156188301,
+        "hi": 0.6555288438116991
       },
       "unresolved_range": [
-        0.55,
-        0.55
+        0.56,
+        0.56
       ],
       "on_play": {
-        "w": 31,
-        "l": 19,
+        "w": 32,
+        "l": 18,
         "d": 0
       },
       "on_draw": {
@@ -527,8 +527,8 @@
         "d": 0
       },
       "game1": {
-        "w": 55,
-        "l": 45,
+        "w": 56,
+        "l": 44,
         "d": 0
       },
       "post_board": null,
@@ -539,19 +539,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 19.82,
+      "mean_turns": 19.88,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "e3fbda6a76c1e1e1a13bcd85fa66948209c51b7efec6455e6d3f174454d4a920",
+      "digest": "854c7fecc685b8d0030aaa8309c0659a797c9d3b379fc2e3a9121b54a8e8f13c",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 48.29154009400002
+      "seconds": 127.875965875
     },
     {
-      "id": "48e70bc25d61c829",
+      "id": "f1eb45e80c164017",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -634,10 +634,10 @@
       ],
       "digest": "d13e41e9a24232bdd899e19e63f7b90a43d3085f8701e557a9b5532c11223277",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.519638388
+      "seconds": 66.457581542
     },
     {
-      "id": "c4a606bc215f8600",
+      "id": "c33231922cb17a37",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -716,10 +716,10 @@
       ],
       "digest": "b1b531344445fb2ff9aa1041c5e7d8ae8673f311bbc3fe2e9d08b45328e5ecc0",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.106989813000002
+      "seconds": 37.59165179800001
     },
     {
-      "id": "eeddca05b36284fb",
+      "id": "7ce7e6fcf2271fb5",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -794,10 +794,10 @@
       ],
       "digest": "a95f8b3ebcc547a8ac00a063692a2daaf845b04f841b0627de210ae91c5dc677",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 34.055977986
+      "seconds": 83.32069398799999
     },
     {
-      "id": "40bc61ee1478d0d4",
+      "id": "9d4474a3ac906b3d",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -866,10 +866,10 @@
       ],
       "digest": "021307d2f44d56cc45269a2299fd9c5cada858e63153f8a5c11e21d90a0d9cf0",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 27.848900889
+      "seconds": 54.038285877000014
     },
     {
-      "id": "5ad3e6bf5e3f9c56",
+      "id": "c4cb9c1cb08ba693",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -938,10 +938,10 @@
       ],
       "digest": "7e7febe3a2d12d8f29f9b63ebce21d723833d3e9e656f9aac8bef557fbc66eca",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 40.567984284000005
+      "seconds": 75.646514951
     },
     {
-      "id": "7e18c54e08d87e39",
+      "id": "6668377a83da423b",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1010,10 +1010,10 @@
       ],
       "digest": "ed75c5886504b955f7cb315b74089734278fdc8f01aa0119b82b65233e722c91",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 49.44550294600002
+      "seconds": 91.35033021400002
     },
     {
-      "id": "bae70cea15d73468",
+      "id": "de3e39c8fbe89c28",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1103,10 +1103,10 @@
       ],
       "digest": "076bb81358212d053882112e1085eb44338d0fbfa68e04b1a627042c6f1ed125",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 23.52997833600001
+      "seconds": 54.01386729499998
     },
     {
-      "id": "dc1da58141c6505c",
+      "id": "04643840931824e2",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1175,10 +1175,10 @@
       ],
       "digest": "623b687c1785c131c5cc1ead6773060cca9241a6f74407f0841225c1208a453b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 30.8245071
+      "seconds": 51.625031061000016
     },
     {
-      "id": "0f1c6ab1a949bb5a",
+      "id": "5a66614d3bc8acd1",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1257,10 +1257,10 @@
       ],
       "digest": "0fd3e533587aa392d49a1c59df2af204fcc69d6326a36de0c1e735c0e96f4efe",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 41.89807244100001
+      "seconds": 81.653989348
     },
     {
-      "id": "6ab66345f5c32a6d",
+      "id": "396de02a429210f8",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1343,10 +1343,10 @@
       ],
       "digest": "4bf3435a86fc0f23b3f4ee1b4f5eef0abcffaef0e4ad822ae06755ff5bcf435e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 25.966024409999996
+      "seconds": 69.013035291
     },
     {
-      "id": "f0187ef0d3fd9089",
+      "id": "a58ed38bf431c497",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1425,10 +1425,10 @@
       ],
       "digest": "49d295d54530cd67de6322478dadf2053fcd74a4f4bebdf17ea01041e95e9e92",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 14.797903639
+      "seconds": 34.63380683299999
     },
     {
-      "id": "294a3a579d12ef89",
+      "id": "1e532390d0f386e8",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1503,10 +1503,10 @@
       ],
       "digest": "ff395d617c14b1bd16edda3935d3414a5929d1cd7a74d272c78614070cc5400a",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 22.410093749999994
+      "seconds": 56.26793757799998
     },
     {
-      "id": "e8e8423e97986a3c",
+      "id": "a978ff9ae3dbc3dc",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1569,10 +1569,10 @@
       ],
       "digest": "bca6e14d3f23633bf67c0f80199efc3ff9f58415938b59c60ddfe464b42d2485",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 23.995970619000005
+      "seconds": 65.63235894600001
     },
     {
-      "id": "4454f90ab2696c30",
+      "id": "198bd23ccb47e987",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1627,18 +1627,18 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 16.1,
+      "mean_turns": 16.06,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "39abf72a048e0d2a0ff725bb72c09f5f0517758c0aacf908027df9621f550e9e",
+      "digest": "f5bd9940f61c49c377b2fed0039e6a77f0564ce2ea7092e8be5e93ee8c1571a5",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.365045989999995
+      "seconds": 66.31526956799999
     },
     {
-      "id": "17c1c7bd2b87d4f7",
+      "id": "215f33d0bcfa6228",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1723,10 +1723,10 @@
       ],
       "digest": "d1a7163f3b14f3ea3acc0a3de9f874f8e49a99bfd4534f3426d53d1d0c0e7780",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 12.466717764999999
+      "seconds": 35.19408463800002
     },
     {
-      "id": "e24ad5fdc63d0012",
+      "id": "e6df177721470dcb",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1789,10 +1789,10 @@
       ],
       "digest": "d03e4e9592e75fa7bfb0bda1f9fc14fa71b964b6fdfc7257feab05c70f56d812",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 18.062217665
+      "seconds": 46.414521210999986
     },
     {
-      "id": "7efaedced7208cc6",
+      "id": "1bb29586b8268bdc",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1866,10 +1866,10 @@
       ],
       "digest": "bdc3b29bb1c0f0906247687f246200d40abb26adb72efff1338c212be9b598f6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 28.171268902999987
+      "seconds": 83.33703711300001
     },
     {
-      "id": "457925a78cc34fc0",
+      "id": "faf8f7907d24cebc",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1947,10 +1947,10 @@
       ],
       "digest": "de7feaaa52e3b3c09916fa1ef17ef367df18b932a15bb5f7df010443b42b3025",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 18.82989710100001
+      "seconds": 49.90981503300001
     },
     {
-      "id": "f042a9b502253e45",
+      "id": "7864e40db6a6540f",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -2024,10 +2024,10 @@
       ],
       "digest": "e723026f5ceb95e6d83541fce44bd2ab61cdc4f1c32168d988f2ec07eab4a8ce",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.007741363000001
+      "seconds": 35.79924554899999
     },
     {
-      "id": "f68c5b5bab88dc5e",
+      "id": "051d00e76ea8c701",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -2097,10 +2097,10 @@
       ],
       "digest": "c941dd75d726803acac25f02bd4bed7b837b0ff34c5d29b7ee2403bca67c8438",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 16.853224290999997
+      "seconds": 47.507993221000014
     },
     {
-      "id": "61212da5d2a4b838",
+      "id": "c78e639e374a15a5",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2163,10 +2163,10 @@
       ],
       "digest": "10e820cbc68121a1d0f44cd777856f796ec382ef08614db7812dd41f170a9298",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 40.85652553499999
+      "seconds": 93.474750211
     },
     {
-      "id": "88aa5e28508216f0",
+      "id": "70ca3756c443922a",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2251,10 +2251,10 @@
       ],
       "digest": "259b8f689b16857f39c2a11b192fab55a57da33a4148be84b1c997824932ffba",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 21.603811103
+      "seconds": 39.70718269300001
     },
     {
-      "id": "716c2a1951435292",
+      "id": "bec1b9811df60ed8",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2317,10 +2317,10 @@
       ],
       "digest": "59334bbc845edde8b8fb8bda3a7fc8467ec6604aac879c6269172765d59f285c",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 32.39419699699999
+      "seconds": 73.45691976299999
     },
     {
-      "id": "2602521f058f2326",
+      "id": "e5b5956de02cc9b4",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2394,10 +2394,10 @@
       ],
       "digest": "b0f36013db83be291219530ebd43d8ceb25afc26cf295b9250e17a0155edf781",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 42.13021915499999
+      "seconds": 108.25035201500003
     },
     {
-      "id": "28a5528414a97b7c",
+      "id": "a16298bfb2169707",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2475,10 +2475,10 @@
       ],
       "digest": "f3b8b37736311994a8cbf955139254368ffaf519137ace85c45691d24c30de58",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 44.042066052
+      "seconds": 110.09315116000005
     },
     {
-      "id": "eb1a6aaa0ad5b4a7",
+      "id": "a7719e2ee5373bdc",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2552,10 +2552,10 @@
       ],
       "digest": "38c3aed85de433b5282de36d0cf65b24679a899e8506654826c454104e2c7f30",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 26.684666289999996
+      "seconds": 64.82980745900001
     },
     {
-      "id": "18664a571356a22b",
+      "id": "fdf7809aacbb6b67",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2625,10 +2625,10 @@
       ],
       "digest": "40b9dc5413332878e24b92cbd281407cf5a8c98c2bcb1d0e467ca0dc18233d2f",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 41.52729405400002
+      "seconds": 106.00403742399997
     },
     {
-      "id": "5d0f8cf146f40d9a",
+      "id": "9762c7102a434328",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2713,10 +2713,10 @@
       ],
       "digest": "abea4286c07c1891afbc2ec0005e863917a4d9dfc51e23cdeb7621d16de84680",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 19.118175524999987
+      "seconds": 50.36045776
     },
     {
-      "id": "1be65d704d32388f",
+      "id": "6f6c9c1ab21c83bc",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2779,10 +2779,10 @@
       ],
       "digest": "9aa5af6121fa899063b3d2a414b8d648c3d89a476814e1e990adca612a6b7b58",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 34.850710056
+      "seconds": 94.897868004
     },
     {
-      "id": "338020eb8aa54504",
+      "id": "58933f9537992a77",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2856,10 +2856,10 @@
       ],
       "digest": "02d64432160c2eea669492884ee0fcdc8c8162ed28de81e4a313088315f09eaa",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 39.046119515
+      "seconds": 115.02048092600002
     },
     {
-      "id": "aebed7eb32b55cdf",
+      "id": "c3c836bc458ad81a",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2937,10 +2937,10 @@
       ],
       "digest": "facbd7d82ae00af330e2d66e0cf5fe8a7b7e155cff0256edf23375ba2cb9cb91",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 35.331627158
+      "seconds": 92.62921741500003
     },
     {
-      "id": "c508b09c1d52172a",
+      "id": "b8312055a3f97a18",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -3014,10 +3014,10 @@
       ],
       "digest": "0e7e9424ee8bdea9ffbdc1692fd12fc6bfa0ee75ce4af0cbbf02a5e6dc95fcc6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.12056815099999
+      "seconds": 43.715465098999985
     },
     {
-      "id": "c0394318cdd2074a",
+      "id": "2752bcf9d04752ef",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -3087,10 +3087,10 @@
       ],
       "digest": "1dce96fa5a17e461ce52e88880f6c572d05c9577a33b4941bf0f5547ec765120",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 33.175668103
+      "seconds": 88.49460525700002
     },
     {
-      "id": "1e94e02c6439b16a",
+      "id": "b579792800c25316",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3175,10 +3175,10 @@
       ],
       "digest": "5ed4ad679db1f76ca9efbc880dcb68e35436b5a25ee3cae56acd8ce05404ef01",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 12.737551980000001
+      "seconds": 37.43445661699999
     },
     {
-      "id": "8d11e7516e27e4c5",
+      "id": "12638ff89d629c3b",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3273,10 +3273,10 @@
       ],
       "digest": "cbf71e6cf7d45327b433d661582a700f9cdf3fc48f44780d50c2c574ef126205",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 21.663954921999995
+      "seconds": 57.787775366999995
     },
     {
-      "id": "26cad0d4883488a5",
+      "id": "c0c6f9f4675603cc",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3375,10 +3375,10 @@
       ],
       "digest": "fca48649b479d5b28bf14c06a834c2bae8a82ec4a5c78883e1cf28b41237af24",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.917269486000002
+      "seconds": 24.969448709000005
     },
     {
-      "id": "a28531396dae69cd",
+      "id": "426815645ec2a58a",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3473,10 +3473,10 @@
       ],
       "digest": "671a0628265f4f37fdc28349b159f8018636e45b0f3920f65fe99f872723f848",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 11.115557699000002
+      "seconds": 19.831291220000004
     },
     {
-      "id": "7a8878e58ab6610a",
+      "id": "c436fae3a19673e3",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3567,10 +3567,10 @@
       ],
       "digest": "8ebd9b9ec768d0e60fc837c735719b9091181d34e9a9433cc38ecec6a08ab0cd",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 12.400226436999995
+      "seconds": 23.022774372999997
     },
     {
-      "id": "088d60f0201238ad",
+      "id": "786f28891398dc9c",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3644,10 +3644,10 @@
       ],
       "digest": "0bda114aefc9f22646dd8102fccdf682d64cf63bb3bf6381219554fdd693cc6a",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 30.966757306000012
+      "seconds": 62.90784565699999
     },
     {
-      "id": "43cc52337a85d93e",
+      "id": "253fbcbb13ab4b59",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3725,10 +3725,10 @@
       ],
       "digest": "cbc3f2bd9de8a00af4e19a918650e6d935ad688b0216d874c548c42e7684916e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.61142294600001
+      "seconds": 70.98162510299998
     },
     {
-      "id": "fbda557f2813e554",
+      "id": "7307af01513fcf39",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3802,10 +3802,10 @@
       ],
       "digest": "2b8507bbeb2bf3d073473b9dd1a98b51f69a2f4a6e8f3b8854c3caa3a2f804a6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.543466971999997
+      "seconds": 34.059901781000015
     },
     {
-      "id": "312175b4e9cc065d",
+      "id": "ddb5c3315a534024",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3875,10 +3875,10 @@
       ],
       "digest": "c4f7a720b74ba379c83a3342180b9d0675bb0275697beec6b7ab943b70cbd853",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 25.453490753000004
+      "seconds": 66.00442161199997
     },
     {
-      "id": "e43b5a73b0e61bce",
+      "id": "24ca6bdb4beb1225",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -3964,12 +3964,12 @@
         "Game 1 only: no sideboards and no match points.",
         "5 cards across the two decks are not verified."
       ],
-      "digest": "e7674967983e756238c64568a8e08e520b84fab00614af9938621a1370c201f0",
+      "digest": "e51e965601be09fdcada21d78f9e9031d0ed9d04ba63a5b0bade678068688ff6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 35.070642108
+      "seconds": 90.75174455000001
     },
     {
-      "id": "772aa377ac3805ca",
+      "id": "ba021def0d6588f7",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -4044,19 +4044,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 11.85,
+      "mean_turns": 11.81,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "4 cards across the two decks are not verified."
       ],
-      "digest": "2a4a90017fa9ff4d89b9bdb10ac751844890e3ecd4b38351108171a6b025590a",
+      "digest": "feaf6168912d267ff44b63427654fb67b1d016b77f088d0f6efe1ec8a9464f26",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.472458343000003
+      "seconds": 49.42696206499999
     },
     {
-      "id": "1bcd66cb69f29c22",
+      "id": "98a1bd21368461eb",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -4091,22 +4091,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 38,
-        "l": 62,
+        "w": 39,
+        "l": 61,
         "d": 0
       },
       "win_rate": {
-        "p": 0.38,
-        "lo": 0.28479999999999994,
-        "hi": 0.47520000000000007
+        "p": 0.39,
+        "lo": 0.2918401303994346,
+        "hi": 0.4881598696005654
       },
       "unresolved_range": [
-        0.38,
-        0.38
+        0.39,
+        0.39
       ],
       "on_play": {
-        "w": 21,
-        "l": 29,
+        "w": 22,
+        "l": 28,
         "d": 0
       },
       "on_draw": {
@@ -4115,8 +4115,8 @@
         "d": 0
       },
       "game1": {
-        "w": 38,
-        "l": 62,
+        "w": 39,
+        "l": 61,
         "d": 0
       },
       "post_board": null,
@@ -4127,19 +4127,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 11.77,
+      "mean_turns": 11.76,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "4e7e48c94fd0e7ddf8a176bd0dac0e3652b452642cf47a9e776622ab4f54f6c6",
+      "digest": "715d83b49fb42bfd60d50f15b3342404e1f7faf6d2bce30a1c0a31aefff3cc36",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 34.662322421999995
+      "seconds": 86.39924368600002
     },
     {
-      "id": "e893beb5dac37122",
+      "id": "3c600879dc73be26",
       "a": {
         "name": "mono-green-landfall",
         "hash": "0cabbae6f93f",
@@ -4227,10 +4227,10 @@
       ],
       "digest": "6023b7ae7861046a4891616818b87d00ed3d76c6b88167e2412daa88a312f09b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 15.332433785000008
+      "seconds": 39.39069953100002
     },
     {
-      "id": "dba807cda8d6f55b",
+      "id": "c2b18f716b7755e0",
       "a": {
         "name": "mono-green-landfall",
         "hash": "0cabbae6f93f",
@@ -4314,10 +4314,10 @@
       ],
       "digest": "d06aee1e5f45c049696a18e9520a3749f90f9b807dc0f786bd6df2a6b136ddad",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 34.298466895999994
+      "seconds": 91.20730532800003
     },
     {
-      "id": "da235109d2b4f245",
+      "id": "2b4cae08e22095b2",
       "a": {
         "name": "selesnya-aggro",
         "hash": "eb6376808a17",
@@ -4397,9 +4397,9 @@
       ],
       "digest": "84c3a74005984ceb4a85238aee3dd90b3b71028e08a96fe273fcfe4d5ecc8e42",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 20.8813697
+      "seconds": 45.84524837300001
     }
   ],
   "controls": [],
-  "seconds": 425.440490073
+  "seconds": 1037.816479006
 }

@@ -9,8 +9,8 @@ Exploratory. This is a review of a second study made outside the project: what o
 - The cause is the one the first study found for Mono-Green's warp and crew: with a land play on offer the lookahead only compares lands, and the rule policy plays the land first.
 - Taken from it: its eight positions and its ninth (a diagnostic the checker could not score), in `positions/4c-control-seat.pos`, and one addition to the position checker so the ninth can be scored. The default pilot of that day failed all nine on every seed.
 - Dave chose to fix the order as well (2026-12-15). The default pilot now casts a spell that may find a land before the land, when it would cast it next anyway and the lands in play pay for it the same way, and it weighs a warp or a crew that the land's trigger should see against playing the land first. Of the four positions about order (two from this study, two from the first), it passes three on every seed and Stock Up before the land on 83 of 100; on the other 17 it does not cast Stock Up that turn.
-- In the study's 400 games Control now casts Stock Up before its land on 127 turns (30 before) and Tablet on 91 (19), and Mono-Green crews before its land on 52 (7).
-- The fix is correct play and not a calibration fix. On the 11 development decks the spell decks win 38.4% of games against the creature decks with it and without it (+0.0 points, range −1.0 to +1.0). Public matches have them at 48 to 54%.
+- In the study's 400 games Control now casts Stock Up before its land on 123 turns (30 before) and Tablet on 90 (19), and Mono-Green crews before its land on 52 (7).
+- The fix is correct play and not a calibration fix. On the 11 development decks the spell decks win 38.5% of games against the creature decks with it and 38.4% without it (+0.2 points, range −0.8 to +1.1). Public matches have them at 48 to 54%.
 
 ## What the study was
 
@@ -94,7 +94,7 @@ The land stays first in four cases:
 - The new land would help pay. With Steam Vents and two Mountains in play, an Island in hand pays Stock Up's blue and leaves the Vents open for either colour; before the Island, the Vents pay it. That is another line, not the same line in a better order.
 - The new land could pay for "counter target spell unless its controller pays": the opponent has an untapped land that makes blue mana, and the new land would be one of two or more left open while the spell is on the stack.
 - The land would show a hidden card as it enters (a surveil land). The copy holds the real library, so the pilot asks nothing there.
-- The play counts lands (Consult the Star Charts looks at one card more with the land played).
+- The play counts lands (Consult the Star Charts looks at one card more with the land played; Mysteries of the Deep draws a third card after it).
 
 **A warp or a crew that the land's trigger should see is weighed beside the lands.** A landfall permanent that only its warp cost puts down before the land, and a crew while a landfall permanent is in play, are tried like another land: on the same deals, with the land first in a tie. The policy already cast a landfall permanent in full before the land.
 
@@ -119,10 +119,10 @@ The study's 400 game ones of 4c Control against Mono-Green Landfall, traced agai
 
 | | Before | After |
 | --- | ---: | ---: |
-| Stock Up cast, then a land played | 30 turns | 127 |
-| A land played, then Stock Up cast | 250 | 154 |
-| Tablet of Discovery cast, then a land played | 19 | 91 |
-| A land played, then Tablet cast | 325 | 252 |
+| Stock Up cast, then a land played | 30 turns | 123 |
+| A land played, then Stock Up cast | 250 | 155 |
+| Tablet of Discovery cast, then a land played | 19 | 90 |
+| A land played, then Tablet cast | 325 | 246 |
 | Worldwagon crewed, then a land played | 7 | 52 |
 | A land played, then Worldwagon crewed | 95 | 47 |
 | Harmonizer warped, then a land played | 3 | 5 |
@@ -143,17 +143,28 @@ Four runs of the 11 development decks on the same seeds (`--pairs 50 --seed 1001
 | Run | Spell side | Change (range over the 30 pairings) | Pairings with other games |
 | --- | ---: | --- | ---: |
 | No deck with the fix (`skilled-noO`, `dev-game1-off.json`) | 38.4% | | |
-| Every deck with it (`skilled`, `dev-game1.json`) | 38.4% | +0.0 (−1.0 to +1.0) | 55 of 55 |
-| The six spell decks only (`dev-game1-spell.json`) | 38.5% | +0.1 (−0.6 to +0.9) | 45 |
-| The five creature decks only (`dev-game1-creature.json`) | 38.2% | −0.1 (−0.8 to +0.5) | 31 |
+| Every deck with it (`skilled`, `dev-game1.json`) | 38.5% | +0.2 (−0.8 to +1.1) | 55 of 55 |
+| The six spell decks only (`dev-game1-spell.json`) | 38.5% | +0.2 (−0.5 to +0.8) | 45 |
+| The five creature decks only (`dev-game1-creature.json`) | 38.3% | −0.1 (−0.8 to +0.6) | 31 |
 
-No change that can be told from noise, for either side or for both. By deck the largest moves are Dimir Midrange −1.4 and Azorius Momo and Izzet Prowess +1.0 each against the creature decks with only the spell decks on it (4c Control +0.6), and Lifegain +1.8 and Mono-Green Landfall −1.2 against the spell decks with only the creature decks on it. Each of those is a share of 500 or 600 games, where two unrelated runs would differ by about 3 points.
+No change that can be told from noise, for either side or for both. By deck the largest moves are Azorius Momo +1.2 and Dimir Midrange −1.0 against the creature decks with only the spell decks on it (4c Control +0.6), and Lifegain +1.7 and Mono-Green Landfall −1.2 against the spell decks with only the creature decks on it. Each of those is a share of 500 or 600 games, where two unrelated runs would differ by about 3 points.
 
-Run time is the same: the two runs with one side on the fix took 1,548 and 1,537 core-seconds, and on the first build a run without the fix took 1,516 and one with every deck on it 1,520. (The first two rows of this table shared the machine with another job and can't be timed.)
+Run time was the same on the two builds before this one: on the first a run without the fix took 1,516 core-seconds and one with every deck on it 1,520, and on the second the two runs with one side on the fix took 1,548 and 1,537. The four runs of this table shared the machine with other jobs and can't be timed; what changed after the second build (below) adds no lookahead.
 
-The first build, with the wider check for open mana, measured the same way: +0.2 (−0.7 to +1.1) with every deck on it, +0.3 with the spell decks only, −0.1 with the creature decks only.
+The two earlier builds, measured the same way: the first, with the wider check for open mana, +0.2 (−0.7 to +1.1) with every deck on it, +0.3 with the spell decks only, −0.1 with the creature decks only; the second +0.0 (−1.0 to +1.0), +0.1 and −0.1.
 
 The earlier version in `README.md` ("tried and left off") lost the spell decks 1.5 points with every deck on it. It weighed "the spell first" against "the land first" as options of one lookahead, so it could also change whether the spell was cast; this one cannot.
+
+### What an independent review changed
+
+The pull request was read by a reviewer who was given the code and not this write-up. Four findings changed the pilot, each with a test that fails without its fix; the numbers above are from the build with all four.
+
+- **"This play, then keep the mana open" lost its second half.** When the lookahead's answer on the copy was Stock Up and then holding the rest of the mana, the pilot cast Stock Up before the land and then forgot the hold. The hold now comes with the play.
+- **A spell that counts a land this turn.** The check for "the play counts lands" read only "lands you control", so Mysteries of the Deep (a third card if a land entered this turn) went before the land. A spell with any line about landfall or a land entering now stays behind the land. A draw that belongs to another player ("its controller draws a card") no longer counts as finding a card either. Over the whole card pool 14 cards change, all to "the land first".
+- **The look budget.** The question on the copy could use up a game's last looks, and the stored answer was then dropped. It is now followed, and no new question is asked past the budget.
+- **The pilot's own guards.** The answer came from a fresh copy of the rule policy, without what the pilot had ruled out this turn. The pilot now checks the play against its own rules before moving it.
+
+The check for open blue mana reads only lands and is documented as rough.
 
 ## Not taken, and why
 

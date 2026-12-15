@@ -11,7 +11,7 @@
   "board": "none",
   "studies": [
     {
-      "id": "161809e2507ac2e7",
+      "id": "d262327146c62d27",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -76,19 +76,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 17.06,
+      "mean_turns": 17.14,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "d7ac9f68f74849ec33b2a45885d24932b8b696842d433fd6ce303177dcfec2f7",
+      "digest": "5e28f5da2a5e814bed14971e7ae1a491c0e7bbb03867e63316cf8e7dd55ffb19",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 67.80692768900002
+      "seconds": 34.79108021199999
     },
     {
-      "id": "be290db368686f20",
+      "id": "a4e77e2de4f24f46",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -112,18 +112,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 66,
-        "l": 34,
+        "w": 65,
+        "l": 35,
         "d": 0
       },
       "win_rate": {
-        "p": 0.66,
-        "lo": 0.5786553013405299,
-        "hi": 0.7413446986594702
+        "p": 0.65,
+        "lo": 0.5695761229484676,
+        "hi": 0.7304238770515324
       },
       "unresolved_range": [
-        0.66,
-        0.66
+        0.65,
+        0.65
       ],
       "on_play": {
         "w": 37,
@@ -131,13 +131,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 29,
-        "l": 21,
+        "w": 28,
+        "l": 22,
         "d": 0
       },
       "game1": {
-        "w": 66,
-        "l": 34,
+        "w": 65,
+        "l": 35,
         "d": 0
       },
       "post_board": null,
@@ -148,19 +148,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 17.29,
+      "mean_turns": 17.31,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "024b857a2b4b4af2ff0724dfd754d3d7368644cf1c9fe6a2310c76f31ca0efa3",
+      "digest": "111c39d29c793fccc13a0f4e2d943b4f94d4d019a156651f8b24851ad4cc293c",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 49.250916856
+      "seconds": 31.682969669000006
     },
     {
-      "id": "bb270addb568b7df",
+      "id": "93c9333e4700a482",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -184,22 +184,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 50,
-        "l": 50,
+        "w": 51,
+        "l": 49,
         "d": 0
       },
       "win_rate": {
-        "p": 0.5,
-        "lo": 0.4114562255152854,
-        "hi": 0.5885437744847146
+        "p": 0.51,
+        "lo": 0.4193128454520708,
+        "hi": 0.6006871545479292
       },
       "unresolved_range": [
-        0.5,
-        0.5
+        0.51,
+        0.51
       ],
       "on_play": {
-        "w": 31,
-        "l": 19,
+        "w": 32,
+        "l": 18,
         "d": 0
       },
       "on_draw": {
@@ -208,8 +208,8 @@
         "d": 0
       },
       "game1": {
-        "w": 50,
-        "l": 50,
+        "w": 51,
+        "l": 49,
         "d": 0
       },
       "post_board": null,
@@ -220,19 +220,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 18.29,
+      "mean_turns": 18.3,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "3b89deaf2a8092e03c46fb8f05387aa73b96867683697ff581883c9e92f26cfe",
+      "digest": "e79090cb9b9e07850e607e64dc06071cbec1c89e5fe7973765dbb4746d0d4478",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 90.93118304700002
+      "seconds": 85.610463725
     },
     {
-      "id": "eba57a7772b60099",
+      "id": "0fb81046a0d5dae4",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -256,22 +256,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 46,
-        "l": 54,
+        "w": 48,
+        "l": 52,
         "d": 0
       },
       "win_rate": {
-        "p": 0.46,
-        "lo": 0.35966775194385414,
-        "hi": 0.5603322480561459
+        "p": 0.48,
+        "lo": 0.3792,
+        "hi": 0.5808
       },
       "unresolved_range": [
-        0.46,
-        0.46
+        0.48,
+        0.48
       ],
       "on_play": {
-        "w": 26,
-        "l": 24,
+        "w": 28,
+        "l": 22,
         "d": 0
       },
       "on_draw": {
@@ -280,8 +280,8 @@
         "d": 0
       },
       "game1": {
-        "w": 46,
-        "l": 54,
+        "w": 48,
+        "l": 52,
         "d": 0
       },
       "post_board": null,
@@ -292,19 +292,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 22.37,
+      "mean_turns": 22.25,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "c1bc6791370268eb60bdd47e4d5c654954432d12bb3e846e614bea74f4d3acfa",
+      "digest": "cc4e25ea49eb5f8d75dd3405389d37648cf67bade8d5ac91beb653c15f6c6bef",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 77.42560087500006
+      "seconds": 73.08254892400001
     },
     {
-      "id": "37fc50d1d155f124",
+      "id": "27eacdcccc65b436",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -349,32 +349,32 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 40,
-        "l": 60,
+        "w": 42,
+        "l": 58,
         "d": 0
       },
       "win_rate": {
-        "p": 0.4,
-        "lo": 0.3114562255152854,
-        "hi": 0.48854377448471464
+        "p": 0.42,
+        "lo": 0.3256271225404247,
+        "hi": 0.5143728774595753
       },
       "unresolved_range": [
-        0.4,
-        0.4
+        0.42,
+        0.42
       ],
       "on_play": {
-        "w": 22,
-        "l": 28,
+        "w": 23,
+        "l": 27,
         "d": 0
       },
       "on_draw": {
-        "w": 18,
-        "l": 32,
+        "w": 19,
+        "l": 31,
         "d": 0
       },
       "game1": {
-        "w": 40,
-        "l": 60,
+        "w": 42,
+        "l": 58,
         "d": 0
       },
       "post_board": null,
@@ -385,19 +385,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 12.87,
+      "mean_turns": 12.89,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "6 cards across the two decks are not verified."
       ],
-      "digest": "746cf123dcee63306ee746da6bc6bfe2e4bb0fcd9cae1d38e62f5b0d619f0410",
+      "digest": "8655bfad1fe4c00df905513400a0a24368c4369722284439b5083d987f6cf452",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 16.446336979999998
+      "seconds": 27.817129838000007
     },
     {
-      "id": "d55b601a8503ea75",
+      "id": "43c174c48ab401ea",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -435,13 +435,13 @@
         0.53
       ],
       "on_play": {
-        "w": 28,
-        "l": 22,
+        "w": 26,
+        "l": 24,
         "d": 0
       },
       "on_draw": {
-        "w": 25,
-        "l": 25,
+        "w": 27,
+        "l": 23,
         "d": 0
       },
       "game1": {
@@ -457,19 +457,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 20.18,
+      "mean_turns": 20.63,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "403ecfddbc9880b28bee2a9fa2d5c69209fe4990d723ce88f71a6a61b26e381a",
+      "digest": "3d42d8f4015316b62617c29f65c8e38438d0a2d895dfde1896ea3aff466cb3ed",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 40.91364114200001
+      "seconds": 53.28062599700001
     },
     {
-      "id": "a66bd2a3e3e58b7f",
+      "id": "c7780df842ab69d5",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -503,18 +503,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 60,
-        "l": 40,
+        "w": 62,
+        "l": 38,
         "d": 0
       },
       "win_rate": {
-        "p": 0.6,
-        "lo": 0.5208040405071066,
-        "hi": 0.6791959594928934
+        "p": 0.62,
+        "lo": 0.5380790625053643,
+        "hi": 0.7019209374946357
       },
       "unresolved_range": [
-        0.6,
-        0.6
+        0.62,
+        0.62
       ],
       "on_play": {
         "w": 35,
@@ -522,13 +522,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 25,
-        "l": 25,
+        "w": 27,
+        "l": 23,
         "d": 0
       },
       "game1": {
-        "w": 60,
-        "l": 40,
+        "w": 62,
+        "l": 38,
         "d": 0
       },
       "post_board": null,
@@ -539,19 +539,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 19.64,
+      "mean_turns": 19.76,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "6fae4962abbb9123a3c63eac9734986e8a863810e3f4de55b4e495e4a29aea8f",
+      "digest": "cd1a1677b08e1c683e170be8e9bc0abe3b73e2e4de6ccf9414d5395cbb6272a3",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 45.22099553099999
+      "seconds": 84.691944929
     },
     {
-      "id": "96177cfbced6d2f6",
+      "id": "19b443280541a281",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -589,18 +589,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 21,
-        "l": 79,
+        "w": 22,
+        "l": 78,
         "d": 0
       },
       "win_rate": {
-        "p": 0.21,
-        "lo": 0.1354442490481117,
-        "hi": 0.2845557509518883
+        "p": 0.22,
+        "lo": 0.14507710630254597,
+        "hi": 0.29492289369745406
       },
       "unresolved_range": [
-        0.21,
-        0.21
+        0.22,
+        0.22
       ],
       "on_play": {
         "w": 14,
@@ -608,13 +608,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 7,
-        "l": 43,
+        "w": 8,
+        "l": 42,
         "d": 0
       },
       "game1": {
-        "w": 21,
-        "l": 79,
+        "w": 22,
+        "l": 78,
         "d": 0
       },
       "post_board": null,
@@ -625,19 +625,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 14.07,
+      "mean_turns": 14.16,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "4 cards across the two decks are not verified."
       ],
-      "digest": "6259b66d60ccde84da2ebe6101f126e9ed04effa6bfc3e2e14b4f37053cac50c",
+      "digest": "ac3f464572bfddb162bb95324e4f45b9828706bacd4da9a6634cb1c2119ad9f2",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 22.890824770000002
+      "seconds": 41.027793578
     },
     {
-      "id": "405724cbf32777a9",
+      "id": "704519a8a1d5bcc8",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -714,12 +714,12 @@
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "cc534dcd3f217c3651d7d6b92ab4eb969a9b27f92dcbea6178e58a751b627d29",
+      "digest": "d7acf8ee8a3d5951778c96840e2bebb29b1a696e840dbecbc2aa246c0118b225",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 12.789599612
+      "seconds": 24.510649615
     },
     {
-      "id": "6b1303b3b601c3b2",
+      "id": "a90b1309217dcb0b",
       "a": {
         "name": "4c-control",
         "hash": "cdf69a0fd38d",
@@ -785,19 +785,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 15.74,
+      "mean_turns": 15.71,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "bfcef9dcfd565c89a3bc85780b2da8cfd1a463b07ee2853a74d172469179c960",
+      "digest": "33793e8501f0e1b1448df9a5e00c03112e563d29a66288830d78e507f27783c5",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 34.69044939500001
+      "seconds": 53.561736936
     },
     {
-      "id": "5478d0f92e9a601c",
+      "id": "43c9b18fce59091f",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -857,19 +857,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 15.17,
+      "mean_turns": 15.15,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "932857d824ba0d57e1bbe2f8b377a8c4daee0f1051e553fcf8c34cc5076b8701",
+      "digest": "facb6ad00948117d9ba437103c725aee66b354a9d0c3eb59d8bae3f72ec4a811",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 33.854017015000004
+      "seconds": 47.736379469000006
     },
     {
-      "id": "d2484405d4c1dbde",
+      "id": "c1a1ca112ae06b7d",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -929,19 +929,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 15.73,
+      "mean_turns": 15.77,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "412bb8491897eb9e2eae9a8f4d125e44f44d1f1dbed3c6f2d6611a7c56a4902a",
+      "digest": "b149a5b7894790f167359da4dfbc99a71cf38725941a68b6b55348936670233e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 45.37215554699999
+      "seconds": 69.89773062200003
     },
     {
-      "id": "c87a51e37cca34b8",
+      "id": "8a58dc49516e92a6",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -965,32 +965,32 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 45,
-        "l": 55,
+        "w": 47,
+        "l": 53,
         "d": 0
       },
       "win_rate": {
-        "p": 0.45,
-        "lo": 0.37460769270011696,
-        "hi": 0.5253923072998831
+        "p": 0.47,
+        "lo": 0.3841079747590034,
+        "hi": 0.5558920252409966
       },
       "unresolved_range": [
-        0.45,
-        0.45
+        0.47,
+        0.47
       ],
       "on_play": {
-        "w": 25,
-        "l": 25,
+        "w": 26,
+        "l": 24,
         "d": 0
       },
       "on_draw": {
-        "w": 20,
-        "l": 30,
+        "w": 21,
+        "l": 29,
         "d": 0
       },
       "game1": {
-        "w": 45,
-        "l": 55,
+        "w": 47,
+        "l": 53,
         "d": 0
       },
       "post_board": null,
@@ -1001,19 +1001,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 17.39,
+      "mean_turns": 17.37,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "da0b3c9487d109223b46ef41020505aeae2c774f1f398fc09402dfeffda02fe5",
+      "digest": "891f5880a35065313f6ca1f9148539e187985954559a64ac44f2f7b8534d9c90",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 47.60517245599999
+      "seconds": 79.97895434199994
     },
     {
-      "id": "98bbbfb861f9c539",
+      "id": "914d072354dac376",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1058,22 +1058,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 62,
-        "l": 38,
+        "w": 63,
+        "l": 37,
         "d": 0
       },
       "win_rate": {
-        "p": 0.62,
-        "lo": 0.516893065218677,
-        "hi": 0.723106934781323
+        "p": 0.63,
+        "lo": 0.5297850310582296,
+        "hi": 0.7302149689417704
       },
       "unresolved_range": [
-        0.62,
-        0.62
+        0.63,
+        0.63
       ],
       "on_play": {
-        "w": 31,
-        "l": 19,
+        "w": 32,
+        "l": 18,
         "d": 0
       },
       "on_draw": {
@@ -1082,8 +1082,8 @@
         "d": 0
       },
       "game1": {
-        "w": 62,
-        "l": 38,
+        "w": 63,
+        "l": 37,
         "d": 0
       },
       "post_board": null,
@@ -1094,19 +1094,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 10.69,
+      "mean_turns": 10.78,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "6 cards across the two decks are not verified."
       ],
-      "digest": "0279bf9a4d73480fb48cc7f8c26dfe73e73da0a2d4ad367bc0f0a90d1c4201bf",
+      "digest": "b54d51469d828711257678bb0fb6f435845056402cf85d762812edac27cda554",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 20.197881142
+      "seconds": 26.574359612999995
     },
     {
-      "id": "bfbfd3805d1cb23a",
+      "id": "cc545ae10688dc9b",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1130,22 +1130,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 37,
-        "l": 63,
+        "w": 39,
+        "l": 61,
         "d": 0
       },
       "win_rate": {
-        "p": 0.37,
-        "lo": 0.2779400195524679,
-        "hi": 0.4620599804475321
+        "p": 0.39,
+        "lo": 0.3001815163788656,
+        "hi": 0.47981848362113444
       },
       "unresolved_range": [
-        0.37,
-        0.37
+        0.39,
+        0.39
       ],
       "on_play": {
-        "w": 21,
-        "l": 29,
+        "w": 23,
+        "l": 27,
         "d": 0
       },
       "on_draw": {
@@ -1154,8 +1154,8 @@
         "d": 0
       },
       "game1": {
-        "w": 37,
-        "l": 63,
+        "w": 39,
+        "l": 61,
         "d": 0
       },
       "post_board": null,
@@ -1166,19 +1166,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 15.02,
+      "mean_turns": 15.0,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "5b8997f0f43b8e3eed4605e360c5801eb4999b29b83c6029668d4b04efcf11f1",
+      "digest": "b77e7aaf9f4175999998e143b8f270a3adce7484461a54c8ed819afa5b1a952a",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 27.684842930000006
+      "seconds": 38.307322723999995
     },
     {
-      "id": "bfd9e992c302049f",
+      "id": "198e2edfc3ddfca8",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1257,10 +1257,10 @@
       ],
       "digest": "edb187e7f937621b08aea9f86e995b7f77b2f7a83a1f778deef7127f4123f442",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 42.76793475399996
+      "seconds": 76.771249123
     },
     {
-      "id": "93b02f0c2bc3b63e",
+      "id": "d7cd0aec65c55bc5",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1343,10 +1343,10 @@
       ],
       "digest": "fb7fb34121bf95d62080ebd6994fd5add9770b45cfa975cc6037e0937b3a3023",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 24.340808231999993
+      "seconds": 45.297254831999986
     },
     {
-      "id": "7ec120aa51c6794d",
+      "id": "5fb0d96e38fe5f9c",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1380,22 +1380,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 32,
-        "l": 68,
+        "w": 33,
+        "l": 67,
         "d": 0
       },
       "win_rate": {
-        "p": 0.32,
-        "lo": 0.23712756791308706,
-        "hi": 0.4028724320869129
+        "p": 0.33,
+        "lo": 0.2478401557937212,
+        "hi": 0.4121598442062788
       },
       "unresolved_range": [
-        0.32,
-        0.32
+        0.33,
+        0.33
       ],
       "on_play": {
-        "w": 20,
-        "l": 30,
+        "w": 21,
+        "l": 29,
         "d": 0
       },
       "on_draw": {
@@ -1404,8 +1404,8 @@
         "d": 0
       },
       "game1": {
-        "w": 32,
-        "l": 68,
+        "w": 33,
+        "l": 67,
         "d": 0
       },
       "post_board": null,
@@ -1416,19 +1416,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 10.34,
+      "mean_turns": 10.35,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "6668d350e532099697014a96cb84db74aee213c47aaa6ef5af827b049315b49f",
+      "digest": "e8733fa06342d53f491c9ad3a8b8417e323af70a218e1ada9f64eff71e5fdffe",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.300079146000002
+      "seconds": 25.081422209
     },
     {
-      "id": "a1779a6203d63990",
+      "id": "e9d29108cbec59be",
       "a": {
         "name": "azorius-momo",
         "hash": "f3484234853b",
@@ -1501,12 +1501,12 @@
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "b4bee15a6bf75da0cc21dadbdf2b6b1617bf2286b5d0c464d86f19ee105b45d2",
+      "digest": "e29b165f9f7c3e9613115f4ae327dee47842dca35d7fd4b341501f6d54c353b0",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 21.841566090000004
+      "seconds": 38.539755565
     },
     {
-      "id": "a63fc36dfce0831f",
+      "id": "0cddb8a10fb45b94",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1567,12 +1567,12 @@
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "a082e48844fc5d744f1d1ef762251e5ad957bf28d407d5b15464d3782447a2da",
+      "digest": "f66d56f03dd6678cd37a9d99a3acfad987ecfae783abce4c0f37470fb8cd61a4",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 27.88764396999999
+      "seconds": 41.65799430499999
     },
     {
-      "id": "a0812f9cdfcd048a",
+      "id": "26938e368637ccbd",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1627,18 +1627,18 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 16.16,
+      "mean_turns": 16.18,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "e1573e3d1f162cc4a80e3819f720da07e243d0a5d1000a055875a9f73dcca2d7",
+      "digest": "a70b7c7246d55d22c2e9b557e41375d5b1eea67cb1d18bc2c7f48c71224f0b7e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 25.23747549699999
+      "seconds": 45.609164411
     },
     {
-      "id": "3467f41898f6a66a",
+      "id": "6b9c0e8ef050ed07",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1721,12 +1721,12 @@
         "Game 1 only: no sideboards and no match points.",
         "5 cards across the two decks are not verified."
       ],
-      "digest": "59b934288d5fb0ea36c4f6ebe388d838d5c4eb6a7bf7c19d88a53693d4f1eab8",
+      "digest": "7f1aa5d1bf8da67b67bb9b25b6ff48d4e9e29fc460ce07b600e175a0f4bc5b0f",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 13.853144702999995
+      "seconds": 24.836338235999985
     },
     {
-      "id": "501997fdfeae54e7",
+      "id": "d037606a83f10dbd",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1781,18 +1781,18 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 13.76,
+      "mean_turns": 13.68,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "5945fd59caad3ca779ad9e4a012fba2286d1eab5f3ba599643f17ec9604eace5",
+      "digest": "3a9bebb6c750d84a6e406d6feb1ebe895f0566f003b136a032601f6c3b993a86",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.810197018
+      "seconds": 31.556166078000015
     },
     {
-      "id": "7efaedced7208cc6",
+      "id": "1bb29586b8268bdc",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1866,10 +1866,10 @@
       ],
       "digest": "bdc3b29bb1c0f0906247687f246200d40abb26adb72efff1338c212be9b598f6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 33.856791680000015
+      "seconds": 53.24866510699999
     },
     {
-      "id": "457925a78cc34fc0",
+      "id": "faf8f7907d24cebc",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -1947,10 +1947,10 @@
       ],
       "digest": "de7feaaa52e3b3c09916fa1ef17ef367df18b932a15bb5f7df010443b42b3025",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 19.713080927999993
+      "seconds": 33.92699528399999
     },
     {
-      "id": "f042a9b502253e45",
+      "id": "7864e40db6a6540f",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -2024,10 +2024,10 @@
       ],
       "digest": "e723026f5ceb95e6d83541fce44bd2ab61cdc4f1c32168d988f2ec07eab4a8ce",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 14.275289284999998
+      "seconds": 25.007126657999997
     },
     {
-      "id": "f68c5b5bab88dc5e",
+      "id": "051d00e76ea8c701",
       "a": {
         "name": "boros-momo",
         "hash": "0a9d41446b63",
@@ -2097,10 +2097,10 @@
       ],
       "digest": "c941dd75d726803acac25f02bd4bed7b837b0ff34c5d29b7ee2403bca67c8438",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 22.48454068700001
+      "seconds": 32.64992823099999
     },
     {
-      "id": "e56c81725956c8f8",
+      "id": "5377283fe59cb074",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2155,18 +2155,18 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 18.38,
+      "mean_turns": 18.36,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "d30ec67da65cbea4ca02bf13401ad512fd4cfdb654715891a62c7f2078bb4932",
+      "digest": "10272a61ff937c6a1c02de9039a6b502cab80057155cf293ea47f9807f5dcd4e",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 86.31919777899998
+      "seconds": 44.104527069999996
     },
     {
-      "id": "77f3e063ab6eb1a7",
+      "id": "75c2c66e8ddb160f",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2249,12 +2249,12 @@
         "Game 1 only: no sideboards and no match points.",
         "5 cards across the two decks are not verified."
       ],
-      "digest": "d013e6fdd83ecf2e8f5685a8ce95e2459e9568819cf06cc5af056b8e7cbc010b",
+      "digest": "1dff277c39afca76a96b6b7516589496fbceb30f150d92289e8210f51fbc9749",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 39.83005648500002
+      "seconds": 31.450960538
     },
     {
-      "id": "ca91008db34d8c68",
+      "id": "8fc6de6d59aaf7d4",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2279,21 +2279,21 @@
       },
       "win_rate": {
         "p": 0.46,
-        "lo": 0.3678123652543358,
-        "hi": 0.5521876347456642
+        "lo": 0.3636539570091227,
+        "hi": 0.5563460429908774
       },
       "unresolved_range": [
         0.46,
         0.46
       ],
       "on_play": {
-        "w": 20,
-        "l": 30,
+        "w": 19,
+        "l": 31,
         "d": 0
       },
       "on_draw": {
-        "w": 26,
-        "l": 24,
+        "w": 27,
+        "l": 23,
         "d": 0
       },
       "game1": {
@@ -2309,18 +2309,18 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 16.44,
+      "mean_turns": 16.76,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "90377b107093c2ac10aee0e4726e7bdd147e7506627553c586175620e3cb33bb",
+      "digest": "39e959820bc86f1761d8e6696f0c2078d67c989d694b6368fb8d632f236cc584",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 58.03185108399999
+      "seconds": 65.78435070700002
     },
     {
-      "id": "8b362c9109b846c9",
+      "id": "35abffbbb1d1c2f3",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2394,10 +2394,10 @@
       ],
       "digest": "d64ea56ae78d92c0b9b22fb163531d31d4c3f46e3f0d480ee8f0e7ef3e626de7",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 76.16676611299998
+      "seconds": 45.27781344199998
     },
     {
-      "id": "87d6c6b246320617",
+      "id": "012a3093abd9ac57",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2430,22 +2430,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 30,
-        "l": 70,
+        "w": 31,
+        "l": 69,
         "d": 0
       },
       "win_rate": {
-        "p": 0.3,
-        "lo": 0.21145622551528537,
-        "hi": 0.3885437744847146
+        "p": 0.31,
+        "lo": 0.21760000000000002,
+        "hi": 0.4024
       },
       "unresolved_range": [
-        0.3,
-        0.3
+        0.31,
+        0.31
       ],
       "on_play": {
-        "w": 18,
-        "l": 32,
+        "w": 19,
+        "l": 31,
         "d": 0
       },
       "on_draw": {
@@ -2454,8 +2454,8 @@
         "d": 0
       },
       "game1": {
-        "w": 30,
-        "l": 70,
+        "w": 31,
+        "l": 69,
         "d": 0
       },
       "post_board": null,
@@ -2466,19 +2466,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 13.89,
+      "mean_turns": 13.92,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "5d0cd665c0ed9e49e5e58457a0a31347340ce8643aef42bb2910538dd9f00c3a",
+      "digest": "ca7c72ec5ad9b3e2afc5f008c751bc709c5729eddd5dafea0bea6520f41c22f2",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 39.437379737000015
+      "seconds": 71.21451713000002
     },
     {
-      "id": "c0843693fe223e77",
+      "id": "55213e16bbd2beaf",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2552,10 +2552,10 @@
       ],
       "digest": "3cd1ae3b134a5cb0a1a674f931379d7462efa54404d2ce7fdd5bd931ab253ee5",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 23.808717797
+      "seconds": 34.881840463
     },
     {
-      "id": "69aa465c985ac008",
+      "id": "7f3fbe0289513f7c",
       "a": {
         "name": "dimir-midrange",
         "hash": "f6b2d3d25bc9",
@@ -2580,18 +2580,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 41,
-        "l": 59,
+        "w": 42,
+        "l": 58,
         "d": 0
       },
       "win_rate": {
-        "p": 0.41,
-        "lo": 0.3102555264688815,
-        "hi": 0.5097444735311185
+        "p": 0.42,
+        "lo": 0.3176562654580164,
+        "hi": 0.5223437345419836
       },
       "unresolved_range": [
-        0.41,
-        0.41
+        0.42,
+        0.42
       ],
       "on_play": {
         "w": 22,
@@ -2599,13 +2599,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 19,
-        "l": 31,
+        "w": 20,
+        "l": 30,
         "d": 0
       },
       "game1": {
-        "w": 41,
-        "l": 59,
+        "w": 42,
+        "l": 58,
         "d": 0
       },
       "post_board": null,
@@ -2616,19 +2616,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 14.35,
+      "mean_turns": 14.37,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "b71bb2de73ef48b0f0f3236e20daae9351906c88417ec833136ecebae80d4855",
+      "digest": "ea4ad5a0b5fa21570b072ad2d42238cdc7c63d6b44fd8dab3f3f3668e4aceeb8",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 44.35364909599999
+      "seconds": 69.12593043300004
     },
     {
-      "id": "ee8abc3818012bff",
+      "id": "783bc3d457a78643",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2704,19 +2704,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 13.55,
+      "mean_turns": 13.57,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "5 cards across the two decks are not verified."
       ],
-      "digest": "7cd27e019f801710d002101b8fa68f2750110fe05028e68e81d27ba4180d497b",
+      "digest": "50c247e97af54ff8433bb8d2653ae45b4c1e94aac14722be15c8a07197253e9c",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 18.933721157
+      "seconds": 29.27711930799999
     },
     {
-      "id": "d5183f08775f3fe5",
+      "id": "fa41287593b1004b",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2741,21 +2741,21 @@
       },
       "win_rate": {
         "p": 0.46,
-        "lo": 0.3678123652543358,
-        "hi": 0.5521876347456642
+        "lo": 0.3636539570091226,
+        "hi": 0.5563460429908774
       },
       "unresolved_range": [
         0.46,
         0.46
       ],
       "on_play": {
-        "w": 21,
-        "l": 29,
+        "w": 23,
+        "l": 27,
         "d": 0
       },
       "on_draw": {
-        "w": 25,
-        "l": 25,
+        "w": 23,
+        "l": 27,
         "d": 0
       },
       "game1": {
@@ -2771,18 +2771,18 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 19.15,
+      "mean_turns": 19.07,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points."
       ],
-      "digest": "4aeda483d3382101d8383120e3069a75b54390ddca95d72c915763b416947fcb",
+      "digest": "6a0338101b681c5bd78c3ab165a6f7b838bcf7839d5c022b5375516ac2c03ad7",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 35.94041404499999
+      "seconds": 58.038071655999985
     },
     {
-      "id": "eca872b342dae03d",
+      "id": "7724280e29bedb11",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2847,19 +2847,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 15.78,
+      "mean_turns": 15.8,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "e83a83a7deb4485486a26a9df472e66cf7d40f8d783d379b8d9c4c9e810dcada",
+      "digest": "591d3d3ee60e01d4c62424741c6e27659c2fad3047661ab6cc248d0012af6fdc",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 44.16311756999999
+      "seconds": 61.83171628300001
     },
     {
-      "id": "e48c3f5413b04199",
+      "id": "b8daf748c36ad8bf",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -2928,19 +2928,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 14.19,
+      "mean_turns": 14.21,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "11955e54e56878415c7b5d5ffdda4251b332c63c9d4958a19fdd29dec06dae65",
+      "digest": "9f8202759e2ed9ef5571e4bbbdd928e6b167a7864eeac95f545280c44ba61576",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 31.51412232199999
+      "seconds": 61.518632158
     },
     {
-      "id": "60bea7b155ef00be",
+      "id": "c3b465cb2a629e02",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -3012,12 +3012,12 @@
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "acd23c5f1ca6f221c5864f0e6337c4b7b7058c1a524fb022184d48e4f34771db",
+      "digest": "e8d5d71c718e3e0e80bc3cb0e1393ef7c53e99e19b3bd0f541acfa94f369da5d",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 17.952206517000004
+      "seconds": 32.91116727599999
     },
     {
-      "id": "4989619b689e6bbb",
+      "id": "788521ef6cd2774f",
       "a": {
         "name": "dimir-reanimator",
         "hash": "1bcdb6494e16",
@@ -3087,10 +3087,10 @@
       ],
       "digest": "9335202f6b67af30ee2e42ffc03a88d2d2cc767bd30a002ee358999ab2eb648a",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 36.54652528599999
+      "seconds": 63.934469561000036
     },
     {
-      "id": "8186a45fc6f4a4a7",
+      "id": "832f4fa279b0034c",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3130,32 +3130,32 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 33,
-        "l": 67,
+        "w": 36,
+        "l": 64,
         "d": 0
       },
       "win_rate": {
-        "p": 0.33,
-        "lo": 0.23879561414054695,
-        "hi": 0.4212043858594531
+        "p": 0.36,
+        "lo": 0.26696581273531755,
+        "hi": 0.4530341872646824
       },
       "unresolved_range": [
-        0.33,
-        0.33
+        0.36,
+        0.36
       ],
       "on_play": {
-        "w": 18,
-        "l": 32,
+        "w": 19,
+        "l": 31,
         "d": 0
       },
       "on_draw": {
-        "w": 15,
-        "l": 35,
+        "w": 17,
+        "l": 33,
         "d": 0
       },
       "game1": {
-        "w": 33,
-        "l": 67,
+        "w": 36,
+        "l": 64,
         "d": 0
       },
       "post_board": null,
@@ -3166,19 +3166,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 11.96,
+      "mean_turns": 11.81,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "5 cards across the two decks are not verified."
       ],
-      "digest": "05bdef7a292680f6c1cea07ebecdb4796ee6af3e87ea208025d571ead3d97ee9",
+      "digest": "326fa070c019a8060c6ae2205d41e057e339878a62d7e1199a1a862820e1672c",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 16.602954013999994
+      "seconds": 25.539646147
     },
     {
-      "id": "c5d3681cc86a25f4",
+      "id": "e07fe01a165299e0",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3228,18 +3228,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 25,
-        "l": 75,
+        "w": 24,
+        "l": 76,
         "d": 0
       },
       "win_rate": {
-        "p": 0.25,
-        "lo": 0.17460769270011695,
-        "hi": 0.32539230729988305
+        "p": 0.24,
+        "lo": 0.17005602241793794,
+        "hi": 0.30994397758206205
       },
       "unresolved_range": [
-        0.25,
-        0.25
+        0.24,
+        0.24
       ],
       "on_play": {
         "w": 12,
@@ -3247,13 +3247,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 13,
-        "l": 37,
+        "w": 12,
+        "l": 38,
         "d": 0
       },
       "game1": {
-        "w": 25,
-        "l": 75,
+        "w": 24,
+        "l": 76,
         "d": 0
       },
       "post_board": null,
@@ -3264,19 +3264,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 12.03,
+      "mean_turns": 12.06,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "7 cards across the two decks are not verified."
       ],
-      "digest": "6464e67520afdf86d8fd8ee4dffbf8f8d58e1221a93682caef27dedd179d6426",
+      "digest": "e49dc957271b2b136007e00188959bc47b6065a79499bc58d884ac2dddb6a8a6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 43.28223227400001
+      "seconds": 24.459145165000002
     },
     {
-      "id": "6f233d8a4ded4525",
+      "id": "a5980d994a19c46c",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3330,18 +3330,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 54,
-        "l": 46,
+        "w": 53,
+        "l": 47,
         "d": 0
       },
       "win_rate": {
-        "p": 0.54,
-        "lo": 0.4521674320083946,
-        "hi": 0.6278325679916055
+        "p": 0.53,
+        "lo": 0.44410797475900343,
+        "hi": 0.6158920252409966
       },
       "unresolved_range": [
-        0.54,
-        0.54
+        0.53,
+        0.53
       ],
       "on_play": {
         "w": 34,
@@ -3349,13 +3349,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 20,
-        "l": 30,
+        "w": 19,
+        "l": 31,
         "d": 0
       },
       "game1": {
-        "w": 54,
-        "l": 46,
+        "w": 53,
+        "l": 47,
         "d": 0
       },
       "post_board": null,
@@ -3366,19 +3366,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 9.29,
+      "mean_turns": 9.3,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "8 cards across the two decks are not verified."
       ],
-      "digest": "ffe9657459e17c6ef066c5cd8f8d3c6dcf63a917bc84e1da6acc2c66571ab388",
+      "digest": "fa7af780960115b40cd4c5fd151d49a1d39d2dd8be76f8726a30d51aa5acd3a0",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 29.956671555000003
+      "seconds": 15.294685936999997
     },
     {
-      "id": "a656fd9443e71ba4",
+      "id": "56a71112590f1a2f",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3428,22 +3428,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 36,
-        "l": 64,
+        "w": 35,
+        "l": 65,
         "d": 0
       },
       "win_rate": {
-        "p": 0.36,
-        "lo": 0.27127931470057276,
-        "hi": 0.4487206852994272
+        "p": 0.35,
+        "lo": 0.26484132457582493,
+        "hi": 0.435158675424175
       },
       "unresolved_range": [
-        0.36,
-        0.36
+        0.35,
+        0.35
       ],
       "on_play": {
-        "w": 20,
-        "l": 30,
+        "w": 19,
+        "l": 31,
         "d": 0
       },
       "on_draw": {
@@ -3452,8 +3452,8 @@
         "d": 0
       },
       "game1": {
-        "w": 36,
-        "l": 64,
+        "w": 35,
+        "l": 65,
         "d": 0
       },
       "post_board": null,
@@ -3464,19 +3464,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 9.11,
+      "mean_turns": 9.08,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "7 cards across the two decks are not verified."
       ],
-      "digest": "44d3443cc0b1d6b47f75c45709f942fd4dff67bb8894880ad5cc583bb3d9c633",
+      "digest": "471e44710e2aeceac6092889843b0b8ca452555fbaee8ff8f7b8c12086cebecb",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 21.317014345999993
+      "seconds": 14.343583322999995
     },
     {
-      "id": "bdfe1f859405f270",
+      "id": "1b778b2bbb8e46f5",
       "a": {
         "name": "izzet-prowess",
         "hash": "d6b6be4c1aa6",
@@ -3558,19 +3558,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 9.18,
+      "mean_turns": 9.14,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "6 cards across the two decks are not verified."
       ],
-      "digest": "576a16a0d6be6e7548392ebf937b84aedc551c69a22dea4b87b9043fbe382035",
+      "digest": "5dc7e32d1ac683b7e023efabe8ec966c573674c26581deaa6d5b4f44efd12363",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 23.309045898999997
+      "seconds": 15.582867585999999
     },
     {
-      "id": "d6626a7068e420e4",
+      "id": "bbf1af3b5024f3de",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3599,22 +3599,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 34,
-        "l": 66,
+        "w": 36,
+        "l": 64,
         "d": 0
       },
       "win_rate": {
-        "p": 0.34,
-        "lo": 0.2495292312401404,
-        "hi": 0.4304707687598597
+        "p": 0.36,
+        "lo": 0.2712793147005728,
+        "hi": 0.44872068529942716
       },
       "unresolved_range": [
-        0.34,
-        0.34
+        0.36,
+        0.36
       ],
       "on_play": {
-        "w": 19,
-        "l": 31,
+        "w": 21,
+        "l": 29,
         "d": 0
       },
       "on_draw": {
@@ -3623,8 +3623,8 @@
         "d": 0
       },
       "game1": {
-        "w": 34,
-        "l": 66,
+        "w": 36,
+        "l": 64,
         "d": 0
       },
       "post_board": null,
@@ -3635,19 +3635,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 15.16,
+      "mean_turns": 15.38,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "8210e84443c5f602ee06384aec5f5c4b7c2f794e97eca2da33313569489197bb",
+      "digest": "c95f1b1aee2189b4f76b0a96068f37475fd68cc7a8db299bc9d7c87243190a4b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 56.88075878499998
+      "seconds": 65.446556668
     },
     {
-      "id": "de553df5b47bdc8c",
+      "id": "321b799f9c965fc5",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3680,18 +3680,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 32,
-        "l": 68,
+        "w": 34,
+        "l": 66,
         "d": 0
       },
       "win_rate": {
-        "p": 0.32,
-        "lo": 0.22815317098560234,
-        "hi": 0.4118468290143977
+        "p": 0.34,
+        "lo": 0.24952923124014037,
+        "hi": 0.4304707687598597
       },
       "unresolved_range": [
-        0.32,
-        0.32
+        0.34,
+        0.34
       ],
       "on_play": {
         "w": 19,
@@ -3699,13 +3699,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 13,
-        "l": 37,
+        "w": 15,
+        "l": 35,
         "d": 0
       },
       "game1": {
-        "w": 32,
-        "l": 68,
+        "w": 34,
+        "l": 66,
         "d": 0
       },
       "post_board": null,
@@ -3716,19 +3716,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 12.96,
+      "mean_turns": 12.92,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "c08e14696a22be71be581f943ccb814241daf683487a4db454c8a2d29e889133",
+      "digest": "c345d9a5ff620b86d174f3dd190e5e8bdea2ab256bc2519b6f8057a1410dfb65",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 57.971471694999984
+      "seconds": 29.575255513000002
     },
     {
-      "id": "c619813c07c9d7d0",
+      "id": "384fcd231951a1aa",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3757,18 +3757,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 55,
-        "l": 45,
+        "w": 56,
+        "l": 44,
         "d": 0
       },
       "win_rate": {
-        "p": 0.55,
-        "lo": 0.4695761229484676,
-        "hi": 0.6304238770515325
+        "p": 0.56,
+        "lo": 0.47769714464248525,
+        "hi": 0.6423028553575149
       },
       "unresolved_range": [
-        0.55,
-        0.55
+        0.56,
+        0.56
       ],
       "on_play": {
         "w": 35,
@@ -3776,13 +3776,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 20,
-        "l": 30,
+        "w": 21,
+        "l": 29,
         "d": 0
       },
       "game1": {
-        "w": 55,
-        "l": 45,
+        "w": 56,
+        "l": 44,
         "d": 0
       },
       "post_board": null,
@@ -3800,12 +3800,12 @@
         "Game 1 only: no sideboards and no match points.",
         "2 cards across the two decks are not verified."
       ],
-      "digest": "1111ce87d94b3b47682944958b985e8940c7d5ab0e02225083c00c6a0d9166ed",
+      "digest": "525c823462f5662d88d21dedefd6476ab405d2a7e9c59c2c9e8863a5e826fc94",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 21.331929289999998
+      "seconds": 17.262476646000014
     },
     {
-      "id": "9dc31826f1d0f733",
+      "id": "667f9a03763aad3d",
       "a": {
         "name": "izzet-spellementals",
         "hash": "7f347553701f",
@@ -3830,18 +3830,18 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 37,
-        "l": 63,
+        "w": 35,
+        "l": 65,
         "d": 0
       },
       "win_rate": {
-        "p": 0.37,
-        "lo": 0.28689139635392735,
-        "hi": 0.45310860364607264
+        "p": 0.35,
+        "lo": 0.26035626067594014,
+        "hi": 0.4396437393240598
       },
       "unresolved_range": [
-        0.37,
-        0.37
+        0.35,
+        0.35
       ],
       "on_play": {
         "w": 14,
@@ -3849,13 +3849,13 @@
         "d": 0
       },
       "on_draw": {
-        "w": 23,
-        "l": 27,
+        "w": 21,
+        "l": 29,
         "d": 0
       },
       "game1": {
-        "w": 37,
-        "l": 63,
+        "w": 35,
+        "l": 65,
         "d": 0
       },
       "post_board": null,
@@ -3866,19 +3866,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 13.52,
+      "mean_turns": 13.54,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "1 cards across the two decks are not verified."
       ],
-      "digest": "abd4e16c3c9aa365f0fcfd539cc182359b6b1c95a686aded54a53ee3e25d5de0",
+      "digest": "9597efedad0dbc4018a9282c2120b16c22ce5e5d6eced0f3c72345d99c3fdfb2",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 47.25742662200001
+      "seconds": 27.306581097000002
     },
     {
-      "id": "e43b5a73b0e61bce",
+      "id": "24ca6bdb4beb1225",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -3964,12 +3964,12 @@
         "Game 1 only: no sideboards and no match points.",
         "5 cards across the two decks are not verified."
       ],
-      "digest": "e7674967983e756238c64568a8e08e520b84fab00614af9938621a1370c201f0",
+      "digest": "e51e965601be09fdcada21d78f9e9031d0ed9d04ba63a5b0bade678068688ff6",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 67.31099685099998
+      "seconds": 38.78352426
     },
     {
-      "id": "772aa377ac3805ca",
+      "id": "ba021def0d6588f7",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -4044,19 +4044,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 11.85,
+      "mean_turns": 11.81,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "4 cards across the two decks are not verified."
       ],
-      "digest": "2a4a90017fa9ff4d89b9bdb10ac751844890e3ecd4b38351108171a6b025590a",
+      "digest": "feaf6168912d267ff44b63427654fb67b1d016b77f088d0f6efe1ec8a9464f26",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 35.72641197999999
+      "seconds": 43.097227412
     },
     {
-      "id": "1bcd66cb69f29c22",
+      "id": "98a1bd21368461eb",
       "a": {
         "name": "lifegain",
         "hash": "24047ce12d65",
@@ -4091,22 +4091,22 @@
       "pairs": 50,
       "unit": "game1",
       "games": {
-        "w": 38,
-        "l": 62,
+        "w": 39,
+        "l": 61,
         "d": 0
       },
       "win_rate": {
-        "p": 0.38,
-        "lo": 0.28479999999999994,
-        "hi": 0.47520000000000007
+        "p": 0.39,
+        "lo": 0.2918401303994346,
+        "hi": 0.4881598696005654
       },
       "unresolved_range": [
-        0.38,
-        0.38
+        0.39,
+        0.39
       ],
       "on_play": {
-        "w": 21,
-        "l": 29,
+        "w": 22,
+        "l": 28,
         "d": 0
       },
       "on_draw": {
@@ -4115,8 +4115,8 @@
         "d": 0
       },
       "game1": {
-        "w": 38,
-        "l": 62,
+        "w": 39,
+        "l": 61,
         "d": 0
       },
       "post_board": null,
@@ -4127,19 +4127,19 @@
         "engine_errors": 0,
         "samples": []
       },
-      "mean_turns": 11.77,
+      "mean_turns": 11.76,
       "label": "exploratory simulation",
       "caveats": [
         "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
         "Game 1 only: no sideboards and no match points.",
         "3 cards across the two decks are not verified."
       ],
-      "digest": "4e7e48c94fd0e7ddf8a176bd0dac0e3652b452642cf47a9e776622ab4f54f6c6",
+      "digest": "715d83b49fb42bfd60d50f15b3342404e1f7faf6d2bce30a1c0a31aefff3cc36",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 68.56425449999999
+      "seconds": 48.21848341799999
     },
     {
-      "id": "e893beb5dac37122",
+      "id": "3c600879dc73be26",
       "a": {
         "name": "mono-green-landfall",
         "hash": "0cabbae6f93f",
@@ -4227,10 +4227,10 @@
       ],
       "digest": "6023b7ae7861046a4891616818b87d00ed3d76c6b88167e2412daa88a312f09b",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 31.146051008999997
+      "seconds": 14.416197505000003
     },
     {
-      "id": "dba807cda8d6f55b",
+      "id": "c2b18f716b7755e0",
       "a": {
         "name": "mono-green-landfall",
         "hash": "0cabbae6f93f",
@@ -4314,10 +4314,10 @@
       ],
       "digest": "d06aee1e5f45c049696a18e9520a3749f90f9b807dc0f786bd6df2a6b136ddad",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 34.23359860299998
+      "seconds": 47.048514056000016
     },
     {
-      "id": "da235109d2b4f245",
+      "id": "2b4cae08e22095b2",
       "a": {
         "name": "selesnya-aggro",
         "hash": "eb6376808a17",
@@ -4397,9 +4397,9 @@
       ],
       "digest": "84c3a74005984ceb4a85238aee3dd90b3b71028e08a96fe273fcfe4d5ecc8e42",
       "replay_check": "ok: first 5 pairs replayed identically",
-      "seconds": 16.199942805000003
+      "seconds": 32.909069040000006
     }
   ],
   "controls": [],
-  "seconds": 560.123749099
+  "seconds": 659.967646016
 }
