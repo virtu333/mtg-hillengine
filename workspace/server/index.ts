@@ -8,6 +8,8 @@ import { createApp } from './app.ts';
 import { Store } from './store.ts';
 import { loadCards } from './cards.ts';
 import { seedDecks, seedResults } from './seed.ts';
+import { seedEvents } from './events.ts';
+import Anthropic from '@anthropic-ai/sdk';
 import { startBackups } from './backups.ts';
 import { META_FORMATS, weeklyDue, type MetaRefresh } from './meta.ts';
 import type { Deck } from '../shared/model.ts';
@@ -26,6 +28,8 @@ if (process.env.SEED_DECKS !== '0') {
   try { seedDecks(store, cards, path.join(root, 'seed', 'standard-meta.json')); } catch (e) { console.error('Starting decks not loaded:', e); }
 }
 const env = (k: string) => process.env[k]?.trim() || undefined;
+// The big North American events, added once each.
+try { seedEvents(store); } catch (e) { console.error('Events not seeded:', e); }
 const discord = env('DISCORD_CLIENT_ID') && env('DISCORD_CLIENT_SECRET')
   ? { clientId: env('DISCORD_CLIENT_ID')!, clientSecret: env('DISCORD_CLIENT_SECRET')!, guildId: env('DISCORD_GUILD_ID') }
   : undefined;
@@ -49,6 +53,8 @@ const app = createApp({
   // Blind review asks the Phase server to replay logs. Its PHASE_WORKSPACE_TOKEN is the team password.
   phase: { url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD') },
   meta: { seedUrls },
+  // Reading pasted event links and screenshots. Off without a key; spend limits are in the app.
+  events: env('ANTHROPIC_API_KEY') ? { client: new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') }), model: env('EVENT_READER_MODEL') } : undefined,
 });
 
 if (process.env.NODE_ENV === 'production') {
