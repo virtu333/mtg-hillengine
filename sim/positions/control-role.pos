@@ -5,8 +5,9 @@
 
 position "Great Hall becomes a creature at their end step" {
   principle mana and tempo
+  judgement
   source Outside review of the pilot, 2026-12-15 (land abilities are never used by the rules); usage of 4c Control against Mono-Green Landfall
-  why Green has passed in its end step and nothing is left to answer. The six lands untap next turn either way, and five of them make Great Hall a 2/4 for the rest of the game.
+  why Green has passed in its end step and nothing is left to answer. The six lands untap next turn either way, and five of them make Great Hall a 2/4 for the rest of the game. No sweeper is in hand; one drawn later takes the Hall along, which is the judgement.
   life A 18
   battlefield A: "Shattered Sanctum", "Steam Vents", "Mistrise Village", "Sacred Foundry", "Hallowed Fountain", "Great Hall of the Biblioplex"
   hand A: "Jeskai Revelation", "Spell Snare", "Island"
@@ -23,7 +24,7 @@ position "Great Hall becomes a creature at their end step" {
 position "An instant that draws waits for their end step" {
   principle instant speed
   source Outside review of the pilot, 2026-12-15 (card draw at sorcery speed); Reid Duke, Level One (when to cast your spells)
-  why The land for the turn is in hand, so Consult the Star Charts finds nothing now that can't wait. At their end step it looks at the same cards, and until then the lands hold No More Lies.
+  why With the Island played, Consult the Star Charts costs the mana that holds No More Lies. At their end step it looks at the same cards, after Green has had to play into the counterspell.
   battlefield A: 2 "Steam Vents", "Hallowed Fountain"
   hand A: "Consult the Star Charts", "No More Lies", "Island"
   rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
@@ -55,13 +56,13 @@ position "Day of Judgment waits for more than one small creature" {
 }
 
 # The exception to the one above: a land found at their end step is a
-# land drop missed.
+# land drop missed. Nothing else in hand can be cast, so nothing is held.
 position "A control deck still digs for the land it lacks" {
   principle sequencing
   source Outside review of the pilot, 2026-12-15 (card draw at sorcery speed); the exception a first version of the rule lacked
-  why No land is in hand and none has been played. Consult the Star Charts costs one mana now and looks at three cards, and a land among them is played this turn with No More Lies still open.
+  why No land is in hand and none has been played. Consult the Star Charts looks at three cards now, and a land among them is this turn's land drop. Three lands cast nothing else in hand, so waiting for their end step keeps nothing open and finds that land a turn late.
   battlefield A: 2 "Steam Vents", "Hallowed Fountain"
-  hand A: "Consult the Star Charts", "No More Lies", "Jeskai Revelation"
+  hand A: "Consult the Star Charts", "Day of Judgment", "Jeskai Revelation"
   rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
   battlefield B: 3 "Forest", "Llanowar Elves"
   hand B: "Forest", "Mossborn Hydra", "Icetill Explorer"
@@ -69,4 +70,22 @@ position "A control deck still digs for the land it lacks" {
   start turn 7 A precombat_main
   foe pass
   want cast "Consult the Star Charts" during A
+}
+
+# The exception to the sweeper's wait: a board that kills within three
+# attacks is not one to wait on.
+position "Day of Judgment at once when the board would kill" {
+  principle role and racing
+  source Outside review of the pilot, 2026-12-15 (the sweeper threshold); independent review of the control role
+  why At 5 life the Cultivator kills in three attacks, and with deathtouch nothing in this deck blocks it. One creature is all Day of Judgment gets, and it is the one that matters.
+  life A 5
+  battlefield A: 2 "Steam Vents", "Hallowed Fountain", "Sacred Foundry"
+  hand A: "Day of Judgment", "Jeskai Revelation", "Island"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  battlefield B: 3 "Forest", "Carnivorous Cultivator"
+  hand B: "Forest", "Mossborn Hydra", "Icetill Explorer"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 7 A precombat_main
+  foe pass
+  want cast "Day of Judgment"
 }

@@ -1153,6 +1153,7 @@ impl Agent for Skilled {
         if d.options.len() <= 1 {
             return 0;
         }
+        self.policy.read_roles(engine.state());
         if self.model.is_none() {
             let pool = &engine.state().pool;
             self.model = Some(match self.cfg.scoring {

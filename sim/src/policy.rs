@@ -401,6 +401,20 @@ fn spell_specs(def: &CardDef) -> Vec<TargetSpec> {
     def.spell_variants().iter().flat_map(|(specs, _)| specs.iter().copied()).collect()
 }
 
+/// Whether sweeper `def` would kill a creature of this toughness (any
+/// creature, where the text gave none): everything but damage or a
+/// shrink too small for it, at the card's biggest tier.
+fn sweeps(def: &CardDef, toughness: Option<i32>) -> bool {
+    let kills = |text: &str| match (pf::sweep_size(&text.to_lowercase()), toughness) {
+        (Some(n), Some(t)) => n >= t,
+        _ => true,
+    };
+    match def.modes() {
+        Some(modes) if !def.tiered.is_empty() => modes.iter().any(|m| kills(&m.text)),
+        _ => kills(&def.oracle_text),
+    }
+}
+
 /// Whether the opponent's creatures would kill `me` within three attacks
 /// as they stand.
 fn pressed(state: &GameState, me: PlayerId) -> bool {
@@ -984,13 +998,30 @@ impl Policy {
     ///   another deck's would, unless the board would kill within three
     ///   attacks (`pressed`);
     /// - an instant that draws waits for the opponent's end step, once
-    ///   this turn's land is played or in hand;
+    ///   this turn's land is played (the policy plays a land in hand
+    ///   before anything else);
     /// - mana left at the opponent's end step goes into a land's ability
-    ///   that finds a card, or that makes the land a creature for good.
+    ///   that finds a card for mana alone, or that makes the land a
+    ///   creature for good, unless a sweeper in hand would kill it.
     ///
-    /// The role is read once a seat (`role::of`).
+    /// The roles are read once a game (`read_roles`).
     fn control(&mut self, state: &GameState, me: PlayerId) -> bool {
-        !self.no_role && *self.roles[me.index()].get_or_insert_with(|| role::of(state, me)) == Role::Control
+        if self.no_role {
+            return false;
+        }
+        self.read_roles(state);
+        self.roles[me.index()] == Some(Role::Control)
+    }
+
+    /// Reads both seats' roles, once: a policy made from this one for a
+    /// lookahead (`Skilled::fresh`) then has them and reads nothing.
+    pub fn read_roles(&mut self, state: &GameState) {
+        if self.no_role || self.roles[0].is_some() {
+            return;
+        }
+        for p in [PlayerId(0), PlayerId(1)] {
+            self.roles[p.index()] = Some(role::of(state, p));
+        }
     }
 
     /// How much the policy wants each option of a priority decision; the
@@ -1245,13 +1276,11 @@ impl Policy {
                     return if state.player(opp).hand.is_empty() { -1.0 } else { 7.0 + mv };
                 }
                 if p.is(pf::DRAW) {
-                    if control && p.is(pf::FAST) && !payoff {
-                        // At their end step it draws the same cards, too
-                        // late only for a land to play this turn.
-                        let pl = state.player(me);
-                        if pl.lands_played_this_turn > 0 || pl.hand.iter().any(|id| state.objects.get(*id).is_some_and(|o| state.pool.get(o.def).is_land())) {
-                            return -1.0;
-                        }
+                    if control && p.is(pf::FAST) && !payoff && state.player(me).lands_played_this_turn > 0 {
+                        // At their end step it draws the same cards. Too
+                        // late only for a land to play this turn, and
+                        // that one is down.
+                        return -1.0;
                     }
                     return 7.0 + 0.5 * mv + if payoff { 4.0 } else { 0.0 };
                 }
@@ -1370,17 +1399,21 @@ impl Policy {
                 return -1.0;
             }
             // A control deck's mana left at their end step: a card to
-            // play next turn, or the land as a creature from now on,
-            // unless a sweeper in hand would take it along.
+            // play next turn, where mana is all it costs.
             if pf::finds_line(&text) {
-                return 5.0;
+                return if a.cost.sacrifice.is_none() && a.cost.discard == 0 && a.cost.life == 0 { 5.0 } else { -1.0 };
             }
-            // What the land itself becomes, not what the creature it
-            // becomes can do (in quotes).
+            // Or the land as a creature from now on. What the land itself
+            // becomes, not what the creature it becomes can do (in
+            // quotes); and not into a sweeper in hand that would kill it.
             let own: String = text.split('"').step_by(2).collect();
             let stays = own.contains("becomes a") && own.contains("creature") && !own.contains("until end of turn");
-            let sweeper = state.player(me).hand.iter().any(|id| state.objects.get(*id).is_some_and(|o| pf::of(&state.pool, o.def).is(pf::SWEEPER)));
-            return if stays && !sweeper && state.characteristics(source).is_some_and(|c| !c.is_creature()) { 4.0 } else { -1.0 };
+            if !stays || state.characteristics(source).is_none_or(|c| c.is_creature()) {
+                return -1.0;
+            }
+            let toughness = own.split_once("becomes a").and_then(|(_, rest)| rest.split_once('/')).and_then(|(_, t)| t.split(|c: char| !c.is_ascii_digit()).next()?.parse::<i32>().ok());
+            let swept = state.player(me).hand.iter().filter_map(|id| state.objects.get(*id)).any(|o| pf::of(&state.pool, o.def).is(pf::SWEEPER) && sweeps(state.pool.get(o.def), toughness));
+            return if swept { -1.0 } else { 4.0 };
         }
         // A card that returns itself from the graveyard to the
         // battlefield: as good as casting it, after the cards in hand.

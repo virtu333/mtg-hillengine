@@ -1,6 +1,8 @@
 //! A deck's role, read from its list: the kind of game it is built to
 //! play. The pilot knows both lists (it deals the hidden cards from them),
-//! so a role is read from the cards a player owns, wherever they are. The
+//! so a role is read from the cards a player owns: in library, hand,
+//! graveyard and exile, on the battlefield (phased out too) and on the
+//! stack. The
 //! thresholds are the ones the sideboard planner reads an opponent by
 //! (`board.rs`, `score`): at most 10 creatures is a control deck, and 16
 //! or more with a mean mana value of 2.8 or less an aggressive one. What
@@ -9,7 +11,7 @@
 //! `hillsim cards LISTS` prints the role of each list.
 
 use antikythera_core::card::{CardPool, CardRef};
-use antikythera_core::ids::{ObjId, PlayerId};
+use antikythera_core::ids::PlayerId;
 use antikythera_core::state::{GameState, ObjKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,27 +60,25 @@ pub fn of_list(pool: &CardPool, main: &[CardRef]) -> (Role, u32, u32, f64) {
     (from_counts(creatures, nonland, mv), creatures, nonland, if nonland == 0 { 0.0 } else { f64::from(mv) / f64::from(nonland) })
 }
 
-/// The role of the deck `p` plays: its cards in every zone, as printed.
+/// The role of the deck `p` plays: the cards it owns, as printed. Tokens
+/// and abilities on the stack are no cards of the list.
 pub fn of(state: &GameState, p: PlayerId) -> Role {
     let pl = state.player(p);
-    let ids = pl.library.iter().chain(&pl.hand).chain(&pl.graveyard).chain(&pl.exile).chain(&state.battlefield).copied();
+    let phased = state.phased_out.iter().map(|x| x.id);
+    let ids = pl.library.iter().chain(&pl.hand).chain(&pl.graveyard).chain(&pl.exile).chain(&state.battlefield).chain(&state.stack).copied().chain(phased);
     let (mut creatures, mut nonland, mut mv) = (0, 0, 0);
-    let mut seen: Vec<ObjId> = Vec::new();
     for id in ids {
         let Some(o) = state.objects.get(id) else { continue };
-        if o.owner != p || o.kind == ObjKind::Token || seen.contains(&id) {
+        if o.owner != p || o.kind != ObjKind::Card {
             continue;
         }
-        seen.push(id);
         let card = state.pool.get(o.card);
         if card.is_land() {
             continue;
         }
         nonland += 1;
         mv += card.mana_cost.mana_value();
-        if card.is_creature() {
-            creatures += 1;
-        }
+        creatures += u32::from(card.is_creature());
     }
     from_counts(creatures, nonland, mv)
 }

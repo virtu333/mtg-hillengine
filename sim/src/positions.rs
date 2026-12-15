@@ -1660,6 +1660,56 @@ mod tests {
         }
     }
 
+    /// Where the control role's rules stop, each on a control deck's board
+    /// at the opponent's end step with the rule policy alone: a land is
+    /// made a creature once, and not into a sweeper in hand that would
+    /// kill it; a land that is a creature only until end of turn is left
+    /// alone; a card-finding ability that costs a permanent is not spare
+    /// mana. And the sweeper's wait ends where the board would kill.
+    #[test]
+    fn the_control_rules_keep_to_their_limits() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let board = |battlefield: &str, hand: &str, lines: &str| {
+            let text = format!(
+                "position \"limits\" {{\n  principle mana and tempo\n  battlefield A: {battlefield}\n  hand A: \"{hand}\"\n  library A: 14 \"Island\", 26 \"Cancel\"\n  battlefield B: 4 \"Forest\" tapped\n  library B: 20 \"Forest\"\n  start turn 10 B end\n  foe pass\n{lines}}}\n"
+            );
+            parse(&text, Path::new("x.pos")).expect("parses").remove(0)
+        };
+        let check = |p: &Position, what: &str| {
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled-fast"), "skilled", seed).expect("plays");
+                assert!(broken(p, &o).is_empty(), "{what}, seed {seed}: {:?} {}", broken(p, &o), told(&o.acts, p.seat));
+            }
+        };
+        let hall = "Great Hall of the Biblioplex";
+        let halls = format!("5 \"Island\", \"{hall}\"");
+        let (does, not) = (format!("  want activate \"{hall}\"\n"), format!("  avoid activate \"{hall}\"\n"));
+        check(&board(&halls, "Island", &does), "a 2/4 for good");
+        check(&board(&halls, "Day of Judgment", &not), "Day of Judgment in hand would kill it");
+        check(&board(&halls, "Fire Magic", &does), "Fire Magic's 3 damage would not");
+        // Two of their end steps with the mana free: it is a creature
+        // after the first.
+        check(&board(&halls, "Island", &format!("  until turn 12\n{does}  avoid activate \"{hall}\" times 2\n")), "once");
+        check(&board("2 \"Plains\", 2 \"Island\", \"Restless Anchorage\"", "Island", "  avoid activate \"Restless Anchorage\"\n"), "a creature until end of turn");
+        check(&board("4 \"Island\", \"Fountainport\", \"Fish\"", "Island", "  avoid activate \"Fountainport\"\n"), "a token is not spare mana");
+
+        // The sweeper: the shipped position has one creature, too little
+        // to sweep for a deck in no hurry. At 5 life it is swept, at 20
+        // it is not.
+        let name = "Day of Judgment at once when the board would kill";
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("positions/control-role.pos");
+        let text = std::fs::read_to_string(&file).expect("reads");
+        assert!(text.contains("  life A 5\n"));
+        for (text, swept) in [(text.clone(), true), (text.replace("  life A 5\n", "  life A 20\n"), false)] {
+            let all = parse(&text, &file).expect("parses");
+            let p = all.iter().find(|p| p.name == name).expect("the position");
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled-fast"), "skilled", seed).expect("plays");
+                assert_eq!(broken(p, &o).is_empty(), swept, "seed {seed}: {}", told(&o.acts, p.seat));
+            }
+        }
+    }
+
     /// Every shipped position can be passed: the guide makes the wanted
     /// plays in each of them, on two seeds.
     #[test]
