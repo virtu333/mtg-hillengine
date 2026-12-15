@@ -73,6 +73,36 @@ describe("team table game over", () => {
     expect(screen.getByRole("button", { name: "Play again" })).toBeInTheDocument();
   });
 
+  it("offers notes in teammate games, which run as host and join", () => {
+    over(1);
+    for (const mode of ["host", "join"]) {
+      const { unmount } = show(mode);
+      expect(screen.getByRole("textbox", { name: "Notes on game 3" })).toBeInTheDocument();
+      expect(screen.getByText("Why you lost")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("counts the games played when the match is conceded, not the engine's clinch score", () => {
+    const waitingFor: WaitingFor = { type: "GameOver", data: { winner: 0 } };
+    useGameStore.setState({
+      gameMode: "online",
+      waitingFor,
+      gameState: buildGameState({
+        players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+        waiting_for: waitingFor,
+        match_score: { p0_wins: 2, p1_wins: 0, draws: 0 },
+        match_forfeit_result: { winner: 0, forfeiting_player: 1, cause: "MatchConcede" },
+        match_config: { match_type: "Bo3" } as never,
+        game_number: 1,
+        turn_number: 4,
+      }),
+    });
+    show("host");
+    expect(screen.getByText("You won the match 1–0")).toBeInTheDocument();
+    expect(screen.getByText("Game 1 · 4 turns · Ana conceded")).toBeInTheDocument();
+  });
+
   it("folds into a pill to look at the board", () => {
     over(0);
     show("online");

@@ -812,6 +812,27 @@ export interface MatchScore {
   draws: number;
 }
 
+/** Mirrors the engine's `MatchGameResult`: one finished game of the match. */
+export interface MatchGameResult {
+  game_number: number;
+  starting_player: PlayerId;
+  /** null for a drawn game. */
+  winner: PlayerId | null;
+  turns: number;
+}
+
+/**
+ * Mirrors the engine's `MatchForfeitResult`. The engine raises the winner's
+ * `match_score` to 2 on a forfeit, so the games actually played come from
+ * `match_games` plus the game in progress (phase-server workspace_ingest.rs).
+ */
+export interface MatchForfeitResult {
+  winner: PlayerId;
+  forfeiting_player: PlayerId;
+  cause: "MatchConcede" | "HostKick" | "DisconnectedForfeit";
+  between_games?: boolean;
+}
+
 /** Mirrors the engine's `DeckSection`: the deck-list field a printing annotates.
  *  `"unknown"` is a section a newer peer sent that this build does not know. */
 export type DeckSection =
@@ -5574,6 +5595,8 @@ export interface GameState {
   match_config?: MatchConfig;
   match_phase?: MatchPhase;
   match_score?: MatchScore;
+  match_forfeit_result?: MatchForfeitResult;
+  match_games?: MatchGameResult[];
   game_number?: number;
   current_starting_player?: PlayerId;
   next_game_chooser?: PlayerId | null;

@@ -559,8 +559,13 @@ export function GamePage() {
         setGameStartedAt((prev) => prev ?? Date.now());
         break;
       case "conceded":
-        // If WE conceded, navigate to menu immediately
-        if (event.player === useMultiplayerStore.getState().activePlayerId) {
+        // If WE conceded, navigate to menu immediately. Not in a best-of-three:
+        // conceding a game there leads to sideboarding or the match result,
+        // which the server sends as ordinary state.
+        if (
+          event.player === useMultiplayerStore.getState().activePlayerId
+          && useGameStore.getState().gameState?.match_config?.match_type !== "Bo3"
+        ) {
           hasConcededRef.current = true;
           clearPromptOverlayState();
           if (gameId) void clearGame(gameId);
