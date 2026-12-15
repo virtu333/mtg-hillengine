@@ -51,8 +51,6 @@ export type PressSource = "key" | "pointer";
 interface Press {
   source: PressSource;
   window: string;
-  /** The prompt object pressed on: any new prompt (every engine commit makes one) stops a hold. */
-  prompt: unknown;
   shift: boolean;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -76,14 +74,11 @@ export function beginPassPress(shift: boolean, source: PressSource): void {
   const current: Press = {
     source,
     window: priorityWindowKey(start),
-    prompt: start.waitingFor,
     shift,
     timer: setTimeout(() => {
       if (press !== current) return;
       const store = useGameStore.getState();
-      // A key release the decision-input guard swallowed (the prompt changed
-      // under the press) never reaches endPassPress: the changed prompt drops it here.
-      const same = store.waitingFor === current.prompt && priorityWindowKey(store) === current.window;
+      const same = priorityWindowKey(store) === current.window;
       clear();
       if (!same || !mayPassNow() || !store.gameState) return;
       // The game loop passes this window, and every one after it the run covers.

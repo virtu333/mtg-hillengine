@@ -69,6 +69,8 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
   let unsubscribe: (() => void) | null = null;
   let unsubscribeHold: (() => void) | null = null;
   let unsubscribeRun: (() => void) | null = null;
+  // The empty attack declaration a held pass answered: one answer per prompt.
+  let answeredEmptyAttack: unknown = null;
   // The engine's current pass offer this controller has scheduled or tried.
   // A new offer (new prompt, new top of stack) starts fresh attempts. A failed
   // submission leaves the offer unchanged, so the same offer is tried again, up
@@ -138,8 +140,15 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     // A held pass ends at any decision of this player's that is not priority,
     // and when what it covered is over (checked again for each window).
     if (shown) {
-      const decision = live.waitingFor != null && live.waitingFor.type !== "Priority" && getCanActForWaitingState();
-      followPassRun(shown, getPlayerId(), decision);
+      const wf = live.waitingFor;
+      const mine = wf != null && wf.type !== "Priority" && getCanActForWaitingState();
+      // An attack declaration with no creature able to attack is no choice:
+      // a held pass answers it (no attacks), as the engine's own Pass turn does.
+      const emptyAttack = mine && wf.type === "DeclareAttackers" && (wf.data.valid_attacker_ids ?? []).length === 0;
+      if (followPassRun(shown, getPlayerId(), mine && !emptyAttack) && emptyAttack && answeredEmptyAttack !== wf) {
+        answeredEmptyAttack = wf;
+        void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } }).catch(() => undefined);
+      }
     }
     // A held card gesture owns the priority decision until it settles. The offer
     // and its attempt count are left alone, so releasing the card resumes them.

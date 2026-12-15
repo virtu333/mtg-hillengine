@@ -540,9 +540,10 @@ export function useKeyboardShortcuts({
     const keyupHandler = (e: KeyboardEvent) => {
       // mtg-hillengine fork: the team table's Space acts when let go: a tap
       // passes the window it was pressed in, if that window is still open.
-      if (e.key === " " && endPassPress("key") === "tap") {
+      if (e.key === " " && isPassPressPending()) {
+        // The release belongs to the press: it never also clicks a focused control.
         e.preventDefault();
-        void dispatchAction({ type: "PassPriority" });
+        if (endPassPress("key") === "tap") void dispatchAction({ type: "PassPriority" });
       }
       if (suppressedKeys.delete(e.code || e.key)
         && useUiStore.getState().pendingAbilityChoice == null) {
