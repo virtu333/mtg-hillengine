@@ -991,7 +991,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-pay .tt-und, .tt-und.tt-und-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
 .tt-und.tt-und-pay { translate: 0 -12px; }
 /* The highlight ring, drawn again above the card's own states. */
-.tt-ring { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 2; box-shadow: inherit; }
+.tt-card-ring { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 2; box-shadow: inherit; }
 
 /* Below full motion nothing moves; the edges stay. */
 .tt:not([data-motion="full"]) .tt-glint { animation: none; background: rgba(176, 166, 226, 0.9); }

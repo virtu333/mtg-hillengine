@@ -131,8 +131,9 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   const result = data.compiled;
   const br = b && result?.branches.find((r) => r.branchId === b.id);
   const ro = data.frozen;
-  // Nothing written yet: nothing to lock or look back on.
-  const blank = data.branches.every((x) => !x.ins.length && !x.outs.length && !x.note?.trim() && !x.condition?.trim() && x.opponent === 'unknown');
+  // Just started and nothing written yet: nothing to lock or look back on. A guide that was
+  // emptied later keeps History (to restore it) and Freeze/Unfreeze.
+  const blank = !data.frozen && data.updatedAt === data.createdAt && data.branches.every((x) => !x.ins.length && !x.outs.length && !x.note?.trim() && !x.condition?.trim() && x.opponent === 'unknown');
 
   /** Show the change now; send the changed matchup after a short pause in typing. */
   const save = (next: GuideBranch[], changed: GuideBranch | null, bid: string) => {

@@ -36,22 +36,29 @@ const retryWait = (attempt: number) => Math.min(15_000, 2_000 * 2 ** attempt);
  * once the failed reply is in, so requests never pile up; <ConnectionLine> tells the user.
  */
 export function useApi<T>(path: string | null, deps: unknown[] = []) {
-  const [data, setData] = useState<T | undefined>();
-  const [error, setError] = useState<string | undefined>();
+  // The data and which request it answers. A reload of the same request keeps showing it; a
+  // different request (another session, another deck) shows nothing until its own answer is in,
+  // so the page never offers controls for one thing while its id is already another's.
+  const id = [path, ...deps.map(String)].join('\u0000');
+  const [loaded, setLoaded] = useState<{ id: string; data: T | undefined }>({ id, data: undefined });
+  const data = loaded.id === id ? loaded.data : undefined;
+  const setData = useCallback((d: T | undefined | ((prev: T | undefined) => T | undefined)) => setLoaded((l) => ({ id: l.id, data: typeof d === 'function' ? (d as (prev: T | undefined) => T | undefined)(l.data) : d })), []);
+  const [failed, setFailed] = useState<{ id: string; error: string } | null>(null);
+  const error = failed?.id === id ? failed.error : undefined;
   const [n, setN] = useState(0);
   const [key] = useState(() => ++lastKey);
   const attempt = useRef(0);
   useEffect(() => {
-    if (!path) { setData(undefined); setRetrying(key, null); return; }
+    if (!path) { setLoaded({ id, data: undefined }); setRetrying(key, null); return; }
     let live = true;
     let timer: number | undefined;
     api<T>(path).then((d) => {
       if (!live) return;
       attempt.current = 0;
-      setData(d); setError(undefined); setRetrying(key, null);
+      setLoaded({ id, data: d }); setFailed(null); setRetrying(key, null);
     }).catch((e) => {
       if (!live) return;
-      if (!isTransient(e)) { attempt.current = 0; setError(e.message); setRetrying(key, null); return; }
+      if (!isTransient(e)) { attempt.current = 0; setFailed({ id, error: e.message }); setRetrying(key, null); return; }
       const again = () => { window.clearTimeout(timer); setN((x) => x + 1); };
       timer = window.setTimeout(again, retryWait(attempt.current++));
       setRetrying(key, again);
