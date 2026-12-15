@@ -3033,3 +3033,184 @@ fn ai_blocks_double_strike_attacker_to_avoid_lethal_toxic() {
     assert_eq!(defender.poison_counters, 8);
     assert!(!defender.is_eliminated);
 }
+
+// ---------------------------------------------------------------------------
+// Fork: tapping a would-be attacker to pay a cost before combat
+// ---------------------------------------------------------------------------
+
+const WILD_RIDE: &str = "Target creature gets +3/+0 and gains haste until end of turn.\nHarmonize {4}{R} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)";
+
+/// What the bot did with its creature on its own turn, from main phase one to
+/// the end of combat.
+struct OwnTurnRun {
+    actions: Vec<GameAction>,
+    attacked_with: Vec<ObjectId>,
+}
+
+/// Runs P0 as the AI from precombat main until combat is over, while P1 only
+/// passes.
+fn run_own_turn_through_combat(runner: &mut GameRunner, config: &AiConfig) -> OwnTurnRun {
+    let players: HashSet<PlayerId> = [P0].into_iter().collect();
+    let configs: HashMap<PlayerId, AiConfig> = [(P0, config.clone())].into_iter().collect();
+    let session = phase_ai::session::AiSession::arc_from_game(runner.state());
+    let mut rng = SmallRng::seed_from_u64(6);
+    let mut run = OwnTurnRun {
+        actions: Vec::new(),
+        attacked_with: Vec::new(),
+    };
+    for _ in 0..60 {
+        let state = runner.state_mut();
+        if matches!(
+            state.phase,
+            Phase::EndCombat | Phase::PostCombatMain | Phase::End
+        ) || state.turn_number != 6
+        {
+            break;
+        }
+        if let Some(combat) = &state.combat {
+            if !combat.attackers.is_empty() {
+                run.attacked_with = combat.attackers.iter().map(|a| a.object_id).collect();
+            }
+        }
+        if matches!(state.waiting_for, WaitingFor::Priority { player } if player == P1) {
+            apply_as_current(state, GameAction::PassPriority).expect("P1 passes");
+            continue;
+        }
+        let step = run_ai_actions_bounded(state, &players, &configs, &mut rng, &session, 1);
+        let Some(result) = step.results.first() else {
+            break;
+        };
+        run.actions.push(result.action.clone());
+    }
+    if let Some(combat) = &runner.state().combat {
+        if !combat.attackers.is_empty() {
+            run.attacked_with = combat.attackers.iter().map(|a| a.object_id).collect();
+        }
+    }
+    run
+}
+
+/// Team game, 2026-12-15: on turn 6 the bot cast Wild Ride on Pompous
+/// Battlemage, harmonized a second Wild Ride from its graveyard by tapping that
+/// same Battlemage, and so never attacked with the creature it had pumped.
+///
+/// CR 702.180a: harmonize lets the caster tap a creature to reduce the cost.
+/// CR 508.1a: a tapped creature can't be declared as an attacker. So in the
+/// precombat main phase, tapping a creature that could attack spends its attack.
+#[test]
+fn harmonize_does_not_tap_the_pumped_attacker_before_combat() {
+    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        for _ in 0..6 {
+            scenario.add_basic_land(P0, ManaColor::Red);
+        }
+        let battlemage = scenario
+            .add_creature_from_oracle(P0, "Pompous Battlemage", 1, 1, "Prowess")
+            .id();
+        let red = engine::types::mana::ManaCost::Cost {
+            shards: vec![engine::types::mana::ManaCostShard::Red],
+            generic: 0,
+        };
+        scenario
+            .add_spell_to_hand_from_oracle(P0, "Wild Ride", false, WILD_RIDE)
+            .with_mana_cost(red.clone())
+            .with_color(vec![ManaColor::Red])
+            .from_oracle_text_with_keywords(&["Harmonize"], WILD_RIDE);
+        scenario
+            .add_spell_to_graveyard(P0, "Wild Ride", false)
+            .with_mana_cost(red)
+            .with_color(vec![ManaColor::Red])
+            .from_oracle_text_with_keywords(&["Harmonize"], WILD_RIDE);
+        for _ in 0..5 {
+            scenario.add_land_to_library_top(P0, "Mountain");
+            scenario.add_land_to_library_top(P1, "Island");
+        }
+        let mut runner = scenario.build();
+        {
+            let state = runner.state_mut();
+            state.turn_number = 6;
+            state.active_player = P0;
+            state.priority_player = P0;
+            state.waiting_for = WaitingFor::Priority { player: P0 };
+        }
+
+        let config = create_config(difficulty, Platform::Native);
+        let run = run_own_turn_through_combat(&mut runner, &config);
+
+        assert!(
+            !run.actions.contains(&GameAction::HarmonizeTap {
+                creature_id: Some(battlemage)
+            }),
+            "{difficulty:?}: tapped its only attacker for harmonize before combat: {:?}",
+            run.actions
+        );
+        assert!(
+            run.attacked_with.contains(&battlemage),
+            "{difficulty:?}: never attacked with the Battlemage: {:?}",
+            run.actions
+        );
+    }
+}
+
+/// CR 702.51a: convoke lets the caster tap creatures to help pay, and
+/// CR 508.1a: a tapped creature can't attack. With lands enough for the whole
+/// cost, the bot casts its convoke creature precombat without tapping the
+/// creature that can still attack.
+#[test]
+fn convoke_does_not_tap_a_ready_attacker_when_lands_pay() {
+    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        for _ in 0..4 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        let bear = scenario.add_creature(P0, "Ready Bear", 3, 3).id();
+        let giant = scenario
+            .add_creature_to_hand(P0, "Convoke Giant", 4, 4)
+            .with_mana_cost(engine::types::mana::ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 3,
+            })
+            .with_color(vec![ManaColor::Green])
+            .from_oracle_text_with_keywords(&["Convoke"], "Convoke")
+            .id();
+        for _ in 0..5 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Island");
+        }
+        let mut runner = scenario.build();
+        {
+            let state = runner.state_mut();
+            state.turn_number = 6;
+            state.active_player = P0;
+            state.priority_player = P0;
+            state.waiting_for = WaitingFor::Priority { player: P0 };
+        }
+
+        let config = create_config(difficulty, Platform::Native);
+        let run = run_own_turn_through_combat(&mut runner, &config);
+
+        assert!(
+            run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::CastSpell { object_id, .. } if *object_id == giant
+            )),
+            "{difficulty:?}: reach: the convoke creature is cast: {:?}",
+            run.actions
+        );
+        assert!(
+            !run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::TapForConvoke { object_id, .. } if *object_id == bear
+            )),
+            "{difficulty:?}: tapped the ready attacker for convoke: {:?}",
+            run.actions
+        );
+        assert!(
+            run.attacked_with.contains(&bear),
+            "{difficulty:?}: never attacked with the bear: {:?}",
+            run.actions
+        );
+    }
+}
