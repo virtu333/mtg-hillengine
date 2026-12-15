@@ -1117,7 +1117,7 @@ fn end_step_token_hold(
     source_id: ObjectId,
     ability_index: usize,
 ) -> Option<PolicyVerdict> {
-    if !super::end_step_hold::holds_for_end_step(ctx.state, ctx.ai_player)
+    if !super::end_step_hold::holds_for_end_step(ctx.state, ctx.ai_player, &ctx.decision.candidates)
         || !activation_is_deferrable(ctx.state, source_id, ability_index)
         || !super::end_step_hold::is_end_step_token_maker(ctx.state, source_id, ability_index)
     {

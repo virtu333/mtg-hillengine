@@ -27,11 +27,17 @@
 //! The windows: every priority with an empty stack, except the end step of an
 //! opponent's turn, where it is released, and an opponent's beginning of combat
 //! and declare attackers steps, where a token made now can still block
-//! (CR 509.1a), so the search decides on its own. The hold also stands down when
-//! the AI is stabilizing, since a blocker made early can matter more than mana
-//! held up.
+//! (CR 509.1a), so the search decides on its own. On the AI's own turn it holds
+//! only once nothing on offer is limited to that turn (a land, a sorcery-speed
+//! play), because the lent line could go on to one. The source must not be a
+//! creature, and the hold stands down when the AI is stabilizing, since a blocker
+//! made early can matter more than mana held up.
 
-use engine::types::ability::{AbilityDefinition, Effect, TargetFilter};
+use engine::ai_support::CandidateAction;
+use engine::game::players;
+use engine::types::ability::{AbilityDefinition, ActivationRestriction, Effect, TargetFilter};
+use engine::types::actions::GameAction;
+use engine::types::card_type::CoreType;
 use engine::types::game_state::{GameState, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
@@ -41,17 +47,56 @@ use engine::types::player::PlayerId;
 use crate::ability_chain::{collect_scoped_nodes, AbilityScope};
 
 /// Whether this priority is one where the AI should hold an end-step token maker.
-pub(crate) fn holds_for_end_step(state: &GameState, ai_player: PlayerId) -> bool {
+///
+/// On the AI's own turn the hold also needs passing to keep the line it is lent: no root action
+/// that only this turn allows (a land, a sorcery-speed spell or activation), which the held
+/// activation's continuation might go on to take.
+pub(crate) fn holds_for_end_step(
+    state: &GameState,
+    ai_player: PlayerId,
+    candidates: &[CandidateAction],
+) -> bool {
     if !state.stack.is_empty() || !matches!(state.waiting_for, WaitingFor::Priority { .. }) {
         return false;
     }
-    if state.active_player == ai_player {
-        return true;
+    // A team's shared turn is the AI's own turn too.
+    if !players::is_opponents_turn(state, ai_player) {
+        return !candidates
+            .iter()
+            .any(|candidate| only_this_turn(state, &candidate.action));
     }
     !matches!(
         state.phase,
         Phase::End | Phase::BeginCombat | Phase::DeclareAttackers
     )
+}
+
+/// An action the opponent's end step can't repeat: a land (CR 305.1), a spell without instant
+/// timing (CR 307.1, CR 117.1a, CR 702.8a), or an activation "only as a sorcery" (CR 602.5d).
+fn only_this_turn(state: &GameState, action: &GameAction) -> bool {
+    match action {
+        GameAction::PlayLand { .. } => true,
+        GameAction::CastSpell { object_id, .. } => {
+            state.objects.get(object_id).is_some_and(|object| {
+                !object.card_types.core_types.contains(&CoreType::Instant)
+                    && !object.has_keyword(&Keyword::Flash)
+            })
+        }
+        GameAction::ActivateAbility {
+            source_id,
+            ability_index,
+            ..
+        } => state
+            .objects
+            .get(source_id)
+            .and_then(|object| object.abilities.get(*ability_index))
+            .is_some_and(|ability| {
+                ability
+                    .activation_restrictions
+                    .contains(&ActivationRestriction::AsSorcery)
+            }),
+        _ => false,
+    }
 }
 
 /// Whether the ability at `ability_index` of `source_id` is an instant-speed maker of creature
@@ -61,11 +106,14 @@ pub(crate) fn is_end_step_token_maker(
     source_id: ObjectId,
     ability_index: usize,
 ) -> bool {
-    state
-        .objects
-        .get(&source_id)
-        .and_then(|object| object.abilities.get(ability_index))
-        .is_some_and(ability_is_end_step_token_maker)
+    // A creature that taps for it could attack or block instead, which waiting doesn't keep.
+    state.objects.get(&source_id).is_some_and(|object| {
+        !object.card_types.core_types.contains(&CoreType::Creature)
+            && object
+                .abilities
+                .get(ability_index)
+                .is_some_and(ability_is_end_step_token_maker)
+    })
 }
 
 fn ability_is_end_step_token_maker(ability: &AbilityDefinition) -> bool {

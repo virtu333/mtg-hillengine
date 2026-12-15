@@ -1,6 +1,5 @@
 pub(crate) mod activation;
 pub mod activation_patience;
-// Fork: end-step hold for instant-speed token makers (see the module doc).
 mod aggro_pressure;
 mod anthem_priority;
 mod anti_self_harm;
@@ -26,6 +25,7 @@ mod downside_awareness;
 mod draw_payoff;
 pub(crate) mod effect_classify;
 mod effect_timing;
+// Fork: end-step hold for instant-speed token makers (see the module doc).
 mod end_step_hold;
 mod equipment_priority;
 mod etb_value;

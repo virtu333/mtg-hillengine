@@ -29,21 +29,32 @@ export class AiWorkerPool {
   }
 
   async loadCardDb(): Promise<void> {
+    this.closedDecklists = null;
     await Promise.all(this.workers.map((worker) => worker.loadCardDbFromUrl()));
     this.cardDbLoaded = true;
+    this.fullCardDb = true;
   }
 
   /** Load an engine-produced card-data subset into every worker. The JSON is encoded once;
    *  each worker receives its own copy, whose buffer the post transfers. */
   async loadCardDbText(text: string): Promise<void> {
+    this.closedDecklists = null;
     const cardData = new TextEncoder().encode(text);
     await Promise.all(this.workers.map((worker) => worker.loadCardDb(cardData.slice())));
     this.cardDbLoaded = true;
+    this.fullCardDb = false;
   }
 
   /** Fork: the closed-decklist candidates each worker scores with. Every worker is its own
-   *  engine, so each needs them; without them a hand-reading bot reads the registered list. */
+   *  engine, so each needs them; without them a hand-reading bot reads the registered list.
+   *  A worker resolves the lists against its own card database, so a new database clears them,
+   *  and only a full database can hold lists for decks outside this game. */
   private closedDecklists: string | null = null;
+  private fullCardDb = false;
+
+  get hasFullCardDb(): boolean {
+    return this.cardDbLoaded && this.fullCardDb;
+  }
 
   async setAiClosedDecklists(listsJson: string): Promise<void> {
     if (this.closedDecklists === listsJson) return;
@@ -53,6 +64,7 @@ export class AiWorkerPool {
 
   invalidateCardDb(): void {
     this.cardDbLoaded = false;
+    this.closedDecklists = null;
   }
 
   get isCardDbLoaded(): boolean {

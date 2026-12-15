@@ -124,16 +124,12 @@ fn fish_score_over_pass(state: &GameState, config: &AiConfig) -> f64 {
         .find(|(action, _)| matches!(action, GameAction::PassPriority))
         .expect("pass is offered")
         .1;
+    // Fountainport's abilities: 0 mana, 1 draw, 2 Fish, 3 Treasure.
     let fish = scores
         .iter()
         .find(|(action, _)| {
-            matches!(
-                action,
-                GameAction::ActivateAbility {
-                    ability_index: 2,
-                    ..
-                }
-            )
+            matches!(action, GameAction::ActivateAbility { source_id, ability_index: 2, .. }
+                if state.objects[source_id].name == "Fountainport")
         })
         .expect("the Fish ability is offered")
         .1;
@@ -254,6 +250,7 @@ fn get_lost_is_not_cast_on_a_creature_seam_rip_is_exiling() {
 #[test]
 fn get_lost_takes_the_bigger_flier() {
     let Some(db) = load_db() else { return };
+    let mut sirens_taken = 0;
     for difficulty in DIFFICULTIES {
         for config in configs(difficulty) {
             for active in [P1, P0] {
@@ -285,6 +282,7 @@ fn get_lost_takes_the_bigger_flier() {
                 engine::game::layers::flush_layers(state);
                 let log = step(state, &config, 6);
                 let dead = graveyard(state, P0);
+                sirens_taken += usize::from(dead.iter().any(|name| name == "Spyglass Siren"));
                 assert!(
                     !dead.iter().any(|name| name == "Dream Beavers"),
                     "{difficulty:?} read={} active={active:?}: Get Lost took Dream Beavers: {log:?}",
@@ -293,4 +291,8 @@ fn get_lost_takes_the_bigger_flier() {
             }
         }
     }
+    assert!(
+        sirens_taken > 0,
+        "no bot cast Get Lost, so this proved nothing"
+    );
 }

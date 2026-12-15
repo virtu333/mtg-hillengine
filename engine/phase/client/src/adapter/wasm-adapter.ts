@@ -1074,8 +1074,11 @@ export class WasmAdapter
     const pool = await this.ensureAiPool();
     if (!pool) return null;
     const generation = this.aiPoolGeneration;
-    // Fork: the workers score with the same closed decklists as the main engine.
+    // Fork: the workers score with the same closed decklists as the main engine. A worker with
+    // this game's card subset would drop the cards of decks outside it, so then the main engine
+    // scores alone.
     if (wantsClosedDecklists(difficulty)) {
+      if (!pool.hasFullCardDb) return null;
       try {
         await pool.setAiClosedDecklists(JSON.stringify(closedDecklists()));
       } catch (error) {
