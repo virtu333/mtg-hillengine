@@ -1779,6 +1779,8 @@
     "unlessPayment": {
       "defaultChooseCost": "选择一项费用",
       "defaultEffect": "除非你支付，否则反击",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "dontPay": "不支付",
       "takeEffect": "承受效应",
       "priorChoice": "玩家{{id}}：{{choice}}",

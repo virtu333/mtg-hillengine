@@ -1429,6 +1429,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Counter Unless You Pay",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Choose a cost",
       "title": "{{effect}} Unless You Pay",
       "titleChooseOne": "{{effect}} Unless You Pay One",

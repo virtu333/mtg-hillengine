@@ -155,6 +155,7 @@ import { CipherEncodeChoiceModalContent } from "../components/modal/CipherEncode
 import { ContestOverlay } from "../components/contest/ContestOverlay.tsx";
 import { useContestStore } from "../stores/contestStore.ts";
 import { DialogHost, isClickThroughWaitingFor } from "../components/modal/DialogHost.tsx";
+import { unlessPaymentTitle } from "../components/modal/unlessPaymentTitle.ts";
 import { PermanentTypeSlotModal } from "../components/modal/PermanentTypeSlotModal.tsx";
 import { StackDisplay } from "../components/stack/StackDisplay.tsx";
 import { TargetingOverlay } from "../components/targeting/TargetingOverlay.tsx";
@@ -4780,11 +4781,13 @@ function UnlessPaymentPanel() {
   );
   const inspectHoverProps = useInspectHoverProps();
   const drawCost = useGameStore((s) => s.gameState?.derived?.unless_draw_cost);
+  const objects = useGameStore((s) => s.gameState?.objects);
 
   if (waitingFor?.type !== "UnlessPayment") return null;
 
   const description = waitingFor.data.effect_description ?? t("gamePage.unlessPayment.defaultEffect");
   const effect = description.charAt(0).toUpperCase() + description.slice(1);
+  const title = unlessPaymentTitle(waitingFor.data, objects, effect, t);
 
   // Un-card say-it payment (Rod of Spanking's "unless that player says ..."):
   // the "payment" is a spoken phrase, so it gets its own button and gag.
@@ -4807,10 +4810,7 @@ function UnlessPaymentPanel() {
       >
         <div className="w-full max-w-md rounded-xl border border-white/10 bg-gray-900/95 p-4 shadow-2xl ring-1 ring-gray-700">
           <h3 className="mb-3 text-center text-sm font-semibold text-gray-300">
-            <RichLabel
-              text={t("gamePage.unlessPayment.title", { effect })}
-              size="sm"
-            />
+            <RichLabel text={title} size="sm" />
           </h3>
           {affectedObject && affectedObjectId != null && (
             <p

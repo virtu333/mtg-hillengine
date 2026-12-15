@@ -149,6 +149,34 @@
   border: 1px solid #3a3a3a;
   z-index: 3;
 }
+/* Lasting marks: a pending delayed trigger, a chosen type or name, copy/token. */
+.tt-tags {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+.tt-tag {
+  max-width: 100%;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(13, 13, 13, 0.85);
+  border: 1px solid #8a7a4a;
+  color: #f1e6c8;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tt-tapped .tt-tags { rotate: -90deg; left: -20%; right: -20%; bottom: 40%; }
 /* Keywords the card has now but wasn't printed with. */
 .tt-kw {
   position: absolute;
@@ -246,6 +274,9 @@
 .tt-pmark .tt-face { position: absolute; inset: 0; opacity: 0.6; }
 .tt-pmark .tt-face > * { width: 100% !important; height: 300% !important; transform: translateY(-14%); }
 .tt-pmark > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 4px; font-size: 10px; font-weight: 600; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A delayed trigger the player is waiting on (a Pact's payment). */
+.tt-pwait { max-width: 150px; height: 40px; padding: 2px 6px; border-radius: 6px; border: 1px dashed #8a7a4a; background: #111; color: #f1e6c8; font-size: 10px; font-weight: 600; line-height: 1.2; text-align: left; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.tt-pwait > b { font-weight: 600; color: var(--tt-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-life {
   width: 60px;
   height: 60px;
@@ -362,6 +393,9 @@
 .tt-sitem { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .tt-sline { font-size: 12px; text-align: center; color: var(--tt-text-2); max-width: 236px; }
 .tt-sline.top { color: var(--tt-text); font-weight: 500; }
+.tt-sline.tt-smode { margin-top: -4px; font-size: 11px; color: var(--tt-text-2); }
+.tt-resolving .tt-card { opacity: 0.8; }
+.tt-sline.tt-smode::before { content: "• "; }
 .tt-strip-art {
   position: relative;
   width: 220px;

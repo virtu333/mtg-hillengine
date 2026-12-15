@@ -84,13 +84,32 @@ pub struct StackTargetDisplay {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum StackPaidFactView {
-    XValue { value: u32 },
-    ManaSpent { amount: u32 },
-    ColorsSpent { distinct: u32 },
-    Kicked { count: usize },
+    XValue {
+        value: u32,
+    },
+    ManaSpent {
+        amount: u32,
+    },
+    ColorsSpent {
+        distinct: u32,
+    },
+    Kicked {
+        count: usize,
+    },
     AdditionalCostPaid,
-    CastVariant { variant: String },
-    Convoked { count: usize },
+    /// CR 601.2b + CR 601.2f: which optional additional cost was paid, and how
+    /// many times (bargain, gift, replicate, offspring, casualty, ...). Kicker
+    /// stays in `Kicked`; costs with no keyword stay `AdditionalCostPaid` only.
+    AdditionalCost {
+        origin: crate::types::ability::AdditionalCostOrigin,
+        count: u32,
+    },
+    CastVariant {
+        variant: String,
+    },
+    Convoked {
+        count: usize,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1084,6 +1103,13 @@ pub struct DerivedViews {
     /// paid cast facts, and public trigger context. Empty when the stack is empty.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub stack_entry_details: HashMap<ObjectId, StackEntryDisplay>,
+
+    /// CR 603.7: pending delayed triggers (warp's end-step exile, a returned
+    /// card's end-step exile, a Pact's upkeep payment, earthbend's return), with
+    /// the objects they act on and a plain sentence. Both players know these at
+    /// a paper table. Empty when none are pending.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub delayed_triggers: Vec<crate::game::delayed_text::DelayedTriggerView>,
 
     /// Display rows for offered copy-order spells that have left the stack.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
@@ -2288,6 +2314,9 @@ fn derive_views_with_authority(
         views.stack_entry_details = stack_entry_details(state);
     }
     views.stack_revealed_cards = stack_revealed_card_names(state);
+    if !state.delayed_triggers.is_empty() {
+        views.delayed_triggers = crate::game::delayed_text::delayed_trigger_views(state);
+    }
 
     // CR 303.4 + CR 702.5: Walk the battlefield once and bucket Player-host
     // attachments by their host PlayerId. Object-host attachments are skipped
@@ -3933,7 +3962,13 @@ fn stack_entry_detail(state: &GameState, entry: &StackEntry) -> StackEntryDispla
             (
                 kind.english_label(),
                 Some(kind),
-                description.clone().or_else(|| ability.description.clone()),
+                description
+                    .clone()
+                    .or_else(|| ability.description.clone())
+                    // CR 603.7: a delayed trigger has no printed text of its own.
+                    .or_else(|| {
+                        crate::game::delayed_text::delayed_stack_description(state, ability)
+                    }),
             )
         }
         StackEntryKind::KeywordAction { action } => (keyword_action_label(action), None, None),
@@ -4169,6 +4204,21 @@ fn stack_paid_facts(snapshot: Option<&StackPaidSnapshot>) -> Vec<StackPaidFactVi
     if snapshot.additional_cost_paid {
         facts.push(StackPaidFactView::AdditionalCostPaid);
     }
+    for payment in &snapshot.additional_cost_payments {
+        use crate::types::ability::AdditionalCostOrigin;
+        let named = !matches!(
+            payment.origin,
+            AdditionalCostOrigin::Kicker
+                | AdditionalCostOrigin::Printed
+                | AdditionalCostOrigin::Other
+        );
+        if named && payment.count > 0 {
+            facts.push(StackPaidFactView::AdditionalCost {
+                origin: payment.origin,
+                count: payment.count,
+            });
+        }
+    }
     if snapshot.casting_variant != CastingVariant::Normal {
         facts.push(StackPaidFactView::CastVariant {
             variant: format!("{:?}", snapshot.casting_variant),
@@ -4180,6 +4230,69 @@ fn stack_paid_facts(snapshot: Option<&StackPaidSnapshot>) -> Vec<StackPaidFactVi
         });
     }
     facts
+}
+
+/// CR 601.2b + CR 601.2f: what a caster announces with a spell (X, kicker,
+/// optional additional costs, an alternative cost), in short English, for the
+/// cast's log line. Modes are not included: their labels are full sentences.
+pub(crate) fn cast_announcement(state: &GameState, object_id: ObjectId) -> Vec<String> {
+    use crate::types::ability::AdditionalCostOrigin;
+    stack_paid_facts(state.stack_paid_facts.get(&object_id))
+        .into_iter()
+        .filter_map(|fact| match fact {
+            StackPaidFactView::XValue { value } => Some(format!("X={value}")),
+            StackPaidFactView::Kicked { count } => Some(if count > 1 {
+                format!("kicked ×{count}")
+            } else {
+                "kicked".to_string()
+            }),
+            StackPaidFactView::AdditionalCost { origin, count } => {
+                let times = if count > 1 {
+                    format!(" ×{count}")
+                } else {
+                    String::new()
+                };
+                Some(match origin {
+                    AdditionalCostOrigin::Bargain => "bargained".to_string(),
+                    AdditionalCostOrigin::Gift => "gift promised".to_string(),
+                    AdditionalCostOrigin::Replicate => format!("replicated{times}"),
+                    AdditionalCostOrigin::Offspring => "offspring paid".to_string(),
+                    AdditionalCostOrigin::Casualty => "casualty paid".to_string(),
+                    AdditionalCostOrigin::Squad => format!("squad{times}"),
+                    AdditionalCostOrigin::Conspire => "conspired".to_string(),
+                    AdditionalCostOrigin::Teamwork => "teamwork paid".to_string(),
+                    AdditionalCostOrigin::Kicker
+                    | AdditionalCostOrigin::Printed
+                    | AdditionalCostOrigin::Other => return None,
+                })
+            }
+            StackPaidFactView::CastVariant { variant } => Some(cast_variant_phrase(&variant)),
+            StackPaidFactView::ManaSpent { .. }
+            | StackPaidFactView::ColorsSpent { .. }
+            | StackPaidFactView::AdditionalCostPaid
+            | StackPaidFactView::Convoked { .. } => None,
+        })
+        .collect()
+}
+
+/// "Evoke" -> "evoked"; permission variants read by their kind only.
+fn cast_variant_phrase(variant: &str) -> String {
+    let name = variant
+        .split(|c: char| c == ' ' || c == '{' || c == '(')
+        .next()
+        .unwrap_or(variant);
+    match name {
+        "Evoke" => "evoked".to_string(),
+        "Warp" => "warped".to_string(),
+        "Dash" => "dashed".to_string(),
+        "Blitz" => "blitzed".to_string(),
+        "Emerge" => "emerged".to_string(),
+        "Escape" => "escaped".to_string(),
+        "GraveyardPermission" => "from graveyard".to_string(),
+        "HandPermission" => "from hand".to_string(),
+        "ExilePermission" => "from exile".to_string(),
+        other => format!("{} cost", other.to_lowercase()),
+    }
 }
 
 fn stack_trigger_context(state: &GameState, entry: &StackEntry) -> Vec<TriggerContextDisplay> {

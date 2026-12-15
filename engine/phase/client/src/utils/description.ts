@@ -15,5 +15,15 @@
  * GamePage, and the optional-effect and replacement prompts.
  */
 export function renderDescription(description: string, sourceName: string): string {
-  return description.replace(/~/g, sourceName);
+  return stripRulesCitation(description).replace(/~/g, sourceName);
+}
+
+/**
+ * mtg-hillengine fork: some synthesized keyword triggers carry their rules
+ * citation as a prefix ("CR 702.74a: When this permanent enters, if its evoke
+ * cost was paid, sacrifice it."). Card data bakes these in, so the prefix is
+ * dropped for display.
+ */
+export function stripRulesCitation(description: string): string {
+  return description.replace(/^CR \d{3}(?:\.\d+[a-z]?)?:\s*/, "");
 }

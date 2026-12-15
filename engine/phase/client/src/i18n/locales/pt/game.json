@@ -1393,6 +1393,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Anular a Menos Que Você Pague",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Escolha um custo",
       "title": "{{effect}} a Menos Que Você Pague",
       "titleChooseOne": "{{effect}} a Menos Que Você Pague Um",

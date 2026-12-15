@@ -1,4 +1,5 @@
 import { CardFoilImage } from "../animation/cardVfx/CardFoilOverlay.tsx";
+import { additionalCostLabel } from "../teamtable/castFacts.ts";
 import { CARD_HOVER_EXEMPT_ATTRIBUTE, elementInCardHover } from "../../utils/cardHoverProbe.ts";
 import {
   useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode,
@@ -441,7 +442,8 @@ export function StackEntry({ entry, choiceObjectId = entry.id, groupedObjectIds,
   const paidLabels =
     details?.paid
       ?.filter((fact) => fact.type !== "XValue" && !(manaOffChipRow && fact.type === "ManaSpent"))
-      .map((fact) => formatPaidFact(fact, t)) ??
+      .map((fact) => formatPaidFact(fact, t))
+      .filter((label) => label !== "") ??
     [];
   const contextLabels = details?.trigger_context?.map((context) => context.label) ?? [];
   const stormCopyCount = details?.provenance?.type === "Storm"
@@ -1434,6 +1436,8 @@ function formatPaidFact(fact: StackPaidFactView, t: TFunction<"game">): string {
       return fact.data.variant;
     case "Convoked":
       return t("stack.paidConvoked", { count: fact.data.count });
+    case "AdditionalCost":
+      return additionalCostLabel(fact.data.origin, fact.data.count) ?? "";
     default:
       return "";
   }

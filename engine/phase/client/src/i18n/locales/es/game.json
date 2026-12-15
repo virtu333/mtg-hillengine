@@ -1393,6 +1393,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Contrarrestar a menos que pagues",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Elige un coste",
       "title": "{{effect}} a menos que pagues",
       "titleChooseOne": "{{effect}} a menos que pagues uno",

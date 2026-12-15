@@ -2711,8 +2711,20 @@ export type StackPaidFactView =
   | { type: "ColorsSpent"; data: { distinct: number } }
   | { type: "Kicked"; data: { count: number } }
   | { type: "AdditionalCostPaid" }
+  // CR 601.2b + CR 601.2f: which optional additional cost (Bargain, Gift,
+  // Replicate, Offspring, Casualty, Squad, Conspire, Teamwork) and how often.
+  | { type: "AdditionalCost"; data: { origin: string; count: number } }
   | { type: "CastVariant"; data: { variant: string } }
   | { type: "Convoked"; data: { count: number } };
+
+/** Mirrors `engine::game::delayed_text::DelayedTriggerView`. */
+export interface DelayedTriggerView {
+  source_name: string;
+  controller: PlayerId;
+  objects?: ObjectId[];
+  text: string;
+  label: string;
+}
 
 export interface TriggerContextDisplay {
   label: string;
@@ -5123,6 +5135,8 @@ export interface DerivedViews {
    * infer game logic from raw abilities.
    */
   stack_entry_details?: Record<string, StackEntryDisplay>;
+  /** CR 603.7: pending delayed triggers, both seats (engine `delayed_text`). */
+  delayed_triggers?: DelayedTriggerView[];
   /** Viewer-filtered snapshots of departed spells offered in a copy-order prompt. */
   departed_copy_order_details?: Record<
     string,

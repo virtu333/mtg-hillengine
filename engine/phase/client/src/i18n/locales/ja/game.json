@@ -1429,6 +1429,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "支払わなければ打ち消す",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "コストを選択",
       "title": "支払わなければ：{{effect}}",
       "titleChooseOne": "いずれかを支払わなければ：{{effect}}",

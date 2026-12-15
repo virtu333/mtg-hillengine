@@ -80,6 +80,8 @@ interface TableCardProps {
   members?: readonly ObjectId[];
   marks?: readonly CardMark[];
   chip?: string | null;
+  /** Lasting marks drawn on the card ("Exile at end step", "Island", "Copy"). */
+  tags?: readonly string[];
   /** Extra preview lines (how auto-pay would pay, why it can't be cast…). */
   note?: string[];
   /** Hide P/T and counters (hand, stack, viewers). */
@@ -117,6 +119,7 @@ export const TableCard = memo(function TableCard({
   members,
   marks = [],
   chip,
+  tags,
   note,
   bare = false,
   selected = false,
@@ -212,6 +215,11 @@ export const TableCard = memo(function TableCard({
         <span key={c} className="tt-ctr" style={i > 0 ? { top: 22 + i * 20 } : undefined}>{c}</span>
       ))}
       {gained.length > 0 && <span className="tt-kw">{gained.join(" · ")}</span>}
+      {tags && tags.length > 0 && (
+        <span className="tt-tags">
+          {tags.map((tag) => <span key={tag} className="tt-tag">{tag}</span>)}
+        </span>
+      )}
       {chip && <span className="tt-chip">{chip}</span>}
       {count > 1 && <span className="tt-cnt">×{count}</span>}
     </button>
