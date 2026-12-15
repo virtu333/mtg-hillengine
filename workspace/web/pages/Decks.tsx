@@ -8,7 +8,9 @@ import { ColorPips } from '../colors.tsx';
 import { BuildTree, linesOf } from '../builds.tsx';
 import { usePlay } from '../play.tsx';
 import { GuideEditor } from './Guides.tsx';
-import { FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
+import { ALL_TIP, FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
+
+const SORT_KEY = 'cw.decks.sort';
 import { useMe } from '../auth.tsx';
 import { isFocus } from '../../shared/model.ts';
 import type { DeckDetail, DeckSummary, Issue, VersionView } from '../types.ts';
@@ -24,9 +26,15 @@ export function DecksPage({ id }: { id?: string }) {
   const byShare = (a: DeckSummary, b: DeckSummary) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name);
   const focus = list.filter(isFocus).sort(byShare);
   const meta = list.filter((d) => !isFocus(d)).sort(byShare);
+  // "By share" shows every deck in one list, most played first; Focus decks keep a mark.
+  const [byShareOn, setByShareOn] = useState(() => { try { return localStorage.getItem(SORT_KEY) === 'share'; } catch { return false; } });
+  const toggleSort = () => setByShareOn((on) => { try { localStorage.setItem(SORT_KEY, on ? 'groups' : 'share'); } catch { /* storage blocked */ } return !on; });
+  const all = [...list].sort(byShare);
   // With no deck in the address, open the first one the list shows.
-  const selected = id ?? (focus[0] ?? meta[0])?.id;
-  const groups = ([['Focus', FOCUS_TIP, focus], ['Meta', META_TIP, meta]] as const).filter(([, , ds]) => ds.length);
+  const selected = id ?? (byShareOn ? all[0] : focus[0] ?? meta[0])?.id;
+  const groups = (byShareOn
+    ? ([['All decks', ALL_TIP, all]] as const)
+    : ([['Focus', FOCUS_TIP, focus], ['Meta', META_TIP, meta]] as const)).filter(([, , ds]) => ds.length);
 
   return (
     <>
@@ -46,9 +54,13 @@ export function DecksPage({ id }: { id?: string }) {
               <Fragment key={name}>
                 <div className="group" style={{ display: 'flex', justifyContent: 'space-between', ...(i === 0 ? { paddingTop: 0 } : {}) }}>
                   <Term tip={tip}>{name}</Term>
-                  {i === 0 && <Term tip={shareTip}>Share</Term>}
+                  {i === 0 && (
+                    <Hint tip={byShareOn ? `${shareTip} Click to group by Focus and Meta again.` : `${shareTip} Click to list every deck by share.`}>
+                      <button type="button" className="link" aria-pressed={byShareOn} onClick={toggleSort} style={{ color: byShareOn ? 'var(--ink)' : 'inherit', fontWeight: byShareOn ? 600 : 400 }}>Share{byShareOn ? ' ↓' : ''}</button>
+                    </Hint>
+                  )}
                 </div>
-                {ds.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+                {ds.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} mark={byShareOn && isFocus(d)} />)}
               </Fragment>
             ))}
           </nav>
@@ -77,12 +89,12 @@ function UpdateShares({ wait, last, onDone }: { wait: number; last?: string; onD
   return <Hint tip={tip}><button className="btn ghost" disabled={busy} aria-disabled={wait > 0} style={wait > 0 ? { opacity: 0.5, cursor: 'default' } : undefined} onClick={run}>{busy ? 'Updating…' : 'Update shares'}</button></Hint>;
 }
 
-function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {
+function DeckLink({ d, on, mark }: { d: DeckSummary; on: boolean; mark?: boolean }) {
   return (
     <a href={`#/decks/${d.id}`} className={on ? 'on' : ''} style={{ alignItems: 'center', gap: 10, justifyContent: 'flex-start' }}>
       <span className="pips-col"><ColorPips colors={d.colors} /></span>
       <span className="col grow" style={{ gap: 2 }}>
-        {d.name}
+        <span>{d.name}{mark && <span className="focus-dot" role="img" aria-label="Focus deck" title="Focus deck" />}</span>
         {!!d.latest?.errors && <span className="small bad" style={{ fontWeight: 400 }}>Not legal</span>}
       </span>
       {!!d.fieldShare && <span className="small muted" style={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{(d.fieldShare * 100).toFixed(1)}%</span>}
