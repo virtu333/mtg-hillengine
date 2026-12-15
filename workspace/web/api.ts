@@ -18,13 +18,13 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
   } catch {
-    throw new ApiError(0, "Couldn't reach the workspace. Try again in a moment.");
+    throw new ApiError(0, "Couldn't reach the workshop. Try again in a moment.");
   }
   // Sign-in calls report their own 401s (wrong password, signed out).
   if (res.status === 401 && !path.startsWith('/auth/')) { onAuthNeeded(); throw new ApiError(401, 'Sign in required.'); }
   if (opts.text && res.ok) return (await res.text()) as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? (res.status >= 500 ? "The workspace didn't answer. Try again in a moment." : `Request failed (${res.status}).`), data);
+  if (!res.ok) throw new ApiError(res.status, data.error ?? (res.status >= 500 ? "The workshop didn't answer. Try again in a moment." : `Request failed (${res.status}).`), data);
   return data as T;
 }
 

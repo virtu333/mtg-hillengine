@@ -368,7 +368,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         <span className="grow small muted">
           {!game ? "The game client isn't set up yet."
             : teammate ? (!signedIn ? 'Sign in with your own profile to host or join.' : mine ? 'Hosting again closes your open game.' : 'Teammates see your game here until someone joins.')
-            : opponent === 'bot' ? 'Against the computer. Not saved to the workspace.' : 'The computer keeps its hand and does nothing. Not saved.'}
+            : opponent === 'bot' ? 'Against the computer. Not saved to the workshop.' : 'The computer keeps its hand and does nothing. Not saved.'}
         </span>
         {teammate
           ? <button className="btn primary" disabled={busy || !game || !build || !signedIn} onClick={host}>Host</button>
