@@ -17,7 +17,8 @@ use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 
 use engine::types::game_state::{
-    GameState, MulliganDecisionPhase, MulliganDeclarationKind, PendingMulliganAction, WaitingFor,
+    GameState, MulliganDecisionEntry, MulliganDecisionPhase, MulliganDeclaration,
+    MulliganDeclarationKind, PendingMulliganAction, SideboardPendingEntry, WaitingFor,
 };
 use engine::types::player::PlayerId;
 
@@ -39,11 +40,19 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
             pending, declared, ..
         } => {
             0u8.hash(&mut h);
-            if let Some(entry) = pending.iter().find(|e| e.player == player) {
+            // Destructured so a field added later fails to compile here
+            // rather than being left out of the decision.
+            if let Some(MulliganDecisionEntry {
+                player: _,
+                mulligan_count,
+                free_reveals_taken,
+                phase,
+            }) = pending.iter().find(|e| e.player == player)
+            {
                 1u8.hash(&mut h);
-                entry.mulligan_count.hash(&mut h);
-                entry.free_reveals_taken.hash(&mut h);
-                match entry.phase {
+                mulligan_count.hash(&mut h);
+                free_reveals_taken.hash(&mut h);
+                match *phase {
                     MulliganDecisionPhase::Declare => 0u8.hash(&mut h),
                     MulliganDecisionPhase::BottomCards { count, then } => {
                         1u8.hash(&mut h);
@@ -61,11 +70,17 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
             // Only this player's own declaration: in shared-library formats
             // the declared mulligans are carried out together, and that shows
             // up as a new hand below.
-            if let Some(mine) = declared.iter().find(|d| d.player == player) {
+            if let Some(MulliganDeclaration {
+                player: _,
+                mulligan_count,
+                free_reveals_taken,
+                kind,
+            }) = declared.iter().find(|d| d.player == player)
+            {
                 2u8.hash(&mut h);
-                mine.mulligan_count.hash(&mut h);
-                mine.free_reveals_taken.hash(&mut h);
-                matches!(mine.kind, MulliganDeclarationKind::FreeReveal).hash(&mut h);
+                mulligan_count.hash(&mut h);
+                free_reveals_taken.hash(&mut h);
+                matches!(kind, MulliganDeclarationKind::FreeReveal).hash(&mut h);
             }
             hash_hand(state, player, &mut h);
         }
@@ -89,7 +104,13 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
             pending
                 .iter()
                 .find(|e| e.player == player)
-                .map(|e| (e.min_main_deck_size, e.max_sideboard_size))
+                .map(
+                    |SideboardPendingEntry {
+                         player: _,
+                         min_main_deck_size,
+                         max_sideboard_size,
+                     }| (min_main_deck_size, max_sideboard_size),
+                )
                 .hash(&mut h);
             state.sideboard_submitted.contains(&player).hash(&mut h);
             if let Some(pool) = state.deck_pools.iter().find(|pool| pool.player == player) {
@@ -272,7 +293,7 @@ mod tests {
     #[test]
     fn a_changed_sideboard_submission_makes_an_older_answer_stale() {
         use engine::game::deck_loading::DeckEntry;
-        use engine::types::game_state::{PlayerDeckPool, SideboardPendingEntry};
+        use engine::types::game_state::PlayerDeckPool;
         use std::sync::Arc;
 
         let p0 = PlayerId(0);
