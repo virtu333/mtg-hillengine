@@ -4,6 +4,8 @@ Plays the team's decks against each other in best-of-three matches on the team's
 
 ## Run
 
+Build with `cargo build --release`: `Cargo.toml` sets thin LTO and one codegen unit (Cargo doesn't take the engine's release settings from a path dependency) and mimalloc as the allocator. None of them changes a game.
+
 ```
 cd workspace && npm run sim:guides -- ../sim/guides.json http://localhost:8787
 cd ../sim && cargo build --release
@@ -35,7 +37,7 @@ The 17 Standard lists the workspace seeds are in `harness/decks/meta-2026-12-14/
 
 With the team password set on the server, `export TEAM_PASSWORD=...` before `sim:guides` and `sim:push`.
 
-The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. On a 4-core cloud box, four decks at the defaults (six pairings of 400 matches and four 400-match controls) take about 15 minutes. All 17 meta decks as single games at 50 pairs with 400-game controls took 40 minutes (13,600 games and 6,800 control games; control decks against themselves are the slowest), and as best-of-three matches at 30 pairs without controls 47 minutes (8,160 matches). The 11 development decks alone, as single games at 50 pairs without controls, take 7 to 8 minutes (5,500 games). The one-step `pilot` plays the same four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
+The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. Every pairing, control and replay check of a run shares one pool of threads, one game or match a task, so cores don't wait at the end of one study for its slowest game. On a 4-core cloud box, the 11 development decks as single games at 50 pairs without controls take about 5.3 minutes (5,500 games; 7.2 before the speed-up of 2026-12-15), and as best-of-three matches at 30 pairs about 8.5 minutes (3,300 matches; 12.2 before). All 17 meta decks took 40 minutes as single games at 50 pairs with 400-game controls and 47 as best-of-three matches at 30 pairs before that speed-up; they were not rerun, since six of them are held out for calibration (expect roughly 30 to 35). Control decks against themselves are the slowest games. The one-step `pilot` plays four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
 
 ## Comparing lists of one deck
 
