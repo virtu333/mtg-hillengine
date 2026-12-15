@@ -7,9 +7,10 @@ import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type Sess
 import { Explainer, fmtDate, go, Hint, Modal, Term, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
 import { useMe } from '../auth.tsx';
+import { useFormat } from '../format.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
-type SessionRow = Session & { matchCount: number; completeCount: number };
+type SessionRow = Session & { matchCount: number; completeCount: number; formats?: string[] };
 const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['tournament', 'Tournament'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
 type MatchRow = Match & { aDeckName: string; bDeckName: string };
@@ -24,7 +25,10 @@ function SessionList({ eventId }: { eventId?: string }) {
   const all = useApi<SessionRow[]>('/sessions');
   const ev = useApi<{ event: TourEvent }>(eventId ? `/events/${eventId}` : null, [eventId]).data?.event;
   const win = ev && testingWindow(ev);
-  const data = eventId ? (ev && all.data?.filter((s) => s.date >= win!.from && s.date <= win!.to && (!s.format || s.format === ev.format))) : all.data;
+  const { format } = useFormat();
+  // A session shows under its own format; one made by hand, under each format it has matches in (an empty one, under every format).
+  const inFormat = (s: SessionRow, f: string) => (s.format ? s.format === f : !s.formats?.length || s.formats.includes(f));
+  const data = eventId ? (ev && all.data?.filter((s) => s.date >= win!.from && s.date <= win!.to && inFormat(s, ev.format))) : all.data?.filter((s) => inFormat(s, format));
   const reload = all.reload;
   const versions = useApi<VersionRef[]>('/versions');
   const [creating, setCreating] = useState(false);

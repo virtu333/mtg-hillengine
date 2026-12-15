@@ -82,7 +82,7 @@ Voice recordings are stored in `DATA_DIR/voice` (the Railway volume). They are n
 
 Legality uses Scryfall's current status, so a list is checked as of the last card sync, not a future event date.
 
-Each match carries one format, and both its decks belong to it. The same list or deck name can be registered in two formats and stays two decks. Matchups shows one format at a time, with a picker once decks exist in more than one format. Older matches get their format from their decks; `npm run formats` checks this and writes it down (dry run first). See [docs/format-identity.md](../docs/format-identity.md), which also covers Standard rotation.
+Each match carries one format, and both its decks belong to it. The same list or deck name can be registered in two formats and stays two decks. Decks, Matches and Matchups show one format at a time: the format switch in the nav, shown once an admin turns on a second format (Profile, Formats). Turning Modern or Pioneer on lists its decks in Play and adds its starting decks once (`seed/<format>-meta.json`); Events cover every format. Each deck says which of its cards may not work right in games, from `seed/card-gaps.json` (rebuild with `python3 -I harness/card-trust/build_gaps.py PHASE_DIR` after card data changes). Older matches get their format from their decks; `npm run formats` checks this and writes it down (dry run first). See [docs/format-identity.md](../docs/format-identity.md), which also covers Standard rotation.
 
 ## Layout
 
