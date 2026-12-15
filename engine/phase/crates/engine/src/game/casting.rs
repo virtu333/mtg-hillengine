@@ -6408,7 +6408,16 @@ impl GraveyardPermissionSource<'_> {
     /// the alternative cost's keyword, see `CastingVariant::cast_keyword`) be
     /// authorized by this permission? A permission that requires a method
     /// authorizes only that method.
+    ///
+    /// CR 702.185a: Warp lets a card be cast "from your hand" for its warp
+    /// cost, so a graveyard warp cast needs a permission that names warp
+    /// ("You may cast this card from your graveyard using its warp ability."
+    /// — Timeline Culler). A permission that leaves the method open (Muldrotha,
+    /// Lurrus) authorizes only methods that work from any zone, not warp.
     fn admits_cast_method(&self, method: Option<KeywordKind>) -> bool {
+        if method == Some(KeywordKind::Warp) {
+            return self.required_cast_keyword == Some(KeywordKind::Warp);
+        }
         self.required_cast_keyword
             .is_none_or(|required| Some(required) == method)
     }
