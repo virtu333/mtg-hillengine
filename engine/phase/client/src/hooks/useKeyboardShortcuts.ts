@@ -286,6 +286,15 @@ export function useKeyboardShortcuts({
             if (!settling && !isPassWithheld(useGameStore.getState())) dispatchAction({ type: "PassPriority" });
           } else if (
             document.documentElement.hasAttribute("data-team-table")
+            && waitingFor?.type === "ManaPayment"
+            && !keyboardFocusedControl(e.target)
+          ) {
+            // Paying by hand: a land keeps focus from the click that tapped
+            // it, and Space would click it again (untapping it). Space still
+            // clicks a control the player reached with the keyboard.
+            e.preventDefault();
+          } else if (
+            document.documentElement.hasAttribute("data-team-table")
             && (waitingFor?.type === "DeclareAttackers" || waitingFor?.type === "DeclareBlockers")
             && e.target instanceof Element
             && e.target.closest("[data-main-button]") != null

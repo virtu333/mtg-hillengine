@@ -32,6 +32,18 @@ async function castBears(t: Table): Promise<number[]> {
   return forests;
 }
 
+/** Which of `forests` are tapped, as the opponent's view has them. */
+function tappedOf(t: Table, forests: number[]): number[] {
+  return forests.filter((id) => t.host.state!.objects[String(id)]?.tapped);
+}
+
+/** The browser seat clicks its Forests once during the payment; returns the Forest that tapped. */
+async function tapOneForest(t: Table, forests: number[]): Promise<number> {
+  await cardShowing(t.guest.page, forests[0]).click();
+  await t.host.until("a Forest tapped by hand", () => tappedOf(t, forests).length === 1);
+  return tappedOf(t, forests)[0];
+}
+
 test.describe("paying for a spell by hand", () => {
   test("a land tapped on the table pays, and Pay taps the rest", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
@@ -41,34 +53,35 @@ test.describe("paying for a spell by hand", () => {
       const forests = await castBears(t);
       const pay = page.getByRole("button", { name: "Pay", exact: true });
       await expect(pay).toBeVisible();
-      expect(forests.filter((id) => host.state!.objects[String(id)]?.tapped)).toEqual([]);
+      expect(tappedOf(t, forests)).toEqual([]);
 
-      await cardShowing(page, forests[2]).click();
-      await host.until("the Forest tapped by hand", () => host.state!.objects[String(forests[2])]?.tapped === true);
+      // The three Forests sit in one pile: a click taps whichever the pile gives.
+      const byHand = await tapOneForest(t, forests);
       await page.waitForTimeout(300);
       await pay.click();
       await host.until("Grizzly Bears on the stack", () => host.objectsNamed("Grizzly Bears", "Stack").length === 1);
-      const tapped = forests.filter((id) => host.state!.objects[String(id)]?.tapped);
+      const tapped = tappedOf(t, forests);
       expect(tapped).toHaveLength(2);
-      expect(tapped).toContain(forests[2]);
+      expect(tapped).toContain(byHand);
     } finally {
       await closeTable(t);
     }
   });
 
-  test("Cancel puts the spell back in hand with the lands untapped", async ({ browser }) => {
+  test("Cancel puts the spell back in hand and untaps a land tapped for it", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
       const page = guest.page;
       const forests = await castBears(t);
-      const cancel = page.getByRole("button", { name: "Cancel", exact: true });
       await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeVisible();
-      await cancel.click();
+      await tapOneForest(t, forests);
+      await page.waitForTimeout(300);
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(page.locator(".tt-hand").getByRole("button", { name: "Grizzly Bears" })).toBeVisible();
       await host.until("the cast withdrawn", () => host.state!.stack.length === 0 && host.waitingSeat() === t.me);
+      await host.until("the Forest untapped", () => tappedOf(t, forests).length === 0);
       expect(host.objectsNamed("Grizzly Bears", "Stack")).toEqual([]);
-      expect(forests.filter((id) => host.state!.objects[String(id)]?.tapped)).toEqual([]);
     } finally {
       await closeTable(t);
     }
