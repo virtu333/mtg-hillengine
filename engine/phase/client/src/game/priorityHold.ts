@@ -83,6 +83,22 @@ export function holdsPriorityWindow(state: GameState): boolean {
   return true;
 }
 
+/**
+ * Follows an active hold through every state, not only the windows that would
+ * pass by themselves: a hold whose stack emptied in a window the player
+ * stopped in anyway (their own main phase) ends there, rather than holding a
+ * later, unrelated stack in the same step.
+ */
+export function followPriorityHold(state: GameState): void {
+  const { active } = usePriorityHold.getState();
+  if (!active) return;
+  if (!activeCovers(active, state)) {
+    usePriorityHold.setState({ active: null, armed: false });
+  } else if (state.stack.length > 0 && !active.sawStack) {
+    usePriorityHold.setState({ active: { ...active, sawStack: true } });
+  }
+}
+
 /** Read-only: whether this window is being held for the player (for attention cues). */
 export function isPriorityWindowHeld(state: GameState): boolean {
   const { active } = usePriorityHold.getState();
