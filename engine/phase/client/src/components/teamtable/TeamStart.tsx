@@ -12,6 +12,7 @@ import { clearWsSession, loadWsSession } from "../../services/multiplayerSession
 import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
+import { deckNameTakenLocally, pickedDeckLoaded } from "./teamDeck.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
 import { gameAddress, gameIdForCode, seatBelongsTo } from "./gameAddress.ts";
 import "./teamTable.css";
@@ -299,7 +300,9 @@ function TeamStartFlow() {
   const [invite, setInvite] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const [deckReady, setDeckReady] = useState(() => deckName != null && loadSavedDeck(deckName) != null);
+  // The deck version the workspace picked: an older list cached under the same name waits for the feed.
+  const version = params.get("version");
+  const [deckReady, setDeckReady] = useState(() => deckName != null && pickedDeckLoaded(deckName, version));
   const [deckMissing, setDeckMissing] = useState(false);
   const [games, setGames] = useState<{ game: LobbyGame; source: LobbySource }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -322,7 +325,7 @@ function TeamStartFlow() {
     if (deckReady || deckName == null) return;
     const started = Date.now();
     const timer = window.setInterval(() => {
-      if (loadSavedDeck(deckName)) {
+      if (pickedDeckLoaded(deckName, version)) {
         setDeckReady(true);
         window.clearInterval(timer);
       } else if (Date.now() - started > DECK_WAIT_MS) {
@@ -331,7 +334,7 @@ function TeamStartFlow() {
       }
     }, 400);
     return () => window.clearInterval(timer);
-  }, [deckName, deckReady]);
+  }, [deckName, deckReady, version]);
 
   // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
   // Wait for it like the player's deck, then go anyway: the feed entry (or a random deck) plays.
@@ -560,6 +563,8 @@ function TeamStartFlow() {
   const hosting = hostingStatus !== "idle";
   let status: string;
   if (deckName == null) status = "No deck was picked.";
+  else if (deckMissing && deckNameTakenLocally(deckName)) status = `You have another deck named ${deckName}, so the team's list can't load. Rename yours, then reload.`;
+  else if (deckMissing && loadSavedDeck(deckName)) status = `This is an older list of ${deckName} than the one you picked. Reload the page to get it.`;
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
   else if (!botReady) status = "Getting the bot's deck…";
