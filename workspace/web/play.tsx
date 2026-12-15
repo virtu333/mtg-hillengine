@@ -22,6 +22,7 @@ const LobbyCtx = createContext<{ games: LobbyEntry[]; refresh: () => void }>({ g
 export const useLobby = () => useContext(LobbyCtx);
 
 const LOBBY_POLL_MS = 15_000;
+const JOIN_OPENING_POLL_MS = 2_000;
 
 const LAST = 'play-last';
 const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
@@ -138,6 +139,14 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   // The game to join, fresh: an invite link may name one that has started since.
   const joining = useApi<LobbyEntry>(joinId ? `/lobby/${joinId}` : null);
   const target = joinId ? joining.data : undefined;
+  // An invite link can beat the host's game tab: the game is "opening" until that tab checks in. Look again soon.
+  const reloadJoining = joining.reload;
+  const opening = target?.state === 'opening';
+  useEffect(() => {
+    if (!joinId) return;
+    const timer = window.setInterval(reloadJoining, opening ? JOIN_OPENING_POLL_MS : LOBBY_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [joinId, opening, reloadJoining]);
 
   useEffect(() => { lobby.refresh(); }, [lobby.refresh]);
 
@@ -212,7 +221,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   );
 
   if (joinId) {
-    const open = target && (target.state === 'waiting' || (target.state === 'joining' && target.joiner === me?.name));
+    const open = target && (target.state === 'waiting' || target.state === 'opening' || (target.state === 'joining' && target.joiner === me?.name));
     const why = !target ? (joining.error ?? 'Looking for the game…')
       : target.mine ? "That's your own game."
       : target.state === 'started' ? `${target.host}'s game has started.`
@@ -229,8 +238,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
             </div>
             {deckPicker('Your deck')}
             <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-              <span className="grow small muted">{signedIn ? '' : 'Sign in with your own profile to join.'}</span>
-              <button className="btn primary" disabled={busy || !game || !build || !signedIn} onClick={join}>Join</button>
+              <span className="grow small muted">{!signedIn ? 'Sign in with your own profile to join.' : opening ? `Waiting for ${target.host} to open the game…` : ''}</span>
+              <button className="btn primary" disabled={busy || opening || !game || !build || !signedIn} onClick={join}>Join</button>
             </div>
           </>
         ) : (
