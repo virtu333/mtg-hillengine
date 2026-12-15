@@ -2244,7 +2244,17 @@ fn arm_on_resolution_hooks(
         // no such move left to replace, so no upkeep cast is set up.
         let final_move_is_still_due =
             resolving_spell_presence(state, entry) == ResolvingSpellPresence::OnTheStack;
-        if has_rebound && cast_from_zone == Some(Zone::Hand) && final_move_is_still_due {
+        // CR 400.11b: a card played from outside the game (Wish's pick) waits in
+        // the hand, so its stamp says Hand, but it was not cast from the hand.
+        let from_outside_game = state
+            .objects
+            .get(&entry.id)
+            .is_some_and(|o| o.created_outside_game);
+        if has_rebound
+            && cast_from_zone == Some(Zone::Hand)
+            && !from_outside_game
+            && final_move_is_still_due
+        {
             super::effects::rebound::arm_rebound(state, entry.id, entry.controller, events)
         } else {
             false

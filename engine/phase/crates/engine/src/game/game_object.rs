@@ -4986,6 +4986,16 @@ impl GameObject {
         self.created_outside_game
     }
 
+    /// CR 400.11b + CR 601.2a: whether a cast of this object is a cast from its
+    /// owner's hand. A card picked under a "play a card from outside the game"
+    /// permission (Wish) waits in the hand for the casting pipeline, but it is
+    /// played from outside the game, so hand-only rules (fuse, CR 702.102a;
+    /// warp, CR 702.185a; "cast spells from your hand" permissions and
+    /// prohibitions) do not apply to it.
+    pub fn is_castable_from_hand_zone(&self) -> bool {
+        self.zone == Zone::Hand && !self.created_outside_game
+    }
+
     /// CR 108.2 + CR 109.1: Whether this object belongs to the population of
     /// "cards" in its current zone — the population that queries such as "the
     /// number of cards in exile" or "instant cards you own in exile" range

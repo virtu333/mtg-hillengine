@@ -23,7 +23,8 @@ test("Wish: the sideboard card is picked when it is played", async ({ browser })
     const { host, guest } = t;
     const page = guest.page;
     await setPhase(t, "PreCombatMain", t.me);
-    await create(t, "Mountain", t.me, "Battlefield", 3);
+    // Six Mountains: three for Wish, three so a second Wish can be picked up.
+    await create(t, "Mountain", t.me, "Battlefield", 6);
     await create(t, "Island", t.me, "Battlefield", 1);
     const hand = page.locator(`[data-motion-anchor="hand:${t.me}"]`);
     // Let the new lands settle: the table refuses clicks while cards move.
@@ -40,6 +41,16 @@ test("Wish: the sideboard card is picked when it is played", async ({ browser })
     const playFromSideboard = page.getByRole("button", { name: "Play from Sideboard" });
     await expect(playFromSideboard).toBeVisible();
     await page.screenshot({ path: test.info().outputPath("wish-button.png") });
+
+    // Review finding: the unused permission lasts the turn, so picking up
+    // another card still offers Cast and Put back beside it.
+    await hand.getByRole("button", { name: "Wish", exact: true }).first().click();
+    await expect(page.getByRole("button", { name: "Cast Wish" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Put back" })).toBeVisible();
+    await expect(playFromSideboard).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("wish-button-lifted.png") });
+    await page.getByRole("button", { name: "Put back" }).click();
+    await expect(page.getByRole("button", { name: "Put back" })).toHaveCount(0);
 
     await playFromSideboard.click();
     await expect(page.getByText("Play From Sideboard", { exact: true })).toBeVisible();

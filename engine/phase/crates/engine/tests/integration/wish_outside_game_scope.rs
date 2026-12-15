@@ -81,7 +81,12 @@ fn cast_the_wish(runner: &mut GameRunner, wish: ObjectId) {
         })
         .expect("the wish is castable");
     for _ in 0..8 {
-        if matches!(runner.state().waiting_for, WaitingFor::Priority { .. }) {
+        // Stop once the wish has resolved: a Wish that grants a permission
+        // leaves priority with an empty stack, and further passes would end
+        // the turn.
+        if matches!(runner.state().waiting_for, WaitingFor::Priority { .. })
+            && !runner.state().stack.is_empty()
+        {
             runner
                 .act(GameAction::PassPriority)
                 .expect("pass to resolve the wish");
@@ -222,6 +227,13 @@ fn a_modern_wish_follows_the_same_boundary() {
         }];
         let exiled = exile_sorcery(&mut runner, P0, "Removed Ritual");
         cast_the_wish(&mut runner, wish);
+        // CR 400.11b: under the modern zone model Wish grants a permission and
+        // the card is picked when it is played (Wish ruling); open that pick.
+        if !runner.state().outside_game_play_permissions.is_empty() {
+            runner
+                .act(GameAction::PlayFromOutsideGame)
+                .expect("the permission can be used");
+        }
         let sideboard = matches!(
             &runner.state().waiting_for,
             WaitingFor::OutsideGameChoice { choices, .. }

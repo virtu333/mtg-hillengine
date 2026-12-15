@@ -40,12 +40,15 @@ pub fn resolve(
 
     // CR 400.11b: "You may play a card you own from outside the game this
     // turn" (Wish) does not choose the card now: the player picks it when they
-    // play it (Wish ruling), through `GameAction::PlayFromOutsideGame`.
+    // play it (Wish ruling), through `GameAction::PlayFromOutsideGame`. That
+    // pick offers the sideboard only; a custom format whose pre-M10 rules let
+    // the search reach exile too keeps choosing at resolution.
     if *destination == Zone::Hand
         && matches!(
             ability.duration,
             Some(crate::types::ability::Duration::UntilEndOfTurn)
         )
+        && !crate::game::wish_scope::effective_pool(state, *source_pool).includes_face_up_exile()
     {
         state
             .outside_game_play_permissions
@@ -366,9 +369,14 @@ pub(crate) fn record_outside_game_pick(
     sideboard_index: usize,
     object_id: ObjectId,
 ) {
-    let Some(object) = state.objects.get(&object_id) else {
+    let Some(object) = state.objects.get_mut(&object_id) else {
         return;
     };
+    // CR 400.11b + CR 601.2a: the pick waits in the hand only for the casting
+    // pipeline; it is played from outside the game, which is not a zone
+    // (CR 400.11), so hand-only rules and "cast from your hand" checks must not
+    // see it as a hand card (Drannith Magistrate, fuse).
+    object.created_outside_game = true;
     let card = crate::types::identifiers::ObjectIncarnationRef::from_object(object);
     if let Some(permission) = state
         .outside_game_play_permissions
@@ -626,8 +634,15 @@ pub(crate) fn put_outside_game_face_into(
     }
     let card_id = CardId(state.next_object_id);
     let obj_id = zones::create_object(state, card_id, player, card_face.name.clone(), destination);
+    let db = state.card_db.as_ref().map(|db| std::sync::Arc::clone(db.arc()));
     if let Some(obj) = state.objects.get_mut(&obj_id) {
         apply_card_face_to_object(obj, card_face);
+        // CR 709.1 + CR 712.1 + CR 715.1: a split, double-faced, or adventurer
+        // card brought in keeps its other half (Wear // Tear from a wishboard).
+        // The face holds one half; the game's card database supplies the other.
+        if let Some(db) = db.as_deref() {
+            crate::game::printed_cards::populate_back_face_if_dfc(obj, db, card_face);
+        }
     }
     Some(obj_id)
 }
