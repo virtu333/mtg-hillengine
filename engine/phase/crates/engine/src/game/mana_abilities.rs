@@ -1188,26 +1188,26 @@ fn produce_mana_from_bound_ability(
                 _ => (Vec::new(), Vec::new(), Vec::new(), None, false),
             };
 
+        // CR 106.12b + CR 614.1a: a replacement that reads the whole
+        // production's amount (Damping Sphere) applies before the units are
+        // deposited one by one.
+        let (produced_mana, deposited) = mana_payment::produce_whole_mana_production(
+            state,
+            source_id,
+            produced_mana,
+            recipient,
+            tapped,
+            source_could_produce_two_or_more_colors,
+            &restrictions,
+            &grants,
+            expiry,
+            events,
+        );
         // CR 106.12a: `TappedForMana` is one source-level event for this
         // resolution. Its payload is the full aggregate produced by the
         // ability, including scoped recipients that exclude the activator.
         produced_for_tap_event.extend(produced_mana.iter().copied());
-        for &mana_type in &produced_mana {
-            // CR 614.1a: Count the units deposited after mana replacements.
-            let deposited = mana_payment::produce_mana_with_attributes_from_source_quality(
-                state,
-                source_id,
-                mana_type,
-                recipient,
-                tapped,
-                source_could_produce_two_or_more_colors,
-                &restrictions,
-                &grants,
-                expiry,
-                events,
-            );
-            total = total.saturating_add(u32::try_from(deposited.len()).unwrap_or(u32::MAX));
-        }
+        total = total.saturating_add(deposited);
         if !produced_mana.is_empty() {
             produced_for_ability_events.push((recipient, produced_mana));
         }
@@ -1398,8 +1398,16 @@ fn resolve_single_color_override(
         None
     };
 
-    // CR 608.2d: an any-one-color amount reads the color chosen for it.
-    let bound = match mana_type_to_color(color) {
+    // CR 608.2d: an any-one-color amount reads the color chosen for it. A
+    // colorless replay of such a source comes only from a Damping Sphere row
+    // (CR 106.12b; the production becomes one {C} whatever color is chosen),
+    // so the amount is read for the best color, as the planner sized it.
+    let chosen = mana_type_to_color(color).or_else(|| {
+        super::effects::mana::any_one_color_count_reads_choice(produced)
+            .then(|| super::effects::mana::any_one_color_outputs(state, produced, ability))
+            .and_then(|outputs| outputs.first().and_then(|(best, _)| mana_type_to_color(*best)))
+    });
+    let bound = match chosen {
         Some(chosen) => super::effects::mana::bind_any_one_color_choice(produced, chosen),
         None => std::borrow::Cow::Borrowed(produced),
     };

@@ -1648,6 +1648,7 @@ pub(super) fn begin_foreign_library_look_boundary(
         | GameAction::ChooseSecretAgendaNames { .. }
         | GameAction::DeclareCompanion { .. }
         | GameAction::CompanionToHand
+        | GameAction::PlayFromOutsideGame
         | GameAction::DiscoverChoice { .. }
         | GameAction::GraveyardPaidCastChoice { .. }
         | GameAction::CascadeChoice { .. }
@@ -3771,6 +3772,7 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
                 destination,
                 distinct_names,
                 pick_step,
+                play_this_turn: false,
             };
         }
     }
@@ -4267,6 +4269,9 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     filtered
         .outside_game_cards_brought_in
         .retain(|record| viewer.is_some_and(|viewer| record.player == viewer));
+    filtered
+        .outside_game_play_permissions
+        .retain(|permission| viewer.is_some_and(|viewer| permission.player == viewer));
 
     // CR 601.2 + CR 400.2 + CR 708.5: A spell being cast is on the stack and is public
     // information — caster, targets, chosen X values, and pending mana payment are all

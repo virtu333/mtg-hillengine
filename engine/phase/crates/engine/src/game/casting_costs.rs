@@ -59,7 +59,7 @@ use super::triggers::trigger_matcher;
 use super::zone_pipeline::{self, ZoneMoveRequest, ZoneMoveResult};
 
 use super::ability_utils::{
-    assign_selected_slots_in_chain, auto_select_targets_for_ability,
+    assign_selected_slots_in_chain, auto_select_targets_for_play,
     begin_target_selection_for_ability, build_target_slots, build_target_slots_labelled,
     build_target_slots_with_distribution_cap, declared_targets_in_chain,
     has_departed_target_announcer, park_announcing_receipt, prompt_actor_for_selection,
@@ -4932,7 +4932,7 @@ pub(super) fn continue_deferred_target_selection(
         }
         return finish_unprompted_spell_declaration(state, player, pending, events);
     }
-    if let Some(targets) = auto_select_targets_for_ability(
+    if let Some(targets) = auto_select_targets_for_play(
         state,
         &pending.ability,
         &target_slots,
@@ -11712,7 +11712,7 @@ pub(super) fn push_activated_ability_to_stack(
             }
 
             if let Some(targets) =
-                auto_select_targets_for_ability(state, &resolved, &target_slots, &[])?
+                auto_select_targets_for_play(state, &resolved, &target_slots, &[])?
             {
                 assign_selected_slots_in_chain(state, &mut resolved, &targets)?;
                 let mut pending = pending(resolved);

@@ -5,7 +5,7 @@ use crate::types::mana::ManaCost;
 use crate::types::player::PlayerId;
 
 use super::ability_utils::{
-    assign_selected_slots_in_chain, auto_select_targets_for_ability,
+    assign_selected_slots_in_chain, auto_select_targets_for_ability, auto_select_targets_for_play,
     begin_target_selection_for_ability, build_chained_resolved, build_target_slots_labelled,
     cap_distribution_target_slots, live_modal_history_source, random_select_targets_for_ability,
     record_modal_mode_choices, selected_mode_labels, target_constraints_from_modal,
@@ -498,7 +498,7 @@ fn route_activated_modes(
                 &target_constraints,
             )?)
         } else {
-            auto_select_targets_for_ability(state, &resolved, &target_slots, &target_constraints)?
+            auto_select_targets_for_play(state, &resolved, &target_slots, &target_constraints)?
         };
 
         if let Some(targets) = resolved_targets {

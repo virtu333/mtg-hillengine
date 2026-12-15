@@ -693,7 +693,7 @@ pub fn unsupported_protocol_capabilities() -> &'static [UnsupportedCapability] {
 /// `upstream.` = the protocol has no primitive for something the engine can do.
 /// `local.` = the protocol has the primitive but this engine cannot source it,
 /// or a documented adapter-local extension is intentionally in use.
-static UNSUPPORTED_PROTOCOL_CAPABILITIES: [UnsupportedCapability; 98] = [
+static UNSUPPORTED_PROTOCOL_CAPABILITIES: [UnsupportedCapability; 99] = [
     UnsupportedCapability {
         code: "upstream.object-selection-missing",
         area: "prompts",
@@ -1174,6 +1174,12 @@ static UNSUPPORTED_PROTOCOL_CAPABILITIES: [UnsupportedCapability; 98] = [
         area: "actions",
         reason: "CR 702.139: Phase models both halves (GameAction::DeclareCompanion at the start of the game, GameAction::CompanionToHand for the {3} special action). CompanionToHand is a priority-window special action and hits the same hole as the planar die: no special-action kind exists in AvailableActionKind's three variants. DeclareCompanion is a pre-game declaration and has no prompt family either.",
         suggested_protocol_extension: "Covered by the special-action kind proposed on local.planar-die-unsupported; the pre-game declaration additionally needs a prompt point before the first turn.",
+    },
+    UnsupportedCapability {
+        code: "local.outside-game-play-unsupported",
+        area: "actions",
+        reason: "CR 400.11b: Wish lets its controller play a card from outside the game this turn. Phase offers the permission at priority (GameAction::PlayFromOutsideGame) and then asks which sideboard card to play. It is neither a cast of a known object nor an ability activation, so AvailableActionKind has no slot for it.",
+        suggested_protocol_extension: "Covered by the special-action kind proposed on local.planar-die-unsupported (a generic labelled priority action).",
     },
     UnsupportedCapability {
         code: "local.secret-agenda-unsupported",
@@ -3046,6 +3052,11 @@ pub fn convert_available_action(
         }
         GameAction::RollPlanarDie => {
             AvailableActionConversion::Unsupported("local.planar-die-unsupported")
+        }
+        // CR 400.11b: using a Wish permission has no counterpart among the
+        // available-action kinds either.
+        GameAction::PlayFromOutsideGame => {
+            AvailableActionConversion::Unsupported("local.outside-game-play-unsupported")
         }
         // CR 702.51 (convoke): a payment action, not a priority action — it is
         // advertised through `PaymentActionKind::UseResource` during mana
@@ -7210,6 +7221,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
         bind_interaction_authority(&mut state, InteractionSessionId("outside-game".to_string()))
             .expect("valid interaction authority binding");

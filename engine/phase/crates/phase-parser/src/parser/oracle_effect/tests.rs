@@ -48216,13 +48216,10 @@ fn delayed_blast_fireball_bare_exile_instead_unchanged() {
 
 /// CR 701.20e + CR 608.2d + CR 608.2c: the WHOLE Planar Genesis card (verbatim
 /// Oracle text) parses to a Dig with the first keep intact (optional land to
-/// the battlefield tapped, rest to library bottom random) and NO unconditional
-/// second keep — the conditional hand keep fences to an explicit sibling
-/// receipt. No parse warnings: the fenced unit owns its receipt so its own
-/// detectors stay silent. (Previously the conditional keep entered the
-/// unconditional second-keep path with zero warnings — the silent lie.)
+/// the battlefield tapped, rest to library bottom random) and a second keep to
+/// hand that is offered only if the first keep took nothing ("If you don't").
 #[test]
-fn planar_genesis_full_card_conditional_second_keep_fenced() {
+fn planar_genesis_full_card_if_you_dont_second_keep() {
     let parsed = parse_oracle_text(
         "Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put the rest on the bottom of your library in a random order.",
         "Planar Genesis",
@@ -48264,27 +48261,21 @@ fn planar_genesis_full_card_conditional_second_keep_fenced() {
             assert!(*enter_tapped, "the land keep enters tapped");
             assert_eq!(*rest_destination, Some(Zone::Library));
             assert_eq!(*rest_order, DigRestOrder::Random);
-            assert!(
-                second_keep.is_none(),
-                "the conditional hand keep must not enter the unconditional carrier, got {second_keep:?}"
-            );
+            let second = second_keep
+                .as_ref()
+                .expect("the hand keep is the Dig's second keep");
+            assert!(second.only_if_first_declined, "gated on \"If you don't\"");
+            assert_eq!(second.destination, Some(Zone::Hand));
+            assert_eq!(second.keep_count, Some(1));
+            assert!(!second.up_to, "the hand keep is mandatory");
+            assert!(matches!(second.filter, TargetFilter::Any));
         }
         other => panic!("must parse to a Dig, got {other:?}"),
     }
-    let sibling = root
-        .sub_ability
-        .as_deref()
-        .expect("the fenced keep must lower to a sibling receipt");
-    let Effect::Unimplemented { name, .. } = &*sibling.effect else {
-        panic!(
-            "sibling must be the fence receipt, got {:?}",
-            sibling.effect
-        );
-    };
-    assert_eq!(
-        name,
-        super::sequence::CONDITIONAL_SECOND_KEEP_UNSUPPORTED_SHAPE,
-        "sibling must mint the conditional-second-keep receipt"
+    assert!(
+        root.sub_ability.is_none(),
+        "no fence receipt, got {:?}",
+        root.sub_ability
     );
     assert!(
         parsed.parse_warnings.is_empty(),

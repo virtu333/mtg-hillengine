@@ -4257,6 +4257,9 @@ pub fn execute_cleanup(state: &mut GameState, events: &mut Vec<GameEvent>) -> Op
     }) {
         defer_cleanup_observers(state, events, start);
     }
+    // CR 400.11b + CR 514.2: Wish's "this turn" ends at cleanup; a picked
+    // card still in hand leaves it before the hand-size check (CR 514.1).
+    super::effects::search_outside_game::end_outside_game_play_permissions(state);
     let first = {
         let mut owed = cleanup_discard_requirements(state);
         owed.next()

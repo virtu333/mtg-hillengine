@@ -129,16 +129,6 @@ export function stopsOf(steps: readonly ReplayStep[], showPasses: boolean): numb
   return out;
 }
 
-/** The nearest stop at or before `index` (the first stop if none is). */
-export function stopAtOrBefore(stops: readonly number[], index: number): number {
-  let best = stops[0] ?? 0;
-  for (const s of stops) {
-    if (s > index) break;
-    best = s;
-  }
-  return best;
-}
-
 /** The next or previous stop from `index`; stays put at either end. */
 export function stepFrom(stops: readonly number[], index: number, dir: 1 | -1): number {
   if (dir === 1) return stops.find((s) => s > index) ?? index;

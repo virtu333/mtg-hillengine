@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "Wish (CR 400.11b): the card is now picked when it is played. GameAction gains PlayFromOutsideGame, GameState gains outside_game_play_permissions, OutsideGameCardUse drops playable_this_turn, and InteractionActionCode gains playFromOutsideGame; an older peer can't read the new action."
+}

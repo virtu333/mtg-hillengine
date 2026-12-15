@@ -12,7 +12,6 @@ import {
   buildBoards,
   stepFrom,
   stepOfOrdinal,
-  stopAtOrBefore,
   stopsOf,
   thinkTime,
   turnStop,
@@ -143,7 +142,13 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
     const kept = keep.current;
     const s = stopsOf(all, false);
     if (kept && "index" in kept && kept.count === all.length) setIndex(kept.index);
-    else if (kept && "ordinal" in kept) setIndex(stopAtOrBefore(s, stepOfOrdinal(all, kept.ordinal)));
+    else if (kept && "ordinal" in kept) {
+      // A link opens on exactly the decision it names; a pass that changed
+      // nothing is folded away, so passes are shown.
+      const at = stepOfOrdinal(all, kept.ordinal);
+      if (all[at]?.quiet) setShowPasses(true);
+      setIndex(at);
+    }
     else setIndex(s[0] ?? 0);
   }, [data]);
 

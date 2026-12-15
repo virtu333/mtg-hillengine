@@ -11,6 +11,7 @@ import {
   isBoardChoiceImmediate,
 } from "../../viewmodel/gameStateView.ts";
 import { buildBoardInteractionState } from "../board/BoardInteractionContext.tsx";
+import { clickWhileDeclaringAttackers } from "./attackAim.ts";
 import { motionIntent } from "./motion/motionDirector.ts";
 
 /** What a click on a battlefield permanent would do right now. */
@@ -71,7 +72,9 @@ export function clickObject(objectId: ObjectId): ObjectClickIntent {
   }
 
   if (ui.combatMode === "attackers" && waitingFor?.type === "DeclareAttackers") {
-    if (board.validAttackerIds.has(objectId)) ui.toggleAttacker(objectId);
+    // A click sends a creature at the player; with a planeswalker or battle
+    // to attack, a click on it right after aims the picked attacker there.
+    clickWhileDeclaringAttackers(objectId);
     return "attacker";
   }
   if (ui.combatMode === "blockers" && waitingFor?.type === "DeclareBlockers" && ui.combatClickHandler) {

@@ -11682,6 +11682,10 @@ pub struct DigSecondKeepPrompt {
     /// player when chosen, like the first keep's (`DigChoice::reveal_kept`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reveal_kept: bool,
+    /// CR 608.2c: offered only when the first keep selected nothing
+    /// (`DigSecondKeep::only_if_first_declined`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_first_declined: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -17664,6 +17668,36 @@ pub struct OutsideGameCardUse {
     pub player: PlayerId,
     pub sideboard_index: usize,
     pub count: u32,
+}
+
+/// CR 400.11b: "You may play a card you own from outside the game this turn"
+/// (Wish). The player picks the card when they play it, not when Wish
+/// resolves, and may use the permission once. It ends at this turn's cleanup
+/// (CR 514.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OutsideGamePlayPermission {
+    pub player: PlayerId,
+    /// The spell that granted the permission.
+    pub source_id: ObjectId,
+    /// The cards the permission covers ("a card" for Wish).
+    pub filter: crate::types::ability::TargetFilter,
+    /// The sideboard card picked to be played now. It waits in hand for the
+    /// player's next action: playing it uses the permission up; any other
+    /// action puts it back outside the game and keeps the permission.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picked: Option<PickedOutsideGameCard>,
+}
+
+/// CR 400.11b: a card picked under an [`OutsideGamePlayPermission`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PickedOutsideGameCard {
+    pub sideboard_index: usize,
+    pub card: crate::types::identifiers::ObjectIncarnationRef,
+    /// Set when the player's last priority action cast it or played it as a
+    /// land. A pick that leaves hand any other way (a mana ability's cost
+    /// discarding it, say) was not played and goes back outside the game.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub played: bool,
 }
 
 /// CR 400.11 + CR 406.3: A discriminated source for one outside-game selection.
@@ -27341,6 +27375,11 @@ pub enum WaitingFor {
         /// card comes into the game. `None` for an ordinary outside-game choice.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pick_step: Option<OutsideGamePickStep>,
+        /// CR 400.11b: the pick made when using a Wish permission
+        /// (`OutsideGamePlayPermission`): the chosen sideboard card goes to
+        /// hand to be played right away.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        play_this_turn: bool,
     },
     /// CR 608.2d: Player selects card(s) from a tracked set (e.g., exiled cards).
     /// Chosen/unchosen cards flow into sub-abilities via pending_continuation,
@@ -35071,6 +35110,10 @@ declare_game_state! {
     pub deck_pools: Vec<PlayerDeckPool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outside_game_cards_brought_in: Vec<OutsideGameCardUse>,
+    /// CR 400.11b: unused "play a card from outside the game this turn"
+    /// permissions (Wish). Cleared at cleanup (CR 514.2).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outside_game_play_permissions: Vec<OutsideGamePlayPermission>,
     #[serde(default)]
     pub sideboard_submitted: Vec<PlayerId>,
     /// CR 103.1 + MTR 2.2: the play/draw choice `next_game_chooser` sent while
@@ -46739,6 +46782,7 @@ impl GameState {
             next_game_chooser: None,
             deck_pools: Vec::new(),
             outside_game_cards_brought_in: Vec::new(),
+            outside_game_play_permissions: Vec::new(),
             sideboard_submitted: Vec::new(),
             next_game_play_first: None,
             triggers_fired_this_turn: HashSet::new(),
@@ -51066,6 +51110,7 @@ impl GameState {
             next_game_chooser: _,
             deck_pools: _,
             outside_game_cards_brought_in: _,
+            outside_game_play_permissions: _,
             sideboard_submitted: _,
             next_game_play_first: _,
             activated_abilities_this_turn: _,
@@ -52736,6 +52781,7 @@ fn _gamestate_partition_is_total(s: &GameState) {
         next_game_chooser: _,
         deck_pools: _,
         outside_game_cards_brought_in: _,
+        outside_game_play_permissions: _,
         sideboard_submitted: _,
         next_game_play_first: _,
         triggers_fired_this_turn: _,
@@ -53480,6 +53526,7 @@ impl PartialEq for GameState {
             && self.deck_pools == other.deck_pools
             && self.booster_pack_pool == other.booster_pack_pool
             && self.outside_game_cards_brought_in == other.outside_game_cards_brought_in
+            && self.outside_game_play_permissions == other.outside_game_play_permissions
             && self.sideboard_submitted == other.sideboard_submitted
             && self.next_game_play_first == other.next_game_play_first
             && self.triggers_fired_this_turn == other.triggers_fired_this_turn

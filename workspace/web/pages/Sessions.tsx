@@ -107,7 +107,7 @@ function NewSession({ onClose, onDone }: { onClose: () => void; onDone: (id: str
 }
 
 function SessionView({ id }: { id: string }) {
-  const s = useApi<Session & { matches: MatchRow[] }>(`/sessions/${id}`);
+  const s = useApi<Session & { matches: MatchRow[]; canSetMode?: boolean }>(`/sessions/${id}`);
   const versions = useApi<VersionRef[]>('/versions');
   const [adding, setAdding] = useState<Match | 'new' | null>(null);
   const toast = useToast();
@@ -115,7 +115,13 @@ function SessionView({ id }: { id: string }) {
   if (!s.data || !versions.data) return null;
   const matches = s.data.matches;
   const maxGames = Math.max(3, ...matches.map((m) => m.games.length));
-  const setMode = async (mode: SessionMode) => { await api(`/sessions/${id}`, { method: 'PATCH', body: { mode } }); s.reload(); };
+  const setMode = async (mode: SessionMode) => {
+    // Matches marked one by one keep their own setting; the rest follow the session.
+    const n = matches.filter((m) => !m.modeOverride).length;
+    if (n && !confirm(`Change this session to ${MODE_INFO[mode].label}? This changes how ${n} ${n === 1 ? 'match counts' : 'matches count'}.`)) return;
+    try { await api(`/sessions/${id}`, { method: 'PATCH', body: { mode } }); } catch (e: any) { toast(e.message); }
+    s.reload();
+  };
   const exclude = async (m: Match) => { await api(`/matches/${m.id}`, { method: 'PATCH', body: { modeOverride: m.modeOverride ? null : 'exploration' } }); s.reload(); };
   const setAccess = async (m: Match) => {
     await api(`/matches/${m.id}/replay-access`, { method: 'PUT', body: { access: m.replayAccess === 'players' ? 'team' : 'players' } }); s.reload();
@@ -129,7 +135,7 @@ function SessionView({ id }: { id: string }) {
     <>
       <div className="bar">
         <h1>{fmtDate(s.data.date)} · {s.data.title}</h1>
-        <Hint tip={MODE_INFO[s.data.mode].tip}><select className="select" aria-label="Mode" value={s.data.mode} onChange={(e) => setMode(e.target.value as SessionMode)} style={{ border: 'none', background: 'transparent', width: 'auto', padding: 0, color: MODE_INFO[s.data.mode].isData ? 'var(--good)' : 'var(--muted)' }}>
+        <Hint tip={MODE_INFO[s.data.mode].tip}><select className="select" aria-label="Mode" value={s.data.mode} disabled={s.data.canSetMode === false} onChange={(e) => setMode(e.target.value as SessionMode)} style={{ border: 'none', background: 'transparent', width: 'auto', padding: 0, color: MODE_INFO[s.data.mode].isData ? 'var(--good)' : 'var(--muted)' }}>
           {MODE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select></Hint>
         <div className="grow" />

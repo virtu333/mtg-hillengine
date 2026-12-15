@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 
 import type { GameState, PlayerId } from "../../../adapter/types.ts";
-import { TEAM_DECKS_FEED_ID } from "../../../config/teamMode.ts";
+import { teamDecksFeedId } from "../../../config/teamMode.ts";
 import { getCachedFeed } from "../../../services/feedPersistence.ts";
 import { wantsClosedDecklists } from "../../../adapter/aiHandReading.ts";
 import { loadActiveGame, useGameStore } from "../../../stores/gameStore.ts";
@@ -136,7 +136,8 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
 
   const turn = gameState?.turn_number ?? 0;
   const gameNumber = gameState?.game_number ?? 1;
-  const feed = getCachedFeed(TEAM_DECKS_FEED_ID);
+  // The team's decks in the game's format: a Modern game reads against the Modern decks.
+  const feed = getCachedFeed(teamDecksFeedId(gameState?.format_config?.format));
   const decks = useMemo(() => teamDecks(feed), [feed]);
   const listed = useMemo(() => listKeys(decks), [decks]);
   const shown = useMemo(() => publicCards(gameState, opponent, listed), [gameState, opponent, listed]);

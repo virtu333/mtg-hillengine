@@ -2657,6 +2657,7 @@ mod tests {
                 destination: Zone::Hand,
                 distinct_names: false,
                 pick_step: None,
+                play_this_turn: false,
             };
         }
 
@@ -2692,6 +2693,7 @@ mod tests {
             destination: Zone::Hand,
             distinct_names: false,
             pick_step: None,
+            play_this_turn: false,
         };
         assert_eq!(
             chosen(

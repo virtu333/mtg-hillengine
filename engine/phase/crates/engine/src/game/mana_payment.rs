@@ -431,11 +431,97 @@ pub(crate) fn produce_mana_with_attributes_from_source_quality(
     expiry: Option<ManaExpiry>,
     events: &mut Vec<GameEvent>,
 ) -> Vec<ManaUnit> {
+    produce_mana_unit(
+        state,
+        source_id,
+        mana_type,
+        player_id,
+        tapped_for_mana,
+        source_could_produce_two_or_more_colors,
+        restrictions,
+        grants,
+        expiry,
+        None,
+        events,
+    )
+}
+
+/// CR 106.12b + CR 614.1a + CR 614.5: deposit one mana ability's whole
+/// production. A replacement that reads the production's amount (Damping
+/// Sphere) first turns it into one mana
+/// ([`super::replacement::whole_mana_production_replacement`]); that
+/// replacement is then marked applied on the unit deposited, so a multiplier
+/// that raises the unit's amount (Mana Reflection) cannot make it apply again.
+/// Returns the production after that replacement (the types the ability
+/// "produced" for tap-event payloads) and the number of units deposited after
+/// every replacement.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn produce_whole_mana_production(
+    state: &mut GameState,
+    source_id: ObjectId,
+    produced: Vec<ManaType>,
+    player_id: PlayerId,
+    tapped_for_mana: bool,
+    source_could_produce_two_or_more_colors: bool,
+    restrictions: &[ManaRestriction],
+    grants: &[ManaSpellGrant],
+    expiry: Option<ManaExpiry>,
+    events: &mut Vec<GameEvent>,
+) -> (Vec<ManaType>, u32) {
+    let (produced, already_applied) =
+        match super::replacement::whole_mana_production_replacement_of(
+            state,
+            source_id,
+            player_id,
+            tapped_for_mana,
+            &produced,
+        ) {
+            Some((mana_type, rid)) => (vec![mana_type], Some(rid)),
+            None => (produced, None),
+        };
+    let mut total = 0_u32;
+    for &mana_type in &produced {
+        // CR 614.1a: Count the units deposited after mana replacements.
+        let deposited = produce_mana_unit(
+            state,
+            source_id,
+            mana_type,
+            player_id,
+            tapped_for_mana,
+            source_could_produce_two_or_more_colors,
+            restrictions,
+            grants,
+            expiry,
+            already_applied,
+            events,
+        );
+        total = total.saturating_add(u32::try_from(deposited.len()).unwrap_or(u32::MAX));
+    }
+    (produced, total)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn produce_mana_unit(
+    state: &mut GameState,
+    source_id: ObjectId,
+    mana_type: ManaType,
+    player_id: PlayerId,
+    tapped_for_mana: bool,
+    source_could_produce_two_or_more_colors: bool,
+    restrictions: &[ManaRestriction],
+    grants: &[ManaSpellGrant],
+    expiry: Option<ManaExpiry>,
+    already_applied: Option<crate::types::proposed_event::ReplacementId>,
+    events: &mut Vec<GameEvent>,
+) -> Vec<ManaUnit> {
     use crate::game::replacement::{self, ReplacementResult};
     use crate::types::proposed_event::ProposedEvent;
 
-    let proposed =
+    let mut proposed =
         ProposedEvent::produce_mana_with_context(source_id, player_id, mana_type, tapped_for_mana);
+    if let Some(rid) = already_applied {
+        proposed.mark_applied(rid);
+    }
     let (final_mana_type, final_count) = match replacement::replace_event(state, proposed, events) {
         ReplacementResult::Execute(ProposedEvent::ProduceMana {
             mana_type: resolved,

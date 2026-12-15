@@ -14,12 +14,15 @@
 use std::path::Path;
 
 use engine::game::derived_views::ClientGameStateRef;
+use engine::game::layers::evaluate_layers;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
-use engine::types::ability::TargetRef;
+use engine::types::ability::{ContinuousModification, Duration, TargetFilter, TargetRef};
 use engine::types::actions::{AlternativeCastDecision, GameAction};
+use engine::types::counter::CounterType;
 use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
+use engine::types::keywords::Keyword;
 use engine::types::mana::{ManaType, ManaUnit};
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
@@ -234,6 +237,8 @@ fn giant_growth_is_marked_for_this_turn_and_gone_next_turn() {
         this_turn(&wire, bears)["changed"],
         serde_json::json!(["Power", "Toughness"])
     );
+    assert_eq!(this_turn(&wire, bears)["power_change"], 3);
+    assert_eq!(this_turn(&wire, bears)["toughness_change"], 3);
 
     to_next_upkeep(&mut runner, P1);
     let wire = serde_json::to_value(ClientGameStateRef::wrap(runner.state(), Some(P1))).unwrap();
@@ -242,6 +247,65 @@ fn giant_growth_is_marked_for_this_turn_and_gone_next_turn() {
         this_turn(&wire, bears).is_null(),
         "{}",
         this_turn(&wire, bears)
+    );
+}
+
+/// Outside review of PR 140: a 2/2 with three +1/+1 counters shrunk by
+/// Disfigure is 3/3, above its printed 2/2, yet the change that ends this turn
+/// took it down. The wire says which way this turn's effects moved it.
+#[test]
+fn a_shrink_on_a_grown_creature_reads_as_a_drop() {
+    let Some(db) = shared_card_db() else { return };
+    let mut scenario = main_phase();
+    let bears = scenario.add_real_card(P1, "Grizzly Bears", Zone::Battlefield, db);
+    scenario.with_counter(bears, CounterType::Plus1Plus1, 3);
+    let disfigure = scenario.add_real_card(P0, "Disfigure", Zone::Hand, db);
+    scenario.with_mana_pool(P0, pool(&[ManaType::Black]));
+    let mut runner = scenario.build();
+    play(&mut runner, disfigure, Some(bears), false, None);
+    let wire = received(&runner, P0, "disfigure-on-counters");
+    assert_eq!(object(&wire, bears)["power"], 3);
+    assert_eq!(object(&wire, bears)["base_power"], 2);
+    assert_eq!(this_turn(&wire, bears)["power_change"], -2);
+    assert_eq!(this_turn(&wire, bears)["toughness_change"], -2);
+}
+
+/// A keyword granted until end of combat is told apart from one granted
+/// until end of turn. No card in the test pool grants a keyword until end of
+/// combat, so the effect is installed the way a resolving one would be.
+#[test]
+fn a_keyword_until_end_of_combat_is_marked_as_ending_with_combat() {
+    let Some(db) = shared_card_db() else { return };
+    let mut scenario = main_phase();
+    let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Battlefield, db);
+    let mut runner = scenario.build();
+    let grant = |runner: &mut GameRunner, duration: Duration, keyword: Keyword| {
+        runner.state_mut().add_transient_continuous_effect(
+            bears,
+            P0,
+            duration,
+            TargetFilter::SpecificObject { id: bears },
+            vec![ContinuousModification::AddKeyword { keyword }],
+            None,
+        );
+    };
+    grant(&mut runner, Duration::UntilEndOfCombat, Keyword::Flying);
+    grant(&mut runner, Duration::UntilEndOfCombat, Keyword::Trample);
+    grant(&mut runner, Duration::UntilEndOfTurn, Keyword::Trample);
+    runner.state_mut().layers_dirty.mark_full();
+    evaluate_layers(runner.state_mut());
+    let wire = received(&runner, P1, "flying-until-combat");
+    let changes = this_turn(&wire, bears);
+    assert_eq!(
+        changes["keywords"],
+        serde_json::json!(["Trample", "Flying"]),
+        "{changes}"
+    );
+    // Trample is also granted until end of turn, so it stays past combat.
+    assert_eq!(
+        changes["keywords_until_combat"],
+        serde_json::json!(["Flying"]),
+        "{changes}"
     );
 }
 

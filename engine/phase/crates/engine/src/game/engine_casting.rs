@@ -148,6 +148,7 @@ impl CastUndoAction {
             | GameAction::DeclareCompanion { .. }
             | GameAction::ChooseSecretAgendaNames { .. }
             | GameAction::CompanionToHand
+            | GameAction::PlayFromOutsideGame
             | GameAction::DiscoverChoice { .. }
             | GameAction::GraveyardPaidCastChoice { .. }
             | GameAction::CascadeChoice { .. }

@@ -471,6 +471,7 @@ fn second_keep_prompt(
         prior_kept: Vec::new(),
         library_owner,
         reveal_kept,
+        only_if_first_declined: second.only_if_first_declined,
     }
 }
 
@@ -3425,6 +3426,7 @@ mod tests {
             enter_tapped: false,
             enters_attacking: false,
             enter_with_counters: vec![],
+            only_if_first_declined: false,
         });
         resolve_dig(&mut state, source, effect);
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { AttackTarget, GameState, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
@@ -6,14 +6,11 @@ import { useCanActForWaitingState, usePerspectivePlayerId } from "../../hooks/us
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multiplayerStore.ts";
 import { blockerAssignmentPairs, useUiStore } from "../../stores/uiStore.ts";
-import {
-  buildAttacks,
-  getValidAttackTargets,
-  getValidAttackTargetsByAttacker,
-  hasMultipleAttackTargets,
-} from "../../utils/combat.ts";
+import { getValidAttackTargets, getValidAttackTargetsByAttacker } from "../../utils/combat.ts";
 import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
+import { attackerTargets, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
 import type { CardMark } from "./TableCard.tsx";
+import { useTableStore } from "./tableStore.ts";
 
 /**
  * "No attacks" / "No blocks" ignore a click this soon after their prompt
@@ -23,9 +20,12 @@ export const EMPTY_DECLARATION_SETTLE_MS = 800;
 
 /** What the table shows while the viewer declares attackers or blockers. */
 export interface CombatPrompt {
+  /** Which declaration the button makes, for the main button's settle guard. */
+  kind: "attackers" | "blockers";
   prompt: string;
   preview: string | null;
-  button: { text: string; onClick: () => void };
+  /** `settling`: the button would send an empty declaration a click can't send yet (EMPTY_DECLARATION_SETTLE_MS). */
+  button: { text: string; onClick: () => void; settling?: boolean };
   menu: { text: string; onClick: () => void }[];
 }
 
@@ -95,10 +95,23 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   // A prompt showing when the table mounts (a reload) had no Pass click before it.
   const promptAt = useRef(Number.NEGATIVE_INFINITY);
   const seenPrompt = useRef(promptKey);
-  useEffect(() => {
-    if (seenPrompt.current === promptKey) return;
-    seenPrompt.current = promptKey;
-    promptAt.current = performance.now();
+  // While a click is still ignored, the button shows it (dimmed) rather than
+  // looking ready and doing nothing. A layout effect, so the new prompt's
+  // first paint is already dimmed.
+  const [settling, setSettling] = useState(false);
+  useLayoutEffect(() => {
+    if (seenPrompt.current !== promptKey) {
+      seenPrompt.current = promptKey;
+      promptAt.current = performance.now();
+    }
+    const left = EMPTY_DECLARATION_SETTLE_MS - (performance.now() - promptAt.current);
+    if (!promptKey || !(left > 0)) {
+      setSettling(false);
+      return;
+    }
+    setSettling(true);
+    const timer = setTimeout(() => setSettling(false), left);
+    return () => clearTimeout(timer);
   }, [promptKey]);
   const settled = () => performance.now() - promptAt.current >= EMPTY_DECLARATION_SETTLE_MS;
 
@@ -107,8 +120,25 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     if (!mode) return;
     const ui = useUiStore.getState();
     ui.setCombatMode(mode);
-    return () => useUiStore.getState().clearCombatSelection();
+    return () => {
+      useUiStore.getState().clearCombatSelection();
+      useTableStore.getState().clearAttackAims();
+    };
   }, [mode]);
+  const attackAims = useTableStore((s) => s.attackAims);
+  const aimingAttacker = useTableStore((s) => s.aimingAttacker);
+  const names = useMultiplayerStore((s) => s.playerNames);
+  const viewer = usePerspectivePlayerId();
+
+  // An aim lasts only while its attacker stays in: taken out any way (its own
+  // click, Clear attackers, Phase's controls), it goes back to attacking the
+  // player when picked again.
+  useEffect(() => {
+    const table = useTableStore.getState();
+    const dropped = [...table.attackAims.keys()].filter((id) => !selectedAttackers.includes(id));
+    for (const id of dropped) table.aimAttacker(id, null);
+    if (table.aimingAttacker != null && !selectedAttackers.includes(table.aimingAttacker)) table.setAimingAttacker(null);
+  }, [selectedAttackers]);
 
   // A new blockers prompt drops a half-made pick from the last one.
   const blockerPrompt = waitingFor?.type === "DeclareBlockers" ? waitingFor : null;
@@ -125,13 +155,20 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     [blockerPrompt],
   );
 
+  const blockCapacities = blockerPrompt?.data.block_capacities;
+
   // Blockers: click one of yours, then the attacker it blocks. Clicking a
-  // blocker that already blocks takes its blocks back.
+  // blocker that already blocks all it can takes its blocks back; one that
+  // can block another creature (CR 509.1a) is picked up again for its next
+  // attacker, and clicking an attacker it blocks takes that one block back.
   const onBlockerClick = useCallback(
     (id: ObjectId) => {
       const ui = useUiStore.getState();
       if (validBlockerIds.includes(id) && (validBlockTargets[id]?.length ?? 0) > 0) {
-        if (ui.blockerAssignments.get(id)?.size) {
+        const blocks = ui.blockerAssignments.get(id)?.size ?? 0;
+        const capacity = blockCapacities?.[String(id)];
+        const roomForMore = capacity === null || (capacity ?? 1) > blocks;
+        if (blocks > 0 && !roomForMore) {
           ui.removeBlockerAssignment(id);
           ui.setPendingBlocker(null);
           return;
@@ -146,7 +183,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
         ui.setPendingBlocker(null);
       }
     },
-    [validBlockerIds, validBlockTargets],
+    [validBlockerIds, validBlockTargets, blockCapacities],
   );
 
   useEffect(() => {
@@ -170,31 +207,39 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   let prompt: CombatPrompt | null = null;
   if (mode === "attackers" && waitingFor?.type === "DeclareAttackers") {
     const valid = waitingFor.data.valid_attacker_ids ?? [];
-    const n = selectedAttackers.length;
+    // Only attackers this prompt offers: a pick kept from an earlier prompt is not sent.
+    const chosen = selectedAttackers.filter((id) => valid.includes(id));
+    const n = chosen.length;
+    // The picked attacker: where it goes, and what else it could go at.
+    const playerName = (p: PlayerId) => (p === viewer ? "you" : names.get(p) ?? getPlayerDisplayName(p, viewer, "seat"));
+    const aimed = aimingAttacker != null && selectedAttackers.includes(aimingAttacker) ? aimingAttacker : null;
+    const aimedAt = aimed != null ? currentAttackTarget(gameState, aimed, attackAims) : null;
+    const others = aimed != null && aimedAt
+      ? attackerTargets(gameState, aimed).filter((t) => !sameAttackTarget(t, aimedAt)).map((t) => targetName(gameState, t, viewer, playerName))
+      : [];
     prompt = {
-      prompt: "Choose attackers",
-      preview: attackPreview,
+      kind: "attackers",
+      prompt: aimed != null && aimedAt ? `${objectName(gameState, aimed)} attacks ${targetName(gameState, aimedAt, viewer, playerName)}` : "Choose attackers",
+      preview: aimed != null && others.length ? `click ${others.join(" or ")} to switch` : attackPreview,
       button: {
         text: n ? `Attack with ${n}` : "No attacks",
+        settling: settling && n === 0,
         onClick: () => {
           if (n === 0) {
             if (settled()) void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
             return;
           }
+          // Each attacker goes at the target it was aimed at, else the player.
+          // Only an attacker the engine offers no target for opens Phase's picker.
           const state = useGameStore.getState().gameState;
-          if (hasMultipleAttackTargets(state)) {
-            setPickerOpen(true);
-            return;
-          }
-          const attacks = buildAttacks(
-            selectedAttackers,
-            getValidAttackTargetsByAttacker(state),
-            getValidAttackTargets(state),
-          );
+          const attacks = declaredAttacks(state, chosen, useTableStore.getState().attackAims);
           if (attacks == null) {
+            // The picker hands focus back to the button that opened it.
+            confirmRef.current = document.querySelector<HTMLButtonElement>("[data-main-button]");
             setPickerOpen(true);
             return;
           }
+          useTableStore.getState().clearAttackAims();
           void dispatchAction({ type: "DeclareAttackers", data: { attacks } });
         },
       },
@@ -204,14 +249,19 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       ],
     };
   } else if (mode === "blockers") {
-    const pairs = blockerAssignmentPairs(blockerAssignments);
+    // Only blocks this prompt allows: an assignment kept from an earlier
+    // prompt (a creature that can no longer block) is not sent.
+    const pairs = blockerAssignmentPairs(blockerAssignments)
+      .filter(([blocker, attacker]) => validBlockerIds.includes(blocker) && (validBlockTargets[blocker] ?? []).includes(attacker));
     prompt = {
+      kind: "blockers",
       prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
       preview: null,
       button: {
         // A blocker picked but not yet given its attacker: the button takes the
         // pick back rather than sending the blocks without it.
         text: pendingBlocker != null ? "Cancel" : pairs.length ? "Block" : "No blocks",
+        settling: settling && pendingBlocker == null && pairs.length === 0,
         onClick: () => {
           if (useUiStore.getState().pendingBlocker != null) {
             useUiStore.getState().setPendingBlocker(null);
@@ -236,7 +286,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     <AttackTargetPicker
       validTargets={getValidAttackTargets(gameState)}
       validTargetsByAttacker={getValidAttackTargetsByAttacker(gameState)}
-      selectedAttackers={selectedAttackers}
+      selectedAttackers={waitingFor?.type === "DeclareAttackers" ? selectedAttackers.filter((id) => (waitingFor.data.valid_attacker_ids ?? []).includes(id)) : []}
       openerRef={confirmRef}
       onConfirm={(attacks) => {
         setPickerOpen(false);
@@ -264,6 +314,8 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
   const blockerAssignments = useUiStore((s) => s.blockerAssignments);
   const pendingBlocker = useUiStore((s) => s.pendingBlocker);
   const names = useMultiplayerStore((s) => s.playerNames);
+  const attackAims = useTableStore((s) => s.attackAims);
+  const aimingAttacker = useTableStore((s) => s.aimingAttacker);
 
   return useCallback(
     (id, near) => {
@@ -275,11 +327,17 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
 
       // Declaring attackers.
       if (canAct && combatMode === "attackers" && waitingFor?.type === "DeclareAttackers") {
+        const aiming = aimingAttacker != null && selectedAttackers.includes(aimingAttacker) ? aimingAttacker : null;
         if (selectedAttackers.includes(id)) {
           marks.push("atk", toward);
-          chip = "Attacking";
+          if (aiming === id) marks.push("pick");
+          const target = currentAttackTarget(gameState, id, attackAims);
+          chip = target && target.type !== "Player" ? `Attacking ${targetName(gameState, target, viewer, playerName)}` : "Attacking";
         } else if ((waitingFor.data.valid_attacker_ids ?? []).includes(id)) {
           marks.push("can");
+        } else if (aiming != null && attackerTargets(gameState, aiming).some((t) => t.type !== "Player" && t.data === id)) {
+          // A planeswalker or battle the picked attacker could go at instead.
+          marks.push("tgt");
         }
         // CR 508.1c + CR 508.1d: restrictions and requirements the engine reports for this creature.
         const rule = waitingFor.data.attacker_constraints?.[String(id)];
@@ -308,9 +366,13 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
           marks.push(toward);
           const need = waitingFor.data.block_requirements?.[String(id)]?.count ?? 0;
           // CR 509.1b: "can't be blocked except by N or more" (menace and the like).
+          // The chip always names what it attacks: the table draws no arrows.
           const number = attackerNumber(gameState, id);
-          const what = need >= 2 ? `Needs ${need} blockers` : `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
-          chip = chip ?? (number ? `${number} · ${what}` : what);
+          const at = targetName(gameState, attacker.attack_target, viewer, playerName);
+          const what = need >= 2
+            ? `${number ? `${number} ` : ""}→ ${at} · Needs ${need} blockers`
+            : `${number ? `${number} · ` : ""}Attacking ${at}`;
+          chip = chip ?? what;
         }
         // CR 509.1b + CR 509.1c: restrictions and requirements the engine reports for this blocker.
         const rule = waitingFor.data.blocker_constraints?.[String(id)];
@@ -341,6 +403,6 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
       }
       return { marks, chip };
     },
-    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names],
+    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker],
   );
 }

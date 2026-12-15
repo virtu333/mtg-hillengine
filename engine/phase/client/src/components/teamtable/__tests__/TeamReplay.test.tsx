@@ -211,6 +211,15 @@ describe("replay viewer", () => {
     expect(screen.getByTestId("replay-far-hand")).toBeTruthy();
   });
 
+  it("opens a link to a pass on that pass, with passes shown", async () => {
+    const { fetchImpl } = fakeWorkspace();
+    open("?at=1", fetchImpl);
+    await screen.findByText("Game 1 begins");
+    expect(current()).toContain("Ana pass priority");
+    expect((screen.getByLabelText("Show passes") as HTMLInputElement).checked).toBe(true);
+    expect(useGameStore.getState().gameState?.players[0]?.hand).toEqual([2]);
+  });
+
   it("keeps the step when the view changes, at the start of a game too", async () => {
     const { fetchImpl } = fakeWorkspace();
     open("", fetchImpl);
