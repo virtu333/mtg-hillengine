@@ -270,13 +270,13 @@ describe('reading a link or screenshot', () => {
     expect(r.json.draft).toMatchObject({ name: 'January RCQ', start: '2027-01-17', end: '', kind: 'local', format: 'pioneer', link: 'https://store.example/rcq' });
     expect(r.json.similar).toHaveLength(1);
     const params = sent[0];
-    expect(params).toMatchObject({ model: 'claude-opus-5-5', output_config: { effort: 'low', format: { type: 'json_schema' } }, fallbacks: 'default' });
+    expect(params).toMatchObject({ model: 'claude-sonnet-5-5', output_config: { effort: 'low', format: { type: 'json_schema' } }, fallbacks: 'default' });
     const text = params.messages[0].content[0].text as string;
     expect(text).toContain('January RCQ');
     expect(text).not.toContain('alert(1)');
     const reads = store.all<any>('eventReads');
     expect(reads).toMatchObject([{ player: 'Ana', source: 'link', ok: true }]);
-    expect(reads[0].cost).toBeCloseTo((2000 * 4 + 300 * 20) / 1e6);
+    expect(reads[0].cost).toBeCloseTo((2000 * 2 + 300 * 10) / 1e6);
   });
 
   it('reads a pasted screenshot and drops fields the model made up', async () => {
@@ -293,7 +293,7 @@ describe('reading a link or screenshot', () => {
     expect((await call(ana, 'POST', '/api/events/read', { url: 'https://store.example/a' })).status).toBe(200);
     expect((await call(ana, 'POST', '/api/events/read', { url: 'https://store.example/a' })).status).toBe(429);
     expect((await call(ana, 'GET', '/api/events-reading')).json).toMatchObject({ available: true, on: true, left: 0 });
-    await call(sam, 'PUT', '/api/admin/events-reading', { monthlyCap: 0.01 });
+    await call(sam, 'PUT', '/api/admin/events-reading', { monthlyCap: 0 });
     expect((await call(sam, 'POST', '/api/events/read', { url: 'https://store.example/a' })).status).toBe(429);
     const admin = (await call(sam, 'GET', '/api/events-reading')).json;
     expect(admin).toMatchObject({ capReached: true, month: { reads: 1, byPlayer: { Ana: 1 } } });

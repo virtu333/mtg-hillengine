@@ -287,6 +287,7 @@ fn candidate_draws_structurally(ctx: &PolicyContext<'_>) -> bool {
         | GameAction::ChooseDungeonRoom { .. }
         | GameAction::UnlockRoomDoor { .. }
         | GameAction::RollPlanarDie
+        | GameAction::PlayFromOutsideGame
         | GameAction::ChooseRoomDoor { .. }
         | GameAction::TapForConvoke { .. }
         | GameAction::HarmonizeTap { .. }
