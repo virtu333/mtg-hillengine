@@ -19,6 +19,9 @@
 //! The workspace dedupes by `recordId`, so sending something twice is
 //! harmless. A payload the workspace rejects as malformed (400, 413, 422) is
 //! moved to `{outbox}/refused/` and logged; any other failure is retried.
+//! A payload that fails on its own (a 500 for that record) is retried later
+//! without holding up the ones behind it; when the workspace can't be reached
+//! at all, sending stops until the next try.
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
@@ -101,9 +104,17 @@ enum Sent {
     Refused,
     /// Nothing left to send (the decision log is gone).
     Gone,
-    /// Not delivered; try again later.
-    Later,
+    /// The workspace can't take anything now (unreachable, starting, wrong
+    /// token, route missing): stop and try again later.
+    Unreachable,
+    /// The workspace was reached but this payload failed (or could not be
+    /// prepared): try it again later, after the rest.
+    Failed,
 }
+
+/// Payloads failing one after another mean the workspace itself is in
+/// trouble, not one payload: stop and back off.
+const FAILED_IN_A_ROW: usize = 3;
 
 pub struct Outbox {
     base: String,
@@ -303,10 +314,13 @@ impl Outbox {
         }
     }
 
-    /// Send what is waiting, in order. Stops at the first payload that could
-    /// not be delivered (the workspace is likely down) and returns false;
-    /// true when nothing is left.
+    /// Send what is waiting, in order; true when nothing is left. A payload
+    /// that fails on its own stays for the next try and the rest still go.
+    /// Sending stops (false) when the workspace can't be reached, or after
+    /// several payloads fail in a row.
     async fn drain(&self, client: &reqwest::Client) -> bool {
+        let mut delivered_all = true;
+        let mut failed_in_a_row = 0;
         for name in self.pending() {
             let Some(bytes) = self.read(&name) else {
                 continue;
@@ -317,16 +331,31 @@ impl Outbox {
                 self.send_decisions(client, &name, &bytes).await
             };
             match sent {
-                Sent::Done | Sent::Gone => self.remove(&name),
-                Sent::Refused => self.set_aside(&name),
-                Sent::Later => {
+                Sent::Done | Sent::Gone => {
+                    self.remove(&name);
+                    failed_in_a_row = 0;
+                }
+                Sent::Refused => {
+                    self.set_aside(&name);
+                    failed_in_a_row = 0;
+                }
+                Sent::Failed => {
+                    delivered_all = false;
+                    failed_in_a_row += 1;
+                    if failed_in_a_row >= FAILED_IN_A_ROW {
+                        let waiting = self.pending().len();
+                        warn!(waiting, "workspace failing every payload; will retry");
+                        return false;
+                    }
+                }
+                Sent::Unreachable => {
                     let waiting = self.pending().len();
                     warn!(%name, waiting, "workspace unreachable; will retry");
                     return false;
                 }
             }
         }
-        true
+        delivered_all
     }
 
     async fn send_match(&self, client: &reqwest::Client, name: &str, body: Vec<u8>) -> Sent {
@@ -360,18 +389,18 @@ impl Outbox {
             }
             Ok(Err(error)) => {
                 warn!(record = %record_id, %error, "could not compress decision log");
-                return Sent::Later;
+                return Sent::Failed;
             }
             Err(error) => {
                 warn!(record = %record_id, %error, "could not compress decision log");
-                return Sent::Later;
+                return Sent::Failed;
             }
         };
         let body = match tokio::fs::read(&gz).await {
             Ok(body) => body,
             Err(error) => {
                 warn!(record = %record_id, %error, "decision upload: could not read log");
-                return Sent::Later;
+                return Sent::Failed;
             }
         };
         let request = client
@@ -395,20 +424,29 @@ impl Outbox {
             Ok(response) => {
                 let status = response.status();
                 let body = response.text().await.unwrap_or_default();
-                // Malformed: sending it again gets the same answer. Anything
-                // else (a wrong token, a workspace still starting, cards not
-                // loaded yet) can change, so keep it.
-                if matches!(status.as_u16(), 400 | 413 | 422) {
-                    warn!(%name, %status, %body, "workspace refused the payload; set aside in refused/");
-                    Sent::Refused
-                } else {
-                    warn!(%name, %status, %body, "workspace did not take the payload");
-                    Sent::Later
+                // Malformed: sending it again gets the same answer. A wrong
+                // token, a missing route or a workspace still starting holds
+                // for every payload, so stop. Anything else (a 500 on this
+                // record, cards not loaded yet) can change, so keep it and
+                // go on with the rest.
+                match status.as_u16() {
+                    400 | 413 | 422 => {
+                        warn!(%name, %status, %body, "workspace refused the payload; set aside in refused/");
+                        Sent::Refused
+                    }
+                    401 | 403 | 404 | 502 | 503 | 504 => {
+                        warn!(%name, %status, %body, "workspace not taking payloads");
+                        Sent::Unreachable
+                    }
+                    _ => {
+                        warn!(%name, %status, %body, "workspace did not take the payload");
+                        Sent::Failed
+                    }
                 }
             }
             Err(error) => {
                 warn!(%name, %error, "could not reach the workspace");
-                Sent::Later
+                Sent::Unreachable
             }
         }
     }
@@ -490,6 +528,8 @@ mod tests {
     struct Workspace {
         got: Arc<Mutex<Vec<Received>>>,
         status: Arc<Mutex<u16>>,
+        /// A record id whose payloads get a 500 whatever `status` says.
+        broken: Arc<Mutex<Option<String>>>,
     }
 
     async fn ingest(
@@ -498,6 +538,15 @@ mod tests {
         Query(q): Query<HashMap<String, String>>,
         body: axum::body::Bytes,
     ) -> StatusCode {
+        let broken = ws.broken.lock().unwrap().clone();
+        let record = q.get("recordId").cloned().or_else(|| {
+            serde_json::from_slice::<Value>(&body).ok()?["recordId"]
+                .as_str()
+                .map(str::to_string)
+        });
+        if broken.is_some() && broken == record {
+            return StatusCode::INTERNAL_SERVER_ERROR;
+        }
         let status = *ws.status.lock().unwrap();
         if status < 300 {
             ws.got.lock().unwrap().push((
@@ -590,6 +639,28 @@ mod tests {
         assert!(outbox.drain(&client()).await);
         assert_eq!(files(&dir), ["refused"]);
         assert_eq!(files(&dir.join("refused")), ["match-A-1.json"]);
+    }
+
+    #[tokio::test]
+    async fn a_payload_that_fails_on_its_own_does_not_hold_up_the_rest() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().to_path_buf();
+        let (url, ws) = workspace(201).await;
+        *ws.broken.lock().unwrap() = Some("A-1".into());
+        let outbox = Outbox::new(url, None, Some(dir.clone()), None);
+        outbox.add_match(&record("A-1"));
+        outbox.add_match(&record("B-1"));
+        assert!(!outbox.drain(&client()).await, "A-1 is still waiting");
+        assert_eq!(files(&dir), ["match-A-1.json"]);
+        let got = ws.got.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        let body: Value = serde_json::from_slice(&got[0].2).unwrap();
+        assert_eq!(body["recordId"], "B-1");
+
+        // The workspace is fixed: the held match goes on the next try.
+        *ws.broken.lock().unwrap() = None;
+        assert!(outbox.drain(&client()).await);
+        assert_eq!(files(&dir), Vec::<String>::new());
     }
 
     #[tokio::test]
