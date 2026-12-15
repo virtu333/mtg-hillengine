@@ -1693,6 +1693,16 @@ const REMOTE_RECONNECT_POLICY: ReconnectPolicy = {
   maxDelayMs: 5000,
 };
 
+/** Fork, team builds: the team server keeps a dropped seat for a day, so a
+ *  laptop that slept or a network that dropped keeps trying for half an hour
+ *  (a reload after that still gets the seat back). */
+const TEAM_RECONNECT_POLICY: ReconnectPolicy = {
+  budgetMs: 30 * 60_000,
+  maxAttempts: 400,
+  initialDelayMs: 1000,
+  maxDelayMs: 10_000,
+};
+
 /** The loopback sidecar either answers immediately or is gone, so it keeps the
  *  original schedule: 8 attempts over about 32 s, bounded by attempts alone. */
 const NATIVE_AI_RECONNECT_POLICY: ReconnectPolicy = {
@@ -2161,7 +2171,9 @@ export class WebSocketAdapter implements EngineAdapter {
     private readonly options: WebSocketAdapterOptions = {},
   ) {
     // Keep retrying through the server's reconnect grace; pregame remains terminal.
-    this.reconnectPolicy = options.nativeAi ? NATIVE_AI_RECONNECT_POLICY : REMOTE_RECONNECT_POLICY;
+    this.reconnectPolicy = options.nativeAi
+      ? NATIVE_AI_RECONNECT_POLICY
+      : isTeamMode() ? TEAM_RECONNECT_POLICY : REMOTE_RECONNECT_POLICY;
     this.maxReconnectAttempts = options.nativePregame ? 0 : this.reconnectPolicy.maxAttempts;
     // Native sidecars keep snapshot bring-up unless explicitly overridden.
     // The undefined remote default is started lazily during an actual attach.

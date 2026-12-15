@@ -600,3 +600,37 @@ fn subtlety_puts_the_spell_on_top_where_both_players_know_it() {
     let opponent = filter_state_for_viewer(runner.state(), P0);
     assert_eq!(seen(&opponent, &[sailor]), vec![sailor]);
 }
+
+/// CR 400.2: a player who concedes keeps their hand hidden from the winner.
+/// The game is over, but the hand was never revealed, so the winner's view (the
+/// board behind the result and the sideboarding screen) must not show it.
+#[test]
+fn conceded_players_hand_stays_hidden_from_the_winner() {
+    let mut scenario = new_scenario();
+    let (hand, _, _) = mixed_hand(&mut scenario);
+    let mut runner = build(scenario);
+    runner
+        .act(GameAction::Concede { player_id: P1 })
+        .expect("P1 concedes");
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::GameOver { .. }
+    ));
+
+    let winner_view = filter_state_for_viewer(runner.state(), P0);
+    assert!(
+        seen(&winner_view, &hand).is_empty(),
+        "the winner saw the conceder's hand"
+    );
+    let spectator_view = filter_state_for_unseated_viewer(runner.state());
+    assert!(
+        seen(&spectator_view, &hand).is_empty(),
+        "a spectator saw the conceder's hand"
+    );
+    let own_view = filter_state_for_viewer(runner.state(), P1);
+    assert_eq!(
+        seen(&own_view, &hand),
+        hand,
+        "the conceder still sees their own hand"
+    );
+}

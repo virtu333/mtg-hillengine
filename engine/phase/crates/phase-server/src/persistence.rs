@@ -32,7 +32,9 @@ pub enum SessionRetention {
 }
 
 /// Gameplay session and terminal delivery payload retention window.
-pub const PERSISTED_SESSION_MAX_AGE_SECS: u64 = 24 * 60 * 60;
+/// Fork: two days, longer than the one-day reconnect grace (`--reconnect-grace-secs`),
+/// so a match a player left ends through the grace expiry rather than being dropped.
+pub const PERSISTED_SESSION_MAX_AGE_SECS: u64 = 2 * 24 * 60 * 60;
 
 /// SQLite-backed persistence for active game sessions.
 ///
