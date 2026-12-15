@@ -56,10 +56,7 @@ fn unlock_weight_room(runner: &mut GameRunner, room: ObjectId) -> Option<ObjectI
                     .expect("choose the card to manifest");
             }
             WaitingFor::Priority { .. } if runner.state().stack.is_empty() => return manifested,
-            WaitingFor::Priority { .. } => runner
-                .act(GameAction::PassPriority)
-                .map(|_| ())
-                .expect("pass"),
+            WaitingFor::Priority { .. } => runner.act(GameAction::PassPriority).map(|_| ()).expect("pass"),
             other => panic!("unexpected prompt {other:?}"),
         }
     }
@@ -74,10 +71,7 @@ fn weight_room_puts_its_counters_on_the_manifested_creature() {
     let creature = &runner.state().objects[&manifested];
     assert_eq!(creature.zone, Zone::Battlefield);
     assert!(creature.face_down);
-    assert_eq!(
-        creature.counters.get(&CounterType::Plus1Plus1).copied(),
-        Some(3)
-    );
+    assert_eq!(creature.counters.get(&CounterType::Plus1Plus1).copied(), Some(3));
     assert_eq!((creature.power, creature.toughness), (Some(5), Some(5)));
     let room = &runner.state().objects[&room];
     assert!(room.counters.get(&CounterType::Plus1Plus1).is_none());
@@ -92,10 +86,7 @@ fn weight_room_with_a_short_library() {
     let manifested = unlock_weight_room(&mut runner, room).or(Some(library[0]));
     let creature = &runner.state().objects[&manifested.unwrap()];
     assert!(creature.face_down && creature.zone == Zone::Battlefield);
-    assert_eq!(
-        creature.counters.get(&CounterType::Plus1Plus1).copied(),
-        Some(3)
-    );
+    assert_eq!(creature.counters.get(&CounterType::Plus1Plus1).copied(), Some(3));
 
     let (mut runner, room, _) = room_board(&[]);
     assert!(unlock_weight_room(&mut runner, room).is_none());

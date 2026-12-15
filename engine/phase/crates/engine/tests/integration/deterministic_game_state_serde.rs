@@ -2020,14 +2020,8 @@ fn build_all_direct_numeric_maps_state() -> GameState {
         (PlayerId(1), vec![ObjectId(21), ObjectId(22)]),
     ]);
     state.mana_tap_life_paid = HashMap::from([
-        (
-            PlayerId(0),
-            BTreeMap::from([(ObjectId(11), 1), (ObjectId(12), 2)]),
-        ),
-        (
-            PlayerId(1),
-            BTreeMap::from([(ObjectId(21), 1), (ObjectId(22), 3)]),
-        ),
+        (PlayerId(0), BTreeMap::from([(ObjectId(11), 1), (ObjectId(12), 2)])),
+        (PlayerId(1), BTreeMap::from([(ObjectId(21), 1), (ObjectId(22), 3)])),
     ]);
     state.prepaid_mulligan_bottoms = HashMap::from([(PlayerId(0), 1), (PlayerId(1), 2)]);
     state.loyalty_abilities_activated_this_turn =

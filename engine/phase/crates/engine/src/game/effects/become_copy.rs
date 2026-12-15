@@ -394,15 +394,13 @@ pub(crate) fn expand_copied_counter_exceptions(
         .flat_map(|modification| match modification {
             ContinuousModification::AddCopiedCountersOnEnter => copied_counters
                 .iter()
-                .map(
-                    |(counter_type, count)| ContinuousModification::AddCounterOnEnter {
-                        counter_type: counter_type.clone(),
-                        count: crate::types::ability::QuantityExpr::Fixed {
-                            value: *count as i32,
-                        },
-                        if_type: None,
+                .map(|(counter_type, count)| ContinuousModification::AddCounterOnEnter {
+                    counter_type: counter_type.clone(),
+                    count: crate::types::ability::QuantityExpr::Fixed {
+                        value: *count as i32,
                     },
-                )
+                    if_type: None,
+                })
                 .collect::<Vec<_>>(),
             other => vec![other],
         })

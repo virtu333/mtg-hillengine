@@ -10,7 +10,6 @@
 
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
-use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
 use engine::types::card_type::Supertype;
 use engine::types::counter::CounterType;
@@ -18,6 +17,7 @@ use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaType, ManaUnit};
 use engine::types::phase::Phase;
+use engine::types::ability::TargetRef;
 use engine::types::zones::Zone;
 
 use crate::support::shared_card_db;
@@ -118,11 +118,7 @@ fn copy_enters_with_the_copied_permanents_counters() {
         "same number and kinds of counters as the copied permanent"
     );
     assert_eq!((obj.power, obj.toughness), (Some(4), Some(4)));
-    assert_eq!(
-        counters(&runner, model).len(),
-        2,
-        "the copied permanent keeps its counters"
-    );
+    assert_eq!(counters(&runner, model).len(), 2, "the copied permanent keeps its counters");
 }
 
 #[test]

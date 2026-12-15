@@ -145,20 +145,13 @@ fn refused_payment_is_fully_undone(life_land: &str, mana: ManaType) {
     tap(&mut runner, islands[0], ManaType::Blue);
     tap(&mut runner, islands[1], ManaType::Blue);
     tap(&mut runner, life_land, mana);
-    assert_eq!(
-        life(&runner),
-        19,
-        "the life land's colored mana cost 1 life"
-    );
+    assert_eq!(life(&runner), 19, "the life land's colored mana cost 1 life");
     assert_eq!(pool(&runner), 4);
     assert!(
         runner.act(GameAction::PassPriority).is_err(),
         "only one {{W}} can pay Beza, so the payment is refused"
     );
-    assert!(
-        undo_offered(&runner, life_land),
-        "the life land's tap can be undone"
-    );
+    assert!(undo_offered(&runner, life_land), "the life land's tap can be undone");
     for land in [plains, islands[0], islands[1], life_land] {
         runner
             .act(GameAction::UntapLandForMana { object_id: land })
@@ -171,9 +164,7 @@ fn refused_payment_is_fully_undone(life_land: &str, mana: ManaType) {
     for land in [plains, islands[0], islands[1], life_land] {
         assert!(!tapped(&runner, land));
     }
-    runner
-        .act(GameAction::CancelCast)
-        .expect("the cast is cancelled");
+    runner.act(GameAction::CancelCast).expect("the cast is cancelled");
     assert_eq!(runner.state().objects[&spell].zone, Zone::Hand);
     assert_eq!(life(&runner), 20);
     assert!(runner.state().pending_trigger.is_none());
@@ -203,9 +194,7 @@ fn cancelling_without_undo_keeps_the_life_paid_activation() {
     } = board(STARTING_TOWN, "Beza, the Bounding Spring", &[]);
     begin_manual_cast(&mut runner, spell);
     tap(&mut runner, life_land, ManaType::Red);
-    runner
-        .act(GameAction::CancelCast)
-        .expect("the cast is cancelled");
+    runner.act(GameAction::CancelCast).expect("the cast is cancelled");
     assert_eq!(life(&runner), 19);
     assert!(tapped(&runner, life_land));
     assert_eq!(

@@ -5125,7 +5125,8 @@ fn parse_search_outside_game_ast(
     // clippy::type_complexity threshold.
     // The trailing `OutsideGameCount` is `None` for the single-card article
     // form and the exact count for "exactly N cards … with different names".
-    type OutsideGameParseFields<'a> = (&'a str, Zone, OutsideGameSourcePool, bool, Option<u32>);
+    type OutsideGameParseFields<'a> =
+        (&'a str, Zone, OutsideGameSourcePool, bool, Option<u32>);
     fn parse_clause<'a>(
         input: &'a str,
     ) -> Result<(&'a str, OutsideGameParseFields<'a>), nom::Err<OracleError<'a>>> {
@@ -5151,13 +5152,7 @@ fn parse_search_outside_game_ast(
                 let (rest, _) = eof.parse(rest)?;
                 return Ok((
                     rest,
-                    (
-                        "",
-                        Zone::Hand,
-                        OutsideGameSourcePool::Sideboard,
-                        true,
-                        Some(exact),
-                    ),
+                    ("", Zone::Hand, OutsideGameSourcePool::Sideboard, true, Some(exact)),
                 ));
             }
         }
