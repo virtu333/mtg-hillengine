@@ -233,8 +233,8 @@ interface RowProps {
 }
 
 const ATTACH_PEEK = 18;
-/** Highest z-index a crowded row gives a card; the hovered card (33) rises above it. */
-const CROWDED_LAYER_CAP = 32;
+/** Highest z-index a crowded row gives a card: under the hover preview (30) and the hovered card (33). */
+const CROWDED_LAYER_CAP = 29;
 
 function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown }: RowProps) {
   const widths = slots.map((s) => cardLayoutWidth(size, s.obj.tapped && s.kind === "card"));
@@ -247,8 +247,9 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
   });
   const movedAt = useMovedAt(placed);
   // Overlapping cards stack left over right, so each card's right edge (P/T,
-  // counters) shows from under its neighbour. Capped below the hovered card
-  // (33 in teamTable.css), which in turn stays under prompts (.tt-scrim, 34).
+  // counters) shows from under its neighbour. Capped below the hover preview
+  // (.tt-peek, 30) and the hovered card (33), which stays under prompts
+  // (.tt-scrim, 34).
   const layer = (i: number): React.CSSProperties | undefined =>
     (gap < 0 ? { zIndex: Math.min(slots.length - i, CROWDED_LAYER_CAP) } : undefined);
   return (

@@ -91,6 +91,20 @@ describe("team table review fixes", () => {
     expect(result.current.prompt?.button.text).toBe("No blocks");
   });
 
+  it("turns Block into Cancel while another picked blocker waits, so the blocks aren't sent without it", () => {
+    show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [3, 4], valid_block_targets: { 3: [9], 4: [9] } } });
+    const { result } = renderHook(() => useTableCombat());
+    act(() => useUiStore.getState().assignBlocker(3, 9));
+    expect(result.current.prompt?.button.text).toBe("Block");
+    act(() => useUiStore.getState().setPendingBlocker(4));
+    expect(result.current.prompt?.button.text).toBe("Cancel");
+
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).not.toHaveBeenCalled();
+    expect(useUiStore.getState().pendingBlocker).toBeNull();
+    expect(result.current.prompt?.button.text).toBe("Block");
+  });
+
   it("ignores No attacks clicked just after the prompt arrives, as a second click on Pass would be", () => {
     show({ type: "Priority", data: { player: 0 } } as WaitingFor);
     const { result } = renderHook(() => useTableCombat());

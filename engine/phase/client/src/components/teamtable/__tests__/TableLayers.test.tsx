@@ -55,7 +55,7 @@ describe("team table layers", () => {
   // The same bug from the other side: a crowded row stacks its cards left
   // over right with inline z-indexes, which grew with the number of cards and
   // passed the scrim on a big board.
-  it("keeps every card of a very crowded row under the hovered card and prompts", () => {
+  it("keeps every card of a very crowded row under the hovered card, the preview and prompts", () => {
     const creatures: GameObject[] = Array.from({ length: 40 }, (_, i) =>
       buildGameObject({
         id: i + 1,
@@ -82,6 +82,7 @@ describe("team table layers", () => {
     const layers = [...container.querySelectorAll<HTMLElement>(".tt-crowd > *")].map((el) => Number(el.style.zIndex || 0));
     expect(layers.length).toBe(40);
     expect(Math.max(...layers)).toBeLessThan(zIndexOf(".tt-row > .tt-card:hover"));
+    expect(Math.max(...layers)).toBeLessThan(zIndexOf(".tt-peek"));
   });
 
   // S9: the hand row spans the table's width and sat over your library,

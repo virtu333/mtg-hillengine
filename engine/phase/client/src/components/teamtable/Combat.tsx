@@ -210,13 +210,13 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       preview: null,
       button: {
         // A blocker picked but not yet given its attacker: the button takes the
-        // pick back rather than sending no blocks.
-        text: pairs.length ? "Block" : pendingBlocker != null ? "Cancel" : "No blocks",
+        // pick back rather than sending the blocks without it.
+        text: pendingBlocker != null ? "Cancel" : pairs.length ? "Block" : "No blocks",
         onClick: () => {
-          if (pairs.length) {
-            void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } });
-          } else if (useUiStore.getState().pendingBlocker != null) {
+          if (useUiStore.getState().pendingBlocker != null) {
             useUiStore.getState().setPendingBlocker(null);
+          } else if (pairs.length) {
+            void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } });
           } else if (settled()) {
             void dispatchAction({ type: "DeclareBlockers", data: { assignments: [] } });
           }

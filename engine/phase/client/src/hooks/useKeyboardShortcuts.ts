@@ -12,7 +12,6 @@ import { dispatchPassTurn } from "../game/passTurnRequest";
 import { isPassWithheld } from "../viewmodel/passAdmission";
 import { getCanActForWaitingState, getPlayerId } from "./usePlayerId";
 import { isSpectatorModeNow } from "./useSpectatorMode";
-import { isTeamMode } from "../config/teamMode";
 import { useAltToggle } from "./useAltToggle";
 import { useShiftHeld } from "./useShiftHeld";
 import {
@@ -216,13 +215,15 @@ export function useKeyboardShortcuts({
             // Same one answer as the pass buttons: nothing is sent while the pass is withheld.
             if (!isPassWithheld(useGameStore.getState())) dispatchAction({ type: "PassPriority" });
           } else if (
-            isTeamMode()
+            document.documentElement.hasAttribute("data-team-table")
             && (waitingFor?.type === "DeclareAttackers" || waitingFor?.type === "DeclareBlockers")
-            && getCanActForWaitingState()
+            && e.target instanceof Element
+            && e.target.closest("[data-main-button]") != null
           ) {
             // Space passes; it never declares. On the team table "No attacks"
             // and "No blocks" send on one click, so a Space meant as a pass
             // must not press the main button that kept focus from a click.
+            // Space on a focused card or menu item still clicks it.
             e.preventDefault();
           }
           break;
