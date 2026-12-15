@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { persistedGameStateView, type LobbyGame, type MatchType } from "../../adapter/types.ts";
-import { assistFromQuery, assistQueryValue } from "../../config/assist.ts";
+import { ASSIST_LABEL, assistFromQuery, assistQueryValue } from "../../config/assist.ts";
 import { TEAM_DECKS_FEED_ID, TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
@@ -582,7 +582,7 @@ function TeamStartFlow() {
     <main className="tt tt-start">
       <div className="tt-start-box">
         <div className="tt-start-deck">
-          {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}{assist !== "Practice" && ` · ${assist}`}</span>
+          {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}{assist !== "Practice" && ` · table help ${ASSIST_LABEL[assist].toLowerCase()}`}</span>
         </div>
         <h1>{status}</h1>
         {hosting && hostingStatus === "waiting" && legacy && (

@@ -6,6 +6,8 @@ import { teamProfileName } from "../../stores/teamIdentity.ts";
 
 /** The workspace's loss reasons (workspace/shared/model.ts LOSS_REASONS); the workspace checks them. */
 const LOSS_REASONS = ["Matchup", "Correct lines", "Sideboarding", "Op deck familiarity", "Mana utilization", "Mulligans and draws"];
+/** What players see for a stored reason (workspace LOSS_REASON_LABELS). */
+const LOSS_REASON_LABELS: Record<string, string> = { "Correct lines": "Play mistakes", "Op deck familiarity": "Didn't know their deck", "Mana utilization": "Mana use" };
 const SAVE_DELAY_MS = 800;
 
 /**
@@ -194,7 +196,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
                 aria-pressed={r === reason}
                 onClick={() => edit("reason", r === reason ? "" : r)}
               >
-                {r}
+                {LOSS_REASON_LABELS[r] ?? r}
               </button>
             ))}
           </div>

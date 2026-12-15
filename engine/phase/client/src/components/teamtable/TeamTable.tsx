@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { AssistMode, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
-import { setTeamTableChoice } from "../../config/teamTable.ts";
 import { usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
@@ -91,8 +90,8 @@ function useLogClosedByDefault(): void {
 
 /** The ⋯ menu's first line in a match that isn't plain practice. */
 const ASSIST_NOTE: Record<Exclude<AssistMode, "Practice">, string> = {
-  Rehearsal: "Rehearsal: no takebacks or aids",
-  Review: "Review match: not counted",
+  Rehearsal: "Table help off: no takebacks or aids",
+  Review: "Study match: not counted",
 };
 
 export interface TeamTableProps {
@@ -290,7 +289,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           <div className="tt-menu" style={{ top: 60, right: 28 }} role="menu">
             {assist !== "Practice" && <div className="tt-mi-note">{ASSIST_NOTE[assist]}</div>}
             {readOn && (
-              <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); setReadOpen(!readOpen); }}>
+              <button type="button" role="menuitem" className="tt-mi" title="Mark the cards you think they hold" onClick={() => { setOpenPanel(null); setReadOpen(!readOpen); }}>
                 {readOpen ? "Close the read" : "Read their hand"} <span className="tt-mk">R</span>
               </button>
             )}
@@ -307,9 +306,6 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
             )}
             <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
               Settings
-            </button>
-            <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); setTeamTableChoice("phase"); }}>
-              Use Phase's table
             </button>
             {onConcede && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onConcede(); }}>

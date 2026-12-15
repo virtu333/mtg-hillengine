@@ -374,7 +374,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!lists.main.length) throw bad('No cards found in that list.');
     const variant = typeof body.variant === 'string' ? body.variant.trim() : undefined;
     if (variant && variant.length > 40) throw bad('Keep the variant name under 40 characters.');
-    if (variant && variant.toLowerCase() === 'main') throw bad('"Main" is the deck\'s own line. Pick another name.');
+    if (variant && ['main', 'current'].includes(variant.toLowerCase())) throw bad('"Current" is the deck\'s own line. Pick another name.');
     if (body.newVariant && variant && latestOf(deck.id, variant)) throw bad(`There is already a variant called "${variant}".`);
     const opts = { variant, parentId: typeof body.parentId === 'string' ? body.parentId : undefined };
     const v = store.transaction(() => addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name, opts));
@@ -384,7 +384,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   /** Adopt a variant: its list becomes the newest version of the main line. */
   app.post('/api/versions/:id/make-main', (c) => {
     const v = mustGet<DeckVersion>('versions', c.req.param('id'), 'Version');
-    if (!v.variant) throw bad('That version is already on the main line.');
+    if (!v.variant) throw bad('That version is already the current list.');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
     const lists: DeckLists = { main: v.main, side: v.side, ...(v.companion ? { companion: v.companion } : {}) };
     const nv = store.transaction(() => addVersion(deck, lists, `From ${v.variant} v${v.number}.`, 'edit', c.get('player')?.name, { parentId: v.id }));
@@ -1275,7 +1275,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     if (b.frozen === true) {
       const view = guideView(g);
-      if (!view.compiled?.ok) throw bad('Fix the errors before freezing the guide.');
+      if (!view.compiled?.ok) throw bad('Fix the errors before locking the guide.');
       g.frozen = true;
     }
     if (b.frozen === false) g.frozen = false;
