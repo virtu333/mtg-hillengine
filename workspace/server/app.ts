@@ -706,10 +706,21 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return { ...s, matchCount: ms.length, completeCount: ms.filter((m) => m.complete).length, formats };
     }));
   });
+  /**
+   * Whether a session counts toward win rates is for its players (whoever made it, or played or
+   * logged a match in it) and admins. With sign-in off, anyone.
+   */
+  const canSetSessionMode = (c: Context, s: Session): boolean => {
+    if (!authRequired() || c.get('legacy') || c.get('service')) return true;
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    if (!p) return false;
+    if (p.admin || sameName(s.createdBy, p.name)) return true;
+    return store.all<Match>('matches').some((m) => m.sessionId === s.id && [m.createdBy, m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name)));
+  };
   app.post('/api/sessions', async (c) => {
     const b = await readJson(c);
     if (!MODES.includes(b.mode)) throw bad('Pick a session mode.');
-    const s: Session = { id: store.newId(), title: b.title?.trim() || 'Test session', date: b.date || now().slice(0, 10), mode: b.mode, questionId: b.questionId || undefined, notes: b.notes ?? '', createdAt: now() };
+    const s: Session = { id: store.newId(), title: b.title?.trim() || 'Test session', date: b.date || now().slice(0, 10), mode: b.mode, questionId: b.questionId || undefined, notes: b.notes ?? '', createdBy: c.get('player')?.name, createdAt: now() };
     return c.json(store.put('sessions', s), 201);
   });
   app.patch('/api/sessions/:id', async (c) => {
@@ -718,8 +729,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (b.title !== undefined) s.title = String(b.title);
     if (b.notes !== undefined) s.notes = String(b.notes);
     if (b.questionId !== undefined) s.questionId = b.questionId || undefined;
-    if (b.mode !== undefined) {
+    if (b.mode !== undefined && b.mode !== s.mode) {
       if (!MODES.includes(b.mode)) throw bad('Unknown mode.');
+      if (!canSetSessionMode(c, s)) throw new HttpError(403, "Only the session's players or an admin can change whether it counts.");
       store.put('log', { id: store.newId(), at: now(), what: `Session ${s.id} mode ${s.mode} -> ${b.mode}` });
       s.mode = b.mode;
     }
@@ -736,7 +748,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })) });
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })), canSetMode: canSetSessionMode(c, s) });
   });
 
   /**

@@ -204,6 +204,8 @@ export interface Session {
   /** The tracked event whose rounds this session holds (shared/events.ts). One per event. */
   eventId?: Id;
   notes: string;
+  /** The profile that made it by hand. Day sessions the workspace files games into have none. */
+  createdBy?: string;
   endedAt?: string;
   createdAt: string;
 }
