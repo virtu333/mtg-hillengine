@@ -25,6 +25,8 @@ mod downside_awareness;
 mod draw_payoff;
 pub(crate) mod effect_classify;
 mod effect_timing;
+// Fork: end-step hold for instant-speed token makers (see the module doc).
+mod end_step_hold;
 mod equipment_priority;
 mod etb_value;
 mod evasion_removal_priority;

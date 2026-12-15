@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,12 +8,13 @@ import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
-import { LOBBY_CODE, PLAY_READS, PLAY_STYLES, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
+import { LOBBY_CODE, PLAYABLE_FORMATS, PLAY_READS, PLAY_STYLES, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
+import { gapsOf } from '../shared/cardGaps.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type GuideSave, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
@@ -21,6 +22,8 @@ import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './fo
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
+import { mountHands } from './hands.ts';
+import { mountMetagame } from './metagame.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
 
 export interface AppOptions {
@@ -36,9 +39,13 @@ export interface AppOptions {
   /** The Phase server that replays logs for blind review (server/reviews.ts). */
   phase?: PhaseReviewOptions;
   /** Meta share refresh: how to fetch a page, and each starting deck's archetype link by "format:lowercase name". */
-  meta?: { fetchText?: (url: string) => Promise<string>; seedUrls?: Map<string, string> };
+  meta?: { fetchText?: (url: string) => Promise<string>; seedUrls?: Map<string, string>; /** Pins the Metagame page's date (tests). */ today?: () => string };
   /** Reading pasted event links and screenshots with Claude (server/events.ts). Off without a client. */
   events?: EventReaderOptions;
+  /** Cards the game client may not play right, by lower-case face name (shared/cardGaps.ts). */
+  cardGaps?: Record<string, string>;
+  /** Adds a format's starting decks when an admin turns its games on (server/seed.ts). */
+  seedFormat?: (format: string) => unknown;
 }
 
 const now = () => new Date().toISOString();
@@ -58,7 +65,7 @@ class HttpError extends Error { constructor(public status: number, message: stri
 const bad = (msg: string) => new HttpError(400, msg);
 const notFound = (what: string) => new HttpError(404, `${what} not found.`);
 
-export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase, meta, events }: AppOptions) {
+export function createApp({ store, cards, teamPassword, auth, voiceDir, decisionsDir, phase, meta, events, cardGaps, seedFormat }: AppOptions) {
   const app = new Hono();
   if (voiceDir) mkdirSync(voiceDir, { recursive: true });
   if (decisionsDir) mkdirSync(decisionsDir, { recursive: true });
@@ -70,7 +77,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
 
   const { guard, authRequired } = mountAuth(app, { ...auth, store, teamPassword });
-  app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: authRequired(), discord: !!auth?.discord, game: auth?.gameUrl ?? null, formats: Object.values(FORMATS), voice: !!voiceDir }));
+  /** Formats teammates can play in the game client: Standard, and each one an admin turned on. */
+  const playFormats = (): string[] => {
+    const on = store.get<{ id: string; formats: string[] }>('settings', 'playFormats')?.formats ?? [];
+    return PLAYABLE_FORMATS.filter((f) => f === 'standard' || on.includes(f));
+  };
+  app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: authRequired(), discord: !!auth?.discord, game: auth?.gameUrl ?? null, formats: Object.values(FORMATS), playFormats: playFormats(), voice: !!voiceDir }));
   app.use('/api/*', guard);
 
   // ---------- helpers ----------
@@ -195,9 +207,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     return ['W', 'U', 'B', 'R', 'G'].filter((col) => n.has(col)).map((col) => ({ color: col, cards: n.get(col)! }));
   };
+  /** Every card in a list with its main and side copies, for finding decks by card on the Decks page. */
+  const cardCounts = (lists?: DeckLists): [string, number, number][] => {
+    const n = new Map<string, [number, number]>();
+    for (const [zone, i] of [['main', 0], ['side', 1]] as const) {
+      for (const e of lists?.[zone] ?? []) { const x = n.get(e.name) ?? [0, 0]; x[i] += e.qty; n.set(e.name, x); }
+    }
+    return [...n].map(([name, [m, sd]]) => [name, m, sd]);
+  };
   const versionView = (v: DeckVersion, deck: Deck) => {
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
-    return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), diff: parent ? diffDecks(parent, v) : [] };
+    return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
   };
   const guideView = (g: Guide) => {
     const v = store.get<DeckVersion>('versions', g.deckVersionId);
@@ -267,13 +287,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json({ ...lists, unreadable, unknown, source, mainCount: count(lists.main), sideCount: count(lists.side), issues: checkDeck(lists, format, cards), cards: cardMap([lists]) });
   });
 
+  /** A variant's cards that may not work right in games, when it has any. */
+  const variantGaps = (v: DeckVersion) => { const g = gapsOf(v, cardGaps); return g.length ? { gaps: g.map((x) => x.name) } : {}; };
   app.get('/api/decks', (c) => {
     const matches = store.all<Match>('matches');
     const decks = store.all<Deck>('decks').map((d) => {
       const latest = latestOf(d.id);
       const lv = latest && versionView(latest, d);
       const onLatest = latest ? matches.filter((m) => m.aVersionId === latest.id || m.bVersionId === latest.id).length : 0;
-      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message }, matchesOnLatest: onLatest, colors: colorsOf(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant! })) };
+      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message, gaps: lv.gaps.map((g) => g.name) }, matchesOnLatest: onLatest, colors: colorsOf(latest), cards: cardCounts(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant!, ...variantGaps(v) })) };
     });
     return c.json(decks);
   });
@@ -463,9 +485,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const v = mustGet<DeckVersion>('versions', b.versionId, 'Version');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
     const opponent = b.opponent === 'bot' || b.opponent === 'goldfish' ? b.opponent : 'teammate';
-    // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
+    // Only formats an admin turned on. Refuse the others rather than open a deck the game client doesn't list.
     if (deck.archived) throw bad(`${deck.name} is archived.`);
-    if (!playableInPhase(deck, true)) throw bad(`The game client plays Standard only, so ${formatLabel(deck.format)} decks can't be launched from here yet.`);
+    if (!playableInPhase(deck, true, playFormats())) throw bad(`${formatLabel(deck.format)} games are off. An admin can turn them on under Profile.`);
     const entry = feedEntries(deck.format).find((e) => e.v.id === v.id);
     if (!entry) throw bad(`v${v.number} isn't the newest list of ${v.variant ?? deck.name}, so the game client doesn't offer it.`);
     const player = c.get('player')?.name as string | undefined;
@@ -497,6 +519,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const read = PLAY_READS.find((r) => r === b.read);
     const style = PLAY_STYLES.find((s) => s === b.style);
     const lists = b.lists === 'closed' ? 'closed' : 'open';
+    // The bot's deck: any list the game client offers in this format. Unset plays a random one.
+    let bot: string | undefined;
+    if (opponent === 'bot' && b.botVersionId) {
+      const pick = feedEntries(deck.format).find((e) => e.v.id === b.botVersionId);
+      if (!pick) throw bad("The game client doesn't offer that bot deck.");
+      bot = pick.name;
+    }
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
 
     if (opponent === 'teammate' && b.host === true) {
@@ -518,7 +547,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------
@@ -613,7 +642,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const matches = store.all<Match>('matches');
     return c.json(store.all<Session>('sessions').sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map((s) => {
       const ms = matches.filter((m) => m.sessionId === s.id);
-      return { ...s, matchCount: ms.length, completeCount: ms.filter((m) => m.complete).length };
+      // The formats its matches were played in, so the Matches page can list a session under each.
+      const formats = [...new Set(ms.map(formatOfMatch).filter((f): f is string => !!f))].sort();
+      return { ...s, matchCount: ms.length, completeCount: ms.filter((m) => m.complete).length, formats };
     }));
   });
   app.post('/api/sessions', async (c) => {
@@ -646,7 +677,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => withNames(m, vs)) });
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })) });
   });
 
   /**
@@ -746,6 +777,19 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (m.modeOverride !== undefined && m.modeOverride !== null && !MODES.includes(m.modeOverride)) throw bad('Unknown mode override.');
     if (m.winner !== undefined && m.winner !== 'a' && m.winner !== 'b') throw bad('The match winner must be a or b.');
   };
+  /**
+   * Who may edit, uncount or delete a match: whoever logged it, either player in it, admins,
+   * and scripts with the service or admin token. With sign-in off, everyone.
+   */
+  const canChangeMatch = (c: Context, m: Match): boolean => {
+    if (!authRequired() || c.get('legacy') || c.get('service')) return true;
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    if (!p) return false;
+    return !!p.admin || [m.createdBy, m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name));
+  };
+  const mustChangeMatch = (c: Context, m: Match) => {
+    if (!canChangeMatch(c, m)) throw new HttpError(403, 'Only the players in this match, whoever logged it, or an admin can change it.');
+  };
   app.get('/api/matches', (c) => {
     const sid = c.req.query('sessionId');
     const all = store.all<Match>('matches');
@@ -759,6 +803,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, format: formatOfVersion(b.aVersionId), aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
       games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
       complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: typeof b.notes === 'string' ? b.notes.trim() : '', tags: b.tags ?? [], createdAt: now(),
+      createdBy: c.get('player')?.name,
     };
     const saved = store.transaction(() => {
       if (ladderDate && m.format) m.sessionId = ladderSession(ladderDate, m.format).id;
@@ -772,6 +817,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.patch('/api/matches/:id', async (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     m.format ??= formatOfMatch(m);
     const b = await readJson(c);
     // An older match whose decks disagree has no format. Notes, results and exclusions can still be
@@ -803,6 +849,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.delete('/api/matches/:id', (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     store.put('log', { id: store.newId(), at: now(), what: `Deleted match ${m.id}`, match: m });
     store.delete('matches', m.id);
     for (const n of store.all<VoiceNote>('voice')) if (n.matchId === m.id) deleteVoice(n);
@@ -975,7 +1022,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     logPath: (recordId) => (decisionsDir && RECORD_ID.test(recordId) && store.get('decisionLogs', decisionLogId(recordId)) ? decisionPath(recordId) : undefined),
   });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
-  mountEvents(app, { store, isAdmin, reader: events });
+  const reading = mountEvents(app, { store, isAdmin, reader: events });
+  const { fileTableHands } = mountHands(app, { store, cards, isAdmin });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
@@ -1083,17 +1131,74 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const g: Guide = { id: store.newId(), deckVersionId: v.id, branches: branches ?? [{ id: store.newId(), opponent: 'unknown', side: 'either', ins: [], outs: [] }], frozen: false, createdAt: now(), updatedAt: now() };
     return c.json(guideView(store.put('guides', g)), 201);
   });
+  /** One kept state per editing spell: a player's saves within this long of their last one join it. */
+  const GUIDE_SPELL_MS = 5 * 60_000;
+  const GUIDE_HISTORY_MAX = 50;
+  const sameBranch = (a: GuideBranch | undefined, b: GuideBranch | undefined) => JSON.stringify(a) === JSON.stringify(b);
+  /** Keep the guide's current state before a change, unless the same player is still in the spell of edits that made it. */
+  function keepGuideState(g: Guide, by: string | undefined) {
+    const spell = !!by && sameName(g.updatedBy, by) && Date.now() - msOf(g.updatedAt) < GUIDE_SPELL_MS;
+    if (spell) return;
+    store.put('guideHistory', { id: store.newId(), guideId: g.id, branches: structuredClone(g.branches), ...(g.updatedBy ? { by: g.updatedBy } : {}), at: g.updatedAt } satisfies GuideSave);
+    const saves = store.all<GuideSave>('guideHistory').filter((s) => s.guideId === g.id).reverse();
+    for (const old of saves.slice(GUIDE_HISTORY_MAX)) store.delete('guideHistory', old.id);
+  }
+  /**
+   * Change a guide. `branch` (with `base`, the matchup as the editor last had it, or null for a new one)
+   * and `removeBranch` (with `base`) change one matchup and refuse with 409 when someone else has
+   * changed that matchup since; `branches` replaces the whole guide.
+   */
   app.patch('/api/guides/:id', async (c) => {
     const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
     const b = await readJson(c);
+    const by = c.get('player')?.name as string | undefined;
     if (g.frozen && b.frozen !== false) throw new HttpError(409, 'This guide is frozen. Make a copy to change it.');
-    if (b.branches !== undefined) g.branches = cleanBranches(b.branches);
+    const changed = (current: GuideBranch | undefined) => {
+      const who = g.updatedBy && !sameName(g.updatedBy, by) ? g.updatedBy : 'Someone';
+      return c.json({ error: `${who} changed this matchup since you opened it.`, conflict: true, branch: current ?? null, guide: guideView(g) }, 409);
+    };
+    let next: GuideBranch[] | undefined;
+    if (b.branch !== undefined) {
+      const [branch] = cleanBranches([b.branch]);
+      const current = g.branches.find((x) => x.id === branch.id);
+      const base = b.base == null ? undefined : cleanBranches([b.base])[0];
+      if (!sameBranch(current, base)) return changed(current);
+      next = current ? g.branches.map((x) => (x.id === branch.id ? branch : x)) : [...g.branches, branch];
+    } else if (b.removeBranch !== undefined) {
+      const current = g.branches.find((x) => x.id === b.removeBranch);
+      if (b.base != null && !sameBranch(current, cleanBranches([b.base])[0])) return changed(current);
+      next = g.branches.filter((x) => x.id !== b.removeBranch);
+    } else if (b.branches !== undefined) next = cleanBranches(b.branches);
+    if (next) {
+      keepGuideState(g, by);
+      g.branches = next;
+      g.updatedBy = by;
+    }
     if (b.frozen === true) {
       const view = guideView(g);
       if (!view.compiled?.ok) throw bad('Fix the errors before freezing the guide.');
       g.frozen = true;
     }
     if (b.frozen === false) g.frozen = false;
+    g.updatedAt = now();
+    return c.json(guideView(store.put('guides', g)));
+  });
+  /** Earlier states of a guide, newest first. */
+  app.get('/api/guides/:id/history', (c) => {
+    const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
+    return c.json(store.all<GuideSave>('guideHistory').filter((s) => s.guideId === g.id).reverse());
+  });
+  /** Put an earlier state back. What the guide held before is kept too, so a restore can be undone. */
+  app.post('/api/guides/:id/restore', async (c) => {
+    const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
+    const b = await readJson(c);
+    const save = mustGet<GuideSave>('guideHistory', b.saveId, 'Saved state');
+    if (save.guideId !== g.id) throw bad('That saved state is from another guide.');
+    if (g.frozen) throw new HttpError(409, 'This guide is frozen. Make a copy to change it.');
+    const by = c.get('player')?.name as string | undefined;
+    store.put('guideHistory', { id: store.newId(), guideId: g.id, branches: structuredClone(g.branches), ...(g.updatedBy ? { by: g.updatedBy } : {}), at: g.updatedAt } satisfies GuideSave);
+    g.branches = structuredClone(save.branches);
+    g.updatedBy = by;
     g.updatedAt = now();
     return c.json(guideView(store.put('guides', g)));
   });
@@ -1188,6 +1293,22 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   // Dry run: what the backfill would write, what needs review, and whether Standard's grids
   // still match the pooled grids from before formats. POST writes it (run the dry run first).
   app.get('/api/admin/formats', (c) => { adminOnly(c); return c.json({ plan: planFormatBackfill(store), reconciliation: reconcileStandard(store) }); });
+
+  // ---------- formats teammates can play (admins) ----------
+  // Standard is always on. Turning another format on lists its decks in the Play sheet and adds
+  // its starting decks once (seed/<format>-meta.json); turning it off only hides it from Play.
+  app.put('/api/admin/play-formats', async (c) => {
+    adminOnly(c);
+    const b = await readJson(c);
+    const format = String(b.format ?? '');
+    if (format === 'standard' || !(PLAYABLE_FORMATS as readonly string[]).includes(format)) throw bad(`${formatLabel(format)} can't be turned on or off.`);
+    if (typeof b.on !== 'boolean') throw bad('on must be true or false.');
+    const on = new Set(store.get<{ id: string; formats: string[] }>('settings', 'playFormats')?.formats ?? []);
+    if (b.on) on.add(format); else on.delete(format);
+    store.put('settings', { id: 'playFormats', formats: [...on].sort() });
+    const seeded = b.on ? seedFormat?.(format) : undefined;
+    return c.json({ playFormats: playFormats(), seeded: seeded ?? null });
+  });
   app.post('/api/admin/formats/backfill', (c) => {
     adminOnly(c);
     // Snapshot the database next to itself before writing, as `npm run formats -- --apply` does.
@@ -1248,7 +1369,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         addVersion(deck, lists, `Starting list: MTGGoldfish featured list, fetched ${day}. ${url}`, 'mtgo', by);
         added.push(a.name);
       }
-      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: fresh.updates.length, added, dropped: fresh.dropped.map((d) => d.name), skipped };
+      const r: MetaRefresh = { id: store.newId(), format, at: now(), ...(by ? { by } : {}), total: page.reduce((n, a) => n + a.decks, 0), updated: fresh.updates.length, added, dropped: fresh.dropped.map((d) => d.name), skipped, page };
       return store.put('metaRefreshes', r);
     });
     return record;
@@ -1256,7 +1377,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/meta-refresh', (c) => {
     const format = c.req.query('format') ?? 'standard';
     const last = lastRefresh(format);
-    return c.json({ last: last ?? null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? 'MTGGoldfish' : null });
+    return c.json({ last: last ? { ...last, page: undefined } : null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? 'MTGGoldfish' : null });
   });
   app.post('/api/admin/meta-refresh', async (c) => {
     adminOnly(c);
@@ -1268,9 +1389,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (weekly ? !weeklyDue(last) : manualWait(last) > 0) throw new HttpError(429, 'Shares were updated in the last day. Try again tomorrow.');
     if (refreshing.has(format)) throw new HttpError(409, 'An update is already running.');
     refreshing.add(format);
-    try { return c.json(await refreshMeta(format, c.get('player')?.name)); }
+    try { return c.json({ ...(await refreshMeta(format, c.get('player')?.name)), page: undefined }); }
     finally { refreshing.delete(format); }
   });
+
+  mountMetagame(app, { store, isAdmin, fetchText, reading, today: meta?.today });
 
   // ---------- backups (admins) ----------
   // A consistent copy of the whole database, made now (SQLite VACUUM INTO). Decision logs and
@@ -1346,6 +1469,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       // The match is already in when the note is written after the last game.
       const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
       if (m) {
+        // A reason the player took back comes off the game, unless someone has since set another.
+        const g = m.games.find((x) => x.number === b.game);
+        if (g && existing?.lossReason && !n.lossReason && g.lossReason === existing.lossReason) delete g.lossReason;
         applyGameNotes(m);
         store.put('matches', m);
       }
@@ -1589,6 +1715,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     m.bDeckId = b.deckId;
     applyGameNotes(m);
     store.put('matches', m);
+    fileTableHands(m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
   }

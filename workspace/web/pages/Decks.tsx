@@ -1,13 +1,18 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api.ts';
 import { exportArena } from '../../shared/decklist.ts';
 import { playableInPhase } from '../../shared/phase.ts';
+import { gapLine } from '../../shared/cardGaps.ts';
+import { formatName, useFormat } from '../format.tsx';
 import { fmtDate, go, Hint, Modal, rec, Term, useApi, useDebounced, useToast } from '../ui.tsx';
 import { Decklist, ManaCurve } from '../decklist.tsx';
+import { ColorFilter, StatsSummary, StatsTab } from '../stats.tsx';
+import { findDeck } from '../deckfilter.ts';
 import { ColorPips } from '../colors.tsx';
 import { BuildTree, linesOf } from '../builds.tsx';
 import { usePlay } from '../play.tsx';
 import { GuideEditor } from './Guides.tsx';
+import { HandsTab } from '../hands.tsx';
 import { ALL_TIP, FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
 
 const SORT_KEY = 'cw.decks.sort';
@@ -58,12 +63,32 @@ function DeckEventsTab({ d, onPick }: { d: DeckEvents; onPick: (versionId: strin
 
 export function DecksPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
+  const { format, formats, setFormat } = useFormat();
+  // A link to a deck of another format moves the switch to it; moving the switch away from the
+  // open deck's format goes back to that format's list.
+  const prev = useRef({ format, id });
+  useEffect(() => {
+    const d = id ? decks.data?.find((x) => x.id === id) : undefined;
+    if (!d && id && !decks.data) return;
+    const df = d?.format ?? 'standard';
+    if (d && df !== format) {
+      if (prev.current.id === id && prev.current.format !== format) go('decks');
+      else if (formats.includes(df)) setFormat(df);
+    }
+    prev.current = { format, id };
+  }, [id, format, decks.data, formats, setFormat]);
   const [q, setQ] = useState('');
+  const [colors, setColors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const admin = !!useMe()?.admin;
-  const refresh = useApi<{ last: { at: string; by?: string } | null; wait: number; source: string | null }>('/meta-refresh?format=standard');
+  const refresh = useApi<{ last: { at: string; by?: string } | null; wait: number; source: string | null }>(`/meta-refresh?format=${format}`, [format]);
   const shareTip = refresh.data?.last ? `${SHARE_TIP.slice(0, -1)}, from MTGGoldfish. Updated ${fmtDate(refresh.data.last.at)}.` : SHARE_TIP;
-  const list = (decks.data ?? []).filter((d) => !d.archived && d.name.toLowerCase().includes(q.toLowerCase()));
+  const live = (decks.data ?? []).filter((d) => !d.archived && (d.format ?? 'standard') === format);
+  // Search matches deck names and the cards in each deck; hits says which card matched.
+  const hits = new Map<string, string | undefined>();
+  for (const d of live) { const m = findDeck(d, q, colors); if (m) hits.set(d.id, m.hit); }
+  const list = live.filter((d) => hits.has(d.id));
+  const filtering = !!q.trim() || colors.length > 0;
   const byShare = (a: DeckSummary, b: DeckSummary) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name);
   const focus = list.filter(isFocus).sort(byShare);
   const meta = list.filter((d) => !isFocus(d)).sort(byShare);
@@ -82,15 +107,20 @@ export function DecksPage({ id }: { id?: string }) {
       <div className="bar">
         <h1>Decks</h1>
         <div className="grow" />
-        <input className="input" aria-label="Search decks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
-        {admin && <UpdateShares wait={refresh.data?.wait ?? 0} last={refresh.data?.last?.at} onDone={() => { refresh.reload(); decks.reload(); }} />}
+        <input className="input" aria-label="Search decks or cards" placeholder="Search decks or cards" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} />
+        <ColorFilter value={colors} onChange={setColors} />
+        {admin && <UpdateShares format={format} wait={refresh.data?.wait ?? 0} last={refresh.data?.last?.at} onDone={() => { refresh.reload(); decks.reload(); }} />}
         <button className="btn primary" onClick={() => setImporting(true)}>Import</button>
       </div>
-      {decks.data && decks.data.length === 0 ? (
-        <div className="card empty">No decks yet. Import a list from Arena or MTGO.</div>
+      {decks.data && !decks.data.some((d) => !d.archived && (d.format ?? 'standard') === format) ? (
+        <div className="card empty">No {formats.length > 1 ? `${formatName(format)} ` : ''}decks yet. Import a list from Arena or MTGO.</div>
       ) : (
         <div className={`row decks${id ? ' open' : ''}`}>
           <nav className="list" aria-label="Decks">
+            {filtering && (
+              <div className="filter-count"><span className="grow">{list.length} of {live.length}</span><button type="button" className="link" onClick={() => { setQ(''); setColors([]); }}>Clear</button></div>
+            )}
+            {filtering && !list.length && <div className="muted" style={{ padding: '6px 14px' }}>No deck matches.</div>}
             {groups.map(([name, tip, ds], i) => (
               <Fragment key={name}>
                 <div className="group" style={{ display: 'flex', justifyContent: 'space-between', ...(i === 0 ? { paddingTop: 0 } : {}) }}>
@@ -101,27 +131,27 @@ export function DecksPage({ id }: { id?: string }) {
                     </Hint>
                   )}
                 </div>
-                {ds.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} mark={byShareOn && isFocus(d)} />)}
+                {ds.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} mark={byShareOn && isFocus(d)} hit={hits.get(d.id)} />)}
               </Fragment>
             ))}
           </nav>
           {selected && <DeckView key={selected} id={selected} onChange={decks.reload} />}
         </div>
       )}
-      {importing && <ImportModal onClose={() => setImporting(false)} onDone={(newId) => { setImporting(false); decks.reload(); go('decks', newId); }} />}
+      {importing && <ImportModal format={format} onClose={() => setImporting(false)} onDone={(newId) => { setImporting(false); decks.reload(); go('decks', newId); }} />}
     </>
   );
 }
 
 /** Admins only: fetch MTGGoldfish's shares now. Once a day; the weekly run happens on its own. */
-function UpdateShares({ wait, last, onDone }: { wait: number; last?: string; onDone: () => void }) {
+function UpdateShares({ format, wait, last, onDone }: { format: string; wait: number; last?: string; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const run = async () => {
     if (wait > 0) return;
     setBusy(true);
     try {
-      const r = await api<{ updated: number; added: string[]; dropped: string[] }>('/admin/meta-refresh', { body: { format: 'standard' } });
+      const r = await api<{ updated: number; added: string[]; dropped: string[] }>('/admin/meta-refresh', { body: { format } });
       toast([`${r.updated} shares updated`, r.added.length && `added ${r.added.join(', ')}`, r.dropped.length && `${r.dropped.join(', ')} left the meta`].filter(Boolean).join('; ') + '.');
       onDone();
     } catch (e: any) { toast(e.message); } finally { setBusy(false); }
@@ -130,12 +160,13 @@ function UpdateShares({ wait, last, onDone }: { wait: number; last?: string; onD
   return <Hint tip={tip}><button className="btn ghost" disabled={busy} aria-disabled={wait > 0} style={wait > 0 ? { opacity: 0.5, cursor: 'default' } : undefined} onClick={run}>{busy ? 'Updating…' : 'Update shares'}</button></Hint>;
 }
 
-function DeckLink({ d, on, mark }: { d: DeckSummary; on: boolean; mark?: boolean }) {
+function DeckLink({ d, on, mark, hit }: { d: DeckSummary; on: boolean; mark?: boolean; hit?: string }) {
   return (
     <a href={`#/decks/${d.id}`} className={on ? 'on' : ''} style={{ alignItems: 'center', gap: 10, justifyContent: 'flex-start' }}>
       <span className="pips-col"><ColorPips colors={d.colors} /></span>
       <span className="col grow" style={{ gap: 2 }}>
         <span>{d.name}{mark && <span className="focus-dot" role="img" aria-label="Focus deck" title="Focus deck" />}</span>
+        {hit && <span className="hit">{hit}</span>}
         {!!d.latest?.errors && <span className="small bad" style={{ fontWeight: 400 }}>Not legal</span>}
       </span>
       {!!d.fieldShare && <span className="small muted" style={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{(d.fieldShare * 100).toFixed(1)}%</span>}
@@ -146,12 +177,13 @@ function DeckLink({ d, on, mark }: { d: DeckSummary; on: boolean; mark?: boolean
 function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
   const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<'list' | 'guide' | 'events'>('list');
+  const [tab, setTab] = useState<'list' | 'stats' | 'guide' | 'hands' | 'events'>('list');
   const evs = useApi<DeckEvents>(`/decks/${id}/events`, [id]);
   const [confirmMain, setConfirmMain] = useState(false);
   const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const play = usePlay();
+  const { formats } = useFormat();
   const toast = useToast();
   const game = useApi<{ game?: string | null }>('/meta').data?.game;
   if (error) return <div className="card bad">{error}</div>;
@@ -177,7 +209,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
     try { await api(`/decks/${data.deck.id}`, { method: 'PATCH', body: { focus: !focus } }); refresh(); }
     catch (e: any) { toast(e.message); }
   };
-  const playable = !!game && playableInPhase(data.deck, true);
+  const playable = !!game && playableInPhase(data.deck, true, formats);
   const finals: Record<string, string> = {};
   for (const f of data.finals ?? []) finals[f.versionId] = `Final for ${f.event} · ${f.pilot}`;
   const vFinals = (data.finals ?? []).filter((f) => f.versionId === v.id);
@@ -240,15 +272,18 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
         </div>
       )}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
+      {!!v.gaps?.length && <div className="warn">{gapLine(v.gaps)}</div>}
 
       <div className="tabs">
         <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
+        <button className={`btn small ${tab === 'stats' ? 'on' : 'ghost'}`} onClick={() => setTab('stats')} aria-pressed={tab === 'stats'}>Stats</button>
         <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
+        <button className={`btn small ${tab === 'hands' ? 'on' : 'ghost'}`} onClick={() => setTab('hands')} aria-pressed={tab === 'hands'}>Hands</button>
         {!!(evs.data?.upcoming.length || evs.data?.past.length) && <button className={`btn small ${tab === 'events' ? 'on' : 'ghost'}`} onClick={() => setTab('events')} aria-pressed={tab === 'events'}>Events</button>}
       </div>
-      {tab === 'events' && evs.data ? <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} /> : tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : (
+      {tab === 'events' && evs.data ? <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} /> : tab === 'hands' ? <HandsTab key={v.id} data={data} v={v} /> : tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : tab === 'stats' ? <StatsTab key={v.id} main={v.main} cards={data.cards} /> : (
         <>
-          <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<ManaCurve main={v.main} cards={data.cards} />} />
+          <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<><ManaCurve main={v.main} cards={data.cards} /><StatsSummary main={v.main} cards={data.cards} onOpen={() => setTab('stats')} /></>} gaps={Object.fromEntries((v.gaps ?? []).map((g) => [g.name, g.why]))} />
           <CardNotes deckId={data.deck.id} />
         </>
       )}
@@ -304,9 +339,10 @@ interface Preview { mainCount: number; sideCount: number; unknown: string[]; unr
 /**
  * New deck; a new version of `deck` on the line of `base`; or, with `newVariant`, a new variant starting from `base`.
  */
-export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?: DeckDetail; base?: VersionView; newVariant?: boolean; onClose: () => void; onDone: (deckId: string, versionId?: string) => void }) {
+/** `fresh` starts a new deck with a name and format filled in (the Metagame page's Make a deck); `format` is the format a plain import goes into. */
+export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, onClose, onDone }: { deck?: DeckDetail; base?: VersionView; newVariant?: boolean; fresh?: { name: string; format: string }; format?: string; onClose: () => void; onDone: (deckId: string, versionId?: string) => void }) {
   const latest = base ?? deck?.versions.filter((v) => !v.variant).at(-1) ?? deck?.versions.at(-1);
-  const [name, setName] = useState(deck?.deck.name ?? '');
+  const [name, setName] = useState(deck?.deck.name ?? fresh?.name ?? '');
   const [variantName, setVariantName] = useState('');
   const [share, setShare] = useState(deck?.deck.fieldShare !== undefined ? String(Math.round(deck.deck.fieldShare * 100)) : '');
   const [text, setText] = useState(latest ? exportArena(latest) : '');
@@ -316,7 +352,7 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const debounced = useDebounced(text, 350);
-  const format = deck?.deck.format ?? 'standard';
+  const format = deck?.deck.format ?? fresh?.format ?? newFormat ?? 'standard';
   useEffect(() => {
     if (!debounced.trim()) { setPreview(null); return; }
     api<Preview>('/parse', { body: { text: debounced, format } }).then(setPreview).catch(() => setPreview(null));
@@ -340,7 +376,7 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
         toast(nv ? `Saved v${nv.number}` : 'Saved');
         onDone(deck.deck.id, nv?.id);
       } else {
-        const r = await api<{ deck: { id: string } }>('/decks', { body: { name, focus: false, text, notes, fieldShare: fieldShare ?? undefined } });
+        const r = await api<{ deck: { id: string } }>('/decks', { body: { name, format, focus: false, text, notes, fieldShare: fieldShare ?? undefined, ...(fresh ? { kind: 'gauntlet' } : {}) } });
         onDone(r.deck.id);
       }
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }

@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WaitingFor } from "../../../adapter/types.ts";
-import { useGameStore } from "../../../stores/gameStore.ts";
+import { loadActiveGame, saveActiveGame, useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { TableGameOver } from "../TableGameOver.tsx";
@@ -73,6 +73,22 @@ describe("team table game over", () => {
     expect(screen.getByRole("button", { name: "Play again" })).toBeInTheDocument();
   });
 
+  it("keeps the bot's chosen deck for Play again, and lets a Random seat deal again", () => {
+    saveActiveGame({
+      id: "x", mode: "ai", difficulty: "Medium",
+      aiSeats: [{ difficulty: "Medium", deckId: "saved:Dimir Control (team)", deckName: "Dimir Control (team)" }, { difficulty: "Medium", deckId: null, deckName: "Izzet (team)" }],
+    });
+    over(0);
+    show("ai");
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    const next = loadActiveGame();
+    expect(next?.id).not.toBe("x");
+    expect(next?.aiSeats).toEqual([
+      { difficulty: "Medium", deckId: "saved:Dimir Control (team)" },
+      { difficulty: "Medium", deckId: null },
+    ]);
+  });
+
   it("offers notes in teammate games, which run as host and join", () => {
     over(1);
     for (const mode of ["host", "join"]) {
@@ -83,7 +99,7 @@ describe("team table game over", () => {
     }
   });
 
-  it("counts the games played when the match is conceded, not the engine's clinch score", () => {
+  it("names a conceded match apart from the games played", () => {
     const waitingFor: WaitingFor = { type: "GameOver", data: { winner: 0 } };
     useGameStore.setState({
       gameMode: "online",
@@ -99,8 +115,35 @@ describe("team table game over", () => {
       }),
     });
     show("host");
-    expect(screen.getByText("You won the match 1–0")).toBeInTheDocument();
-    expect(screen.getByText("Game 1 · 4 turns · Ana conceded")).toBeInTheDocument();
+    expect(screen.getByText("You won the match")).toBeInTheDocument();
+    expect(screen.getByText("Ana conceded · Games 1–0")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Notes on game 1" })).toBeInTheDocument();
+    expect(screen.queryByText("Why you lost")).toBeNull();
+  });
+
+  it("puts notes on the last game played when the match is conceded while sideboarding", () => {
+    const waitingFor: WaitingFor = { type: "GameOver", data: { winner: 0 } };
+    useGameStore.setState({
+      gameMode: "online",
+      waitingFor,
+      gameState: buildGameState({
+        players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+        waiting_for: waitingFor,
+        match_score: { p0_wins: 2, p1_wins: 1, draws: 0 },
+        match_games: [{ game_number: 1, starting_player: 0, winner: 1, turns: 11 }],
+        match_forfeit_result: { winner: 0, forfeiting_player: 1, cause: "MatchConcede", between_games: true },
+        match_config: { match_type: "Bo3" } as never,
+        game_number: 2,
+        turn_number: 11,
+      }),
+    });
+    show("join");
+    expect(screen.getByText("You won the match")).toBeInTheDocument();
+    expect(screen.getByText("Ana conceded · Games 0–1")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Notes on game 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Notes on game 2" })).toBeNull();
+    // You lost game 1, so it asks why.
+    expect(screen.getByText("Why you lost")).toBeInTheDocument();
   });
 
   it("folds into a pill to look at the board", () => {

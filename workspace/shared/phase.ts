@@ -1,22 +1,29 @@
 import type { AssistMode, Deck } from './model.ts';
 
-/**
- * The name a workspace deck has in the Phase game client's deck list, where the
- * team-decks feed (GET /api/phase/feed) puts every active Standard deck.
- * Two active decks with the same name get " 2", " 3" in the feed; links use the
- * plain name, which picks the first.
- */
-export function phaseDeckName(deck: Pick<Deck, 'name' | 'kind'>, variant?: string): string {
-  return `${deck.name}${variant ? ` · ${variant}` : ''} (${deck.kind === 'gauntlet' ? 'gauntlet' : 'team'})`;
-}
-
-/** Whether the game client lists this deck: the feed carries active Standard decks with a list. */
-export function playableInPhase(deck: Pick<Deck, 'format' | 'archived'>, hasList: boolean): boolean {
-  return deck.format === 'standard' && !deck.archived && hasList;
-}
-
 /** Phase's names for the formats the workspace knows (engine GameFormat). */
 export const PHASE_FORMATS: Record<string, string> = { standard: 'Standard', pioneer: 'Pioneer', modern: 'Modern', limited: 'Limited' };
+
+/** Formats the game client can play. Standard always; the others once an admin turns them on (settings `playFormats`). */
+export const PLAYABLE_FORMATS = ['standard', 'pioneer', 'modern'] as const;
+
+/**
+ * The name a workspace deck has in the Phase game client's deck list, where each format's
+ * team feed (GET /api/phase/feed?format=) puts every active deck of that format.
+ * The client keeps saved decks of every format under one set of names, so decks outside
+ * Standard carry their format ("Izzet Prowess (Modern gauntlet)") and never take the name of
+ * a Standard deck. Two active decks with the same name get " 2", " 3" in the feed; links use
+ * the plain name, which picks the first.
+ */
+export function phaseDeckName(deck: Pick<Deck, 'name' | 'kind'> & { format?: string }, variant?: string): string {
+  const kind = deck.kind === 'gauntlet' ? 'gauntlet' : 'team';
+  const fmt = deck.format && deck.format !== 'standard' ? `${PHASE_FORMATS[deck.format] ?? deck.format} ` : '';
+  return `${deck.name}${variant ? ` · ${variant}` : ''} (${fmt}${kind})`;
+}
+
+/** Whether the game client lists this deck: the feed carries active decks with a list, in the formats turned on. */
+export function playableInPhase(deck: Pick<Deck, 'format' | 'archived'>, hasList: boolean, formats: readonly string[] = ['standard']): boolean {
+  return formats.includes(deck.format) && !deck.archived && hasList;
+}
 
 /**
  * The game client's match setup with this deck already picked (team build reads ?deck=).
@@ -55,6 +62,8 @@ export function phaseStartUrl(
   deck: Pick<Deck, 'name' | 'kind'> | string,
   pick: {
     format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; style?: PlayStyle; read?: PlayRead; lists?: PlayLists;
+    /** The bot's deck, by its name in the game client's deck list. Unset: a random deck. */
+    bot?: string;
     host?: { lobbyId: string; code: string }; join?: string;
   },
 ): string {
@@ -68,6 +77,7 @@ export function phaseStartUrl(
   if (pick.opponent === 'bot' && pick.style === 'typical') q.set('style', 'typical');
   if (pick.opponent === 'bot' && pick.read) q.set('read', pick.read);
   if (pick.opponent === 'bot' && pick.lists === 'closed') q.set('lists', 'closed');
+  if (pick.opponent === 'bot' && pick.bot) q.set('bot', pick.bot);
   if (pick.opponent === 'teammate' && pick.host) { q.set('lobby', pick.host.lobbyId); q.set('code', pick.host.code); }
   if (pick.opponent === 'teammate' && pick.join) q.set('join', pick.join);
   return `${gameUrl.replace(/\/+$/, '')}/start?${q}`;

@@ -9,6 +9,7 @@ const workerHarness = vi.hoisted(() => ({
     loadCardDbFromUrl: vi.fn().mockResolvedValue(1),
     restoreState: vi.fn().mockResolvedValue(undefined),
     getAiScoredCandidates: vi.fn(),
+    setAiClosedDecklists: vi.fn().mockResolvedValue(1),
     dispose: vi.fn(),
   })),
   nextWorker: 0,
@@ -49,6 +50,35 @@ describe("AiWorkerPool", () => {
     } finally {
       encode.mockRestore();
     }
+  });
+
+  it("installs the closed decklists in every worker, once per list set", async () => {
+    const pool = new AiWorkerPool(2);
+    const lists = JSON.stringify([{ name: "UW Control", weight: 1, main: ["Island"] }]);
+
+    await pool.setAiClosedDecklists(lists);
+    await pool.setAiClosedDecklists(lists);
+
+    for (const worker of workers) {
+      expect(worker.setAiClosedDecklists).toHaveBeenCalledOnce();
+      expect(worker.setAiClosedDecklists).toHaveBeenCalledWith(lists);
+    }
+  });
+
+  it("reinstalls the closed decklists after the card database changes", async () => {
+    const pool = new AiWorkerPool(2);
+    const lists = JSON.stringify([{ name: "UW Control", weight: 1, main: ["Island"] }]);
+
+    await pool.loadCardDbText('{"island":{}}');
+    expect(pool.hasFullCardDb).toBe(false);
+    await pool.setAiClosedDecklists(lists);
+    await pool.loadCardDb();
+    expect(pool.hasFullCardDb).toBe(true);
+    await pool.setAiClosedDecklists(lists);
+    pool.invalidateCardDb();
+    expect(pool.hasFullCardDb).toBe(false);
+
+    for (const worker of workers) expect(worker.setAiClosedDecklists).toHaveBeenCalledTimes(2);
   });
 
   it("merges score-only candidates without minting or dispatching an action", async () => {

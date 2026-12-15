@@ -488,52 +488,35 @@ export function mountEvents(app: Hono, ctx: Ctx) {
     return c.json(store.put('settings', s));
   });
 
-  app.post('/api/events/read', async (c) => {
+  /** Who is reading, once the limits allow it; throws the reason they don't. */
+  const gate = (c: Context): string => {
     const me = playerOf(c)?.name ?? (isAdmin(c) ? 'team' : undefined);
     if (!me) throw fail(403, 'Reading needs your own profile. Sign in with your name.');
-    if (!reader?.client) throw fail(503, 'Reading links and screenshots is not set up. Type the event in.');
+    if (!reader?.client) throw fail(503, 'Reading links and screenshots is not set up. Type it in.');
     const s = settings();
-    if (!s.on) throw fail(503, 'Reading links and screenshots is turned off. Type the event in.');
+    if (!s.on) throw fail(503, 'Reading links and screenshots is turned off. Type it in.');
     const u = usage(me);
-    if (u.spent >= s.monthlyCap) throw fail(429, 'This month’s reading limit is used up. Type the event in.');
-    if (u.mineToday >= s.perPersonDaily) throw fail(429, 'You have used today’s reads. Type the event in.');
+    if (u.spent >= s.monthlyCap) throw fail(429, 'This month’s reading limit is used up. Type it in.');
+    if (u.mineToday >= s.perPersonDaily) throw fail(429, 'You have used today’s reads. Type it in.');
     if (busy.has(me)) throw fail(409, 'Still reading the last one.');
-
-    const b = await body(c);
-    const content: Anthropic.Beta.BetaContentBlockParam[] = [];
-    let link = '';
-    let source: EventRead['source'];
-    if (typeof b.image === 'string' && b.image) {
-      const m = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(b.image);
-      if (!m) throw bad('Paste a PNG, JPEG, GIF or WebP screenshot.');
-      if (m[2].length * 0.75 > MAX_IMAGE) throw bad('That screenshot is too large (5 MB at most).');
-      content.push({ type: 'image', source: { type: 'base64', media_type: m[1] as 'image/png', data: m[2] } });
-      source = 'image';
-      link = str(b.url, 500);
-    } else if (typeof b.url === 'string' && b.url.trim()) {
-      link = b.url.trim();
-      busy.add(me);
-      try {
-        const html = await (reader.fetchPage ?? defaultFetchPage)(link);
-        content.push({ type: 'text', text: `<page url="${link.replace(/"/g, '%22')}">\n${pageText(html)}\n</page>` });
-      } finally { busy.delete(me); }
-      source = 'link';
-    } else throw bad('Paste a link or a screenshot.');
-    content.push({ type: 'text', text: `Today is ${today()}. Fill in the event form from the ${source === 'image' ? 'screenshot' : 'page'} above.` });
-
+    return me;
+  };
+  /** One read: the model fills `schema` from `content`. Logged for the limits whether or not it worked. */
+  const ask = async (me: string, content: Anthropic.Beta.BetaContentBlockParam[], system: string, schema: object, source: EventRead['source']): Promise<Record<string, unknown> | undefined> => {
+    if (!reader?.client) throw fail(503, 'Reading links and screenshots is not set up. Type it in.');
     busy.add(me);
     let res: Anthropic.Beta.BetaMessage;
     try {
       res = await reader.client.beta.messages.create({
-        model, max_tokens: 4000, system: SYSTEM,
+        model, max_tokens: 4000, system,
         betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: DRAFT_SCHEMA as unknown as Record<string, unknown> } },
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: schema as Record<string, unknown> } },
         messages: [{ role: 'user', content }],
       });
     } catch (e) {
       if (e instanceof Anthropic.RateLimitError) throw fail(429, 'The reading service is busy. Try again in a minute.');
       if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw fail(503, 'The reading key was refused. An admin should check ANTHROPIC_API_KEY.');
-      if (e instanceof Anthropic.APIError) throw fail(502, 'The reading service failed. Type the event in.');
+      if (e instanceof Anthropic.APIError) throw fail(502, 'The reading service failed. Type it in.');
       throw e;
     } finally { busy.delete(me); }
 
@@ -541,11 +524,46 @@ export function mountEvents(app: Hono, ctx: Ctx) {
     const outputTokens = res.usage.output_tokens;
     const text = res.content.filter((x): x is Anthropic.Beta.BetaTextBlock => x.type === 'text').map((x) => x.text).join('');
     let parsed: Record<string, unknown> | undefined;
-    if (res.stop_reason !== 'refusal' && res.stop_reason !== 'max_tokens') { try { parsed = JSON.parse(text); } catch { /* reported below */ } }
+    if (res.stop_reason !== 'refusal' && res.stop_reason !== 'max_tokens') { try { parsed = JSON.parse(text); } catch { /* reported by the caller */ } }
     store.put<EventRead>('eventReads', { id: store.newId(), player: me, at: now(), model: res.model ?? model, source, inputTokens, outputTokens, cost: readCost(res.model ?? model, inputTokens, outputTokens), ok: !!parsed });
+    return parsed;
+  };
+
+  app.post('/api/events/read', async (c) => {
+    const me = gate(c);
+    const b = await body(c);
+    const content: Anthropic.Beta.BetaContentBlockParam[] = [];
+    let link = '';
+    let source: EventRead['source'];
+    if (typeof b.image === 'string' && b.image) {
+      content.push(imageBlock(b.image));
+      source = 'image';
+      link = str(b.url, 500);
+    } else if (typeof b.url === 'string' && b.url.trim()) {
+      link = b.url.trim();
+      busy.add(me);
+      try {
+        const html = await (reader!.fetchPage ?? defaultFetchPage)(link);
+        content.push({ type: 'text', text: `<page url="${link.replace(/"/g, '%22')}">\n${pageText(html)}\n</page>` });
+      } finally { busy.delete(me); }
+      source = 'link';
+    } else throw bad('Paste a link or a screenshot.');
+    content.push({ type: 'text', text: `Today is ${today()}. Fill in the event form from the ${source === 'image' ? 'screenshot' : 'page'} above.` });
+    const parsed = await ask(me, content, SYSTEM, DRAFT_SCHEMA, source);
     if (!parsed) throw fail(502, 'Could not read an event from that. Type it in.');
     const draft = draftFrom(parsed, link);
     const similar = similarEvents(store.all<TourEvent>('events'), draft).map((e) => ({ id: e.id, name: e.name, start: e.start, place: e.place, addedBy: e.addedBy }));
     return c.json({ draft, similar });
   });
+
+  return { gate, ask };
+}
+export type Reading = ReturnType<typeof mountEvents>;
+
+/** A pasted screenshot (a data: URL) as an image block for the model. */
+export function imageBlock(image: string): Anthropic.Beta.BetaContentBlockParam {
+  const m = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image);
+  if (!m) throw bad('Paste a PNG, JPEG, GIF or WebP screenshot.');
+  if (m[2].length * 0.75 > MAX_IMAGE) throw bad('That screenshot is too large (5 MB at most).');
+  return { type: 'image', source: { type: 'base64', media_type: m[1] as 'image/png', data: m[2] } };
 }

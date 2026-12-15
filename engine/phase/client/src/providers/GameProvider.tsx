@@ -23,6 +23,7 @@ import {
   readFullTerminalResult,
 } from "../adapter/ws-adapter";
 import { audioManager } from "../audio/AudioManager";
+import { isTeamMode } from "../config/teamMode";
 import type { NativeAiSeat, WsAdapterEvent } from "../adapter/ws-adapter";
 import {
   ACTIVE_DECK_KEY,
@@ -157,8 +158,12 @@ function setupRandomAvatars(playerCount: number, seed: string, preservePlayerNam
   const names = new Map<number, string>();
   const playerAvatars = new Map<number, PlayerAvatarIdentity>();
   names.set(0, "You");
+  // A team deployment calls its bots "Bot": a bot named after a planeswalker
+  // ("Jace") reads like the Jace planeswalker it may have on the battlefield.
+  const botName = (playerId: number) =>
+    isTeamMode() ? (playerCount > 2 ? `Bot ${playerId}` : "Bot") : null;
   for (const [playerId, avatar] of avatars.entries()) {
-    if (playerId > 0) names.set(playerId, avatar.name);
+    if (playerId > 0) names.set(playerId, botName(playerId) ?? avatar.name);
     playerAvatars.set(playerId, { kind: "card", cardName: avatar.cardName });
   }
   useMultiplayerStore.setState(
@@ -511,6 +516,20 @@ function saveWasmAiResumePointer(
   });
 }
 
+/**
+ * Keep the deck each AI seat actually plays on this game's saved pointer, so
+ * the table can name the bot's list (the pick may have been Random).
+ */
+function recordAiSeatDeckNames(gameId: string, names: readonly (string | null)[]): void {
+  if (names.length === 0) return;
+  const meta = loadActiveGame();
+  if (meta?.id !== gameId || !meta.aiSeats) return;
+  saveActiveGame({
+    ...meta,
+    aiSeats: meta.aiSeats.map((seat, index) => ({ ...seat, deckName: names[index] ?? seat.deckName ?? null })),
+  });
+}
+
 function nativeFallbackReason(error: unknown): string {
   return error instanceof NativeEngineVersionMismatchError
     ? "server_version_mismatch"
@@ -545,6 +564,8 @@ export async function buildLocalAiDeckList(
   seats: readonly LocalAiSeatPlan[],
   launchDeck?: LaunchDeckSnapshot,
   localSleeves?: GameSleeveBindings,
+  /** Filled with each AI seat's deck name (index 0 = first AI opponent). */
+  aiDeckNames?: (string | null)[],
 ): Promise<DeckListPayload> {
   const presentation = launchDeck?.presentation ?? (deck && !(formatConfig && formatSuppliesDeck(formatConfig.format))
     ? captureActiveDeckSleeve()
@@ -745,6 +766,7 @@ export async function buildLocalAiDeckList(
     excludeIds,
   });
 
+  aiDeckNames?.splice(0, aiDeckNames.length, ...picks.map((pick) => pick.name));
   const snapshot = captureSubmissionArtPreferences();
   const [playerSubmitted, ...aiSubmitted] = await Promise.all([
     submitParsedDeck(playerDeck, snapshot, presentation),
@@ -1892,6 +1914,7 @@ export function GameProvider({
     activateGameSleeve(gameId);
     const buildLocalDeckList = async () => {
       const localSleeves: GameSleeveBindings = { 0: localSelection.localSleeve };
+      const aiDeckNames: (string | null)[] = [];
       const list = await buildLocalAiDeckList(
         tRef.current,
         randomPlayerDeck ? null : (localSelection.parsedDeck ?? EMPTY_PARSED_DECK),
@@ -1904,8 +1927,10 @@ export function GameProvider({
         resolveLocalAiSeatPlan(gameId, playerCount ?? 2),
         localSelection,
         localSleeves,
+        aiDeckNames,
       );
       if (!cancelled) activateGameSleeve(gameId, localSleeves);
+      if (!cancelled) recordAiSeatDeckNames(gameId, aiDeckNames);
       return list;
     };
 
@@ -2546,10 +2571,13 @@ export function GameProvider({
                     id: gameId,
                     mode: "ai",
                     difficulty: difficulty ?? "Medium",
+                    // Keep each seat's chosen deck and dealt deck name (saved at setup).
                     aiSeats: deckList
-                      ? nativeAiSeatsFromDeckList(deckList).map((seat) => ({
-                          difficulty: seat.difficulty,
-                        }))
+                      ? nativeAiSeatsFromDeckList(deckList).map((seat, index) => {
+                          const prior = loadActiveGame();
+                          const priorSeat = prior?.id === gameId ? prior.aiSeats?.[index] : undefined;
+                          return priorSeat ? { ...priorSeat, difficulty: seat.difficulty } : { difficulty: seat.difficulty };
+                        })
                       : undefined,
                     formatConfig,
                     nativeSession: session,

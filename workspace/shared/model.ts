@@ -232,6 +232,8 @@ export interface Match {
   /** Match-level loss reasons, e.g. "Sideboarding". See LOSS_REASONS. */
   lossReasons?: string[];
   tags: string[];
+  /** The profile that logged it by hand. Engine matches have none; their players own them. */
+  createdBy?: string;
   createdAt: string;
 }
 
@@ -328,6 +330,17 @@ export interface Guide {
   frozen: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Who made the last change, when a signed-in player did. */
+  updatedBy?: string;
+}
+
+/** An earlier state of a sideboard guide, kept so it can be restored: who left it so, and when. */
+export interface GuideSave {
+  id: Id;
+  guideId: Id;
+  branches: GuideBranch[];
+  by?: string;
+  at: string;
 }
 
 export interface Packet {

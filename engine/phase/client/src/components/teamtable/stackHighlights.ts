@@ -51,3 +51,24 @@ export function useStackHighlights(): {
     return { objects, players };
   }, [stack, details, focus]);
 }
+
+/**
+ * Every permanent any stack entry points at, as target or as source,
+ * whichever entry is hovered. A pile holding one of these opens up so the
+ * marked copy is the one shown.
+ */
+export function useStackObjectIds(): ReadonlySet<ObjectId> {
+  const stack = useGameStore((s) => s.gameState?.stack);
+  const details = useGameStore((s) => s.gameState?.derived?.stack_entry_details);
+  return useMemo(() => {
+    const ids = new Set<ObjectId>();
+    for (const entry of stack ?? []) {
+      for (const t of details?.[String(entry.id)]?.targets ?? []) {
+        if ("Object" in t.target) ids.add(t.target.Object);
+      }
+      const source = stackEntrySource(entry);
+      if (source != null) ids.add(source);
+    }
+    return ids;
+  }, [stack, details]);
+}

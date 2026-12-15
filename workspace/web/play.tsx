@@ -4,6 +4,8 @@ import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
 import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
+import { FormatDot, FormatMenu, formatName, useFormat } from './format.tsx';
+import { gapLine } from '../shared/cardGaps.ts';
 import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
@@ -25,7 +27,7 @@ const LOBBY_POLL_MS = 15_000;
 const JOIN_OPENING_POLL_MS = 2_000;
 
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy; botDeckId?: string } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 const saveLast = (patch: Record<string, unknown>) => { try { localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...patch })); } catch { /* storage blocked */ } };
 
 /** "Best of three · Counted · Practice table", as the lobby shows a game. */
@@ -37,6 +39,8 @@ export function waited(createdAt: string): string {
   const minutes = Math.floor((Date.now() - Date.parse(createdAt)) / 60_000);
   return minutes < 1 ? 'just now' : `${minutes} min`;
 }
+/** Without focus decks, how many of the most played decks the Play sheet lists before "All decks". */
+const TOP_META = 6;
 const LISTS_TIP = "Open: your opponent knows which deck you're on. Closed: they don't, as at a tournament.";
 const inviteLink = (id: string) => `${window.location.origin}${window.location.pathname}#/join/${id}`;
 
@@ -101,13 +105,14 @@ export function JoinLink({ id }: { id: string }) {
 export function LobbyStrip() {
   const { games } = useLobby();
   const play = usePlay();
+  const { format } = useFormat();
   const others = games.filter((g) => !g.mine && g.state === 'waiting');
   if (!others.length) return null;
   const g = others[0];
   return (
     <div className="lobby-strip">
       <span className="dot" aria-hidden="true" />
-      <span className="grow"><b>{g.host} is waiting</b><span className="muted"> · {g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
+      <span className="grow"><b>{g.host} is waiting</b><span className="muted"> · {g.format !== format ? `${formatName(g.format)} · ` : ''}{g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
       <button className="btn small primary" onClick={() => play({ joinId: g.id })}>Join</button>
       {others.length > 1 && <button className="link small" onClick={() => play()}>+{others.length - 1} more</button>}
     </div>
@@ -148,32 +153,41 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const toast = useToast();
   const lobby = useLobby();
   const last = useMemo(readLast, []);
+  const { format: navFormat, setFormat } = useFormat();
   const [showAll, setShowAll] = useState(false);
   const [deckId, setDeckId] = useState(start.deckId ?? last.deckId);
   const [versionId, setVersionId] = useState(start.versionId);
-  const [mode, setMode] = useState<Mode>(start.questionId ? 'question' : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
+  // Outside Standard, games start as not counted: some cards may not work right yet.
+  const defaultMode = (f: string): Mode => (f !== 'standard' ? 'practice' : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
+  const [mode, setMode] = useState<Mode>(start.questionId ? 'question' : defaultMode(navFormat));
   const [questionId, setQuestionId] = useState(start.questionId);
   const [opponent, setOpponent] = useState<Opponent>(start.joinId ? 'teammate' : last.opponent ?? 'teammate');
   const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
   const [style, setStyle] = useState<Style>(last.style ?? 'strongest');
   const [lists, setLists] = useState<ListPolicy>(last.lists ?? 'open');
+  const [botDeckId, setBotDeckId] = useState(last.botDeckId ?? '');
   const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
   // The game to join, fresh: an invite link may name one that has started since.
   const joining = useLobbyGame(joinId);
   const target = joinId ? joining.data : undefined;
   const opening = target?.state === 'opening';
+  // Joining plays in the host's format; otherwise the sheet follows the format switch.
+  const format = joinId ? target?.format ?? navFormat : navFormat;
+  const pickFormat = (f: string) => { if (f === navFormat) return; setFormat(f); setDeckId(undefined); setVersionId(undefined); setMode(defaultMode(f)); };
 
   useEffect(() => { lobby.refresh(); }, [lobby.refresh]);
 
-  const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === 'standard');
+  const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === format);
   // Focus decks first, the one played last on top; the rest by meta share, a tap away.
   const focus = all.filter(isFocus).sort((a, b) => Number(b.id === last.deckId) - Number(a.id === last.deckId) || a.name.localeCompare(b.name));
   const rest = all.filter((d) => !isFocus(d)).sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
   const deck = all.find((d) => d.id === deckId) ?? focus[0] ?? rest[0];
-  const shown = showAll || !focus.length || (deck && !isFocus(deck)) ? [...focus, ...rest] : focus;
-  const builds = deck ? [{ id: deck.latest!.id, label: `Main v${deck.latest!.number}` }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}` }))] : [];
+  // With no focus decks (a new format), the most played few come first.
+  const first = focus.length ? focus : rest.slice(0, TOP_META);
+  const shown = showAll || first.length === all.length || (deck && !first.includes(deck)) ? [...focus, ...rest] : first;
+  const builds = deck ? [{ id: deck.latest!.id, label: `Main v${deck.latest!.number}`, gaps: deck.latest!.gaps }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}`, gaps: v.gaps }))] : [];
   const build = builds.find((b) => b.id === versionId) ?? builds[0];
   const open = (questions.data ?? []).filter((q) => q.status === 'open' || q.status === 'testing');
   const shownQs = [...open.slice(0, 3), ...open.filter((q, i) => i >= 3 && q.id === questionId)];
@@ -193,12 +207,19 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
-  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists }, () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists }));
-  const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
+  // Closed lists mean "one of the team's decks", which only Standard has.
+  const listsFor = format === 'standard' ? lists : 'open';
+  // The bot plays the chosen deck's current list, or a random team deck.
+  const botDeck = all.find((d) => d.id === botDeckId);
+  const playSolo = () => launch(
+    { opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists: listsFor, ...(opponent === 'bot' && botDeck ? { botVersionId: botDeck.latest!.id } : {}) },
+    () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists, botDeckId: botDeck?.id ?? '' }),
+  );
+  const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists: listsFor, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
     saveLast({ deckId: deck?.id, mode, questionId, opponent, match, assist, lists });
     lobby.refresh();
   });
-  const join = () => launch({ opponent: 'teammate', join: joinId }, () => { saveLast({ deckId: deck?.id, opponent: 'teammate' }); lobby.refresh(); });
+  const join = () => launch({ opponent: 'teammate', join: joinId }, () => { saveLast({ deckId: deck?.id, opponent: 'teammate' }); if (format !== navFormat) setFormat(format); lobby.refresh(); });
   const stop = async (id: string) => { try { await api(`/lobby/${id}`, { method: 'DELETE' }); } catch (e: any) { toast(e.message); } lobby.refresh(); };
   const copy = (id: string) => { void navigator.clipboard?.writeText(inviteLink(id)).then(() => toast('Invite link copied.'), () => toast(inviteLink(id))); };
 
@@ -220,12 +241,12 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         <div className="small muted" style={{ paddingBottom: 6 }}>{label}</div>
         {shown.map((d) => (
           <button key={d.id} className={`opt${d.id === deck?.id ? ' on' : ''}`} onClick={() => { setDeckId(d.id); setVersionId(undefined); }} aria-pressed={d.id === deck?.id}>
-            <span style={{ width: 62, display: 'inline-flex' }}><ColorPips colors={d.colors} /></span>
+            <span style={{ minWidth: 62, display: 'inline-flex' }}><ColorPips colors={d.colors} /></span>
             <span className="grow" style={{ fontWeight: d.id === deck?.id ? 600 : 400 }}>{d.name}</span>
           </button>
         ))}
-        {rest.length > 0 && focus.length > 0 && !(deck && !isFocus(deck)) && (
-          <button className="link small" style={{ padding: '8px 12px', textAlign: 'left' }} onClick={() => setShowAll(!showAll)}>{showAll ? 'Focus decks only' : 'All decks'}</button>
+        {first.length < all.length && !(deck && !first.includes(deck)) && (
+          <button className="link small" style={{ padding: '8px 12px', textAlign: 'left' }} onClick={() => setShowAll(!showAll)}>{showAll ? (focus.length ? 'Focus decks only' : 'Fewer decks') : 'All decks'}</button>
         )}
       </div>
       {builds.length > 1 && (
@@ -234,6 +255,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           {builds.map((b) => <button key={b.id} className={`btn small ${b.id === build?.id ? 'on' : ''}`} onClick={() => setVersionId(b.id)} aria-pressed={b.id === build?.id}>{b.label}</button>)}
         </div>
       )}
+      {!!build?.gaps?.length && <div className="small warn">{gapLine(build.gaps.map((name) => ({ name, why: '' })))}</div>}
+      {decks.data && !all.length && <div className="small muted">No {formatName(format)} decks with a list yet.</div>}
     </>
   );
 
@@ -250,7 +273,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         {target && open && !target.mine ? (
           <>
             <div className="lobby-summary">
-              <div style={{ fontWeight: 600 }}>{lobbySettings(target)} · {target.lists === 'closed' ? 'Closed lists' : 'Open lists'}</div>
+              <div style={{ fontWeight: 600 }}>{target.format !== 'standard' && <><FormatDot format={target.format} /> {formatName(target.format)} · </>}{lobbySettings(target)} · {target.lists === 'closed' ? 'Closed lists' : 'Open lists'}</div>
               <div className="small muted">{target.deck ? `${target.host} plays ${target.deck.name}. ` : ''}The match uses {target.host}'s settings.</div>
             </div>
             {deckPicker('Your deck')}
@@ -268,7 +291,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
 
   const teammate = opponent === 'teammate';
   return (
-    <Modal title="Play" onClose={onClose}>
+    <Modal title="Play" onClose={onClose} aside={<FormatMenu value={format} onChange={pickFormat} />}>
       <Seg value={opponent} set={setOpponent} opts={[['teammate', 'Teammate'], ['bot', 'Bot'], ['goldfish', 'Goldfish']]} />
       {teammate && (mine || waiting.length > 0) && (
         <div className="col" style={{ gap: 8 }}>
@@ -283,16 +306,20 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
             </div>
           )}
           {waiting.length > 0 && <div className="small muted">Waiting for an opponent</div>}
-          {waiting.map((g) => (
-            <div key={g.id} className="lobby-row">
-              <div className="grow col" style={{ gap: 3 }}>
-                <div><b>{g.host}</b><span className="muted"> · {g.deck?.name ?? 'Closed list'}</span></div>
-                <div className="small muted">{lobbySettings(g)}</div>
+          {waiting.map((g) => {
+            // A game in another format stays joinable; joining moves the sheet and the switch to its format.
+            const other = g.format !== format;
+            return (
+              <div key={g.id} className={`lobby-row${other ? ' other-format' : ''}`}>
+                <div className="grow col" style={{ gap: 3 }}>
+                  <div>{other && <><FormatDot format={g.format} /> </>}<b>{g.host}</b><span className="muted"> · {g.deck?.name ?? 'Closed list'}</span></div>
+                  <div className="small muted">{other ? `${formatName(g.format)} · ` : ''}{lobbySettings(g)}</div>
+                </div>
+                <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{waited(g.createdAt)}</span>
+                <button className={`btn small${other ? '' : ' primary'}`} onClick={() => { if (other) pickFormat(g.format); setJoinId(g.id); }}>{other ? `Join in ${formatName(g.format)}` : 'Join'}</button>
               </div>
-              <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{waited(g.createdAt)}</span>
-              <button className="btn small primary" onClick={() => setJoinId(g.id)}>Join</button>
-            </div>
-          ))}
+            );
+          })}
           <div className="lobby-or small muted">or host a game</div>
         </div>
       )}
@@ -303,6 +330,10 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         {opponent === 'bot' && <>
           <span className="small muted">Bot</span>
           <div className="col" style={{ gap: 6 }}>
+            <select className="select" aria-label="Bot deck" value={botDeck?.id ?? ''} onChange={(e) => setBotDeckId(e.target.value)}>
+              <option value="">{format === 'standard' ? 'Random deck' : `Random ${formatName(format)} deck`}</option>
+              {[...focus, ...rest].map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
             <Seg value={style} set={setStyle} opts={[['strongest', 'Strongest'], ['typical', 'Typical player']]} />
             <span className="small muted">{`${lists === 'closed' ? "Knows you're on one of the team's decks, not which, and not your hand." : 'Knows your list, not your hand.'} ${style === 'typical' ? 'Plays and reads your hand like a typical tournament player.' : 'Plays as well as it can and reads your hand from your plays.'}`}</span>
           </div>
@@ -314,7 +345,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
             <span className="small muted">{ASSIST_INFO[assist].line}</span>
           </div>
         </>}
-        {(teammate || opponent === 'bot') && <>
+        {(teammate || opponent === 'bot') && format === 'standard' && <>
           <span className="small muted"><Term tip={LISTS_TIP}>Lists</Term></span>
           <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
         </>}
