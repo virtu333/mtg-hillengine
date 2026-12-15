@@ -16,9 +16,13 @@ import type { GameLogEntry } from "../adapter/types";
 
 /** Same cap as the store's `logHistory`. */
 export const MAX_ARCHIVED_LOG_ENTRIES = 2000;
-/** Longer than any resumable game: the server keeps sessions for 2 days. */
-const ARCHIVE_TTL_MS = 3 * 24 * 60 * 60 * 1000;
-const WRITE_DELAY_MS = 200;
+/**
+ * Server games are kept 2 days, but a saved bot game has no expiry; a month
+ * covers any game a player is likely to come back to.
+ */
+const ARCHIVE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Coalesces a burst of entries (one action's batch) into one write. */
+const WRITE_DELAY_MS = 50;
 
 interface ArchivedLog {
   savedAt: number;
@@ -53,10 +57,8 @@ async function withLogs<T>(mode: IDBTransactionMode, use: (logs: IDBObjectStore)
   });
 }
 
-/** Every archived log, read once at startup and kept current by each write. */
-const archived = new Map<string, readonly GameLogEntry[]>();
-let loaded = false;
-let loading: Promise<void> | null = null;
+/** This page's logs, kept current by each change and written shortly after it. */
+const archived = new Map<string, ArchivedLog>();
 const pendingWrites = new Set<string>();
 let writeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -66,35 +68,19 @@ function isArchivedLog(value: unknown): value is ArchivedLog {
     && Array.isArray((value as ArchivedLog).entries);
 }
 
-/**
- * Read the archive into memory, dropping logs older than any game that can
- * still be resumed. Resolves (never rejects) once the logs are readable.
- */
-export function loadGameLogArchive(now = Date.now()): Promise<void> {
-  loading ??= (async () => {
-    try {
-      const records: Array<[IDBValidKey, unknown]> = [];
-      await withLogs("readonly", (logs) => {
-        const cursor = logs.openCursor();
-        cursor.onsuccess = () => {
-          if (!cursor.result) return;
-          records.push([cursor.result.key, cursor.result.value]);
-          cursor.result.continue();
-        };
-      });
-      const stale: IDBValidKey[] = [];
-      for (const [key, record] of records) {
-        if (typeof key !== "string" || !isArchivedLog(record) || now - record.savedAt > ARCHIVE_TTL_MS) {
-          stale.push(key);
-        } else if (!archived.has(key)) {
-          archived.set(key, record.entries);
-        }
-      }
-      if (stale.length) await withLogs("readwrite", (logs) => { for (const key of stale) logs.delete(key); });
-    } catch { /* best effort: a game without its old log still plays */ }
-    loaded = true;
-  })();
-  return loading;
+/** Drop logs older than any game a player is likely to resume. */
+export async function pruneGameLogArchive(now = Date.now()): Promise<void> {
+  try {
+    await withLogs("readwrite", (logs) => {
+      const cursor = logs.openCursor();
+      cursor.onsuccess = () => {
+        const at = cursor.result;
+        if (!at) return;
+        if (!isArchivedLog(at.value) || now - at.value.savedAt > ARCHIVE_TTL_MS) at.delete();
+        at.continue();
+      };
+    });
+  } catch { /* best effort */ }
 }
 
 /** Write every queued log now. */
@@ -106,12 +92,11 @@ export async function flushGameLogArchive(): Promise<void> {
   const writes = [...pendingWrites];
   pendingWrites.clear();
   if (!writes.length) return;
-  const savedAt = Date.now();
   try {
     await withLogs("readwrite", (logs) => {
       for (const gameId of writes) {
-        const log = archived.get(gameId);
-        if (log) logs.put({ savedAt, entries: [...log] } satisfies ArchivedLog, gameId);
+        const record = archived.get(gameId);
+        if (record) logs.put(record, gameId);
       }
     });
   } catch { /* best effort: the game itself is unaffected */ }
@@ -119,7 +104,7 @@ export async function flushGameLogArchive(): Promise<void> {
 
 /** Keep the whole current log of `gameId`; it is written shortly after. */
 export function archiveGameLog(gameId: string, log: readonly GameLogEntry[]): void {
-  archived.set(gameId, log.slice(-MAX_ARCHIVED_LOG_ENTRIES));
+  archived.set(gameId, { savedAt: Date.now(), entries: log.slice(-MAX_ARCHIVED_LOG_ENTRIES) });
   pendingWrites.add(gameId);
   if (writeTimer === null) {
     writeTimer = setTimeout(() => { void flushGameLogArchive(); }, WRITE_DELAY_MS);
@@ -127,18 +112,26 @@ export function archiveGameLog(gameId: string, log: readonly GameLogEntry[]): vo
 }
 
 /**
- * The archived log of `gameId`, oldest first; empty when there is none.
- * Synchronous once the archive is read, so a resume that already has it adds
- * no wait before installing the game.
+ * The log of `gameId`, oldest first; empty when there is none. Read from the
+ * database each time, since another tab may have played the game since this
+ * page last saw it; this page's own copy wins only when it is newer.
  */
 export async function loadGameLog(gameId: string): Promise<readonly GameLogEntry[]> {
-  if (!loaded) await loadGameLogArchive();
-  return archived.get(gameId) ?? [];
+  const mine = archived.get(gameId);
+  let stored: ArchivedLog | undefined;
+  try {
+    const request = await withLogs("readonly", (logs) => logs.get(gameId));
+    const value: unknown = request.result;
+    if (isArchivedLog(value)) stored = value;
+  } catch { /* no database: this page's copy is all there is */ }
+  const newest = mine && (!stored || mine.savedAt >= stored.savedAt) ? mine : stored;
+  if (!newest || Date.now() - newest.savedAt > ARCHIVE_TTL_MS) return [];
+  return newest.entries;
 }
 
-/** The archived log of `gameId` if the archive has been read. */
-export function archivedGameLog(gameId: string): readonly GameLogEntry[] | undefined {
-  return loaded ? archived.get(gameId) ?? [] : undefined;
+/** This page's copy of the log of `gameId`, for an in-page engine recovery. */
+export function pageGameLog(gameId: string | null): readonly GameLogEntry[] {
+  return (gameId && archived.get(gameId)?.entries) || [];
 }
 
 /**
@@ -169,7 +162,7 @@ interface LogSource {
 export function startGameLogArchive(
   subscribe: (listener: (state: LogSource, prev: LogSource) => void) => () => void,
 ): () => void {
-  void loadGameLogArchive();
+  void pruneGameLogArchive();
   const unsubscribe = subscribe((state, prev) => {
     if (state.gameId && state.logHistory !== prev.logHistory) {
       archiveGameLog(state.gameId, state.logHistory);

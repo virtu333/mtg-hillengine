@@ -85,7 +85,7 @@ import {
   markNativeSoloSessionTerminal,
   type NativeSoloSessionIdentity,
 } from "../services/gamePersistence";
-import { archivedGameLog, continueGameLog, loadGameLog } from "../services/gameLogArchive";
+import { continueGameLog, loadGameLog } from "../services/gameLogArchive";
 import type { DraftRunState } from "../services/quickDraftPersistence";
 import { draftSessionFormatConfig } from "../services/draftFormatConfig";
 import { SPECTATOR_PLAYER_ID } from "../constants/game";
@@ -1695,13 +1695,16 @@ export function GameProvider({
           );
           if (outcome === "settled") return;
           // The server's reconnect carries the current state but not the log
-          // so far; continue the log this browser kept for the game.
-          const archivedLog = archivedGameLog(gameId) ?? await loadGameLog(gameId);
+          // so far; continue the log this browser kept for the game. A host
+          // always arrives here (never through initGame), so this is also
+          // where the page's game id is set and the log starts being kept.
+          const archivedLog = await loadGameLog(gameId);
           if (cancelled) return;
           const owner = useGameStore.getState();
-          if (archivedLog.length > 0 && owner.logHistory.length === 0
-            && (owner.gameId === null || owner.gameId === gameId)) {
-            useGameStore.setState({ gameId, ...continueGameLog(archivedLog) });
+          if (owner.gameId === null || owner.gameId === gameId) {
+            useGameStore.setState(!owner.logHistory?.length && archivedLog.length > 0
+              ? { gameId, ...continueGameLog(archivedLog) }
+              : { gameId });
           }
         }
         // Origin precedence: an explicit build override wins; then the

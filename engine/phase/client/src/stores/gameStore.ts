@@ -43,7 +43,7 @@ import { claimEngine, currentEngineClaim, isEngineRecovering, isStateLostError, 
 import { resetStackThroughput } from "../utils/stackThroughput";
 import { useAppNotificationStore } from "./appToastStore";
 import { usePreferencesStore } from "./preferencesStore";
-import { archivedGameLog, continueGameLog, loadGameLog, startGameLogArchive } from "../services/gameLogArchive";
+import { continueGameLog, loadGameLog, pageGameLog, startGameLogArchive } from "../services/gameLogArchive";
 
 /** Map a LegalActionsResult to the store fields it owns â€” single source of truth. */
 export function legalResultState(result: LegalActionsResult): Pick<GameStoreState, "legalActions" | "autoPassRecommended" | "endContinuousEffectOffers" | "manaPaymentShortcutActions" | "spellCosts" | "legalActionsByObject" | "activationBlockReasons" | "stuckDiagnostic" | "viewerInteraction"> {
@@ -1484,8 +1484,7 @@ export async function recoverLocalGame(
       extraState: {
         gameSessionGeneration: nextGameSessionGeneration(), stateHistory: [], turnCheckpoints: checkpoints,
         rewindTargets: [], events: [], eventHistory: [], restoredStackAutomation: presentation,
-        logHistory: presentation.logEntries.map((entry, seq) => ({ ...entry, seq })),
-        nextLogSeq: presentation.logEntries.length,
+        ...continueGameLog(pageGameLog(source.gameId), presentation.logEntries),
       },
     }, admit, captured);
     if (!successor) {
@@ -1795,7 +1794,7 @@ async function seedResumedServerGame(
   // P2P host initialization completes its persisted automation before a guest
   // reconnects. Consume that exact pair rather than making a second read.
   const snapshot = resumed?.snapshot ?? await adapter.getSnapshot();
-  const archivedLog = archivedGameLog(gameId) ?? await loadGameLog(gameId);
+  const archivedLog = await loadGameLog(gameId);
   get().commitEngineSnapshot(snapshot, {
     extraState: {
       gameId,
@@ -2126,7 +2125,7 @@ export const useGameStore = create<GameStore>()(
         if (!admit()) return "superseded";
         const savedCheckpoints = await loadCheckpoints(gameId);
         if (!admit()) return "superseded";
-        const archivedLog = archivedGameLog(gameId) ?? await loadGameLog(gameId);
+        const archivedLog = await loadGameLog(gameId);
         if (!admit()) return "superseded";
         if (!adapter.resumeLocalGame) {
           if (adapter.mutateLocal) throw new Error("The adapter cannot resume a local game");

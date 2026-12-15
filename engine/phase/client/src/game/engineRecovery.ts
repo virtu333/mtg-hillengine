@@ -7,6 +7,7 @@ import {
   type LocalGameBinding, type LocalGameRecovery,
 } from "../stores/gameStore";
 import { loadCheckpoints, loadGame } from "../services/gamePersistence";
+import { continueGameLog, pageGameLog } from "../services/gameLogArchive";
 import { trackEvent } from "../services/telemetry";
 import { AdapterError, AdapterErrorCode, type EngineAdapter } from "../adapter/types";
 
@@ -222,8 +223,7 @@ async function restoreSavedGame(
     extraState: {
       gameSessionGeneration: nextGameSessionGeneration(), restoredStackAutomation: resumed?.presentation ?? null,
       stateHistory: [], turnCheckpoints: [], rewindTargets: [], events: [], eventHistory: [],
-      logHistory: (resumed?.presentation.logEntries ?? []).map((entry, seq) => ({ ...entry, seq })),
-      nextLogSeq: resumed?.presentation.logEntries.length ?? 0,
+      ...continueGameLog(pageGameLog(gameId), resumed?.presentation.logEntries),
       engineRecoverySession: null, engineRecoveryClaim: null,
     },
   });
