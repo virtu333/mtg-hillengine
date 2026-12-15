@@ -296,7 +296,7 @@ pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: 
     let meta = |s: &Side, seat: usize| DeckMeta {
         name: s.deck.name.clone(),
         hash: s.deck.hash.clone(),
-        pilot: s.pilot.to_string(),
+        pilot: pilot::identity(s.pilot, pool),
         list: s.deck.text.clone(),
         unverified: trust.below_verified(&s.deck.names),
         board: plans[seat].map(|p| BoardMeta {
@@ -397,7 +397,7 @@ pub fn run_control(pool: &Arc<CardPool>, side: &Side, plan: Option<&Plan>, base_
     Control {
         deck: side.deck.name.clone(),
         hash: side.deck.hash.clone(),
-        pilot: side.pilot.to_string(),
+        pilot: pilot::identity(side.pilot, pool),
         unit: "bo3",
         games: matches,
         seat0,

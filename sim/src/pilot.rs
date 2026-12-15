@@ -160,13 +160,13 @@ pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
     Ok(())
 }
 
-/// What tells one pilot from another in a study's id: its name, and for
-/// each file of weights in the name (`+FILE`, `@FILE`) the hash of the
-/// text that was read. A name alone would give a refit written to the
-/// same file the id of the study played with the old weights, and a
-/// reader of reports would take the new results for an update of the old.
-/// A name without a file is its own identity, so those ids keep their
-/// form.
+/// What tells one pilot from another, in a study's id and as the pilot
+/// a report names: its name, and for each file of weights in the name
+/// (`+FILE`, `@FILE`) the hash of the text that was read. A name alone
+/// would give a refit written to the same file the id of the study played
+/// with the old weights, and a reader of reports (the workspace groups
+/// studies by the pilots a report names) would take the new results for
+/// an update of the old. A name without a file is its own identity.
 pub fn identity(name: &str, pool: &CardPool) -> String {
     let mut key = name.to_string();
     if name.starts_with("skilled")
@@ -375,6 +375,10 @@ mod tests {
         // the content alone.
         assert!(identity(&format!("skilled@{twin}"), &pool).ends_with(&format!(" weights {}", hash(shipped))));
         assert_ne!(hash(shipped), hash(&refit));
+        // A file is read once: written over after that, it still counts
+        // as what the games of this process are played with.
+        std::fs::write(&one, &refit).unwrap();
+        assert_eq!(identity(&format!("skilled+{one}"), &pool), format!("skilled+{one} weights {}", hash(shipped)));
         // A file that is not there has no content to name.
         assert_eq!(identity("skilled@/no/such/weights.tsv", &pool), "skilled@/no/such/weights.tsv weights unread");
         for path in [&one, &two, &twin] {

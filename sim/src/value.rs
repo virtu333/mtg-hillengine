@@ -330,15 +330,15 @@ impl Model {
 pub const SHIPPED: &str = include_str!("value_weights.tsv");
 
 static MODEL: OnceLock<Option<Model>> = OnceLock::new();
-/// Each file read so far: its path, the model (None when it did not
-/// read) and the hash of its text.
-type Loaded = (&'static str, Option<&'static Model>, Option<String>);
+/// Each file read so far: its path, the model or why it did not read,
+/// and the hash of its text.
+type Loaded = (&'static str, Result<&'static Model, String>, Option<String>);
 static FILES: Mutex<Vec<Loaded>> = Mutex::new(Vec::new());
 
 /// Weights read from a file, for trying a fit before shipping it. Read
 /// once per process and path.
 pub fn from_file(path: &'static str, pool: &CardPool) -> Option<&'static Model> {
-    loaded(path, pool).0
+    loaded(path, pool, true).0.ok()
 }
 
 /// What tells the weights read from `path` from any other weights: 12
@@ -347,30 +347,31 @@ pub fn from_file(path: &'static str, pool: &CardPool) -> Option<&'static Model> 
 /// read from, since a file is read once per process, so a study's id can
 /// name the weights its games were played with.
 pub fn file_hash(path: &'static str, pool: &CardPool) -> Option<String> {
-    loaded(path, pool).1
+    loaded(path, pool, false).1
 }
 
-fn loaded(path: &'static str, pool: &CardPool) -> (Option<&'static Model>, Option<String>) {
+/// Whether the weights at `path` read, and why not. The same reading
+/// that `from_file` plays by: a file changed after this check is not
+/// read again.
+pub fn check_file(path: &'static str, pool: &CardPool) -> Result<(), String> {
+    loaded(path, pool, false).0.map(|_| ())
+}
+
+/// `warn` says so on stderr when the file is first read and does not
+/// read; a caller that takes the error says it itself.
+fn loaded(path: &'static str, pool: &CardPool, warn: bool) -> (Result<&'static Model, String>, Option<String>) {
     let mut files = FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((_, m, h)) = files.iter().find(|(p, _, _)| *p == path) {
-        return (*m, h.clone());
+        return (m.clone(), h.clone());
     }
     let text = std::fs::read_to_string(path);
     let hash = text.as_ref().ok().map(|t| crate::study::sha_hex(t)[..12].to_string());
-    let model = match text.map_err(|e| format!("{path}: {e}")).and_then(|t| Model::parse(&t, pool)) {
-        Ok(m) => Some(&*Box::leak(Box::new(m))),
-        Err(e) => {
-            eprintln!("hillsim: {e}; using the hand-set evaluation");
-            None
-        }
-    };
-    files.push((path, model, hash.clone()));
+    let model = text.map_err(|e| format!("{path}: {e}")).and_then(|t| Model::parse(&t, pool)).map(|m| &*Box::leak(Box::new(m)));
+    if warn && let Err(e) = &model {
+        eprintln!("hillsim: {e}; using the hand-set evaluation");
+    }
+    files.push((path, model.clone(), hash.clone()));
     (model, hash)
-}
-
-/// Whether the weights at `path` read, and why not.
-pub fn check_file(path: &str, pool: &CardPool) -> Result<(), String> {
-    std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}")).and_then(|t| Model::parse(&t, pool)).map(|_| ())
 }
 
 /// One shared copy of a path given in a pilot's name.
