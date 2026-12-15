@@ -13714,6 +13714,35 @@ pub(crate) fn collect_parked_triggers_into_deferred_observing(
     queue_parked_trigger_contexts(state, contexts, origin);
 }
 
+/// CR 603.3b + CR 704.3: a turn-based action's collected batch (its seeded
+/// contexts plus the delayed triggers its raw events fire) waits behind a
+/// player choice that the action's state-based-action check opened. The batch
+/// is closed here, as [`process_collected_triggers_with_delayed_events`] would
+/// close it, but queued under `origin` instead of being put on the stack; the
+/// next priority point places it once the choice is answered.
+pub(crate) fn park_collected_triggers_with_delayed_events(
+    state: &mut GameState,
+    normal_pending: Vec<PendingTriggerContext>,
+    delayed_events: &[GameEvent],
+    origin: DeferredTriggerBatchOrigin,
+) {
+    let batch = collect_pending_and_delayed_triggers_for_batch(
+        state,
+        normal_pending,
+        delayed_events,
+        DelayedTriggerEventScope::Any,
+    );
+    terminalize_unmatched_reflexives_for_closed_batch(
+        state,
+        delayed_events,
+        DelayedTriggerEventScope::Any,
+    );
+    state
+        .consumed_before_priority_trigger_events
+        .extend(batch.delayed_consumed);
+    queue_parked_trigger_contexts(state, batch.contexts, origin);
+}
+
 /// CR 603.3b: queue already-collected contexts stamped `origin` — a priority
 /// boundary's own batch, an SBA batch parked behind a choice, or `Ordinary`.
 pub(crate) fn queue_parked_trigger_contexts(
