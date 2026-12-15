@@ -399,6 +399,25 @@ your hand" wishes are unchanged.
 - Card data regenerated: only Wish changed (gained). Removed its
   `confirmed-misparses.toml` row.
 
+## Surgical Extraction, Sanctum Prelate, The Wandering Minstrel (Dec 15)
+
+- "other than a basic land card" now excludes basic lands (CR 205.4c), both
+  after the zone clause (Surgical Extraction, Extirpate) and before it
+  (Kotose). Snow basics are excluded too. "a basic land card name" is left to
+  the name-choice parser. Not covered yet: Haunting Echoes ("other than basic
+  land cards") and the hand-reveal choice of Lobotomy and Double Cross.
+- Sanctum Prelate: "Noncreature spells with mana value equal to the chosen
+  number can't be cast" now reads the chosen number. A mana-value clause the
+  parser can't fully read is refused instead of banning every noncreature
+  spell.
+- The Wandering Minstrel: "Lands you control enter untapped" already parsed;
+  its stale census row was removed and tests added.
+- Tests: `surgical_extraction_basic_land.rs` (2),
+  `wandering_minstrel_lands_enter_untapped.rs` (4),
+  `sanctum_prelate_chosen_number.rs` (3), parser unit tests.
+- Card data regenerated: Surgical Extraction, Extirpate, Sanctum Prelate and
+  The Wandering Minstrel gained; Kotose's target changed; nothing lost.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;

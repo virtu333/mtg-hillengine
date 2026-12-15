@@ -1,8 +1,8 @@
 {
 "built": {
 "phase_version": "0.145.0",
-"phase_tree": "91670b1e8abf36c9fb446addcb3b3130b3d27071-dirty",
-"coverage_data_sha256": "55db792404448cb37efa9667a8987153e682a66dea83f70c432ad1fe335b92c2"
+"phase_tree": "2bb4b919bb1cd4e5967d24ed608bb760c24a28d6-dirty",
+"coverage_data_sha256": "e249f4f618e84c3294911ccf317f9e41c9af232b3b8ac0c3512625485125d381"
 },
 "cards": {
 "+2 mace": "Not supported yet: “Equipped creature gets ~/~.”",
@@ -644,7 +644,6 @@
 "explosive singularity": "Not supported yet: “As an additional cost to cast this spell, you may tap any number of untapped creatures you control.”",
 "expose the culprit": "Not supported yet: “Exile any number of face-up creatures you control with disguise in a face-down pile, shuffle that pile, then cloak them.”",
 "exquisite archangel": "Not supported yet: “If you would lose the game, instead exile this creature and your life total becomes equal to your starting life total.”",
-"extirpate": "Not supported yet: “Choose target card in a graveyard other than a basic land card. / Search its owner's graveyard, hand, and library for all cards with the same name as that card and exile them.”",
 "eye of the storm": "Not supported yet: “For each copy, the player may cast the copy without paying its mana cost”",
 "fa'adiyah seer": "Not supported yet: “and reveal it. / If it isn't a land card, discard it.”",
 "fabled hero": "Not supported yet: “Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on it.”",
@@ -1687,7 +1686,6 @@
 "sanctum guardian": "Not supported yet: “The next time a source of your choice would deal damage to any target this turn, prevent that damage.”",
 "sanctum lurker": "Not supported yet: “Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.”",
 "sanctum of all": "Not supported yet: “If you search your library this way, shuffle.”",
-"sanctum prelate": "Choosing a number for it is not supported yet.",
 "sandstalker moloch": "Not supported yet: “if an opponent cast a blue and/or black spell this turn, look at the top four cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order”",
 "sandswirl wanderglyph": "Not supported yet: “Whenever an opponent casts a spell during their turn, they can't attack you or planeswalkers you control this turn. / Each opponent who attacked you or a planeswalker you control this turn can't cast spells.”",
 "sanity grinding": "Not supported yet: “For each blue mana symbol in the mana costs of the revealed cards, target opponent mills a card”",
@@ -1958,7 +1956,6 @@
 "surge of righteousness": "Not supported yet: “Destroy target black or red creature that's attacking or blocking.”",
 "surge of salvation": "Not supported yet: “Prevent all damage that black and/or red sources would deal to creatures you control this turn.”",
 "surge of zeal": "Not supported yet: “Radiance — Target creature and each other creature that shares a color with it gain haste until end of turn.”",
-"surgical extraction": "It may pick the wrong card.",
 "suspend aggression": "Not supported yet: “Exile target nonland permanent and the top card of your library. For each of those cards, its owner may play it until the end of their next turn.”",
 "sutured ghoul": "Not supported yet: “As ~ enters, exile any number of creature cards from your graveyard.”",
 "swallow whole": "Not supported yet: “Put a +1/+1 counter on the creature tapped to pay this spell's additional cost”",
@@ -2051,7 +2048,6 @@
 "the tale of tamiyo": "Not supported yet: “You may cast any number of the copies.”",
 "the three seasons": "Not supported yet: “Choose three cards in each graveyard”",
 "the triumph of anax": "Not supported yet: “IV — Target creature you control fights up to one target creature you don't control.”",
-"the wandering minstrel": "Part of its text is not supported yet.",
 "the watcher in the water": "Not supported yet: “Whenever you draw a card during an opponent's turn, create a 1/1 blue Tentacle creature token. / Whenever a Tentacle you control dies, untap up to one target Kraken and put a stun counter on up to one target nonland permanent.”",
 "the weatherseed treaty": "Not supported yet: “Not handled by the engine (quantity_ref): ChosenNumber”",
 "the world spell": "Not supported yet: “Not handled by the engine (quantity_ref): ChosenNumber”",

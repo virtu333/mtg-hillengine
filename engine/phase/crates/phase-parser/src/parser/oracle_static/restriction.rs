@@ -1714,14 +1714,30 @@ pub(crate) fn parse_passive_cant_be_cast_spell_filter(before_cant: &str) -> Opti
                     comparator: Comparator::GE,
                     value: QuantityExpr::Fixed { value: n as i32 },
                 }]);
+                return Some(TargetFilter::Typed(tf));
             } else if nom_tag_lower(after_n, after_n, "or less").is_some() {
                 tf = tf.properties(vec![FilterProp::Cmc {
                     comparator: Comparator::LE,
                     value: QuantityExpr::Fixed { value: n as i32 },
                 }]);
+                return Some(TargetFilter::Typed(tf));
             }
         }
-        return Some(TargetFilter::Typed(tf));
+        // CR 202.3 + CR 107.3: any other mana value clause ("equal to the
+        // chosen number", Sanctum Prelate) goes through the shared suffix
+        // parser. An unparsed clause strict-fails rather than banning every
+        // spell of the type.
+        let mv_clause = &before_cant[pos + " spells".len()..];
+        let (prop, consumed) = crate::parser::oracle_target::parse_mana_value_suffix(
+            mv_clause,
+            &mut crate::parser::oracle_nom::context::ParseContext::default(),
+        )?;
+        if !matches!(prop, FilterProp::Cmc { .. })
+            || !mv_clause[consumed..].trim().trim_end_matches('.').trim().is_empty()
+        {
+            return None;
+        }
+        return Some(TargetFilter::Typed(tf.properties(vec![prop])));
     }
 
     // --- "[Type] spells with {X} in their mana costs can't be cast" (passive voice) ---
