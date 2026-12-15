@@ -349,6 +349,16 @@ export function useKeyboardShortcuts({
             e.preventDefault();
             break;
           }
+          // mtg-hillengine fork: on the team table Enter never presses the main
+          // button while it passes, even when keyboard focus sits on it (it
+          // was "Cast X" and became the pass after the cast).
+          if (
+            teamTable && e.target instanceof Element
+            && e.target.closest("[data-main-button]") != null && e.target.closest("[data-confirm]") == null
+          ) {
+            e.preventDefault();
+            break;
+          }
           if (keyboardFocusedControl(e.target)) break;
           e.preventDefault();
           // mtg-hillengine fork: on the team table Enter only confirms what
@@ -423,6 +433,9 @@ export function useKeyboardShortcuts({
           if (teamTable) {
             if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
             e.preventDefault();
+            // A takeback puts back a window the held pass would pass again at once.
+            cancelPassPress();
+            usePassRun.getState().cancel();
             useTableStore.getState().takeback?.();
             break;
           }

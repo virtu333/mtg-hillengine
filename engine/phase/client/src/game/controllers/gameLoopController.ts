@@ -145,7 +145,11 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
       // An attack declaration with no creature able to attack is no choice:
       // a held pass answers it (no attacks), as the engine's own Pass turn does.
       const emptyAttack = mine && wf.type === "DeclareAttackers" && (wf.data.valid_attacker_ids ?? []).length === 0;
-      if (followPassRun(shown, getPlayerId(), mine && !emptyAttack) && emptyAttack && answeredEmptyAttack !== wf) {
+      // Not while an undo is on its way or a card gesture is held: that press decides first.
+      if (
+        followPassRun(shown, getPlayerId(), mine && !emptyAttack) && emptyAttack && answeredEmptyAttack !== wf
+        && live.pendingUndoId == null && !isCardGestureHeld(useUiStore.getState())
+      ) {
         answeredEmptyAttack = wf;
         void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } }).catch(() => undefined);
       }

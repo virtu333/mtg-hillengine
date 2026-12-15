@@ -131,7 +131,8 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   /** What the button does now: a new kind (or a new prompt) restarts the settle. */
   kind: string;
   go: boolean;
-  onClick?: () => void;
+  /** Returns false when it did nothing. */
+  onClick?: () => void | boolean;
   disabled: boolean;
   pass?: boolean;
   confirm?: boolean;
@@ -147,10 +148,12 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   }, [kind, prompt]);
   const settled = () => performance.now() - changedAt.current >= BUTTON_SETTLE_MS;
   const send = useRef<(before?: () => void) => boolean>(() => false);
+  // `before` (Shift+Enter's stop) runs only when the press acted: a play the
+  // card can't make sends nothing and arms nothing.
   send.current = (before) => {
     if (disabled || !settled() || !onClick) return false;
+    if (onClick() === false) return false;
     before?.();
-    onClick();
     return true;
   };
   useEffect(() => {
@@ -269,11 +272,11 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; kind: string; go: boolean; onClick?: () => void; pass?: boolean; confirm?: boolean } | null = null;
+  let button: { text: string; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
-    button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, confirm: true, onClick: () => { if (!actionPending) playLiftedCard(liftedId); } };
+    button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, confirm: true, onClick: () => !actionPending && playLiftedCard(liftedId) };
   } else if (combat) {
     button = { text: combat.button.text, kind: `combat:${combat.kind}`, go: true, confirm: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
   } else if (myPriority) {
@@ -334,8 +337,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
             Put back
           </button>
         )}
-        {pills.map((p) => (
-          <button key={p.text} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
+        {pills.map((p, i) => (
+          <button key={`${i}:${p.text}`} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
             {p.text}
             <span style={{ marginLeft: 8, opacity: 0.7 }}>{p.key ?? "×"}</span>
           </button>
