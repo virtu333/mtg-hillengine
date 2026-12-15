@@ -8,7 +8,7 @@ import { useUiStore } from "../../../stores/uiStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { ActionCorner, BUTTON_SETTLE_MS } from "../ActionCorner.tsx";
-import { useCombatMarks, useTableCombat } from "../Combat.tsx";
+import { EMPTY_DECLARATION_SETTLE_MS, useCombatMarks, useTableCombat } from "../Combat.tsx";
 import { StackColumn } from "../StackColumn.tsx";
 
 const dispatchMock = vi.fn(() => Promise.resolve());
@@ -74,6 +74,35 @@ describe("team table review fixes", () => {
     act(() => result.current.prompt!.button.onClick());
     expect(dispatchMock).toHaveBeenCalledTimes(1);
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [] } });
+  });
+
+  // Review of the one-click "No blocks": a blocker picked but not yet given
+  // its attacker made the button read "No blocks", and one click threw the
+  // half-made block away.
+  it("turns the button into Cancel while a picked blocker waits for its attacker", () => {
+    show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [3], valid_block_targets: { 3: [9] } } });
+    const { result } = renderHook(() => useTableCombat());
+    act(() => useUiStore.getState().setPendingBlocker(3));
+    expect(result.current.prompt?.button.text).toBe("Cancel");
+
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).not.toHaveBeenCalled();
+    expect(useUiStore.getState().pendingBlocker).toBeNull();
+    expect(result.current.prompt?.button.text).toBe("No blocks");
+  });
+
+  it("ignores No attacks clicked just after the prompt arrives, as a second click on Pass would be", () => {
+    show({ type: "Priority", data: { player: 0 } } as WaitingFor);
+    const { result } = renderHook(() => useTableCombat());
+    act(() => show({ type: "DeclareAttackers", data: { player: 0, valid_attacker_ids: [3] } } as unknown as WaitingFor));
+    now += 300;
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).not.toHaveBeenCalled();
+
+    now += EMPTY_DECLARATION_SETTLE_MS;
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).toHaveBeenCalledTimes(1);
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [] } });
   });
 
   it("declares no attacks on one click", () => {

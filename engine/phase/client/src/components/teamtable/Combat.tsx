@@ -15,6 +15,12 @@ import {
 import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
 import type { CardMark } from "./TableCard.tsx";
 
+/**
+ * "No attacks" / "No blocks" ignore a click this soon after their prompt
+ * arrived: a second click on Pass "to be sure" would otherwise skip combat.
+ */
+export const EMPTY_DECLARATION_SETTLE_MS = 800;
+
 /** What the table shows while the viewer declares attackers or blockers. */
 export interface CombatPrompt {
   prompt: string;
@@ -70,11 +76,6 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   const pendingBlocker = useUiStore((s) => s.pendingBlocker);
   const [pickerOpen, setPickerOpen] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
-  // "No attacks" / "No blocks" send on one click, as in Arena. A click meant
-  // for the Pass that was there a moment ago is dropped by the main button's
-  // settle time, and the second half of a double click by the decision input
-  // guard (game/decisionInputGuard.ts). A two-click confirm here looked like a
-  // frozen game to new players.
 
   const mode = !canAct
     ? null
@@ -83,6 +84,23 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       : waitingFor?.type === "DeclareBlockers"
         ? "blockers"
         : null;
+
+  // "No attacks" / "No blocks" send on one click, as in Arena; a two-click
+  // confirm here looked like a frozen game to new players. A click meant for
+  // the Pass that was there a moment ago is dropped: the second half of a
+  // double click by the decision input guard (game/decisionInputGuard.ts), a
+  // later one by EMPTY_DECLARATION_SETTLE_MS from the prompt's arrival. Space
+  // passes and never presses this button (useKeyboardShortcuts).
+  const promptKey = mode && waitingFor ? JSON.stringify(waitingFor) : "";
+  // A prompt showing when the table mounts (a reload) had no Pass click before it.
+  const promptAt = useRef(Number.NEGATIVE_INFINITY);
+  const seenPrompt = useRef(promptKey);
+  useEffect(() => {
+    if (seenPrompt.current === promptKey) return;
+    seenPrompt.current = promptKey;
+    promptAt.current = performance.now();
+  }, [promptKey]);
+  const settled = () => performance.now() - promptAt.current >= EMPTY_DECLARATION_SETTLE_MS;
 
   // Enter and leave Phase's combat selection mode with the prompt.
   useEffect(() => {
@@ -160,7 +178,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
         text: n ? `Attack with ${n}` : "No attacks",
         onClick: () => {
           if (n === 0) {
-            void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
+            if (settled()) void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
             return;
           }
           const state = useGameStore.getState().gameState;
@@ -191,8 +209,18 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
       preview: null,
       button: {
-        text: pairs.length ? "Block" : "No blocks",
-        onClick: () => void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } }),
+        // A blocker picked but not yet given its attacker: the button takes the
+        // pick back rather than sending no blocks.
+        text: pairs.length ? "Block" : pendingBlocker != null ? "Cancel" : "No blocks",
+        onClick: () => {
+          if (pairs.length) {
+            void dispatchAction({ type: "DeclareBlockers", data: { assignments: pairs } });
+          } else if (useUiStore.getState().pendingBlocker != null) {
+            useUiStore.getState().setPendingBlocker(null);
+          } else if (settled()) {
+            void dispatchAction({ type: "DeclareBlockers", data: { assignments: [] } });
+          }
+        },
       },
       menu: pairs.length
         ? [{ text: "Clear blocks", onClick: () => {
