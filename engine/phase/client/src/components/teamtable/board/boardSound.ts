@@ -18,6 +18,18 @@ interface Room {
   ctx: AudioContext;
   out: GainNode;
   timers: number[];
+  sources: AudioScheduledSourceNode[];
+}
+
+/** Rooms already taken down; a chirp timed just before that stays silent. */
+const closed = new WeakSet<GainNode>();
+
+/** One context for every room, like the game's own sounds: switching boards rebuilds the nodes, not the context. */
+let shared: AudioContext | null = null;
+function context(): AudioContext | null {
+  if (typeof window === "undefined" || typeof window.AudioContext !== "function") return null;
+  if (!shared || shared.state === "closed") shared = new AudioContext();
+  return shared;
 }
 
 function masterGain(): number {
@@ -33,7 +45,8 @@ function noiseBuffer(ctx: AudioContext, seconds: number, brown: boolean): AudioB
   let seed = 4242;
   let last = 0;
   for (let i = 0; i < data.length; i++) {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    // Math.imul keeps all 32 bits; a plain multiply loses the low bits past 2^53 and the noise repeats every quarter second.
+    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     const white = (seed / 0x7fffffff) * 2 - 1;
     if (brown) {
       last = (last + 0.02 * white) / 1.02;
@@ -46,12 +59,14 @@ function noiseBuffer(ctx: AudioContext, seconds: number, brown: boolean): AudioB
 }
 
 function build(board: BoardId): Room | null {
-  if (board === "felt" || typeof window === "undefined" || typeof window.AudioContext !== "function") return null;
-  const ctx = new AudioContext();
+  if (board === "felt") return null;
+  const ctx = context();
+  if (!ctx) return null;
   const out = ctx.createGain();
   out.gain.value = masterGain();
   out.connect(ctx.destination);
   const timers: number[] = [];
+  const sources: AudioScheduledSourceNode[] = [];
 
   const bed = (type: BiquadFilterType, freq: number, gain: number, brown: boolean, q = 1) => {
     const src = ctx.createBufferSource();
@@ -65,6 +80,7 @@ function build(board: BoardId): Room | null {
     g.gain.value = gain;
     src.connect(filter).connect(g).connect(out);
     src.start();
+    sources.push(src);
     return g;
   };
   const tone = (freq: number, gain: number, type: OscillatorType = "sine") => {
@@ -75,6 +91,7 @@ function build(board: BoardId): Room | null {
     g.gain.value = gain;
     osc.connect(g).connect(out);
     osc.start();
+    sources.push(osc);
     return { osc, g };
   };
   const wobble = (param: AudioParam, rate: number, depth: number) => {
@@ -84,8 +101,11 @@ function build(board: BoardId): Room | null {
     g.gain.value = depth;
     lfo.connect(g).connect(param);
     lfo.start();
+    sources.push(lfo);
   };
   const chirp = (from: number, to: number, dur: number, gain: number) => {
+    // A paused context keeps its clock still: chirps queued meanwhile would all play at once on resume.
+    if (ctx.state !== "running" || closed.has(out)) return;
     const t = ctx.currentTime + 0.01;
     const osc = ctx.createOscillator();
     osc.frequency.setValueAtTime(from, t);
@@ -134,13 +154,21 @@ function build(board: BoardId): Room | null {
       if (n % 5 === 1 || n % 5 === 3) chirp(2349 + (n % 7) * 60, 2300, 0.6, 0.006);
     });
   }
-  return { ctx, out, timers };
+  return { ctx, out, timers, sources };
 }
 
 function close(room: Room | null): void {
   if (!room) return;
   room.timers.forEach((t) => window.clearInterval(t));
-  void room.ctx.close().catch(() => {});
+  closed.add(room.out);
+  for (const src of room.sources) {
+    try {
+      src.stop();
+    } catch {
+      // Already stopped.
+    }
+  }
+  room.out.disconnect();
 }
 
 /** Plays the board's room sound while the player has it on. Mount once, with the table. */

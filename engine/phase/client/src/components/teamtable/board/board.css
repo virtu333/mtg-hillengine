@@ -17,7 +17,8 @@
    shadow pads the backing without moving the text. */
 .tt[data-board]:not([data-board="felt"]) :is(.tt-event, .tt-reveal, .tt-sline),
 .tt[data-board]:not([data-board="felt"]) div:has(> .tt-strip) > span:first-child {
-  background: var(--tt-board-scrim);
+  /* !important: the event line sets its own transparent background inline. */
+  background: var(--tt-board-scrim) !important;
   box-shadow: 0 0 0 6px var(--tt-board-scrim);
   border-radius: 6px;
 }
