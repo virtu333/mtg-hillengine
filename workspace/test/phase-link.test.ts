@@ -24,6 +24,9 @@ describe('Play link into the game client', () => {
     expect(bot.searchParams.get('read')).toBe('full');
     const mate = new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'teammate', match: 'bo3', read: 'full' }));
     expect(mate.searchParams.get('read')).toBeNull();
+    const closed = new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'bot', match: 'bo3', read: 'standard', lists: 'closed' }));
+    expect(closed.searchParams.get('lists')).toBe('closed');
+    expect(bot.searchParams.get('lists')).toBeNull();
   });
 
   it('only offers decks the feed carries', () => {

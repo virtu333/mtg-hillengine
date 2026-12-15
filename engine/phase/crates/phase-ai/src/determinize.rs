@@ -170,7 +170,18 @@ pub fn determinize_opponents_with_belief(
                 .len()
                 .saturating_sub(hand_slots);
             let mut hand = belief.sample_hand(opponent, &mut pool, hand_slots, known_in_hand, rng);
+            // CR 401.5: the first library slot is the top card when the AI
+            // doesn't know the top; evidence about it weights that slot.
+            let top_is_unknown = slots
+                .get(hand_slots)
+                .is_some_and(|id| sim.library_of(opponent).front() == Some(id));
+            let top = if top_is_unknown {
+                belief.sample_top(opponent, &mut pool, rng)
+            } else {
+                None
+            };
             pool.shuffle(rng);
+            hand.extend(top);
             hand.append(&mut pool);
             pool = hand;
         } else {
@@ -525,6 +536,45 @@ mod tests {
             a.cards.iter().all(|c| (0.35..0.65).contains(&c.chance)),
             "{a:?}"
         );
+    }
+
+    #[test]
+    fn read_history_records_end_of_turn_once_and_reveals() {
+        use crate::hand_reading::{HandReading, ObservationLog, ReadHistory, ReadReason};
+        use engine::types::phase::Phase;
+        let mut state = GameState::new_two_player(9);
+        set_deck(
+            &mut state,
+            PlayerId(1),
+            vec![deck_entry("Alpha", 2), deck_entry("Beta", 2)],
+        );
+        let first = add(&mut state, PlayerId(1), "Alpha", Zone::Hand);
+        add(&mut state, PlayerId(1), "Beta", Zone::Hand);
+        add(&mut state, PlayerId(1), "Alpha", Zone::Library);
+        add(&mut state, PlayerId(1), "Beta", Zone::Library);
+        state.turn_number = 2;
+        state.active_player = PlayerId(1);
+        state.phase = Phase::End;
+        let reading = HandReading::new(HandReading::STANDARD);
+        let log = ObservationLog::default();
+        let mut history = ReadHistory::default();
+        history.update(&log, &state, PlayerId(0), &reading, 16, 1);
+        history.update(&log, &state, PlayerId(0), &reading, 16, 1);
+        assert_eq!(history.records().len(), 1);
+        assert_eq!(history.records()[0].reason, ReadReason::EndOfTurn);
+        assert_eq!(history.records()[0].opponent, 1);
+
+        // CR 701.20a: a revealed hand card is a new checkpoint, read as certain.
+        state.revealed_cards.insert(first);
+        history.update(&log, &state, PlayerId(0), &reading, 16, 1);
+        assert_eq!(history.records().len(), 2);
+        let reveal = &history.records()[1];
+        assert_eq!(reveal.reason, ReadReason::Reveal);
+        assert!(reveal
+            .read
+            .cards
+            .iter()
+            .any(|c| c.name == "Alpha" && c.chance == 1.0));
     }
 
     fn rng(seed: u64) -> ChaCha20Rng {

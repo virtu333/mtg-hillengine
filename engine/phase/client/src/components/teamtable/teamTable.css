@@ -464,6 +464,8 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-over-title { font-size: 28px; font-weight: 700; }
 .tt-over-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 4px; }
 .tt-over-actions .tt-btn { min-width: 0; height: 46px; font-size: 15px; }
+.tt-link { margin-right: auto; border: 0; background: transparent; padding: 0; font-size: 13px; color: var(--tt-muted); }
+.tt-link:hover { color: var(--tt-text-2); text-decoration: underline; }
 .tt-notes { display: flex; flex-direction: column; gap: 14px; }
 .tt-notes label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
 .tt-notes textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
@@ -473,6 +475,13 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-notes-tags button.on { background: var(--tt-text); color: #17181c; border-color: var(--tt-text); font-weight: 600; }
 .tt-notes-status { font-size: 12px; color: #9bd3ae; min-height: 16px; }
 .tt-notes-status.bad { color: #e8a87c; }
+.tt-report { display: flex; flex-direction: column; gap: 10px; }
+.tt-report label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
+.tt-report textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-report-foot { display: flex; align-items: center; gap: 8px; }
+.tt-report-foot .tt-notes-status { flex: 1; }
+.tt-report-foot .tt-pill:disabled { opacity: 0.5; }
+.tt-menu .tt-report { width: 340px; padding: 6px; }
 
 /* ── Sideboarding ─────────────────────────────────────── */
 .tt-sb { position: absolute; inset: 0; z-index: 36; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 48%, var(--tt-felt-0) 0%, var(--tt-felt-1) 70%, var(--tt-felt-2) 100%); }

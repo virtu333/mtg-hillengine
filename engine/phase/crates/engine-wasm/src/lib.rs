@@ -1150,6 +1150,49 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
+thread_local! {
+    /// Fork: what a hand-reading AI thought its opponents held, over the
+    /// match (`phase_ai::hand_reading::ReadHistory`), for the after-match
+    /// review. Cleared when a game is installed.
+    static AI_HAND_READS: RefCell<phase_ai::hand_reading::ReadHistory> =
+        RefCell::new(phase_ai::hand_reading::ReadHistory::default());
+}
+
+/// Sampled worlds per recorded read.
+const HAND_READ_SAMPLES: u32 = 48;
+
+/// Fork: record the hand-reading AI's read at a checkpoint (the end of an
+/// opponent's turn, or a reveal). Reads only what `observer` may see.
+fn note_hand_reads(
+    state: &GameState,
+    config: &phase_ai::config::AiConfig,
+    session: &AiSession,
+    observer: PlayerId,
+) {
+    let Some(reading) = config.hand_reading.as_ref() else {
+        return;
+    };
+    let mut log = session
+        .hand_observations
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    log.observe(state);
+    let seed = state.rng_seed ^ u64::from(state.turn_number);
+    AI_HAND_READS.with(|reads| {
+        reads
+            .borrow_mut()
+            .update(&log, state, observer, reading, HAND_READ_SAMPLES, seed);
+    });
+}
+
+/// Fork: the hand-reading AI's reads so far this match, oldest first:
+/// `[{ game, turn, opponent, reason: "end_of_turn" | "reveal", read: { hand_size,
+/// cards: [{ name, chance }], evidence: [{ kind, turn, ... }], lists } }]`.
+#[wasm_bindgen]
+pub fn get_ai_hand_reads() -> JsValue {
+    AI_HAND_READS.with(|reads| to_js(reads.borrow().records()))
+}
+
 /// Fork: the AI config for a difficulty label, with any hand-reading options
 /// the label carries (`phase_ai::hand_reading::LabelOptions`).
 fn labeled_ai_config(
@@ -1306,6 +1349,7 @@ fn clear_ai_session_cache() {
         cache.clear();
         cell.set(cache);
     });
+    AI_HAND_READS.with(|reads| *reads.borrow_mut() = Default::default());
     clear_llm_memories();
 }
 
@@ -10661,6 +10705,7 @@ pub fn get_ai_action_proposal(difficulty: &str, player_id: u8) -> Result<JsValue
         let config = labeled_ai_config(difficulty, ai_difficulty, state.players.len() as u8);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
+        note_hand_reads(state, &config, &session, semantic_owner);
         let Some(action) =
             choose_action_with_issued_contract(state, &config, &mut rng, &session, &contract)
         else {
@@ -10705,6 +10750,7 @@ pub fn get_ai_tactical_action_proposal(
         config.search.time_budget_ms = Some(0);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
+        note_hand_reads(state, &config, &session, semantic_owner);
         let Some(action) =
             choose_action_with_issued_contract(state, &config, &mut rng, &session, &contract)
         else {
@@ -10737,6 +10783,7 @@ pub fn get_ai_action_proposal_with_diagnostics(
         let config = labeled_ai_config(difficulty, ai_difficulty, state.players.len() as u8);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
+        note_hand_reads(state, &config, &session, semantic_owner);
         let selection = match goldfish_answer(difficulty, state, &contract) {
             Some(action) => phase_ai::search::AiDecisionSelection {
                 receipt: Some(phase_ai::decision_receipt::direct_receipt(
@@ -10787,6 +10834,7 @@ pub fn get_ai_tactical_action_proposal_with_diagnostics(
         config.search.time_budget_ms = Some(0);
         let mut rng = rand::rng();
         let session = ai_session_for(state);
+        note_hand_reads(state, &config, &session, semantic_owner);
         let selection = match goldfish_answer(difficulty, state, &contract) {
             Some(action) => phase_ai::search::AiDecisionSelection {
                 receipt: Some(phase_ai::decision_receipt::direct_receipt(

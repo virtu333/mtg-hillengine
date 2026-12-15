@@ -165,7 +165,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
-  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, read }, () => saveLast({ deckId: deck?.id, opponent, match, assist, read }));
+  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, read, lists }, () => saveLast({ deckId: deck?.id, opponent, match, assist, read, lists }));
   const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
     saveLast({ deckId: deck?.id, mode, questionId, opponent, match, assist, lists });
     lobby.refresh();
@@ -277,7 +277,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           <span className="small muted">Hand reading</span>
           <div className="col" style={{ gap: 6 }}>
             <Seg value={read} set={setRead} opts={[['counts', 'Counts'], ['standard', 'Standard'], ['full', 'Full'], ['perfect', 'Sees all']]} />
-            <span className="small muted">{read === 'perfect' ? 'Sees your hand and both libraries, as Phase ships.' : read === 'counts' ? 'Knows your list, not your hand. Reads nothing into your plays.' : read === 'full' ? 'Knows your list, not your hand. Reads your plays and passes fully.' : 'Knows your list, not your hand. Reads your plays and passes, cautiously.'}</span>
+            <span className="small muted">{read === 'perfect' ? 'Sees your hand and both libraries, as Phase ships.' : `${lists === 'closed' ? "Knows you're on one of the team's decks, not which, and not your hand." : 'Knows your list, not your hand.'} ${read === 'counts' ? 'Reads nothing into your plays.' : read === 'full' ? 'Reads your plays and passes fully.' : 'Reads your plays and passes, cautiously.'}`}</span>
           </div>
         </>}
         {opponent !== 'goldfish' && <>
@@ -287,7 +287,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
             <span className="small muted">{ASSIST_INFO[assist].line}</span>
           </div>
         </>}
-        {teammate && <>
+        {(teammate || (opponent === 'bot' && read !== 'perfect')) && <>
           <span className="small muted">Lists</span>
           <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
         </>}

@@ -448,6 +448,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // A review match never counts, so it can't be filed as counted or under a question.
     const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const read = PLAY_READS.find((r) => r === b.read);
+    const lists = b.lists === 'closed' ? 'closed' : 'open';
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
 
     if (opponent === 'teammate' && b.host === true) {
@@ -457,7 +458,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         closeOpenGamesOf(player);
         pruneOpenGames();
         const g: OpenGame = {
-          id: store.newId(), host: player, versionId: v.id, format: deck.format, match, assist, lists: b.lists === 'closed' ? 'closed' : 'open',
+          id: store.newId(), host: player, versionId: v.id, format: deck.format, match, assist, lists,
           mode, ...(q ? { questionId: q.id } : {}), code: freshLobbyCode(), status: 'open', createdAt: now(),
         };
         store.put('openGames', g);
@@ -469,7 +470,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, read }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------
@@ -1231,19 +1232,42 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json(saved);
   });
 
-  // ---------- game table reports (hang detection) ----------
+  // ---------- game table reports (hangs and player reports) ----------
   const MAX_TABLE_REPORTS = 1000;
+  const MAX_REPORT_LOG = 40;
+  const reportKey = (v: unknown) => {
+    if (v == null) return undefined;
+    if (typeof v !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(v)) throw bad('key must be the game code and generation.');
+    return v;
+  };
+  const promptKind = (v: unknown, required: boolean) => {
+    if (v == null && !required) return undefined;
+    if (typeof v !== 'string' || !/^[A-Za-z]{1,60}$/.test(v)) throw bad('prompt must be the prompt kind.');
+    return v;
+  };
   app.post('/api/auth/table-reports', async (c) => {
     const p = c.get('player');
     if (!p) return c.json({ error: 'Sign in required.' }, 401);
     const b = await readJson(c);
-    if (typeof b.prompt !== 'string' || !/^[A-Za-z]{1,60}$/.test(b.prompt)) throw bad('prompt must be the prompt kind.');
-    if (typeof b.waited !== 'number' || !Number.isFinite(b.waited) || b.waited < 0 || b.waited > 86400) throw bad('waited must be seconds.');
-    if (b.key != null && (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key))) throw bad('key must be the game code and generation.');
-    const r: TableReport = {
-      id: store.newId(), player: p.name, key: b.key ?? undefined, prompt: b.prompt,
-      waited: Math.round(b.waited), table: b.table === 'phase' ? 'phase' : 'new', createdAt: now(),
-    };
+    const table = b.table === 'phase' ? 'phase' as const : 'new' as const;
+    let r: TableReport;
+    if (b.kind === 'player') {
+      if (typeof b.note !== 'string' || !b.note.trim() || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
+      if (b.turn != null && (!Number.isInteger(b.turn) || b.turn < 0 || b.turn > 10000)) throw bad('turn must be a whole number.');
+      if (b.step != null && (typeof b.step !== 'string' || !/^[A-Za-z]{1,40}$/.test(b.step))) throw bad('step must be the step name.');
+      if (b.log != null && (!Array.isArray(b.log) || b.log.length > MAX_REPORT_LOG || b.log.some((l: unknown) => typeof l !== 'string' || l.length > 500))) throw bad(`log must be at most ${MAX_REPORT_LOG} lines of text.`);
+      if (b.client != null && (typeof b.client !== 'string' || b.client.length > 80)) throw bad('client must be the build, 80 characters at most.');
+      if (b.mode != null && (typeof b.mode !== 'string' || !/^[a-z-]{1,20}$/.test(b.mode))) throw bad('mode must be the game mode.');
+      r = {
+        id: store.newId(), kind: 'player', player: p.name, key: reportKey(b.key), prompt: promptKind(b.prompt, false),
+        table, note: b.note.trim(), turn: b.turn ?? undefined, step: b.step ?? undefined, log: b.log ?? [],
+        client: b.client ?? undefined, mode: b.mode ?? undefined, createdAt: now(),
+      };
+    } else {
+      const prompt = promptKind(b.prompt, true);
+      if (typeof b.waited !== 'number' || !Number.isFinite(b.waited) || b.waited < 0 || b.waited > 86400) throw bad('waited must be seconds.');
+      r = { id: store.newId(), kind: 'hang', player: p.name, key: reportKey(b.key), prompt, waited: Math.round(b.waited), table, createdAt: now() };
+    }
     store.transaction(() => {
       store.put('tableReports', r);
       const all = store.all<TableReport>('tableReports');
@@ -1251,9 +1275,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     });
     return c.json(r, 201);
   });
+  /** Newest first, each with where to look at its game: the recorded decisions (blind review) and the match. */
   app.get('/api/table-reports', (c) => {
     adminOnly(c);
-    return c.json(store.all<TableReport>('tableReports').reverse());
+    const logs = new Map<string, string>();
+    for (const l of store.all<{ recordId: string }>('decisionLogs')) logs.set(matchKey(l.recordId), l.recordId);
+    const matches = new Map<string, Match>();
+    for (const m of store.all<Match>('matches')) if (m.source === 'engine' && m.engine?.recordId) matches.set(matchKey(m.engine.recordId), m);
+    return c.json(store.all<TableReport>('tableReports').reverse().map((r) => {
+      const m = r.key ? matches.get(r.key) : undefined;
+      return { ...r, kind: r.kind ?? 'hang', recordId: r.key ? logs.get(r.key) : undefined, matchId: m?.id, sessionId: m?.sessionId };
+    }));
   });
 
   // ---------- engine ingest ----------

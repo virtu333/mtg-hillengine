@@ -22,8 +22,9 @@ interface Detail extends Summary {
   source?: { matchId?: string; sessionId?: string; seat: number; player?: string };
 }
 
-export function ReviewPage({ id }: { id?: string }) {
-  if (id === 'new') return <Picker />;
+export function ReviewPage({ id, sub }: { id?: string; sub?: string }) {
+  // #/review/new/<recordId> opens that game's decisions (from a table report).
+  if (id === 'new') return <Picker key={sub} initial={sub} />;
   if (id) return <ReviewView id={id} />;
   return <ReviewList />;
 }
@@ -60,10 +61,10 @@ const Table = ({ title, children }: { title?: string; children: ReactNode }) => 
 
 // ---------- picking ----------
 
-function Picker() {
+function Picker({ initial }: { initial?: string }) {
   const { data: logs, error } = useApi<{ recordId: string; receivedAt: string; players: string[]; games: number }[]>('/review/logs');
-  const [recordId, setRecordId] = useState<string>();
-  if (recordId) return <DecisionPicker recordId={recordId} onBack={() => setRecordId(undefined)} />;
+  const [recordId, setRecordId] = useState<string | undefined>(initial);
+  if (recordId) return <DecisionPicker recordId={recordId} onBack={() => (initial ? go('review', 'new') : setRecordId(undefined))} />;
   return (
     <>
       <div className="bar"><a href="#/review">Review</a><span className="muted">/</span><h1>Pick a decision</h1></div>

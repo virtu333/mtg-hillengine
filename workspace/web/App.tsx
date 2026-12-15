@@ -62,7 +62,7 @@ export function App() {
             {page === 'sideboarding' && <GuidesPage id={id} />}
             {page === 'questions' && <QuestionsPage />}
             {page === 'packets' && <PacketsPage id={id} />}
-            {page === 'review' && <ReviewPage id={id} />}
+            {page === 'review' && <ReviewPage id={id} sub={route[2]} />}
             {page === 'profile' && (me ? <ProfilePage /> : <Login meta={meta} onDone={refresh} />)}
           </main>
         </div>
