@@ -39,7 +39,8 @@ function visible(el: Element): boolean {
  */
 export function hasPromptControl(root: ParentNode = document): boolean {
   if ([...root.querySelectorAll(CONTROL_SELECTOR)].some(visible)) return true;
-  return [...root.querySelectorAll("button:not([disabled])")].some((b) => !b.closest(".tt, .tt-stuck") && visible(b));
+  // The log panel's own buttons (copy, close, filters) answer nothing.
+  return [...root.querySelectorAll("button:not([disabled])")].some((b) => !b.closest(".tt, .tt-stuck, [data-game-log]") && visible(b));
 }
 
 /** Prompts the watchdog looks at: one the player must answer that isn't a board prompt. */

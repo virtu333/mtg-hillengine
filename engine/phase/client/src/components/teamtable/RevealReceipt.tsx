@@ -8,7 +8,7 @@ import { CardFace } from "./CardFace.tsx";
 import { useTableStore } from "./tableStore.ts";
 
 /** How long a reveal stays face up beside the event line. */
-const SHOW_MS = 10_000;
+const SHOW_MS = 20_000;
 const MAX_FACES = 4;
 
 export interface Reveal {
@@ -27,8 +27,8 @@ export function latestReveal(events: readonly GameEvent[], objects: Record<strin
     const event = events[i];
     if (event.type !== "CardsRevealed") continue;
     const ids = event.data.card_ids ?? [];
-    if (ids.some((id) => objects?.[id]?.zone === "Library")) return null;
-    if (event.data.card_names.length === 0) return null;
+    if (ids.some((id) => objects?.[id]?.zone === "Library")) continue;
+    if (event.data.card_names.length === 0) continue;
     return { player: event.data.player, ids, names: event.data.card_names };
   }
   return null;

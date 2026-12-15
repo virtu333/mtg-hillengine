@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { GameObject, ManaCost, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
@@ -23,8 +23,18 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
   const hand = useGameStore((s) => s.gameState?.players[playerId]?.hand);
   const objects = useGameStore((s) => s.gameState?.objects);
   const legalActionsByObject = useGameStore((s) => s.legalActionsByObject);
-  // The engine's cost for each castable card, after reductions and taxes.
-  const spellCosts = useGameStore((s) => s.spellCosts);
+  // The engine's cost for each castable card, after reductions and taxes. It
+  // comes with your priority; between your windows the last figures stay.
+  const liveCosts = useGameStore((s) => s.spellCosts);
+  const gameNumber = useGameStore((s) => s.gameState?.game_number ?? 1);
+  const [cached, setCached] = useState({ game: gameNumber, costs: liveCosts });
+  useEffect(() => {
+    setCached((prev) => {
+      if (Object.keys(liveCosts).length > 0) return { game: gameNumber, costs: liveCosts };
+      return prev.game === gameNumber ? prev : { game: gameNumber, costs: liveCosts };
+    });
+  }, [liveCosts, gameNumber]);
+  const spellCosts = cached.game === gameNumber ? cached.costs : liveCosts;
   const priority = useGameStore((s) => s.waitingFor?.type === "Priority");
   // A card being cast (choosing targets, paying) waits on the stack side, not in hand.
   // The card being cast already shows on the stack while its targets, modes

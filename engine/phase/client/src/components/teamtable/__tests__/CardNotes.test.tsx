@@ -83,6 +83,7 @@ describe("team table: reveal receipt", () => {
     const objects = { 21: elf, 22: top };
     const reveal = (ids: number[], names: string[]) => ({ type: "CardsRevealed", data: { player: 1, card_ids: ids, card_names: names } }) as GameEvent;
     expect(latestReveal([reveal([22], ["Forest"])], objects)).toBeNull();
+    expect(latestReveal([reveal([21], ["Elvish Archdruid"]), reveal([22], ["Forest"])], objects)?.ids).toEqual([21]);
     expect(latestReveal([reveal([21], ["Elvish Archdruid"])], objects)).toEqual({ player: 1, ids: [21], names: ["Elvish Archdruid"] });
 
     const state = buildGameState({ players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })], objects });

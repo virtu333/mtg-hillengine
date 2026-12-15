@@ -150,7 +150,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
   // counters) shows from under its neighbour.
   const layer = (i: number): React.CSSProperties | undefined => (gap < 0 ? { zIndex: slots.length - i } : undefined);
   return (
-    <div className="tt-row" style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
+    <div className={gap < 0 ? "tt-row tt-crowd" : "tt-row"} style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
       {slots.map((slot, i) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} size={size} />;
         const { marks, chip } = marksFor(slot.memberIds);

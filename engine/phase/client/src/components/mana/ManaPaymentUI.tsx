@@ -27,6 +27,7 @@ import {
   manaGroupTooltip,
 } from "../../viewmodel/manaPoolGroups.ts";
 import type { ManaRestriction, ManaSpellGrant } from "../../adapter/types.ts";
+import { manaPenaltyText } from "../../viewmodel/manaPenalty.ts";
 
 const MANA_ORDER: ManaType[] = ["White", "Blue", "Black", "Red", "Green", "Colorless"];
 
@@ -752,21 +753,9 @@ export function ManaSourceSelectionUI() {
                     <span className="text-xs text-amber-200">
                       {t("manaSourceSelection.sacrifice")}
                     </span>
-                  ) : typeof selection.penalty === "object" && "PaysLifeOnActivation" in selection.penalty ? (
+                  ) : manaPenaltyText(t, selection.penalty) ? (
                     <span className="text-xs text-amber-200">
-                      {selection.penalty.PaysLifeOnActivation.fixed_amount != null
-                        ? t("manaSourceSelection.paysLife", {
-                            count: selection.penalty.PaysLifeOnActivation.fixed_amount,
-                          })
-                        : t("manaSourceSelection.paysLifeVariable")}
-                    </span>
-                  ) : typeof selection.penalty === "object" && "DealsDamageOnResolution" in selection.penalty ? (
-                    <span className="text-xs text-amber-200">
-                      {selection.penalty.DealsDamageOnResolution.fixed_amount != null
-                        ? t("manaSourceSelection.dealsDamage", {
-                            count: selection.penalty.DealsDamageOnResolution.fixed_amount,
-                          })
-                        : t("manaSourceSelection.dealsDamageVariable")}
+                      {manaPenaltyText(t, selection.penalty)}
                     </span>
                   ) : null}
                 </button>
