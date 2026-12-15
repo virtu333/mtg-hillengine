@@ -17,8 +17,8 @@ interface Put {
   lossReason?: string;
 }
 
-/** The workspace: the GET answers when the test says so; PUTs are recorded. */
-function workspace(saved: { game: number; note: string; lossReason?: string }[]) {
+/** The workspace: the GET answers when the test says so; PUTs are recorded (and fail with `putOk: false`). */
+function workspace(saved: { game: number; note: string; lossReason?: string }[], { putOk = true } = {}) {
   let answer: (rows: unknown) => void = () => {};
   const puts: Put[] = [];
   vi.stubGlobal(
@@ -26,7 +26,7 @@ function workspace(saved: { game: number; note: string; lossReason?: string }[])
     vi.fn((_url: string, init?: RequestInit) => {
       if (init?.method === "PUT") {
         puts.push(JSON.parse(init.body as string) as Put);
-        return Promise.resolve({ ok: true });
+        return Promise.resolve({ ok: putOk });
       }
       return new Promise((resolve) => {
         answer = () => resolve({ ok: true, json: () => Promise.resolve(saved) });
@@ -107,30 +107,16 @@ describe("game notes", () => {
     expect(ws.puts.at(-1)).toEqual({ key: "ABCD-12", game: 1, note: "Kept a one-lander", lossReason: "Mulligans and draws" });
   });
 
-  it("holds a note typed before a failed read until the saved note is read", async () => {
+  it("takes no typing while the saved note can't be read", async () => {
     const ws = flakyWorkspace([{ game: 1, note: "old", lossReason: "Matchup" }]);
     render(<GameNotes matchKey="ABCD-13" game={1} lost />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "new" } });
-    await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(ws.puts).toEqual([]);
-
     await act(async () => vi.advanceTimersByTimeAsync(4000));
     expect(ws.reads()).toBe(2);
-    expect(screen.getByRole("textbox")).toHaveValue("new");
-    expect(ws.puts).toEqual([{ key: "ABCD-13", game: 1, note: "new", lossReason: "Matchup" }]);
-  });
-
-  it("keeps what was typed before the saved note loads", async () => {
-    const ws = workspace([{ game: 1, note: "old", lossReason: "Matchup" }]);
-    render(<GameNotes matchKey="ABCD-4" game={1} lost />);
-
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "new" } });
-    await act(async () => {
-      ws.load();
-      await vi.advanceTimersByTimeAsync(2000);
-    });
-    expect(screen.getByRole("textbox")).toHaveValue("new");
-    expect(ws.puts).toEqual([{ key: "ABCD-4", game: 1, note: "new", lossReason: "Matchup" }]);
+    expect(screen.getByRole("textbox")).toHaveValue("old");
+    expect(ws.puts).toEqual([]);
   });
 
   // Ready in sideboarding remounts the notes box; the saved copy it reads can
@@ -190,12 +176,17 @@ describe("game notes", () => {
   });
 
   it("sends text a closed box never got to send from the next box", async () => {
-    // Typed before the saved note loaded, then Ready closed the box.
-    const first = workspace([]);
+    // Typed, then Ready closed the box and its save failed.
+    const first = workspace([], { putOk: false });
     const { unmount } = render(<GameNotes matchKey="ABCD-11" game={1} lost />);
+    await act(async () => {
+      first.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     unmount();
-    expect(first.puts).toEqual([]);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(first.puts).toEqual([{ key: "ABCD-11", game: 1, note: "Flooded.", lossReason: "" }]);
 
     const second = workspace([]);
     render(<GameNotes matchKey="ABCD-11" game={1} lost />);
@@ -229,5 +220,50 @@ describe("game notes", () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
     expect(ws.puts.at(-1)).toEqual({ key: "ABCD-9", game: 1, note: "Flooded twice.", lossReason: "Mulligans and draws" });
+  });
+  // Outside review 2026-12-15 (second round): typing while the saved note
+  // was still loading replaced it, unseen, once it arrived.
+  it("takes no typing until the saved note is read, so it can't be replaced unseen", async () => {
+    const ws = workspace([{ game: 1, note: "old", lossReason: "Matchup" }]);
+    render(<GameNotes matchKey="ABCD-14" game={1} lost />);
+    const box = screen.getByRole("textbox");
+    expect(box).toHaveAttribute("readonly");
+    fireEvent.change(box, { target: { value: "new" } });
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(box).toHaveValue("old");
+    expect(box).not.toHaveAttribute("readonly");
+    expect(ws.puts.filter((p) => p.note === "new")).toEqual([]);
+  });
+
+  // Same review: a reason saved alone showed "Saved to the workspace" while
+  // the note written earlier was still waiting to be sent.
+  it("says Saved only once the note is sent as well", async () => {
+    // A note this page wrote whose save failed, then the box closed.
+    const first = workspace([], { putOk: false });
+    const { unmount } = render(<GameNotes matchKey="ABCD-15" game={1} lost />);
+    await act(async () => {
+      first.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    unmount();
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+
+    // The next box can't read the saved note at first.
+    const ws = flakyWorkspace([{ game: 1, note: "" }]);
+    render(<GameNotes matchKey="ABCD-15" game={1} lost />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts).toEqual([{ key: "ABCD-15", game: 1, lossReason: "Mulligans and draws" }]);
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.at(-1)).toEqual({ key: "ABCD-15", game: 1, note: "Flooded.", lossReason: "Mulligans and draws" });
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
   });
 });

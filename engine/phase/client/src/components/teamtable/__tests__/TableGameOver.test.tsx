@@ -52,9 +52,13 @@ describe("team table game over", () => {
     over(1);
     show("online");
     expect(screen.getByText("Ana won the match 2–1")).toBeInTheDocument();
+    // The note box takes typing once the earlier note (none here) has loaded.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     fireEvent.change(screen.getByRole("textbox", { name: "Notes on game 3" }), { target: { value: "Flooded." } });
     fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
-    // Saved once the earlier note (none here) has loaded, after the save delay.
+    // Saved after the save delay.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });

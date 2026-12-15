@@ -89,12 +89,11 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   const [note, setNote] = useState(() => written.get(id)?.note ?? "");
   const [reason, setReason] = useState(() => written.get(id)?.reason ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved" | "failed">("");
-  // The saved copy couldn't be read (yet): the note box waits for it, so a note
-  // typed now can't replace one the player hasn't seen.
-  const [readFailed, setReadFailed] = useState(false);
-  // A save sends both fields, so nothing is sent until the saved note is in
-  // (or can't be read): an earlier save would blank the field not yet loaded.
-  // What the player changed before then wins over it, field by field.
+  // The saved copy is read: until then the note box takes no typing, so a note
+  // can't replace one the player hasn't seen (a slow read or a failed one).
+  const [readOk, setReadOk] = useState(false);
+  // Nothing is sent until the saved copy is in or can't be read. A reason
+  // picked before then wins over the saved one.
   const loaded = useRef(false);
   // Whether the saved copy was read. Until it is, a save sends only a reason
   // this page picked, and the workspace keeps the note as it is.
@@ -135,13 +134,20 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       pending.current = null;
       send(body)
         .then((r) => {
-          if (r.ok) markSent(body);
-          setStatus(r.ok ? "saved" : "failed");
+          if (!r.ok) {
+            setStatus("failed");
+            return;
+          }
+          markSent(body);
+          // Saved only once everything this page wrote is in: a reason can go
+          // ahead of a note that waits for the saved one to be read.
+          setStatus(written.get(id)?.unsent ? "saving" : "saved");
         })
         .catch(() => setStatus("failed"));
     }, SAVE_DELAY_MS);
   };
   const edit = (field: "note" | "reason", value: string) => {
+    if (field === "note" && !read.current) return;
     edited.current[field] = true;
     current.current = { ...current.current, [field]: value };
     written.set(id, { ...written.get(id), [field]: value, unsent: true });
@@ -157,12 +163,13 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     loaded.current = false;
     read.current = false;
+    setReadOk(false);
     // `saved` is the saved copy (undefined: none yet); `ok` is false when it couldn't be read.
     const finish = (saved: { note: string; lossReason?: string } | undefined, ok: boolean) => {
       if (!live) return;
       loaded.current = true;
       read.current = ok;
-      setReadFailed(!ok);
+      setReadOk(ok);
       // Per field: this mount's edit, else this page's last write, else the saved copy.
       const ours = written.get(id);
       const next = {
@@ -219,8 +226,8 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
           rows={4}
           maxLength={2000}
           value={note}
-          readOnly={readFailed}
-          placeholder={readFailed ? "Loading your saved note…" : "Keeps, key turns, what you'd board differently"}
+          readOnly={!readOk}
+          placeholder={readOk ? "Keeps, key turns, what you'd board differently" : "Loading your saved note…"}
           onChange={(e) => edit("note", e.target.value)}
         />
       </label>
