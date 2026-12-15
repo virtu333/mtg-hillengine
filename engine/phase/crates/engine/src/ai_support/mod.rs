@@ -1495,7 +1495,11 @@ enum FlatPriorityActionClass {
 fn classify_flat_priority_action(action: &GameAction) -> FlatPriorityActionClass {
     match action {
         GameAction::PassPriority => FlatPriorityActionClass::Pass,
-        GameAction::CastSpell { .. } => FlatPriorityActionClass::CastSpell,
+        // CR 400.11b: using a Wish permission starts playing a card, so it
+        // counts like a castable spell.
+        GameAction::CastSpell { .. } | GameAction::PlayFromOutsideGame => {
+            FlatPriorityActionClass::CastSpell
+        }
         GameAction::ActivateAbility {
             source_id,
             ability_index,

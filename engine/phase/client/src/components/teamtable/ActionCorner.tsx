@@ -134,8 +134,8 @@ interface ActionCornerProps {
  * Bottom right: one button that says what it does, and a small arrow for the
  * other ways to pass. Anything switched on shows as a gold pill above, and a
  * click on the pill turns it off. Rare stack windows this table doesn't draw
- * itself (a paused Resolve All run, ending a continuous effect, a companion)
- * use Phase's own action panel.
+ * itself (a paused Resolve All run, ending a continuous effect, a companion,
+ * a Wish to use) use Phase's own action panel.
  */
 export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const waitingFor = useGameStore((s) => s.waitingFor);
@@ -148,6 +148,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const myTurn = useGameStore((s) => s.gameState?.active_player) === usePlayerId();
   const endOffers = useGameStore((s) => s.endContinuousEffectOffers.length);
   const companion = useGameStore((s) => s.legalActions.some((a) => a.type === "CompanionToHand"));
+  const outsideGamePlay = useGameStore((s) => s.legalActions.some((a) => a.type === "PlayFromOutsideGame"));
   const passWithheld = useGameStore(isPassWithheld);
   const autoPassRefused = useGameStore((s) => s.gameState?.derived?.auto_pass_refusal != null);
   const cancelSeats = useGameStore((s) => s.viewerInteraction?.passTurnCancelSeats?.length ?? null);
@@ -163,7 +164,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const liftedId = useTableStore((s) => s.liftedId);
   const lift = useTableStore((s) => s.lift);
 
-  const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
+  const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion || outsideGamePlay);
   if (unusualPriority) {
     return (
       <div style={{ position: "absolute", bottom: 28, right: 28, zIndex: 20 }}>

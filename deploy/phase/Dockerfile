@@ -150,6 +150,6 @@ ENV PHASE_TEAM_DECKS_URL=/feeds/team.json
 COPY --from=carried /out/html/ /usr/share/nginx/html/
 COPY --from=carried /out/builds/ /usr/share/nginx/builds/
 COPY --from=client /src/client/dist/ /usr/share/nginx/html/
-# Trimmed team client (client/src/config/teamMode.ts): Standard, Bo3, team decks.
+# Trimmed team client (client/src/config/teamMode.ts): team formats, Bo3, team decks.
 ENV PHASE_TEAM_MODE=1
 EXPOSE 8080

@@ -2579,6 +2579,7 @@ fn load_decks(state: &mut GameState, payload: &DeckPayload, registration: Regist
     state.booster_shelf = Arc::default();
     state.deck_pools.clear();
     state.outside_game_cards_brought_in.clear();
+    state.outside_game_play_permissions.clear();
     state.sideboard_submitted.clear();
 
     // CR 903.5e: Commander-style formats (Commander, Brawl, etc.) do not start
@@ -3952,7 +3953,6 @@ mod tests {
             player: PlayerId(0),
             sideboard_index: 0,
             count: 1,
-            playable_this_turn: Vec::new(),
         }];
         assert_eq!(
             outside_game_copy_printing(pool, &fetched, 1, side, face).as_deref(),
@@ -5091,7 +5091,6 @@ mod tests {
                 player: PlayerId(0),
                 sideboard_index: 0,
                 count: 1,
-                playable_this_turn: Vec::new(),
             });
         let payload = DeckPayload {
             player: PlayerDeckPayload {

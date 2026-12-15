@@ -1138,6 +1138,7 @@ pub(crate) fn kind_continuity(kind: GameActionKind) -> KindContinuity {
         | GameActionKind::ChooseSecretAgendaNames
         | GameActionKind::DeclareCompanion
         | GameActionKind::CompanionToHand
+        | GameActionKind::PlayFromOutsideGame
         | GameActionKind::DiscoverChoice
         | GameActionKind::GraveyardPaidCastChoice
         | GameActionKind::CascadeChoice
@@ -6598,6 +6599,7 @@ fn project_action_payload(
         | GameAction::KeepAllCopyTargets
         | GameAction::RollPlanarDie
         | GameAction::CompanionToHand
+        | GameAction::PlayFromOutsideGame
         | GameAction::CancelAutoPass
         | GameAction::PassParadigmOffer => {}
         GameAction::ChooseMeldPair { partner_id, .. } => {
@@ -7632,6 +7634,7 @@ fn action_code(action: &GameAction) -> InteractionActionCode {
         }
         GameAction::DeclareCompanion { .. } => InteractionActionCode::DeclareCompanion,
         GameAction::CompanionToHand => InteractionActionCode::CompanionToHand,
+        GameAction::PlayFromOutsideGame => InteractionActionCode::PlayFromOutsideGame,
         GameAction::EndContinuousEffect { .. } => InteractionActionCode::EndContinuousEffect,
         GameAction::DiscoverChoice { .. } => InteractionActionCode::DiscoverChoice,
         GameAction::GraveyardPaidCastChoice { .. } => {
@@ -13863,6 +13866,7 @@ mod continuity_tests {
             | GameActionKind::ChooseSecretAgendaNames
             | GameActionKind::DeclareCompanion
             | GameActionKind::CompanionToHand
+            | GameActionKind::PlayFromOutsideGame
             | GameActionKind::DiscoverChoice
             | GameActionKind::GraveyardPaidCastChoice
             | GameActionKind::CascadeChoice

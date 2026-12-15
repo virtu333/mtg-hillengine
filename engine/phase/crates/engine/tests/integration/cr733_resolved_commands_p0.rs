@@ -73,6 +73,18 @@ fn authority_matrix() -> Value {
             "classification": "out_of_reachable_closure",
             "reason": "Between-games play/draw answer written only by the sideboarding-step handlers and the game-over transition; no ability-cost, mana-ability or replacement-resolution writer."
         }));
+    // Fork addition: Wish's "play a card from outside the game this turn"
+    // permissions (CR 400.11b). Written by the Wish resolution, the
+    // PlayFromOutsideGame pick and its settlement at the next priority action,
+    // and cleared at cleanup and at game start.
+    matrix["fields"]
+        .as_array_mut()
+        .expect("CR733 authority matrix must contain a fields array")
+        .push(serde_json::json!({
+            "field": "outside_game_play_permissions",
+            "classification": "out_of_reachable_closure",
+            "reason": "Turn-scoped Wish permission written by the SearchOutsideGame resolution, the PlayFromOutsideGame pick, the priority-action settlement and cleanup; no ability-cost, mana-ability or replacement-resolution writer."
+        }));
     // Fork addition: the slot relabelling of a viewer projection on its way to a
     // client (`game::concealment`). Written only by `conceal_hidden_identities`
     // on that projection, never on the authoritative state.

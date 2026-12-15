@@ -822,6 +822,12 @@ fn cmp_payload(a: &GameAction, b: &GameAction) -> Ordering {
             };
             Ordering::Equal
         }
+        GameAction::PlayFromOutsideGame => {
+            let GameAction::PlayFromOutsideGame = b else {
+                unreachable!("cmp_payload: same-variant invariant");
+            };
+            Ordering::Equal
+        }
         GameAction::ChooseRoomDoor {
             object_id: a0,
             op: a1,

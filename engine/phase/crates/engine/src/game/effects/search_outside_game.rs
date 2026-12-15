@@ -8,9 +8,10 @@ use crate::types::ability::TargetFilter;
 use crate::types::ability::{Effect, EffectError, EffectKind, LibraryShuffleMode, ResolvedAbility};
 use crate::types::card_printing::DeckSection;
 use crate::types::events::GameEvent;
+use crate::types::actions::GameAction;
 use crate::types::game_state::{
     GameState, OutsideGameCardUse, OutsideGameChoiceEntry, OutsideGameChoiceSource,
-    OutsideGamePickStep, WaitingFor,
+    OutsideGamePickStep, OutsideGamePlayPermission, PickedOutsideGameCard, WaitingFor,
 };
 use crate::types::identifiers::{CardId, ObjectId};
 use crate::types::player::PlayerId;
@@ -37,48 +38,34 @@ pub fn resolve(
     let (inner_count, up_to) = count.peel_up_to();
     let count = resolve_quantity_with_targets(state, inner_count, ability).max(0) as usize;
 
+    // CR 400.11b: "You may play a card you own from outside the game this
+    // turn" (Wish) does not choose the card now: the player picks it when they
+    // play it (Wish ruling), through `GameAction::PlayFromOutsideGame`.
+    if *destination == Zone::Hand
+        && matches!(
+            ability.duration,
+            Some(crate::types::ability::Duration::UntilEndOfTurn)
+        )
+    {
+        state
+            .outside_game_play_permissions
+            .push(OutsideGamePlayPermission {
+                player: ability.controller,
+                source_id: ability.source_id,
+                filter: filter.clone(),
+                picked: None,
+            });
+        events.push(GameEvent::EffectResolved {
+            kind: EffectKind::SearchOutsideGame,
+            source_id: ability.source_id,
+            subject: None,
+        });
+        return Ok(());
+    }
+
     // CR 400.11a: Sideboard half of the candidate pool. Absent when no deck
     // pool is registered for the controller (casual play / no sideboard).
-    let mut choices: Vec<OutsideGameChoiceEntry> = state
-        .deck_pools
-        .iter()
-        .find(|pool| pool.player == ability.controller)
-        .map(|pool| {
-            pool.current_sideboard
-                .iter()
-                .enumerate()
-                .filter_map(|(sideboard_index, entry)| {
-                    let available_count = available_sideboard_count(
-                        state,
-                        ability.controller,
-                        sideboard_index,
-                        entry.count,
-                    );
-                    // CR 407.3: an ante card may not be in a sideboard in the
-                    // first place, and may not be brought in from outside the
-                    // game — so it is not offered. Deck validation already
-                    // rejects such a sideboard; this is the same rule applied
-                    // where the pool is actually consumed, for a pool that was
-                    // assembled without validation (casual play, or a deck
-                    // loaded by a path that skipped it).
-                    (available_count > 0
-                        && crate::game::filter::matches_target_filter_against_face(
-                            &entry.card,
-                            filter,
-                        )
-                        && crate::game::ante::admits_face_from_outside_game(state, &entry.card))
-                    .then(|| OutsideGameChoiceEntry {
-                        source: OutsideGameChoiceSource::Sideboard {
-                            sideboard_index,
-                            card: entry.card.clone(),
-                        },
-                        count: available_count,
-                        name: entry.card.name.clone(),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut choices = sideboard_choices(state, ability.controller, filter);
 
     // CR 702.139a + CR 400.11: a revealed companion that has not been put into
     // hand yet is still a card outside the game. It left the sideboard pool at
@@ -158,13 +145,7 @@ pub fn resolve(
         destination: *destination,
         distinct_names: *distinct_names,
         pick_step,
-        // CR 400.11b: "You may play a card you own from outside the game this
-        // turn" (Wish) parses as a search to hand for this turn only.
-        play_this_turn: *destination == Zone::Hand
-            && matches!(
-                ability.duration,
-                Some(crate::types::ability::Duration::UntilEndOfTurn)
-            ),
+        play_this_turn: false,
     };
     events.push(GameEvent::EffectResolved {
         kind: EffectKind::SearchOutsideGame,
@@ -172,6 +153,108 @@ pub fn resolve(
         subject: None,
     });
     Ok(())
+}
+
+/// CR 400.11a: the sideboard cards `player` could bring in that match
+/// `filter`: copies not already in the game, ante cards excluded (CR 407.3).
+fn sideboard_choices(
+    state: &GameState,
+    player: PlayerId,
+    filter: &TargetFilter,
+) -> Vec<OutsideGameChoiceEntry> {
+    state
+        .deck_pools
+        .iter()
+        .find(|pool| pool.player == player)
+        .map(|pool| {
+            pool.current_sideboard
+                .iter()
+                .enumerate()
+                .filter_map(|(sideboard_index, entry)| {
+                    let available_count = available_sideboard_count(
+                        state,
+                        player,
+                        sideboard_index,
+                        entry.count,
+                    );
+                    // CR 407.3: an ante card may not be in a sideboard in the
+                    // first place, and may not be brought in from outside the
+                    // game — so it is not offered. Deck validation already
+                    // rejects such a sideboard; this is the same rule applied
+                    // where the pool is actually consumed, for a pool that was
+                    // assembled without validation (casual play, or a deck
+                    // loaded by a path that skipped it).
+                    (available_count > 0
+                        && crate::game::filter::matches_target_filter_against_face(
+                            &entry.card,
+                            filter,
+                        )
+                        && crate::game::ante::admits_face_from_outside_game(state, &entry.card))
+                    .then(|| OutsideGameChoiceEntry {
+                        source: OutsideGameChoiceSource::Sideboard {
+                            sideboard_index,
+                            card: entry.card.clone(),
+                        },
+                        count: available_count,
+                        name: entry.card.name.clone(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// CR 400.11b: the first unused Wish permission of `player` with a sideboard
+/// card to pick. Only sideboard cards are offered; a revealed companion is not
+/// (it keeps its own special action).
+fn usable_permission(state: &GameState, player: PlayerId) -> Option<&OutsideGamePlayPermission> {
+    state.outside_game_play_permissions.iter().find(|permission| {
+        permission.player == player
+            && permission.picked.is_none()
+            && !sideboard_choices(state, player, &permission.filter).is_empty()
+    })
+}
+
+/// CR 400.11b: whether `player` may use a Wish permission now.
+pub(crate) fn can_play_from_outside_game(state: &GameState, player: PlayerId) -> bool {
+    usable_permission(state, player).is_some()
+}
+
+/// CR 400.11b: the finite Priority primer for using a Wish permission.
+pub(in crate::game) struct PriorityOutsideGamePlayAnnouncement {
+    _private: (),
+}
+
+/// CR 400.11b: the Priority primer when the holder has a Wish permission to
+/// use (`can_play_from_outside_game`).
+pub(in crate::game) fn priority_outside_game_play_announcement(
+    state: &GameState,
+    principal: &crate::game::engine::PriorityPrincipal,
+) -> Option<PriorityOutsideGamePlayAnnouncement> {
+    can_play_from_outside_game(state, principal.semantic_holder())
+        .then_some(PriorityOutsideGamePlayAnnouncement { _private: () })
+}
+
+/// CR 400.11b: start using a Wish permission: offer the sideboard so the
+/// player picks the card to play now. Picking nothing leaves the permission
+/// unused. `None` when the player has no permission to use.
+pub(crate) fn begin_play_from_outside_game(
+    state: &GameState,
+    player: PlayerId,
+) -> Option<WaitingFor> {
+    let permission = usable_permission(state, player)?;
+    Some(WaitingFor::OutsideGameChoice {
+        player,
+        source_id: permission.source_id,
+        choices: sideboard_choices(state, player, &permission.filter),
+        count: 1,
+        reveal: false,
+        up_to: true,
+        destination: Zone::Hand,
+        distinct_names: false,
+        pick_step: None,
+        play_this_turn: true,
+    })
 }
 
 /// CR 406.3 + CR 400.11: Collect face-up exile cards owned by the activating
@@ -274,64 +357,167 @@ pub(crate) fn put_face_up_exile_into(
 }
 
 /// CR 400.11b: record that `object_id`, just brought in from sideboard entry
-/// `sideboard_index`, may be played this turn only (Wish).
-pub(crate) fn mark_playable_this_turn(
+/// `sideboard_index`, is the card `player` picked to play now under the Wish
+/// permission granted by `source_id`.
+pub(crate) fn record_outside_game_pick(
     state: &mut GameState,
     player: PlayerId,
+    source_id: ObjectId,
     sideboard_index: usize,
     object_id: ObjectId,
 ) {
     let Some(object) = state.objects.get(&object_id) else {
         return;
     };
-    let reference = crate::types::identifiers::ObjectIncarnationRef::from_object(object);
-    if let Some(used) = state
-        .outside_game_cards_brought_in
+    let card = crate::types::identifiers::ObjectIncarnationRef::from_object(object);
+    if let Some(permission) = state
+        .outside_game_play_permissions
         .iter_mut()
-        .find(|used| used.player == player && used.sideboard_index == sideboard_index)
+        .find(|permission| {
+            permission.player == player
+                && permission.source_id == source_id
+                && permission.picked.is_none()
+        })
     {
-        used.playable_this_turn.push(reference);
+        permission.picked = Some(PickedOutsideGameCard {
+            sideboard_index,
+            card,
+            played: false,
+        });
     }
 }
 
-/// CR 400.11b + CR 514.2: a card Wish let its owner play "this turn" that is
-/// still in hand at cleanup was never played, so the permission ends and it
-/// goes back outside the game (the sideboard) before hand size is checked
-/// (CR 514.1). Phase models the permission by putting the card into hand, so
-/// this undoes that: the card leaves the game and its sideboard copy is free
-/// again. Runs at every cleanup; the record is cleared either way.
+/// CR 400.11b: how a priority action treats the picked card `object_id`.
+enum PickedCardUse {
+    /// The action casts it or plays it as a land.
+    Plays,
+    /// A mana ability: the player may make mana before playing it.
+    MakesMana,
+    /// Anything else.
+    Other,
+}
+
+fn picked_card_use(action: &GameAction, object_id: ObjectId) -> PickedCardUse {
+    let plays = match action {
+        GameAction::CastSpell { object_id: id, .. }
+        | GameAction::PlayLand { object_id: id, .. }
+        | GameAction::PlayFaceDown { object_id: id, .. }
+        | GameAction::CastSpellForFree { object_id: id, .. } => *id == object_id,
+        GameAction::CastSpellAsSneak { hand_object, .. }
+        | GameAction::CastSpellAsWebSlinging { hand_object, .. } => *hand_object == object_id,
+        _ => false,
+    };
+    if plays {
+        PickedCardUse::Plays
+    } else if action.is_mana_ability() {
+        PickedCardUse::MakesMana
+    } else {
+        PickedCardUse::Other
+    }
+}
+
+/// CR 400.11b: settle picked Wish cards before an action at priority. The
+/// player chooses the card when they play it, so a pick lasts only until the
+/// next action:
+/// - still in hand: the picker casting it or playing it marks it played; the
+///   picker's mana ability leaves it waiting; any other action, by anyone,
+///   puts it back outside the game and keeps the permission.
+/// - gone from hand: if it was played, the permission is used up; if it left
+///   some other way (a mana ability's cost), it goes back outside the game.
 ///
-/// Known gaps of the hand model: while it waits in hand the card can be
-/// discarded, pitched, cycled or shuffled away, which real Wish doesn't allow;
-/// it then stays in the game (it is no longer the recorded incarnation in
-/// hand). A revealed companion or a face-up exile card taken by Wish is not
-/// recorded, so it stays in hand.
-pub(crate) fn return_unplayed_wished_cards(state: &mut GameState) {
-    let mut returning = Vec::new();
-    for used in &mut state.outside_game_cards_brought_in {
-        for reference in std::mem::take(&mut used.playable_this_turn) {
-            returning.push((used.player, used.sideboard_index, reference));
+/// Only priority actions settle a pick: a cancelled cast puts the card back in
+/// hand, so settling during the cast's own prompts would misread it. Hand
+/// order, stops and other preferences are not game actions and are ignored.
+pub(crate) fn settle_outside_game_picks(
+    state: &mut GameState,
+    actor: PlayerId,
+    action: &GameAction,
+) {
+    if !matches!(state.waiting_for, WaitingFor::Priority { .. })
+        || action.is_submitter_scoped()
+        || state
+            .outside_game_play_permissions
+            .iter()
+            .all(|permission| permission.picked.is_none())
+    {
+        return;
+    }
+    let mut index = 0;
+    while index < state.outside_game_play_permissions.len() {
+        let permission = &state.outside_game_play_permissions[index];
+        let Some(picked) = permission.picked.clone() else {
+            index += 1;
+            continue;
+        };
+        let player = permission.player;
+        if picked_card_in_hand(state, player, &picked) {
+            let card_use = if actor == player {
+                picked_card_use(action, picked.card.object_id)
+            } else {
+                PickedCardUse::Other
+            };
+            match card_use {
+                PickedCardUse::Plays | PickedCardUse::MakesMana => {
+                    if let Some(picked) = state.outside_game_play_permissions[index].picked.as_mut()
+                    {
+                        picked.played = matches!(card_use, PickedCardUse::Plays);
+                    }
+                }
+                PickedCardUse::Other => {
+                    put_picked_card_back(state, player, &picked);
+                    state.outside_game_play_permissions[index].picked = None;
+                }
+            }
+        } else if picked.played {
+            state.outside_game_play_permissions.remove(index);
+            continue;
+        } else {
+            put_picked_card_back(state, player, &picked);
+            state.outside_game_play_permissions[index].picked = None;
+        }
+        index += 1;
+    }
+}
+
+fn picked_card_in_hand(state: &GameState, player: PlayerId, picked: &PickedOutsideGameCard) -> bool {
+    state.objects.get(&picked.card.object_id).is_some_and(|object| {
+        object.zone == Zone::Hand
+            && object.owner == player
+            && crate::types::identifiers::ObjectIncarnationRef::from_object(object) == picked.card
+    })
+}
+
+/// CR 400.11b: the picked card was not played, so it leaves the game from
+/// wherever it is and its sideboard copy is free again.
+fn put_picked_card_back(state: &mut GameState, player: PlayerId, picked: &PickedOutsideGameCard) {
+    if let Some(zone) = state
+        .objects
+        .get(&picked.card.object_id)
+        .filter(|object| object.owner == player)
+        .map(|object| object.zone)
+    {
+        zones::cease_object(state, picked.card.object_id, zone, player);
+    }
+    if let Some(position) = state
+        .outside_game_cards_brought_in
+        .iter()
+        .position(|used| used.player == player && used.sideboard_index == picked.sideboard_index)
+    {
+        let used = &mut state.outside_game_cards_brought_in[position];
+        used.count = used.count.saturating_sub(1);
+        if used.count == 0 {
+            state.outside_game_cards_brought_in.remove(position);
         }
     }
-    for (player, sideboard_index, reference) in returning {
-        let still_in_hand = state.objects.get(&reference.object_id).is_some_and(|object| {
-            crate::types::identifiers::ObjectIncarnationRef::from_object(object) == reference
-                && object.zone == Zone::Hand
-                && object.owner == player
-        });
-        if !still_in_hand {
-            continue;
-        }
-        zones::cease_object(state, reference.object_id, Zone::Hand, player);
-        if let Some(position) = state
-            .outside_game_cards_brought_in
-            .iter()
-            .position(|used| used.player == player && used.sideboard_index == sideboard_index)
-        {
-            let used = &mut state.outside_game_cards_brought_in[position];
-            used.count = used.count.saturating_sub(1);
-            if used.count == 0 && used.playable_this_turn.is_empty() {
-                state.outside_game_cards_brought_in.remove(position);
+}
+
+/// CR 514.2: Wish's "this turn" ends at cleanup. A pick that was not played
+/// goes back outside the game first, before the hand-size check (CR 514.1).
+pub(crate) fn end_outside_game_play_permissions(state: &mut GameState) {
+    for permission in std::mem::take(&mut state.outside_game_play_permissions) {
+        if let Some(picked) = permission.picked {
+            if !picked.played || picked_card_in_hand(state, permission.player, &picked) {
+                put_picked_card_back(state, permission.player, &picked);
             }
         }
     }
@@ -396,7 +582,6 @@ pub(crate) fn put_sideboard_entry_into_game(
                 player,
                 sideboard_index,
                 count: 1,
-                playable_this_turn: Vec::new(),
             });
     }
 
@@ -1044,7 +1229,6 @@ mod tests {
                 player: PlayerId(0),
                 sideboard_index: 0,
                 count: 1,
-                playable_this_turn: Vec::new(),
             });
 
         let self_view = crate::game::filter_state_for_viewer(&state, PlayerId(0));
