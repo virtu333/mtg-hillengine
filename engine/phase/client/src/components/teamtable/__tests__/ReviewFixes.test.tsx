@@ -203,6 +203,19 @@ describe("team table review fixes", () => {
     useUiStore.setState({ combatMode: null });
   });
 
+  it("does not send a block kept from an earlier prompt", () => {
+    // Creature 1 was assigned to attacker 5; the fresh prompt lets only creature 2 block.
+    useUiStore.setState({ blockerAssignments: new Map([[1, new Set([5])]]) });
+    show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [2], valid_block_targets: { 2: [5] } } } as unknown as WaitingFor);
+    const { result } = renderHook(() => useTableCombat());
+    expect(result.current.prompt?.button.text).toBe("No blocks");
+    act(() => result.current.prompt!.button.onClick());
+    now += CONFIRM_MIN_MS + 1;
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [] } });
+    expect(dispatchMock).not.toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [[1, 5]] } });
+  });
+
   it("keeps an attacker blocked after its blocker leaves", () => {
     const attacker = buildGameObject({ id: 5, card_id: 5, zone: "Battlefield", name: "Bear", controller: 1, owner: 1 });
     show({ type: "Priority", data: { player: 0 } } as WaitingFor, {

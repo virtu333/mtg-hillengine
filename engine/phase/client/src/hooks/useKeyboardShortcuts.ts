@@ -20,6 +20,7 @@ import {
 } from "../services/gameStateExport";
 import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
 import { PROMPT_SETTLE_MS } from "../components/teamtable/promptClick.ts";
+import { isTeamMode } from "../config/teamMode";
 import { togglePriorityHold } from "../game/priorityHold.ts";
 
 function isActivationKey(key: string): boolean {
@@ -282,6 +283,10 @@ export function useKeyboardShortcuts({
           // current turn's end.
           if (canCancelAutoPass) {
             dispatchAction({ type: "CancelAutoPass" });
+          } else if (isTeamMode() && waitingFor != null && waitingFor.type !== "Priority" && getCanActForWaitingState()) {
+            // mtg-hillengine fork: on the team table Enter never passes the
+            // turn past a decision that is still open (blocks, a target, an
+            // amount): that decision is answered with its own button.
           } else if (mayArmPassTurn && !gameState?.derived?.auto_pass_refusal) {
             // The same engine answer as the Pass turn button, not the manual-pass one: a seat that already passed may
             // still arm its own auto-pass.

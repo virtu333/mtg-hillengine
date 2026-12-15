@@ -9,14 +9,21 @@ import { useKeyboardShortcuts } from "../useKeyboardShortcuts";
 
 const dispatchActionMock = vi.hoisted(() => vi.fn<(action: GameAction) => Promise<void>>());
 vi.mock("../../game/dispatch", () => ({ dispatchAction: dispatchActionMock }));
+const team = vi.hoisted(() => ({ on: false }));
+vi.mock("../../config/teamMode", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../config/teamMode")>()),
+  isTeamMode: () => team.on,
+}));
 
 function Harness() {
   useKeyboardShortcuts();
   return <button type="button">Watery Grave</button>;
 }
 
-function seedPriority() {
-  const waitingFor = buildPriorityWaitingFor({ data: { player: 0 } });
+function seedPriority(decision: "Priority" | "DeclareBlockers" = "Priority") {
+  const waitingFor = decision === "Priority"
+    ? buildPriorityWaitingFor({ data: { player: 0 } })
+    : { type: "DeclareBlockers" as const, data: { player: 0, valid_blocker_ids: [3], valid_block_targets: { 3: [9] } } };
   const gameState = buildGameState({
     players: buildPlayers([0, 1]),
     seat_order: [0, 1],
@@ -47,7 +54,10 @@ describe("Enter on the table", () => {
     dispatchActionMock.mockResolvedValue(undefined);
     seedPriority();
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    team.on = false;
+  });
 
   it("leaves Enter to a card the player reached with the keyboard", () => {
     const { getByRole } = render(<Harness />);
@@ -62,6 +72,21 @@ describe("Enter on the table", () => {
     enter(window);
     enter(window, true);
     enter(window, true);
+    expect(armed()).toBe(1);
+  });
+
+  it("on the team table, does not pass the turn while blocks are still open", () => {
+    team.on = true;
+    seedPriority("DeclareBlockers");
+    render(<Harness />);
+    enter(window);
+    expect(armed()).toBe(0);
+  });
+
+  it("on the team table, still passes to end of turn from a priority window", () => {
+    team.on = true;
+    render(<Harness />);
+    enter(window);
     expect(armed()).toBe(1);
   });
 });

@@ -183,7 +183,9 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   let prompt: CombatPrompt | null = null;
   if (mode === "attackers" && waitingFor?.type === "DeclareAttackers") {
     const valid = waitingFor.data.valid_attacker_ids ?? [];
-    const n = selectedAttackers.length;
+    // Only attackers this prompt offers: a pick kept from an earlier prompt is not sent.
+    const chosen = selectedAttackers.filter((id) => valid.includes(id));
+    const n = chosen.length;
     // The picked attacker: where it goes, and what else it could go at.
     const playerName = (p: PlayerId) => (p === viewer ? "you" : names.get(p) ?? getPlayerDisplayName(p, viewer, "seat"));
     const aimed = aimingAttacker != null && selectedAttackers.includes(aimingAttacker) ? aimingAttacker : null;
@@ -205,7 +207,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
           // Each attacker goes at the target it was aimed at, else the player.
           // Only an attacker the engine offers no target for opens Phase's picker.
           const state = useGameStore.getState().gameState;
-          const attacks = declaredAttacks(state, selectedAttackers, useTableStore.getState().attackAims);
+          const attacks = declaredAttacks(state, chosen, useTableStore.getState().attackAims);
           if (attacks == null) {
             // The picker hands focus back to the button that opened it.
             confirmRef.current = document.querySelector<HTMLButtonElement>(".tt-btn");
@@ -222,7 +224,10 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       ],
     };
   } else if (mode === "blockers") {
-    const pairs = blockerAssignmentPairs(blockerAssignments);
+    // Only blocks this prompt allows: an assignment kept from an earlier
+    // prompt (a creature that can no longer block) is not sent.
+    const pairs = blockerAssignmentPairs(blockerAssignments)
+      .filter(([blocker, attacker]) => validBlockerIds.includes(blocker) && (validBlockTargets[blocker] ?? []).includes(attacker));
     prompt = {
       kind: "blockers",
       prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
@@ -255,7 +260,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     <AttackTargetPicker
       validTargets={getValidAttackTargets(gameState)}
       validTargetsByAttacker={getValidAttackTargetsByAttacker(gameState)}
-      selectedAttackers={selectedAttackers}
+      selectedAttackers={waitingFor?.type === "DeclareAttackers" ? selectedAttackers.filter((id) => (waitingFor.data.valid_attacker_ids ?? []).includes(id)) : []}
       openerRef={confirmRef}
       onConfirm={(attacks) => {
         setPickerOpen(false);
