@@ -6,6 +6,8 @@ import type { ObjectId } from "../../adapter/types.ts";
 interface TableUiState {
   /** The card shown in the large preview on the left. */
   peekId: ObjectId | null;
+  /** A card shown there by name, with no game object (the read panel's rows). */
+  peekName: string | null;
   /** Lines under the preview: what the card face doesn't say. */
   peekNote: string[];
   /** Lands the engine says auto-pay would tap for the hovered hand card. */
@@ -15,6 +17,8 @@ interface TableUiState {
   openPanel: "stops" | "menu" | "more" | "report" | null;
   peek: (id: ObjectId, note?: string[]) => void;
   unpeek: (id: ObjectId) => void;
+  peekCard: (name: string, note?: string[]) => void;
+  unpeekCard: (name: string) => void;
   setPayIds: (ids: ReadonlySet<ObjectId>) => void;
   setStackFocus: (id: ObjectId | null) => void;
   setOpenPanel: (panel: TableUiState["openPanel"]) => void;
@@ -25,18 +29,23 @@ const NONE: ReadonlySet<ObjectId> = new Set();
 
 export const useTableStore = create<TableUiState>((set, get) => ({
   peekId: null,
+  peekName: null,
   peekNote: [],
   payIds: NONE,
   stackFocusId: null,
   openPanel: null,
-  peek: (id, note = []) => set({ peekId: id, peekNote: note }),
+  peek: (id, note = []) => set({ peekId: id, peekName: null, peekNote: note }),
   unpeek: (id) => {
     if (get().peekId === id) set({ peekId: null, peekNote: [], payIds: NONE });
+  },
+  peekCard: (name, note = []) => set({ peekId: null, peekName: name, peekNote: note }),
+  unpeekCard: (name) => {
+    if (get().peekName === name) set({ peekName: null, peekNote: [] });
   },
   setPayIds: (ids) => set({ payIds: ids }),
   setStackFocus: (id) => set({ stackFocusId: id }),
   setOpenPanel: (panel) => set({ openPanel: panel }),
-  reset: () => set({ peekId: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null }),
+  reset: () => set({ peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null }),
 }));
 
 export const NO_IDS = NONE;

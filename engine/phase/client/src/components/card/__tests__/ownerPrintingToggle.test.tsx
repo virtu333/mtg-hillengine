@@ -1242,7 +1242,9 @@ describe("owner printing remaining carrier surfaces (group 2)", () => {
               // board (deck pool entries are a name and a count).
               const excluded = file === "components/modal/BoosterPackModal.tsx"
                 || file === "pages/GamePage.tsx" && enclosing(node) === "CompanionRevealPrompt"
-                || file === "components/teamtable/TableSideboard.tsx";
+                || file === "components/teamtable/TableSideboard.tsx"
+                // The read panel's cards by name (its list rows and hand guesses).
+                || file === "components/teamtable/read/NameCard.tsx";
               if (excluded) exclusions[file] = (exclusions[file] ?? 0) + 1;
               else {
                 images[file] = (images[file] ?? 0) + 1;
@@ -1281,6 +1283,7 @@ describe("owner printing remaining carrier surfaces (group 2)", () => {
     expect(Object.keys(helpers)).toHaveLength(12);
     expect(exclusions).toEqual({
       "components/modal/BoosterPackModal.tsx": 1, "pages/GamePage.tsx": 1, "components/teamtable/TableSideboard.tsx": 2,
+      "components/teamtable/read/NameCard.tsx": 1,
     });
     expect(intermediates).toEqual({ HandCard: 1, ZoneFanCard: 2, DrawerCard: 1, CardTextboxPreview: 4 });
   }, V15_CENSUS_TIMEOUT_MS);
