@@ -16,6 +16,9 @@ on:
   push:
     branches: [main]
     paths: ['engine/phase/**', 'deploy/phase/**', '.github/workflows/phase-images.yml']
+  # Pull requests build without pushing, so a change that breaks the images shows before merge.
+  pull_request:
+    paths: ['engine/phase/**', 'deploy/phase/**', '.github/workflows/phase-images.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,8 +31,8 @@ concurrency:
 
 env:
   IMAGE_BASE: ghcr.io/${{ github.repository_owner }}/phase
-  # Images are pushed and Railway redeployed only from main; other refs build and warm the cache.
-  PUBLISH: ${{ github.ref == 'refs/heads/main' }}
+  # Images are pushed and Railway redeployed only from main; other refs only build.
+  PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
 
 jobs:
   carddata:
