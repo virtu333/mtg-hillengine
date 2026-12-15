@@ -1858,6 +1858,18 @@
       "subtitle_other": "Schicke {{count}} Materialien zum Herstellen ins Exil",
       "subtitleRange": "Schicke {{min}} bis {{count}} Materialien zum Herstellen ins Exil"
     },
+    "exileAggregate": {
+      "title": "Exile cards",
+      "titleGraveyard": "Exile cards from your graveyard",
+      "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
+      "subtitleTotal": "Exile cards with a total of {{value}} or more",
+      "cardTypes": "{{count}} of {{value}} card types",
+      "total": "{{total}} of {{value}}"
+    },
+    "unknownCost": {
+      "title": "Can't pay this cost here",
+      "subtitle": "This cost ({{kind}}) has no picker yet. Cancel to take the spell back."
+    },
     "exilePermanent": {
       "title": "Schicke eine bleibende Karte ins Exil",
       "subtitle_one": "Schicke {{count}} bleibende Karte, die du kontrollierst, ins Exil",

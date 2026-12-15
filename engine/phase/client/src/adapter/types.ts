@@ -1154,7 +1154,37 @@ export type PayCostKind =
   // payment carries (mirrors `crate::types::game_state::PayCostKind::TapCreatures`'s
   // doc comment). See `TapCreaturesSelectionMode` above.
   | { type: "TapCreatures"; mode: TapCreaturesSelectionMode }
-  | { type: "Behold"; action: "ChooseOrReveal" | "ExileChosen" };
+  | { type: "Behold"; action: "ChooseOrReveal" | "ExileChosen" }
+  // CR 117.1 + CR 601.2b + CR 702.138a: exile any number of `choices` from
+  // `zone` whose `measure` satisfies `comparator` vs `value` (Nethergoyf's
+  // escape: four or more card types among them). The engine re-validates the
+  // threshold; the client mirrors it only to gate Confirm.
+  | {
+      type: "ExileAggregate";
+      zone: Zone;
+      measure: SetMeasure;
+      comparator: Comparator;
+      value: number;
+      filter: unknown;
+    };
+
+// Mirrors `phase_ast::types::ability::ObjectProperty` (externally tagged).
+export type ObjectPropertyMeasure =
+  | "Power"
+  | "Toughness"
+  | "ManaValue"
+  | { ManaSymbolCount: string };
+
+// CR 205.2a + CR 202.3: mirrors `phase_ast::types::ability::SetMeasure`
+// (externally tagged): how a chosen set is measured for `ExileAggregate`.
+export type SetMeasure =
+  | "DistinctCardTypes"
+  | {
+      PropertyAggregate: {
+        function: "Max" | "Min" | "Sum";
+        property: ObjectPropertyMeasure;
+      };
+    };
 
 // CR 701.59a: resumption context after a `CollectEvidenceChoice`. The frontend
 // reads only the tag; the inner payload is opaque pass-through.
