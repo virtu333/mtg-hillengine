@@ -390,9 +390,13 @@ permission for the turn (`GameState::outside_game_play_permissions`).
   (`GameAction::PlayFromOutsideGame`). It opens the sideboard; the picked card
   goes to hand and must be played with the player's next action (cast, or
   played as a land with the land drop). Mana abilities don't count as that
-  action. Anything else puts the card back outside the game and leaves the
-  permission unused. A cancelled cast keeps the pick. Picking nothing changes
-  nothing.
+  action, and neither do preferences such as reordering the hand. Anything
+  else, including a teammate's action or an auto-pass, puts the card back
+  outside the game and leaves the permission unused. So does the card leaving
+  hand without being played (a mana ability's discard cost). A cancelled cast
+  keeps the pick. Picking nothing changes nothing.
+- The permission keeps the effect's card filter, so a "cast an instant card
+  you own from outside the game this turn" wording offers only instants.
 - The permission ends at cleanup (CR 514.2); a pick still in hand leaves the
   game first, before the hand-size check.
 - Only sideboard cards are offered (not a revealed companion).
@@ -400,7 +404,11 @@ permission for the turn (`GameState::outside_game_play_permissions`).
 - Wish is told apart by its parsed "this turn" duration (only Wish and
   Playtest Wish carry one on this effect). Burning Wish and the other "put it
   into your hand" wishes still choose at resolution.
-- Tests: `wish_play_this_turn.rs` (9).
+- Tests: `wish_play_this_turn.rs` (13), table E2E `e2e-team/wish.spec.ts`.
+- Known gaps: in Two-Headed Giant, a teammate who is not the window's holder
+  can't start a pick from the priority preflight, and after a pick priority
+  goes to the picker. Bots may pick a card they can't cast yet; it goes back
+  when they pass.
 - Removed its `confirmed-misparses.toml` row.
 
 ## Surgical Extraction, Sanctum Prelate, The Wandering Minstrel (Dec 15)

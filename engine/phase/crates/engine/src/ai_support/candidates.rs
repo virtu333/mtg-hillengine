@@ -1689,6 +1689,7 @@ pub fn candidate_actions_broad_with_probe(
             choices,
             count,
             up_to,
+            play_this_turn,
             ..
         } => {
             // CR 400.11 + CR 406.3: Expand each offered choice into one
@@ -1724,11 +1725,10 @@ pub fn candidate_actions_broad_with_probe(
                     }
                 }
             }
-            let sizes = if *up_to {
-                (0..=*count).collect()
-            } else {
-                vec![*count]
-            };
+            // CR 400.11b: a Wish pick that picks nothing changes nothing, so a
+            // bot never offers it (it would press the button again forever).
+            let smallest = if *up_to && !*play_this_turn { 0 } else { *count };
+            let sizes: Vec<usize> = (smallest..=*count).collect();
             bounded_combinations_generic(&pool, sizes, SELECTION_POOL_CAP, SELECTION_CANDIDATE_CAP)
                 .into_iter()
                 .map(|selections| {

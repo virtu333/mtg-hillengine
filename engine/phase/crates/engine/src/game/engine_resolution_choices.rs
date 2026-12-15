@@ -7532,6 +7532,7 @@ pub(super) fn handle_resolution_choice(
                             effects::search_outside_game::record_outside_game_pick(
                                 state,
                                 player,
+                                source_id,
                                 sideboard_index,
                                 object_id,
                             );

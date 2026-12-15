@@ -17679,6 +17679,8 @@ pub struct OutsideGamePlayPermission {
     pub player: PlayerId,
     /// The spell that granted the permission.
     pub source_id: ObjectId,
+    /// The cards the permission covers ("a card" for Wish).
+    pub filter: crate::types::ability::TargetFilter,
     /// The sideboard card picked to be played now. It waits in hand for the
     /// player's next action: playing it uses the permission up; any other
     /// action puts it back outside the game and keeps the permission.
@@ -17691,6 +17693,11 @@ pub struct OutsideGamePlayPermission {
 pub struct PickedOutsideGameCard {
     pub sideboard_index: usize,
     pub card: crate::types::identifiers::ObjectIncarnationRef,
+    /// Set when the player's last priority action cast it or played it as a
+    /// land. A pick that leaves hand any other way (a mana ability's cost
+    /// discarding it, say) was not played and goes back outside the game.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub played: bool,
 }
 
 /// CR 400.11 + CR 406.3: A discriminated source for one outside-game selection.

@@ -11,8 +11,11 @@ use std::sync::Arc;
 use engine::game::deck_loading::DeckEntry;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
+use engine::types::ability::{TargetFilter, TypeFilter, TypedFilter};
 use engine::types::actions::{GameAction, OutsideGameSelection};
-use engine::types::game_state::{CastPaymentMode, PlayerDeckPool, WaitingFor};
+use engine::types::game_state::{
+    AutoPassRequest, CastPaymentMode, OutsideGamePlayPermission, PlayerDeckPool, WaitingFor,
+};
 use engine::types::identifiers::ObjectId;
 use engine::types::phase::Phase;
 use engine::types::zones::Zone;
@@ -267,6 +270,91 @@ fn opponent_does_not_see_the_permission() {
     assert_eq!(own.outside_game_play_permissions.len(), 1);
     let opponent = engine::game::visibility::filter_state_for_viewer(runner.state(), P1);
     assert!(opponent.outside_game_play_permissions.is_empty());
+}
+
+/// Review finding: auto-passing never ran the action-boundary settle, so a
+/// pick could wait in hand through later steps. Any pass ends it.
+#[test]
+fn auto_pass_puts_the_pick_back() {
+    let (mut runner, wish) = game_with("Wish");
+    resolve_wish(&mut runner, wish);
+    pick(&mut runner, 0);
+    runner
+        .act(GameAction::SetAutoPass {
+            mode: AutoPassRequest::UntilTurnBoundary {
+                until: Default::default(),
+                first_pass: Default::default(),
+            },
+        })
+        .expect("auto-pass");
+    assert!(!in_game(&runner, "Opt"), "the unplayed pick left the game");
+    assert_eq!(sideboard_copies_in_use(&runner), 0);
+}
+
+/// Review finding: reordering the hand (dragging the new card) is a
+/// preference, not a game action, and must not put the pick back.
+#[test]
+fn reordering_the_hand_keeps_the_pick() {
+    let (mut runner, wish) = game_with("Wish");
+    resolve_wish(&mut runner, wish);
+    let opt = pick(&mut runner, 0);
+    let mut order = runner.state().players[0]
+        .hand
+        .iter()
+        .copied()
+        .collect::<Vec<_>>();
+    order.reverse();
+    runner
+        .act(GameAction::ReorderHand { order })
+        .expect("reorder");
+    assert!(runner.state().players[0].hand.contains(&opt));
+    cast(&mut runner, opt);
+    runner.pass_both_players();
+    assert_eq!(runner.state().objects[&opt].zone, Zone::Graveyard);
+}
+
+/// Review finding: a pick that leaves hand without being played (here moved
+/// to the graveyard the way a mana ability's discard cost would) was not
+/// played: it goes back outside the game and the permission stays unused.
+#[test]
+fn pick_that_leaves_hand_unplayed_goes_back() {
+    let (mut runner, wish) = game_with("Wish");
+    resolve_wish(&mut runner, wish);
+    let opt = pick(&mut runner, 0);
+    {
+        let state = runner.state_mut();
+        state.players[0].hand.retain(|id| *id != opt);
+        state.players[0].graveyard.push_back(opt);
+        state.objects.get_mut(&opt).expect("Opt").zone = Zone::Graveyard;
+    }
+    runner.act(GameAction::PassPriority).expect("pass");
+    assert!(!in_game(&runner, "Opt"));
+    assert_eq!(sideboard_copies_in_use(&runner), 0);
+    let permissions = &runner.state().outside_game_play_permissions;
+    assert_eq!(permissions.len(), 1);
+    assert!(permissions[0].picked.is_none());
+}
+
+/// Review finding: the permission keeps the effect's filter, so a "cast an
+/// instant card you own from outside the game this turn" permission offers
+/// only instants.
+#[test]
+fn permission_offers_only_cards_its_filter_covers() {
+    let (mut runner, _wish) = game_with("Wish");
+    runner.state_mut().outside_game_play_permissions = vec![OutsideGamePlayPermission {
+        player: P0,
+        source_id: ObjectId(9_999),
+        filter: TargetFilter::Typed(TypedFilter::new(TypeFilter::Instant)),
+        picked: None,
+    }];
+    runner
+        .act(GameAction::PlayFromOutsideGame)
+        .expect("the permission can be used");
+    let WaitingFor::OutsideGameChoice { choices, .. } = &runner.state().waiting_for else {
+        panic!("expected the pick: {:?}", runner.state().waiting_for);
+    };
+    let names: Vec<&str> = choices.iter().map(|choice| choice.name.as_str()).collect();
+    assert_eq!(names, ["Opt"], "the Island is not an instant");
 }
 
 /// Burning Wish puts the card into hand for good.

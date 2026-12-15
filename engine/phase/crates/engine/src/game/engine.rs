@@ -11060,6 +11060,13 @@ fn pass_priority_once_with_pipeline_for(
             });
         }
     }
+    // CR 400.11b: a pass, the auto-pass loop's included, ends a Wish pick
+    // that was not played.
+    effects::search_outside_game::settle_outside_game_picks(
+        state,
+        current_seat,
+        &GameAction::PassPriority,
+    );
     state.cancelled_casts.clear();
     // CR 117.4 + 608.1: When all players pass in succession the stack begins
     // resolving; at that moment the AI guard against re-activating pending
