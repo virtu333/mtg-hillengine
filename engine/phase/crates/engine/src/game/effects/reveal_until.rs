@@ -703,6 +703,7 @@ fn resolve_choose_any_number(
         second_keep: None,
         prior_kept: vec![],
         constraint: None,
+        reveal_kept: false,
     };
 
     events.push(GameEvent::EffectResolved {

@@ -208,3 +208,40 @@ describe("ChooseFromZone modal", () => {
     confirm([]);
   });
 });
+
+describe("ChooseFromZone mana value cap", () => {
+  beforeEach(() => {
+    dispatchMock.mockClear();
+    useMultiplayerStore.setState({ activePlayerId: 0 });
+  });
+  afterEach(() => {
+    cleanup();
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    useMultiplayerStore.setState(useMultiplayerStore.getInitialState(), true);
+  });
+
+  it("names the source, shows the running total and holds Confirm over the cap", () => {
+    const dirge = gameObjectFactory.sorcery().params({ zone: "Stack" }).withId(1).named("Lively Dirge").build();
+    const card = (id: number, mv: number) => gameObjectFactory.creature().inGraveyard().withId(id)
+      .named(`Creature ${id}`).withCost([], mv).build();
+    const three = card(42, 3);
+    const two = card(43, 2);
+    const one = card(44, 1);
+    const gameState = gameStateFactory.withPlayers(0, 1).withObjects(dirge, three, two, one)
+      .chooseFromZoneChoice({
+        player: 0, source_id: 1, cards: [42, 43, 44], count: 2, up_to: true,
+        constraint: { type: "TotalManaValue", comparator: "LE", value: 4 },
+      }).build();
+    setGameStoreForTest({ gameState, gameMode: "online" });
+    render(<CardChoiceModal />);
+    expect(screen.getByText("Lively Dirge")).toBeInTheDocument();
+    expect(screen.getByText(/Total mana value 0 \/ 4/)).toBeInTheDocument();
+    select(three);
+    select(two);
+    expect(screen.getByText(/Total mana value 5 \/ 4/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    select(two);
+    select(one);
+    confirm([42, 44]);
+  });
+});

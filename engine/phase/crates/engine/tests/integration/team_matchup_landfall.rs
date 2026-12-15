@@ -1390,6 +1390,39 @@ fn m14b_earthbent_elven_passage_returns_and_beholds_the_elves() {
     assert_eq!(plus(&runner, chocobo), 3);
 }
 
+/// Audit R-09: the only Elf is in hand. Beholding it reveals it (no choice to
+/// make) and must still untap the fetched land.
+#[test]
+fn m14c_elven_passage_beholds_the_only_elf_from_hand() {
+    let mut s = new_scenario();
+    let forests = add_n(&mut s, P0, FOREST, Zone::Battlefield, 2);
+    let passage = add(&mut s, P0, ELVEN, Zone::Battlefield);
+    let elves = add(&mut s, P0, ELVES, Zone::Hand);
+    library_top_first(&mut s, P0, &[FOREST; 10]);
+    let mut runner = build(s);
+
+    let fetch = fetch_ability(&runner, passage);
+    activate(&mut runner, passage, fetch);
+    let mut answers = Answers::search(FOREST).optional(true).any_order();
+    settle(&mut runner, &mut answers);
+    assert_settled(&runner);
+
+    assert_eq!(life(&runner, P0), 19);
+    assert!(
+        runner.state().players[0].hand.contains(&elves),
+        "Elf stays in hand"
+    );
+    let new_forests: Vec<ObjectId> = battlefield_named(&runner, P0, FOREST)
+        .into_iter()
+        .filter(|f| !forests.contains(f))
+        .collect();
+    assert_eq!(new_forests.len(), 1);
+    assert!(
+        !obj(&runner, new_forests[0]).tapped,
+        "beheld the Elf in hand: untapped"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // M15 Earthbent land vs sweepers, removal and bounce
 // ---------------------------------------------------------------------------

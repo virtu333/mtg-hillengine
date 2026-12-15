@@ -24,6 +24,7 @@
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::visibility::filter_state_for_viewer;
 use engine::types::actions::GameAction;
+use engine::types::events::GameEvent;
 use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaCost, ManaCostShard, ManaType, ManaUnit};
@@ -376,4 +377,65 @@ fn ancient_stirrings_private_look_ends_when_the_unkept_cards_are_bottomed() {
         caster_view.objects[&kept].name, fixture.revealed_names[0],
         "the kept card sits in the caster's hand and stays visible to them"
     );
+}
+
+/// CR 701.20a + CR 701.20e: Ancient Stirrings looks privately and reveals only
+/// the card the caster keeps (Narset, Parter of Veils' −2 has the same shape).
+/// While the keep is pending the opponent sees none of the five cards; the
+/// keep reveals exactly the kept card, which the opponent can still name in the
+/// caster's hand afterwards.
+#[test]
+fn ancient_stirrings_reveals_only_the_kept_card() {
+    let mut fixture = cast_dig_to_its_choice(
+        "Ancient Stirrings",
+        ANCIENT_STIRRINGS,
+        ManaCost::Cost {
+            generic: 0,
+            shards: vec![ManaCostShard::Green],
+        },
+        &[ManaType::Green],
+    );
+    let WaitingFor::DigChoice { cards, .. } = fixture.runner.state().waiting_for.clone() else {
+        panic!("the look spell's keep decision must be pending");
+    };
+    assert_eq!(cards, fixture.revealed);
+
+    let opponent_view = filter_state_for_viewer(fixture.runner.state(), P1);
+    for id in &cards {
+        assert!(
+            !fixture.runner.state().revealed_cards.contains(id),
+            "a looked-at card {id:?} must not be marked revealed"
+        );
+        assert_eq!(
+            opponent_view.objects[id].name, "Hidden Card",
+            "the opponent must not see the looked-at card {id:?}"
+        );
+    }
+
+    let kept = cards[2];
+    let applied = fixture
+        .runner
+        .act(GameAction::SelectCards { cards: vec![kept] })
+        .expect("keep one looked-at card");
+    let reveals: Vec<Vec<ObjectId>> = applied
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::CardsRevealed { card_ids, .. } => Some(card_ids.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reveals, vec![vec![kept]], "only the kept card is revealed");
+    finish_resolution(&mut fixture.runner);
+
+    let state = fixture.runner.state();
+    assert_eq!(state.objects[&kept].zone, Zone::Hand);
+    let opponent_view = filter_state_for_viewer(state, P1);
+    assert_eq!(
+        opponent_view.objects[&kept].name, fixture.revealed_names[2],
+        "the opponent saw the kept card revealed on its way to hand"
+    );
+    for id in cards.iter().filter(|id| **id != kept) {
+        assert_eq!(opponent_view.objects[id].name, "Hidden Card");
+    }
 }

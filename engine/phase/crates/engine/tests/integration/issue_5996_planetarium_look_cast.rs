@@ -511,6 +511,7 @@ fn missing_look_referent_does_not_play_inherited_unrelated_object() {
             rest_split_top_count: None,
             rest_order: engine::types::ability::DigRestOrder::Preserve,
             reveal: false,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source: DigSource::Library,

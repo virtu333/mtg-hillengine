@@ -18968,6 +18968,7 @@ mod tests {
             second_keep: None,
             prior_kept: vec![],
             constraint: None,
+            reveal_kept: false,
         };
 
         let config = create_config(AiDifficulty::VeryHard, Platform::Native);
@@ -19037,6 +19038,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: engine::types::ability::DigRestOrder::Random,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: engine::types::ability::DigSource::Library,
@@ -19245,6 +19247,7 @@ mod tests {
                 second_keep: None,
                 prior_kept: vec![],
                 constraint: None,
+                reveal_kept: false,
             }
         });
         push("SurveilChoice", &|state| WaitingFor::SurveilChoice {
@@ -20539,6 +20542,7 @@ mod tests {
             rest_split_top_count: Some(QuantityExpr::Fixed { value: 0 }),
             rest_order: engine::types::ability::DigRestOrder::Preserve,
             reveal,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source: engine::types::ability::DigSource::Library,

@@ -40,19 +40,26 @@ export function entryText(entry: GameLogEntry, viewer: PlayerId): string {
 }
 
 /**
- * What just changed: the latest entry the engine marks essential, so routine
- * passes and steps never replace it. Click opens the full log.
+ * What just changed: the latest public entry the engine marks essential or
+ * context (a discard, a reveal, counters, an activation), never a step
+ * change or a detail line, so routine passes and steps don't replace it.
+ * Click opens the full log.
  */
+export function eventLineEntry(log: readonly GameLogEntry[]): GameLogEntry | null {
+  for (let i = log.length - 1; i >= 0; i--) {
+    const p = logPresentation(log[i]);
+    if (p.visibility !== "Public" || p.boundary === "Phase") continue;
+    if (p.importance === "Essential" || p.importance === "Context") return log[i];
+  }
+  return null;
+}
+
 export function EventLine({ viewer, top }: { viewer: PlayerId; top: number }) {
   const log = useGameStore((s) => s.logHistory);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
   const text = useMemo(() => {
-    for (let i = log.length - 1; i >= 0; i--) {
-      const entry = log[i];
-      const p = logPresentation(entry);
-      if (p.importance === "Essential" && p.visibility === "Public") return entryText(entry, viewer);
-    }
-    return "";
+    const entry = eventLineEntry(log);
+    return entry ? entryText(entry, viewer) : "";
   }, [log, viewer]);
   if (!text) return null;
   return (

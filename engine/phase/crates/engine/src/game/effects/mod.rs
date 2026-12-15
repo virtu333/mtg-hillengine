@@ -34135,8 +34135,15 @@ fn resolve_chain_body(
     // create anaphoric referents. Suppress tap capture when the parent
     // instruction is a PayCost effect.
     let allow_taps = !matches!(ability.effect, Effect::PayCost { .. });
-    let event_context_object =
-        parent_referent_context(state, effect_events, allow_taps, damage_records.as_deref());
+    // CR 701.4a: beholding reveals a hand card only to show its quality. The
+    // beheld card is not "that [object]" for the next instruction (Elven
+    // Passage: "If you do, untap that land"): a battlefield pick emits no
+    // event, so a hand pick's reveal must not become the referent either.
+    let event_context_object = if matches!(ability.effect, Effect::Behold { .. }) {
+        None
+    } else {
+        parent_referent_context(state, effect_events, allow_taps, damage_records.as_deref())
+    };
     // CR 608.2c + CR 614.9: the direct child reads this instruction's actual
     // delivery. Other referents and independent replacement actions stay separate.
     let damage_result = damage_records
@@ -44952,6 +44959,7 @@ mod tests {
             rest_split_top_count: None,
             rest_order: DigRestOrder::Preserve,
             reveal,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source,
@@ -66704,6 +66712,7 @@ mod tests {
                     rest_split_top_count: None,
                     rest_order: DigRestOrder::Preserve,
                     reveal: false,
+                    reveal_kept_only: false,
                     enter_tapped: false,
                     enters_attacking: false,
                     source: DigSource::Library,
@@ -68052,6 +68061,7 @@ mod tests {
                     rest_split_top_count: Some(count_of(filter)),
                     rest_order: crate::types::ability::DigRestOrder::Preserve,
                     reveal: false,
+                    reveal_kept_only: false,
                     enter_tapped: false,
                     enters_attacking: false,
                     source: crate::types::ability::DigSource::Library,
@@ -76682,6 +76692,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: crate::types::ability::DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -78133,6 +78144,7 @@ mod tests {
                 rest_split_top_count: None,
                 rest_order: crate::types::ability::DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: DigSource::Library,
@@ -83841,6 +83853,7 @@ mod parser_oracle_effect_tests {
                 rest_split_top_count: None,
                 rest_order: crate::types::ability::DigRestOrder::Preserve,
                 reveal: false,
+                reveal_kept_only: false,
                 enter_tapped: false,
                 enters_attacking: false,
                 source: crate::types::ability::DigSource::default(),

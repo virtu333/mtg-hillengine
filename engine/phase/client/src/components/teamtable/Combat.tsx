@@ -32,6 +32,26 @@ function objectName(state: GameState | null, id: ObjectId): string {
   return state?.objects[id]?.name ?? "it";
 }
 
+/**
+ * "#2" when another attacker has the same name, else "". Attackers that look
+ * alike (three Llanowar Elves, Offspring tokens) are numbered in declaration
+ * order so a blocker's "Blocks Llanowar Elves #2" points at one of them.
+ */
+export function attackerNumber(state: GameState | null, id: ObjectId): string {
+  const attackers = state?.combat?.attackers ?? [];
+  const name = state?.objects[id]?.name;
+  if (name == null) return "";
+  const same = attackers.filter((a) => state?.objects[a.object_id]?.name === name);
+  if (same.length < 2) return "";
+  const index = same.findIndex((a) => a.object_id === id);
+  return index < 0 ? "" : `#${index + 1}`;
+}
+
+function attackerName(state: GameState | null, id: ObjectId): string {
+  const number = attackerNumber(state, id);
+  return number ? `${objectName(state, id)} ${number}` : objectName(state, id);
+}
+
 function targetName(state: GameState | null, target: AttackTarget, viewer: PlayerId, names: (p: PlayerId) => string): string {
   if (target.type === "Player") return target.data === viewer ? "you" : names(target.data);
   return objectName(state, target.data);
@@ -275,7 +295,7 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
         const targets = waitingFor.data.valid_block_targets ?? {};
         if (blocks?.size) {
           marks.push("atk", toward);
-          chip = `Blocks ${Array.from(blocks).map((a) => objectName(gameState, a)).join(", ")}`;
+          chip = `Blocks ${Array.from(blocks).map((a) => attackerName(gameState, a)).join(", ")}`;
         } else if (pendingBlocker === id) {
           marks.push("pick");
         } else if (pendingBlocker != null && (targets[pendingBlocker] ?? []).includes(id)) {
@@ -289,7 +309,9 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
           marks.push(toward);
           const need = waitingFor.data.block_requirements?.[String(id)]?.count ?? 0;
           // CR 509.1b: "can't be blocked except by N or more" (menace and the like).
-          chip = chip ?? (need >= 2 ? `Needs ${need} blockers` : `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`);
+          const number = attackerNumber(gameState, id);
+          const what = need >= 2 ? `Needs ${need} blockers` : `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
+          chip = chip ?? (number ? `${number} · ${what}` : what);
         }
         // CR 509.1b + CR 509.1c: restrictions and requirements the engine reports for this blocker.
         const rule = waitingFor.data.blocker_constraints?.[String(id)];
@@ -304,15 +326,19 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
       if (attacker) {
         marks.push("atk", toward);
         // The engine's flag, not the blocker list: a blocked attacker stays blocked when its blockers leave (CR 509.1h).
-        const blocked = attacker.blocked === true || (combat.blocker_assignments[String(id)] ?? []).length > 0;
-        if (blocked) chip = "Blocked";
-        else if (attacker.attack_target.type !== "Player") chip = `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
+        const blockers = combat.blocker_assignments[String(id)] ?? [];
+        const blocked = attacker.blocked === true || blockers.length > 0;
+        const number = attackerNumber(gameState, id);
+        let what: string | null = null;
+        if (blocked) what = blockers.length > 0 ? `Blocked by ${blockers.map((b) => objectName(gameState, b)).join(", ")}` : "Blocked";
+        else if (attacker.attack_target.type !== "Player") what = `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
+        chip = number ? (what ? `${number} · ${what}` : number) : what;
         return { marks, chip };
       }
       const blocking = combat.blocker_to_attacker[String(id)];
       if (blocking?.length) {
         marks.push("atk", toward);
-        chip = `Blocks ${blocking.map((a) => objectName(gameState, a)).join(", ")}`;
+        chip = `Blocks ${blocking.map((a) => attackerName(gameState, a)).join(", ")}`;
       }
       return { marks, chip };
     },

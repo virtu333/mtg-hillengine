@@ -537,6 +537,31 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     });
   });
 
+  it("keeps a best-of-three conceder in the match and sends a single-game conceder home", () => {
+    mockMultiplayerState.activePlayerId = 0;
+    try {
+      storeOverrides.gameState = gameStateFactory
+        .withPlayers(0, 1)
+        .priority(0)
+        .build({ match_config: { match_type: "Bo3" } as never });
+      renderGamePage("/game/test-game-123?mode=host");
+      act(() => {
+        capturedOnWsEvent?.({ type: "conceded", player: 0 });
+      });
+      expect(screen.queryByText("Home")).toBeNull();
+
+      cleanup();
+      storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+      renderGamePage("/game/test-game-123?mode=host");
+      act(() => {
+        capturedOnWsEvent?.({ type: "conceded", player: 0 });
+      });
+      expect(screen.getByText("Home")).toBeInTheDocument();
+    } finally {
+      mockMultiplayerState.activePlayerId = null;
+    }
+  });
+
   it("renders the connection-lost banner when a native engine error arrives before close", () => {
     renderGamePage();
 

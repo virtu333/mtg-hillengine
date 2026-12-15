@@ -98,4 +98,45 @@ describe("ModeChoiceModal", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "CancelCast" });
   });
 
+
+  // Spree (Three Steps Ahead): each mode shows its added cost, and a mode
+  // that fits none of the engine's listed sets can't be added.
+  it("shows spree costs and only allows the mode sets the engine lists", () => {
+    const modal: ModalChoice = {
+      min_choices: 1,
+      max_choices: 3,
+      mode_count: 3,
+      mode_descriptions: ["Counter target spell.", "Create a token copy.", "Draw two cards."],
+      allow_repeat_modes: false,
+      mode_costs: [
+        { type: "Cost", shards: ["Blue"], generic: 1 },
+        { type: "Cost", shards: [], generic: 3 },
+        { type: "Cost", shards: [], generic: 2 },
+      ],
+    };
+    setWaitingFor({
+      type: "ModeChoice",
+      data: { player: 0, modal, pending_cast: buildPendingCast() },
+    });
+    useGameStore.setState({
+      legalActions: [
+        { type: "SelectModes", data: { indices: [0] } },
+        { type: "SelectModes", data: { indices: [1] } },
+        { type: "SelectModes", data: { indices: [2] } },
+        { type: "SelectModes", data: { indices: [0, 2] } },
+      ],
+    });
+    const { container } = render(<ModeChoiceModal />);
+    // One cost per mode.
+    const rows = screen.getAllByRole("button").filter((b) => b.textContent?.match(/token|Counter|Draw/));
+    expect(rows).toHaveLength(3);
+    expect(container.querySelectorAll("button .inline-flex").length).toBeGreaterThanOrEqual(3);
+
+    fireEvent.click(screen.getByText("Counter target spell."));
+    // {0, 1} is not a listed set, so the token mode is now disabled.
+    expect(screen.getByText("Create a token copy.").closest("button")).toBeDisabled();
+    expect(screen.getByText("Draw two cards.").closest("button")).not.toBeDisabled();
+    useGameStore.setState({ legalActions: [] });
+  });
 });
+
