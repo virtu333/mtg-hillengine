@@ -1599,6 +1599,8 @@
       "titleSplit": "Reparte las cartas restantes",
       "subtitleSplit_one": "Ordena las cartas: {{count}} va a la parte superior de tu biblioteca; las otras {{remaining}} van al fondo",
       "subtitleSplit_other": "Ordena las cartas: {{count}} van a la parte superior de tu biblioteca; las otras {{remaining}} van al fondo",
+      "subtitleBottomOrder_one": "Pon {{count}} carta en el fondo de tu biblioteca",
+      "subtitleBottomOrder_other": "Pon {{count}} cartas en el fondo de tu biblioteca en cualquier orden",
       "badgeTop": "Arriba {{order}}",
       "badgeBottom": "Fondo",
       "hintSplit": "Arrastra para reordenar · las verdes van arriba (la primera es la superior), las grises al fondo",

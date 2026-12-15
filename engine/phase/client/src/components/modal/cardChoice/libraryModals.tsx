@@ -995,13 +995,21 @@ export function DigRestSplitModal({ data }: { data: DigRestSplitChoice["data"] }
 
   if (!objects) return null;
 
+  // "The rest on the bottom of your library in any order" (Stock Up) parks as
+  // a split with nothing on top: the only choice is the bottom pile's order.
+  const bottomOnly = data.top_count === 0;
+
   return (
     <ChoiceOverlay
-      title={t("cardChoice.dig.titleSplit")}
-      subtitle={t("cardChoice.dig.subtitleSplit", {
-        count: data.top_count,
-        remaining: data.bottom_count,
-      })}
+      title={bottomOnly ? t("cardChoice.revealUntilBottom.title") : t("cardChoice.dig.titleSplit")}
+      subtitle={
+        bottomOnly
+          ? t("cardChoice.dig.subtitleBottomOrder", { count: data.bottom_count })
+          : t("cardChoice.dig.subtitleSplit", {
+              count: data.top_count,
+              remaining: data.bottom_count,
+            })
+      }
       maxWidthClassName="max-w-[38rem] sm:max-w-[48rem] lg:max-w-[58rem]"
       footer={<ConfirmButton onClick={handleConfirm} />}
     >
@@ -1038,6 +1046,11 @@ export function DigRestSplitModal({ data }: { data: DigRestSplitChoice["data"] }
                     size="normal"
                     className={CHOICE_CARD_IMAGE_CLASS}
                   />
+                  {bottomOnly && (
+                    <div className="pointer-events-none absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/90 text-xs font-bold text-white">
+                      {index + 1}
+                    </div>
+                  )}
                   <div className="absolute inset-x-0 bottom-1 flex justify-center">
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
@@ -1056,9 +1069,11 @@ export function DigRestSplitModal({ data }: { data: DigRestSplitChoice["data"] }
         </Reorder.Group>
       </div>
       <p className="mt-1 shrink-0 text-center text-xs text-slate-400">
-        {boundaryIsLocked
-          ? t("cardChoice.dig.hintSplitOrderOnly")
-          : t("cardChoice.dig.hintSplit")}
+        {bottomOnly
+          ? t("cardChoice.revealUntilBottom.hint")
+          : boundaryIsLocked
+            ? t("cardChoice.dig.hintSplitOrderOnly")
+            : t("cardChoice.dig.hintSplit")}
       </p>
     </ChoiceOverlay>
   );

@@ -1599,6 +1599,8 @@
       "titleSplit": "Podziel pozostałe karty",
       "subtitleSplit_one": "Ułóż karty: {{count}} trafi na wierzch twojej biblioteki, pozostałe {{remaining}} trafią na spód",
       "subtitleSplit_other": "Ułóż karty: {{count}} trafią na wierzch twojej biblioteki, pozostałe {{remaining}} trafią na spód",
+      "subtitleBottomOrder_one": "Połóż {{count}} kartę na spodzie swojej biblioteki",
+      "subtitleBottomOrder_other": "Połóż {{count}} karty na spodzie swojej biblioteki w dowolnej kolejności",
       "badgeTop": "Wierzch {{order}}",
       "badgeBottom": "Spód",
       "hintSplit": "Przeciągnij, aby zmienić kolejność · zielone trafiają na wierzch (pierwsza najwyżej), szare na spód",

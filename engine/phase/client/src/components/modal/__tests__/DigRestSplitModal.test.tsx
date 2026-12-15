@@ -148,4 +148,25 @@ describe("DigRestSplitModal keyboard/button reordering", () => {
     });
     expect(screen.getByText(/the other 7 go on the bottom/i)).toBeInTheDocument();
   });
+
+  // Stock Up: "the rest on the bottom of your library in any order" parks as a
+  // split with nothing on top, so the dialog is a plain bottom order.
+  it("shows a split with nothing on top as ordering the bottom pile", () => {
+    mount({
+      player: 0,
+      library_owner: 0,
+      cards: [41, 42, 43],
+      top_count: 0,
+      bottom_count: 3,
+      scope: "partition_and_order",
+      source_id: 99,
+    });
+    expect(screen.getByText("Order the rest on the bottom")).toBeInTheDocument();
+    expect(
+      screen.getByText("Put 3 cards on the bottom of your library, in any order"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/go on top/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Move Cosmo at position 3 earlier" }));
+    expect(submittedArrangement()).toEqual([41, 43, 42]);
+  });
 });

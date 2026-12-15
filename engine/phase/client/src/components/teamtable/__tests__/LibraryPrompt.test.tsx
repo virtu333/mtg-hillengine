@@ -58,6 +58,34 @@ describe("team table scry and surveil", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "SelectCards", data: { cards: [3, 2] } });
   });
 
+  it("orders a scry's bottom pile and sends it as an arrangement", () => {
+    show({ type: "ScryChoice", data: { player: 0, cards: [1, 2, 3] } });
+    render(<LibraryPrompt />);
+    // Island and Swamp to the bottom; Tidebinder stays on top.
+    for (const name of ["Island", "Swamp"]) {
+      const group = screen.getByRole("group", { name: `${name}: where it goes` });
+      fireEvent.click(group.querySelectorAll("button")[1]);
+    }
+    expect(screen.getByText("2nd from bottom")).toBeInTheDocument();
+    // Swamp moves up, so Island ends up the bottom card.
+    fireEvent.click(screen.getByRole("button", { name: "Move Swamp up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(dispatchMock).toHaveBeenCalledWith({
+      type: "ArrangeLibraryTop",
+      data: { arrangements: [{ holder: 0, top: [2], bottom: [3, 1] }] },
+    });
+  });
+
+  it("sends a scry with one card on the bottom as the kept cards", () => {
+    show({ type: "ScryChoice", data: { player: 0, cards: [1, 2] } });
+    render(<LibraryPrompt />);
+    const island = screen.getByRole("group", { name: "Island: where it goes" });
+    fireEvent.click(island.querySelectorAll("button")[1]);
+    expect(screen.queryByRole("button", { name: "Move Island up" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "SelectCards", data: { cards: [2] } });
+  });
+
   it("draws nothing for a prompt the table doesn't own", () => {
     show({ type: "SearchChoice", data: { player: 0, cards: [1], count: 1 } } as WaitingFor);
     const { container } = render(<LibraryPrompt />);
