@@ -28,7 +28,7 @@ TEAM_PASSWORD=... npm start   # serves the app and API on :8787
 | `ADMIN_TOKEN` | unset | A bearer token with admin rights, for scripts that need them (decision-log export, `GET /api/admin/backup`). Off when unset; signed-in admins can do the same in the browser. |
 | `BACKUP_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | 24, 14, `$DATA_DIR/backups` | Copies of the database at start and every `BACKUP_HOURS`, keeping the newest `BACKUP_KEEP`. `BACKUP_HOURS=0` turns them off. They live on the same volume, so download one now and then: `GET /api/admin/backup` (admins) returns a fresh copy. Decision logs and voice notes are files next to the database and are not in it. |
 | `ANTHROPIC_API_KEY` | unset | Turns on reading a pasted event link or screenshot into the Add event form. Billed per read to the key's account; admins set a monthly dollar limit and reads per person per day under Events, Reading limits (defaults $5 and 10). |
-| `EVENT_READER_MODEL` | `claude-opus-5-5` | Model used to read events. |
+| `EVENT_READER_MODEL` | `claude-sonnet-5-5` | Model used to read events. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | unset | Turns on "Sign in with Discord". Redirect URL: `<PUBLIC_URL>/api/auth/discord/callback`. |
 | `DISCORD_GUILD_ID` | unset | Members of this Discord server can make a profile without an invite code. |
 | `PUBLIC_URL` | from the request | This site's https origin. Needed for the game sign-in; also keeps the Discord redirect URL off proxy headers. Cookies are marked Secure when a request came over https (by the proxy's `X-Forwarded-Proto`), so `npm start` on plain http on your own machine still signs in. |

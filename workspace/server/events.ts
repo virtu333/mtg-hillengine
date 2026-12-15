@@ -43,7 +43,7 @@ const now = () => new Date().toISOString();
 const today = () => now().slice(0, 10);
 const MAX_IMAGE = 5 * 1024 * 1024;
 const MAX_PAGE_TEXT = 40_000;
-export const DEFAULT_READER_MODEL = 'claude-opus-5-5';
+export const DEFAULT_READER_MODEL = 'claude-sonnet-5-5';
 
 /**
  * Add the big events once each. One the team deletes is not added again. A seeded event nobody

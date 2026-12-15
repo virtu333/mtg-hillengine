@@ -119,6 +119,41 @@ describe("team table review fixes", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [] } });
   });
 
+  // Outside review 2026-12-15: the ignored click had no sign; the button
+  // looked ready and did nothing.
+  it("shows No attacks as not yet clickable while its click is still ignored", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      function Table() {
+        const { prompt } = useTableCombat();
+        return <ActionCorner opponentName="Ana" combat={prompt} />;
+      }
+      show({ type: "Priority", data: { player: 0 } } as WaitingFor);
+      render(<Table />);
+      act(() => show({ type: "DeclareAttackers", data: { player: 0, valid_attacker_ids: [3] } } as unknown as WaitingFor));
+      expect(screen.getByRole("button", { name: "No attacks" })).toBeDisabled();
+      // Picking an attacker makes the button send a declaration: ready at once.
+      act(() => useUiStore.getState().selectAllAttackers([3]));
+      expect(screen.getByRole("button", { name: "Attack with 1" })).toBeEnabled();
+      act(() => useUiStore.getState().selectAllAttackers([]));
+
+      now += EMPTY_DECLARATION_SETTLE_MS;
+      await act(async () => vi.advanceTimersByTimeAsync(EMPTY_DECLARATION_SETTLE_MS));
+      const button = screen.getByRole("button", { name: "No attacks" });
+      expect(button).toBeEnabled();
+      fireEvent.click(button);
+      expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [] } });
+
+      act(() => show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [3], valid_block_targets: { 3: [9] } } }));
+      expect(screen.getByRole("button", { name: "No blocks" })).toBeDisabled();
+      now += EMPTY_DECLARATION_SETTLE_MS;
+      await act(async () => vi.advanceTimersByTimeAsync(EMPTY_DECLARATION_SETTLE_MS));
+      expect(screen.getByRole("button", { name: "No blocks" })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("declares no attacks on one click", () => {
     show({ type: "DeclareAttackers", data: { player: 0, valid_attacker_ids: [3] } } as unknown as WaitingFor);
     const { result } = renderHook(() => useTableCombat());

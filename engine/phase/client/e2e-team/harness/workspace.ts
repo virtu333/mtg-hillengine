@@ -11,7 +11,7 @@ export interface NoteRow { game: number; note: string; lossReason?: string }
 export class FakeWorkspace {
   readonly notes = new Map<string, Map<number, NoteRow>>();
   /** Every PUT body, in the order it arrived. */
-  readonly puts: Array<{ key: string; game: number; note: string; lossReason: string }> = [];
+  readonly puts: Array<{ key: string; game: number; note?: string; lossReason?: string }> = [];
   getDelayMs = 0;
   putDelayMs = 0;
 
@@ -26,11 +26,17 @@ export class FakeWorkspace {
         await new Promise((r) => setTimeout(r, this.getDelayMs));
         return route.fulfill({ json: rows }).catch(() => undefined);
       }
-      const body = req.postDataJSON() as { key: string; game: number; note: string; lossReason: string };
+      const body = req.postDataJSON() as { key: string; game: number; note?: string; lossReason?: string };
       await new Promise((r) => setTimeout(r, this.putDelayMs));
       this.puts.push(body);
       const forKey = this.notes.get(body.key) ?? new Map<number, NoteRow>();
-      forKey.set(body.game, { game: body.game, note: body.note, lossReason: body.lossReason });
+      // As the workspace does: a field a save leaves out keeps its saved value.
+      const saved = forKey.get(body.game);
+      forKey.set(body.game, {
+        game: body.game,
+        note: body.note ?? saved?.note ?? "",
+        lossReason: body.lossReason === undefined ? saved?.lossReason : body.lossReason || undefined,
+      });
       this.notes.set(body.key, forKey);
       return route.fulfill({ json: { ok: true } }).catch(() => undefined);
     });

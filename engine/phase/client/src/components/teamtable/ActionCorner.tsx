@@ -126,7 +126,7 @@ export function pressMainConfirm(before?: () => void): boolean {
  * second click of a double-click never acts: after a cast or a pass the
  * button already means something else.
  */
-function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm = false }: {
+function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm = false, settling = false }: {
   text: string;
   /** What the button does now: a new kind (or a new prompt) restarts the settle. */
   kind: string;
@@ -136,6 +136,8 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   disabled: boolean;
   pass?: boolean;
   confirm?: boolean;
+  /** The button is waiting out a guard (drawn dimmed). */
+  settling?: boolean;
 }) {
   const prompt = useGameStore((s) => s.waitingFor);
   const filling = usePassPress((s) => s.since != null) && pass;
@@ -167,7 +169,7 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   return (
     <button
       type="button"
-      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${filling ? " tt-filling" : ""}`}
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${filling ? " tt-filling" : ""}${settling ? " tt-settling" : ""}`}
       data-main-button=""
       data-confirm={confirm ? "" : undefined}
       style={filling ? ({ "--tt-hold-ms": `${HOLD_MS}ms` } as React.CSSProperties) : undefined}
@@ -193,7 +195,7 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
         if (fromPassPress && ended !== "tap") return;
         send.current();
       }}
-      disabled={disabled}
+      disabled={disabled || settling}
     >
       {filling && <span className="tt-fill" aria-hidden />}
       <span style={{ position: "relative" }}>{text}</span>
@@ -272,13 +274,20 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean } | null = null;
+  let button: { text: string; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean; settling?: boolean } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
     button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, confirm: true, onClick: () => !actionPending && playLiftedCard(liftedId) };
   } else if (combat) {
-    button = { text: combat.button.text, kind: `combat:${combat.kind}`, go: true, confirm: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+    button = {
+      text: combat.button.text,
+      kind: `combat:${combat.kind}`,
+      go: true,
+      confirm: true,
+      settling: combat.button.settling,
+      onClick: () => { if (!actionPending) combat.button.onClick(); },
+    };
   } else if (myPriority) {
     const text = stackLength > 0 ? "Resolve" : passLabel(passDestination, myTurn);
     button = {
@@ -353,6 +362,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
               pass={button.pass}
               confirm={button.confirm}
               disabled={!button.go || actionPending}
+              settling={button.settling}
             />
           )}
           <button
