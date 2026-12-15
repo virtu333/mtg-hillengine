@@ -15,6 +15,14 @@
 //! then answers the opponent's turn with the instants in hand. That is
 //! how the pilot comes to hold up a counterspell instead of tapping out.
 //!
+//! At the land drop the lands are compared with each other, and the land
+//! is not always first. A play that the land's trigger should see (a warp
+//! cast of a landfall permanent, a crew beside one) is weighed like
+//! another land (`land`). A play that may find a card to play this turn
+//! comes before the land when the pilot would make it next anyway and it
+//! is paid for the same way (`sooner`): the cards it shows are then seen
+//! with the land drop still to make.
+//!
 //! The pilot never sees hidden cards: every copy is determinized first
 //! (`Engine::determinize`). A decision met in the middle of an event (a
 //! "you may" as a land enters, a card to pick while a spell resolves) is
@@ -247,6 +255,16 @@ fn finds_cards(state: &GameState, c: &Choice) -> bool {
         Choice::Activate { ability, .. } => matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if !a.is_mana_ability() && pf::finds_line(&a.text.to_lowercase())),
         _ => false,
     }
+}
+
+/// Whether the player could cast a counterspell now, as far as the table
+/// shows: one of their untapped lands makes blue mana.
+fn blue_open(state: &GameState, p: PlayerId) -> bool {
+    const BLUE: u8 = 1 << 1;
+    state.permanents_of(p).any(|id| {
+        let o = &state.objects[id];
+        !o.tapped && state.pool.get(o.def).is_land() && pf::land(&state.pool, o.def).colors & BLUE != 0
+    })
 }
 
 /// Whether this play gains from being made before the turn's land: a
@@ -664,9 +682,9 @@ impl Skilled {
     /// then shows are there before the land drop is spent.
     ///
     /// The land stays first where it could matter while the play is on the
-    /// stack: the opponent has a land untapped, and the new land would be
-    /// one of two or more left untapped to pay with ("counter target spell
-    /// unless its controller pays").
+    /// stack: the opponent has blue mana open (`blue_open`), and the new
+    /// land would be one of two or more left untapped to pay with
+    /// ("counter target spell unless its controller pays").
     fn sooner(&mut self, engine: &Engine, d: &Decision, land: usize) -> Option<ChoiceId> {
         let state = engine.state();
         let me = d.player;
@@ -756,7 +774,7 @@ impl Skilled {
         }
         let old: Vec<ObjId> = state.permanents_of(me).collect();
         let new_open = after.open.iter().any(|id| !old.contains(id));
-        if new_open && after.open.len() >= 2 && crate::policy::lands_of(state, PlayerId(1 - me.0)).1 > 0 {
+        if new_open && after.open.len() >= 2 && blue_open(state, PlayerId(1 - me.0)) {
             return None;
         }
         u32::try_from(now).ok()
@@ -1259,26 +1277,29 @@ mod tests {
     }
 
     /// Stock Up and an Island in hand on turn 5, with `mine` Islands in
-    /// play and the opponent's two Forests tapped or not.
+    /// play and the opponent's two lands as given.
     fn stock_up(mine: u32, theirs: &str) -> String {
-        format!("  battlefield A: {mine} \"Island\"\n  hand A: \"Stock Up\", \"Island\"\n  library A: 12 \"Island\"\n  battlefield B: 2 \"Forest\"{theirs}\n  library B: 12 \"Forest\"\n  start turn 5 A precombat_main")
+        format!("  battlefield A: {mine} \"Island\"\n  hand A: \"Stock Up\", \"Island\"\n  library A: 12 \"Island\"\n  battlefield B: 2 {theirs}\n  library B: 12 \"Forest\"\n  start turn 5 A precombat_main")
     }
 
     #[test]
     fn a_spell_that_may_find_the_land_comes_before_the_land() {
         // Three Islands pay for Stock Up, so its five cards are seen with
         // the land drop still to make.
-        assert_eq!(answer(&stock_up(3, " tapped"), 0).2, "cast Stock Up");
+        assert_eq!(answer(&stock_up(3, "\"Forest\" tapped"), 0).2, "cast Stock Up");
         // Without the order rule, as the policy has it: the land first.
-        assert_eq!(answer(&stock_up(3, " tapped"), SKIP_ORDER).2, "play Island");
+        assert_eq!(answer(&stock_up(3, "\"Forest\" tapped"), SKIP_ORDER).2, "play Island");
         // Two Islands don't pay for it: the land first.
-        assert_eq!(answer(&stock_up(2, " tapped"), 0).2, "play Island");
-        // With the opponent's mana open and enough of its own, the new
-        // land could pay for "counter unless you pay": the land first.
-        assert_eq!(answer(&stock_up(4, ""), 0).2, "play Island");
+        assert_eq!(answer(&stock_up(2, "\"Forest\" tapped"), 0).2, "play Island");
+        // With blue mana open across the table and enough of its own, the
+        // new land could pay for "counter unless you pay": the land first.
+        assert_eq!(answer(&stock_up(4, "\"Island\""), 0).2, "play Island");
+        // Tapped Islands and untapped Forests counter nothing.
+        assert_eq!(answer(&stock_up(4, "\"Island\" tapped"), 0).2, "cast Stock Up");
+        assert_eq!(answer(&stock_up(4, "\"Forest\""), 0).2, "cast Stock Up");
         // A new land that would be the only one left untapped pays for
         // no such thing.
-        assert_eq!(answer(&stock_up(3, ""), 0).2, "cast Stock Up");
+        assert_eq!(answer(&stock_up(3, "\"Island\""), 0).2, "cast Stock Up");
     }
 
     /// Where the land stays first, the pilot has already asked what comes
@@ -1287,7 +1308,7 @@ mod tests {
     /// that asks once.
     #[test]
     fn what_comes_after_the_land_is_asked_once() {
-        let (mut p, mut engine, said) = answer(&stock_up(4, ""), 0);
+        let (mut p, mut engine, said) = answer(&stock_up(4, "\"Island\""), 0);
         assert_eq!(said, "play Island");
         let plan = p.planned.as_ref().expect("an answer is kept");
         let (_, want) = plan.pick.clone().expect("a play, not a pass by the policy");
@@ -1307,7 +1328,7 @@ mod tests {
         assert_eq!(p.looks, looks, "no second lookahead");
         assert!(p.planned.is_none());
         // An answer for another state is dropped, and the pilot looks again.
-        let (mut p, mut engine, _) = answer(&stock_up(4, ""), 0);
+        let (mut p, mut engine, _) = answer(&stock_up(4, "\"Island\""), 0);
         p.planned.as_mut().expect("an answer is kept").digest ^= 1;
         let looks = p.looks;
         engine.step(u32::try_from(land).unwrap()).expect("a legal choice");
