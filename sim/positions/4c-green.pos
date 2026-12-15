@@ -1,18 +1,22 @@
 # 4c Control against Mono-Green Landfall, the pairing the simulator gets
 # most wrong (21% for 4c Control in the simulator; the public data has it
-# close to even). Real lists, and positions that come up in most games.
+# close to even). The two real lists, and positions that come up in most
+# games. A `top` line fixes the cards a position depends on; the rest of
+# each library is the rest of the list in an order the seed picks.
 
 position "Fire Magic while one damage kills both" {
   principle threats and answers
   source 4c Control against Mono-Green Landfall, turn two on the draw
-  why For one mana the small Fire kills the Elves and the Chocobo. After their next land the Chocobo is a 1/2 and it kills only the Elves.
+  why For one mana the small Fire kills the Elves and the Chocobo. After their next land the Chocobo is a 1/2 and it kills only the Elves. This turn or in their upkeep is the same; after their land drop is too late.
   battlefield A: "Steam Vents"
   hand A: "Fire Magic", "Stock Up", "Hallowed Fountain", "Plains", "Day of Judgment", "No More Lies", "Jeskai Revelation"
   rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
   battlefield B: 2 "Forest", "Llanowar Elves", "Sazh's Chocobo"
   hand B: "Forest", "Mossborn Hydra", "Icetill Explorer", "Fabled Passage"
   rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  top B: "Forest"
   start turn 4 A precombat_main
+  until turn 5
   want cast "Fire Magic"
   want count B "Sazh's Chocobo" <= 0
   want count B "Llanowar Elves" <= 0
@@ -43,6 +47,7 @@ position "Sear on the Hydra while four damage still kills it" {
   battlefield B: "Mossborn Hydra" with 2 +1/+1, "Llanowar Elves", 3 "Forest"
   hand B: "Forest", "Fabled Passage", "Sapling Nursery"
   rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  top B: "Forest"
   start turn 6 A precombat_main
   until turn 7
   want cast "Sear" at "Mossborn Hydra"
@@ -73,7 +78,8 @@ position "Stock Up takes the sweeper when the board is lost without it" {
   life A 8
   battlefield A: "Hallowed Fountain", "Sacred Foundry", 2 "Steam Vents", "Plains", "Island", "Great Hall of the Biblioplex"
   hand A: "Stock Up"
-  library A: "Day of Judgment", "Jeskai Revelation", "Together as One", "Consult the Star Charts", "Steam Vents", 4 "Inevitable Defeat", 3 "Stock Up", 3 "No More Lies", 4 "Tablet of Discovery", 3 "Spell Snare", 2 "Sear", 2 "Fire Magic", 3 "Jeskai Revelation", 4 "Great Hall of the Biblioplex", 2 "Hallowed Fountain", 3 "Sacred Foundry"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Jeskai Revelation", "Together as One", "Day of Judgment", "Consult the Star Charts", "Steam Vents"
   battlefield B: "Sazh's Chocobo" with 3 +1/+1, "Icetill Explorer", "Llanowar Elves", "Carnivorous Cultivator", 5 "Forest"
   hand B: "Forest", "Mightform Harmonizer"
   rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
@@ -90,10 +96,12 @@ position "Stock Up now, No More Lies still up" {
   why Five lands pay for Stock Up and leave No More Lies open for their turn. Holding all five wastes three mana, and their four Forests can't pay the three more for Sapling Nursery.
   battlefield A: "Hallowed Fountain", "Steam Vents", "Sacred Foundry", "Plains", "Island"
   hand A: "Stock Up", "No More Lies", "Day of Judgment"
-  library A: "Jeskai Revelation", "Plains", "Together as One", "Island", "Jeskai Revelation", 3 "Inevitable Defeat", 3 "Stock Up", 3 "No More Lies", 4 "Tablet of Discovery", 3 "Spell Snare", 2 "Sear", 2 "Fire Magic", 4 "Great Hall of the Biblioplex", 2 "Hallowed Fountain", 3 "Sacred Foundry"
+  rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
+  top A: "Jeskai Revelation", "Sundown Pass", "Together as One", "Stormcarved Coast", "Jeskai Revelation"
   battlefield B: 4 "Forest"
   hand B: "Sapling Nursery"
-  library B: "Llanowar Elves", 20 "Forest", 8 "Mossborn Hydra", 8 "Sazh's Chocobo"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  top B: "Llanowar Elves"
   start turn 10 A precombat_main
   until turn 11
   foe cast "Sapling Nursery"

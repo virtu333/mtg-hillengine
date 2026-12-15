@@ -7,7 +7,7 @@ position "Stock Up takes the land that turns the sweeper on" {
   life A 14
   battlefield A: 2 "Plains", "Island"
   hand A: "Day of Judgment", "Stock Up"
-  library A: "Plains", "Cancel", "Divination", "Serra Angel", "Opt", 10 "Island", 10 "Plains", 10 "Cancel"
+  library A: "Cancel", "Divination", "Plains", "Serra Angel", "Opt", 10 "Island", 10 "Plains", 10 "Cancel"
   battlefield B: "Centaur Courser", "Grizzly Bears", "Hill Giant", 4 "Forest"
   hand B: "Forest", "Grizzly Bears"
   library B: 20 "Forest", 20 "Grizzly Bears"
@@ -51,7 +51,7 @@ position "scry the land away when flooded" {
 position "scry the land to the top when short" {
   principle card selection
   source Reid Duke, Level One (card advantage)
-  why Two lands, no land in hand and a hand of four- and five-drops: the Plains is the card to draw.
+  why Two lands, no land in hand and two five-drops in it: the Plains is the card to draw.
   battlefield A: 2 "Island"
   hand A: "Opt", "Serra Angel", "Air Elemental", "Cancel"
   library A: "Plains", 10 "Serra Angel", 10 "Cancel", 10 "Island", 10 "Plains"
@@ -83,14 +83,14 @@ position "fetch the basic for the colour the hand is missing" {
 position "Duress takes the sweeper when the board is winning" {
   principle card selection
   source outside review of PR 69 (card choice ignores the board); Reid Duke, Level One (threats and answers)
-  why Three creatures win in two attacks unless Day of Judgment resolves. Pacifism stops one of them and Divination none.
+  why Three creatures win in two attacks unless Day of Judgment resolves. Pacifism stops one of them and Opportunity, the most expensive card of the three, none.
   life B 12
   battlefield A: 3 "Centaur Courser", 2 "Swamp", 2 "Forest"
   hand A: "Duress"
   library A: 10 "Swamp", 10 "Forest", 20 "Centaur Courser"
   battlefield B: 3 "Plains", 2 "Island"
-  hand B: "Divination", "Day of Judgment", "Pacifism", "Plains"
-  library B: 10 "Plains", 10 "Island", 10 "Divination", 10 "Pacifism"
+  hand B: "Opportunity", "Day of Judgment", "Pacifism", "Plains"
+  library B: 10 "Plains", 10 "Island", 10 "Opportunity", 10 "Pacifism"
   start turn 9 A precombat_main
   want cast "Duress"
   want choose "Day of Judgment"

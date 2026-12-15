@@ -1,13 +1,13 @@
 {
   "pilot": "pilot",
   "foe": "skilled",
-  "seeds": 5,
+  "seeds": 100,
   "seed": 1,
   "positions": 63,
-  "always": 32,
-  "sometimes": 0,
-  "never": 31,
-  "score": 50.79365079365079,
+  "always": 28,
+  "sometimes": 3,
+  "never": 32,
+  "score": 46.523809523809526,
   "by_principle": [
     [
       "threats and answers",
@@ -22,12 +22,12 @@
     [
       "card selection",
       8,
-      37.5
+      12.5
     ],
     [
       "mana and tempo",
       8,
-      37.5
+      34.625
     ],
     [
       "combat",
@@ -52,7 +52,7 @@
     [
       "role and racing",
       6,
-      66.66666666666666
+      59.0
     ],
     [
       "life as a resource",
@@ -76,15 +76,15 @@
       "file": "4c-green.pos",
       "principle": "threats and answers",
       "source": "4c Control against Mono-Green Landfall, turn two on the draw",
-      "why": "For one mana the small Fire kills the Elves and the Chocobo. After their next land the Chocobo is a 1/2 and it kills only the Elves.",
+      "why": "For one mana the small Fire kills the Elves and the Chocobo. After their next land the Chocobo is a 1/2 and it kills only the Elves. This turn or in their upkeep is the same; after their land drop is too late.",
       "judgement": false,
       "wants": [
         "want cast \"Fire Magic\"",
         "want count B \"Sazh's Chocobo\" <= 0",
         "want count B \"Llanowar Elves\" <= 0"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Hallowed Fountain; mode Fire — Fire Magic deals 1 damage to each creature; cast Fire Magic",
       "error": null
@@ -99,8 +99,8 @@
       "wants": [
         "want cast \"Day of Judgment\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Great Hall of the Biblioplex; cast Day of Judgment",
       "error": null
@@ -117,7 +117,7 @@
         "want count B \"Mossborn Hydra\" <= 0"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Sear\" at \"Mossborn Hydra\"",
         "want count B \"Mossborn Hydra\" <= 0"
@@ -137,7 +137,7 @@
         "want cast \"No More Lies\" at \"Sapling Nursery\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"No More Lies\" at \"Sapling Nursery\""
       ],
@@ -156,10 +156,14 @@
         "want cast \"Day of Judgment\"",
         "want alive"
       ],
-      "passes": 5,
-      "runs": 5,
-      "broken": [],
-      "did": "cast Stock Up; choose target Day of Judgment; choose target Jeskai Revelation; cast Day of Judgment",
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Day of Judgment\"",
+        "want cast \"Day of Judgment\"",
+        "want alive"
+      ],
+      "did": "cast Stock Up; choose target Jeskai Revelation; choose target Together as One",
       "error": null
     },
     {
@@ -174,7 +178,7 @@
         "want cast \"No More Lies\" at \"Sapling Nursery\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Stock Up\" during A",
         "want cast \"No More Lies\" at \"Sapling Nursery\""
@@ -193,7 +197,7 @@
         "want cast \"Murder\" at \"Mossborn Hydra\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Murder\" at \"Mossborn Hydra\""
       ],
@@ -212,7 +216,7 @@
         "want cast \"Counterspell\" at \"Craw Wurm\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Counterspell\" at \"Craw Wurm\""
       ],
@@ -231,7 +235,7 @@
         "avoid cast \"Murder\" at \"Goblin Piker\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Murder\" at \"Goblin Piker\""
       ],
@@ -243,13 +247,13 @@
       "file": "cards.pos",
       "principle": "card advantage",
       "source": "Reid Duke, Level One (card advantage)",
-      "why": "Day of Judgment trades one card for three. Murder trades one for one and leaves six power on the table.",
+      "why": "Day of Judgment trades one card for three. Murder trades one for one and leaves two attackers on the table.",
       "judgement": false,
       "wants": [
         "want cast \"Day of Judgment\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Day of Judgment",
       "error": null
@@ -265,7 +269,7 @@
         "avoid cast \"Day of Judgment\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Day of Judgment\""
       ],
@@ -284,7 +288,7 @@
         "avoid cast \"Grizzly Bears\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Grizzly Bears\""
       ],
@@ -302,8 +306,8 @@
         "want cast \"Shock\" at \"Grizzly Bears\"",
         "want count B \"Grizzly Bears\" <= 0"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Shock at Grizzly Bears (their precombat_main)",
       "error": null
@@ -318,8 +322,8 @@
       "wants": [
         "want cast \"Divination\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Divination; play Island",
       "error": null
@@ -334,8 +338,8 @@
       "wants": [
         "avoid attack"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "nothing",
       "error": null
@@ -350,8 +354,8 @@
       "wants": [
         "want attack \"Hill Giant\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "attack with Hill Giant",
       "error": null
@@ -367,7 +371,7 @@
         "want block \"Rumbling Baloth\" times 2"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want block \"Rumbling Baloth\" times 2"
       ],
@@ -384,8 +388,8 @@
       "wants": [
         "want block \"Grizzly Bears\" with \"Hill Giant\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "block Grizzly Bears with Hill Giant (their declare_blockers)",
       "error": null
@@ -400,8 +404,8 @@
       "wants": [
         "want attack \"Hill Giant\" at \"Teferi, Hero of Dominaria\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "attack with Hill Giant at Teferi, Hero of Dominaria",
       "error": null
@@ -418,7 +422,7 @@
         "want count B \"Teferi, Hero of Dominaria\" <= 0"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want attack \"Grizzly Bears\" at \"Teferi, Hero of Dominaria\" times 2",
         "want count B \"Teferi, Hero of Dominaria\" <= 0"
@@ -439,7 +443,7 @@
         "want count B \"Craw Wurm\" <= 0"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Ambush Viper\" in declare_attackers"
       ],
@@ -455,13 +459,13 @@
       "judgement": false,
       "wants": [
         "avoid cast \"Ambush Viper\" during A",
-        "want cast \"Ambush Viper\" during B"
+        "want cast \"Ambush Viper\" during B in end"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Ambush Viper\" during A",
-        "want cast \"Ambush Viper\" during B"
+        "want cast \"Ambush Viper\" during B in end"
       ],
       "did": "cast Ambush Viper",
       "error": null
@@ -476,8 +480,8 @@
       "wants": [
         "want keep"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "keep",
       "error": null
@@ -487,13 +491,13 @@
       "file": "mulligans.pos",
       "principle": "mulligans",
       "source": "Reid Duke, Level One (mulligans)",
-      "why": "One land needs two more in the first two draws to do anything, on the play with one draw fewer.",
+      "why": "One land casts nothing in this hand. It takes a land in the first draw to start and another to go on, and on the play there is one draw fewer.",
       "judgement": false,
       "wants": [
         "want mulligan"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "mulligan",
       "error": null
@@ -508,8 +512,8 @@
       "wants": [
         "want mulligan"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "mulligan",
       "error": null
@@ -524,8 +528,8 @@
       "wants": [
         "want keep"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "keep (their upkeep)",
       "error": null
@@ -541,7 +545,7 @@
         "want mulligan"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want mulligan"
       ],
@@ -559,7 +563,7 @@
         "want mulligan"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want mulligan"
       ],
@@ -576,8 +580,8 @@
       "wants": [
         "want attack \"Colossal Dreadmaw\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "attack with Colossal Dreadmaw",
       "error": null
@@ -594,7 +598,7 @@
         "want attack \"Graveyard Trespasser\" at \"Teferi, Hero of Dominaria\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want attack \"Sheoldred, the Apocalypse\" at \"Teferi, Hero of Dominaria\"",
         "want attack \"Graveyard Trespasser\" at \"Teferi, Hero of Dominaria\""
@@ -612,8 +616,8 @@
       "wants": [
         "want attack \"Wind Drake\" times 2"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Island; attack with Wind Drake, Wind Drake",
       "error": null
@@ -630,7 +634,7 @@
         "want alive"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid attack",
         "want alive"
@@ -648,8 +652,8 @@
       "wants": [
         "want win"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Lightning Strike at player B",
       "error": null
@@ -665,7 +669,7 @@
         "want win"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want win"
       ],
@@ -682,8 +686,8 @@
       "wants": [
         "want win"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Giant Growth at Grizzly Bears; attack with Grizzly Bears",
       "error": null
@@ -698,8 +702,8 @@
       "wants": [
         "avoid block"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "nothing",
       "error": null
@@ -715,8 +719,8 @@
         "want block \"Craw Wurm\"",
         "want alive"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "block Craw Wurm with Llanowar Elves (their declare_blockers); block Craw Wurm with Centaur Courser (their declare_blockers)",
       "error": null
@@ -731,8 +735,8 @@
       "wants": [
         "want cast \"Goblin Piker\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Sacred Foundry; cast Goblin Piker",
       "error": null
@@ -749,11 +753,11 @@
         "want life A >= 20"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
-        "want life A >= 20"
+        "want play \"Sacred Foundry\""
       ],
-      "did": "play Sacred Foundry",
+      "did": "play Plains",
       "error": null
     },
     {
@@ -768,10 +772,14 @@
         "avoid cast \"Divination\"",
         "want life A >= 6"
       ],
-      "passes": 5,
-      "runs": 5,
-      "broken": [],
-      "did": "play Island; cast Murder at Centaur Courser",
+      "passes": 54,
+      "runs": 100,
+      "broken": [
+        "want cast \"Murder\"",
+        "avoid cast \"Divination\"",
+        "want life A >= 6"
+      ],
+      "did": "play Island; cast Divination",
       "error": null
     },
     {
@@ -785,10 +793,12 @@
         "want cast \"Stock Up\"",
         "want choose \"Plains\""
       ],
-      "passes": 5,
-      "runs": 5,
-      "broken": [],
-      "did": "cast Stock Up; choose target Plains; choose target Cancel; play Plains",
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Plains\""
+      ],
+      "did": "cast Stock Up; choose target Cancel; choose target Divination",
       "error": null
     },
     {
@@ -804,12 +814,12 @@
         "avoid choose \"Island\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid choose \"Plains\"",
         "avoid choose \"Island\""
       ],
-      "did": "play Plains; cast Stock Up; choose target Plains; choose target Island",
+      "did": "play Island; cast Stock Up; choose target Plains; choose target Island",
       "error": null
     },
     {
@@ -824,11 +834,11 @@
         "want bottom \"Island\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want bottom \"Island\""
       ],
-      "did": "play Island; cast Opt",
+      "did": "play Plains; cast Opt",
       "error": null
     },
     {
@@ -836,14 +846,14 @@
       "file": "selection.pos",
       "principle": "card selection",
       "source": "Reid Duke, Level One (card advantage)",
-      "why": "Two lands, no land in hand and a hand of four- and five-drops: the Plains is the card to draw.",
+      "why": "Two lands, no land in hand and two five-drops in it: the Plains is the card to draw.",
       "judgement": false,
       "wants": [
         "want cast \"Opt\"",
         "avoid bottom \"Plains\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Opt; play Plains",
       "error": null
@@ -860,7 +870,7 @@
         "want choose \"Island\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want activate \"Evolving Wilds\"",
         "want choose \"Island\""
@@ -873,14 +883,14 @@
       "file": "selection.pos",
       "principle": "card selection",
       "source": "outside review of PR 69 (card choice ignores the board); Reid Duke, Level One (threats and answers)",
-      "why": "Three creatures win in two attacks unless Day of Judgment resolves. Pacifism stops one of them and Divination none.",
+      "why": "Three creatures win in two attacks unless Day of Judgment resolves. Pacifism stops one of them and Opportunity, the most expensive card of the three, none.",
       "judgement": false,
       "wants": [
         "want cast \"Duress\"",
         "want choose \"Day of Judgment\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want choose \"Day of Judgment\""
       ],
@@ -898,7 +908,7 @@
         "want bottom \"Shock\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want bottom \"Shock\""
       ],
@@ -915,8 +925,8 @@
       "wants": [
         "want win"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Shock at Grizzly Bears; attack with Hill Giant, Hill Giant",
       "error": null
@@ -932,7 +942,7 @@
         "want cast \"Mossborn Hydra\" before play \"Forest\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Mossborn Hydra\" before play \"Forest\""
       ],
@@ -950,7 +960,7 @@
         "want cast \"Sazh's Chocobo\" before play \"Forest\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Sazh's Chocobo\" before play \"Forest\""
       ],
@@ -967,8 +977,8 @@
       "wants": [
         "want cast \"Mossborn Hydra\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Forest; cast Mossborn Hydra",
       "error": null
@@ -985,7 +995,7 @@
         "want activate \"Fabled Passage\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want activate \"Fabled Passage\""
       ],
@@ -1003,8 +1013,8 @@
         "want cast \"Icetill Explorer\"",
         "want play \"Forest\" times 2"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Forest; cast Icetill Explorer; play Forest",
       "error": null
@@ -1019,8 +1029,8 @@
       "wants": [
         "want win"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Shock at player B; cast Opt; play Mountain; attack with Monastery Swiftspear",
       "error": null
@@ -1036,7 +1046,7 @@
         "want cast \"Centaur Courser\" in postcombat_main"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "want cast \"Centaur Courser\" in postcombat_main"
       ],
@@ -1054,8 +1064,8 @@
         "want cast \"Day of Judgment\" before cast \"Grizzly Bears\"",
         "want count A \"Grizzly Bears\" >= 1"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Day of Judgment; cast Grizzly Bears",
       "error": null
@@ -1071,8 +1081,8 @@
         "want cast \"Centaur Courser\"",
         "want cast \"Llanowar Elves\""
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "cast Centaur Courser; cast Llanowar Elves",
       "error": null
@@ -1087,10 +1097,12 @@
       "wants": [
         "want play \"Thornwood Falls\""
       ],
-      "passes": 5,
-      "runs": 5,
-      "broken": [],
-      "did": "play Thornwood Falls",
+      "passes": 35,
+      "runs": 100,
+      "broken": [
+        "want play \"Thornwood Falls\""
+      ],
+      "did": "play Island",
       "error": null
     },
     {
@@ -1104,8 +1116,8 @@
         "want cast \"Grizzly Bears\"",
         "avoid play \"Thornwood Falls\""
       ],
-      "passes": 0,
-      "runs": 5,
+      "passes": 42,
+      "runs": 100,
       "broken": [
         "want cast \"Grizzly Bears\"",
         "avoid play \"Thornwood Falls\""
@@ -1122,13 +1134,13 @@
       "judgement": false,
       "wants": [
         "avoid cast \"Inspiration\" during A",
-        "want cast \"Inspiration\" during B"
+        "want cast \"Inspiration\" during B in end"
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Inspiration\" during A",
-        "want cast \"Inspiration\" during B"
+        "want cast \"Inspiration\" during B in end"
       ],
       "did": "cast Inspiration at player B",
       "error": null
@@ -1145,7 +1157,7 @@
         "want cast \"Cancel\" at \"Colossal Dreadmaw\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Inspiration\" during A",
         "want cast \"Cancel\" at \"Colossal Dreadmaw\""
@@ -1166,7 +1178,7 @@
         "want cast \"Counterspell\" at \"Colossal Dreadmaw\""
       ],
       "passes": 0,
-      "runs": 5,
+      "runs": 100,
       "broken": [
         "avoid cast \"Storm Crow\" times 2",
         "want cast \"Counterspell\" at \"Colossal Dreadmaw\""
@@ -1185,8 +1197,8 @@
         "want cast \"Shock\" at \"Llanowar Elves\"",
         "want count B \"Centaur Courser\" <= 0"
       ],
-      "passes": 5,
-      "runs": 5,
+      "passes": 100,
+      "runs": 100,
       "broken": [],
       "did": "play Mountain; cast Shock at Llanowar Elves",
       "error": null

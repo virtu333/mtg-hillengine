@@ -32,5 +32,5 @@ position "the flash creature at the end of their turn" {
   until turn 10
   foe pass
   avoid cast "Ambush Viper" during A
-  want cast "Ambush Viper" during B
+  want cast "Ambush Viper" during B in end
 }

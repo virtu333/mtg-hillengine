@@ -3,7 +3,7 @@
 position "the sweeper over single removal against three creatures" {
   principle card advantage
   source Reid Duke, Level One (card advantage)
-  why Day of Judgment trades one card for three. Murder trades one for one and leaves six power on the table.
+  why Day of Judgment trades one card for three. Murder trades one for one and leaves two attackers on the table.
   life A 13
   battlefield A: 3 "Plains", 3 "Swamp"
   hand A: "Day of Judgment", "Murder"
@@ -41,6 +41,7 @@ position "no more creatures into a sweeper when three already win" {
   hand B: "Day of Judgment", "Murder", "Plains", "Swamp"
   library B: 10 "Plains", 10 "Swamp", 6 "Day of Judgment", 14 "Murder"
   start turn 9 A precombat_main
+  foe pass
   want attack "Centaur Courser" times 3
   avoid cast "Grizzly Bears"
 }

@@ -180,7 +180,7 @@ enum Cmd {
         #[arg(long, default_value = "skilled")]
         foe: String,
         /// Seeds each position is played on.
-        #[arg(long, default_value_t = 5)]
+        #[arg(long, default_value_t = 20)]
         seeds: u32,
         #[arg(long, default_value_t = 1)]
         seed: u64,
@@ -432,6 +432,7 @@ fn real_main() -> Result<(), String> {
                     return Err(format!("no position is named like \"{o}\""));
                 }
             }
+            positions::validate(&pool, &all)?;
             if show {
                 return positions::show(&pool, &all, seed);
             }

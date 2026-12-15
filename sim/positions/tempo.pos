@@ -56,7 +56,7 @@ position "draw at their end step, not in the main phase" {
   until turn 10
   foe pass
   avoid cast "Inspiration" during A
-  want cast "Inspiration" during B
+  want cast "Inspiration" during B in end
 }
 
 position "counter the threat with the mana that was kept" {

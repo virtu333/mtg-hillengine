@@ -13,9 +13,9 @@ position "keep three lands and a curve" {
 position "one land on the play goes back" {
   principle mulligans
   source Reid Duke, Level One (mulligans)
-  why One land needs two more in the first two draws to do anything, on the play with one draw fewer.
+  why One land casts nothing in this hand. It takes a land in the first draw to start and another to go on, and on the play there is one draw fewer.
   mulligan
-  hand A: "Forest", "Llanowar Elves", 2 "Grizzly Bears", 2 "Centaur Courser", "Rumbling Baloth"
+  hand A: "Forest", 3 "Grizzly Bears", 2 "Centaur Courser", "Rumbling Baloth"
   library A: 23 "Forest", 30 "Grizzly Bears"
   want mulligan
 }

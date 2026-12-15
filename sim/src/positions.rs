@@ -219,6 +219,9 @@ pub struct Position {
     pub setup: Vec<String>,
     /// A library dealt from the rest of a deck file.
     pub rest: [Option<PathBuf>; 2],
+    /// With `rest`: these cards of the deck are the top of the library,
+    /// first one on top.
+    pub top: [Vec<String>; 2],
     pub expects: Vec<Expect>,
     pub foe: Vec<Foe>,
 }
@@ -423,6 +426,7 @@ pub fn parse(text: &str, file: &Path) -> Result<Vec<Position>, String> {
                 until: None,
                 setup: Vec::new(),
                 rest: [None, None],
+                top: [Vec::new(), Vec::new()],
                 expects: Vec::new(),
                 foe: Vec::new(),
             });
@@ -437,6 +441,9 @@ pub fn parse(text: &str, file: &Path) -> Result<Vec<Position>, String> {
             }
             if p.expects.is_empty() {
                 return Err(at(format!("position \"{}\" has no want or avoid line", p.name)));
+            }
+            if let Some(who) = [PlayerId(0), PlayerId(1)].into_iter().find(|w| !p.top[w.index()].is_empty() && p.rest[w.index()].is_none()) {
+                return Err(at(format!("position \"{}\": top {} goes with a rest line (use library without one)", p.name, player_name(who))));
             }
             out.extend(cur.take());
             continue;
@@ -459,6 +466,22 @@ pub fn parse(text: &str, file: &Path) -> Result<Vec<Position>, String> {
                 let (who, path) = rest.split_once(':').ok_or_else(|| at("rest A: \"deck file\"".into()))?;
                 let who = player(who.trim()).ok_or_else(|| at("rest A: or rest B:".into()))?;
                 p.rest[who.index()] = Some(dir.join(unquote(path.trim())));
+            }
+            "top" => {
+                let (who, list) = rest.split_once(':').ok_or_else(|| at("top A: \"Card\", 2 \"Card\"".into()))?;
+                let who = player(who.trim()).ok_or_else(|| at("top A: or top B:".into()))?;
+                let mut n = 1usize;
+                for w in words(list).map_err(at)? {
+                    match quoted(&w) {
+                        Some(name) => {
+                            p.top[who.index()].extend(std::iter::repeat_n(name.to_string(), n));
+                            n = 1;
+                        }
+                        // The comma after a name is a word of its own.
+                        None if w == "," => {}
+                        None => n = w.parse().map_err(|_| at(format!("can't read `{w}` in a top line")))?,
+                    }
+                }
             }
             "seed" => return Err(at("a position takes its seed from the run".into())),
             _ => p.setup.push(line.to_string()),
@@ -531,23 +554,29 @@ pub fn start(pool: &Arc<CardPool>, p: &Position, seed: u64) -> Result<Engine, St
     let mut extra: Vec<String> = Vec::new();
     if p.rest.iter().any(Option::is_some) {
         // What is already somewhere else comes out of the deck; the rest
-        // is the library, shuffled by the seed.
+        // is the library, shuffled by the seed, under the `top` cards.
         let placed = parse(&scenario_text(p, &[], seed))?;
         for who in [PlayerId(0), PlayerId(1)] {
             let Some(path) = &p.rest[who.index()] else { continue };
             let deck = crate::study::load_deck(pool, path).map_err(err)?;
             let mut names: Vec<String> = deck.main.iter().map(|r| pool.get(*r).name.clone()).collect();
+            let mut take = |name: &str| -> Result<(), String> {
+                let i = names.iter().position(|n| n == name).ok_or_else(|| err(format!("player {} has more {name} than {} holds", player_name(who), path.display())))?;
+                names.swap_remove(i);
+                Ok(())
+            };
             for z in placed.setup.zones.iter().filter(|z| z.player == who) {
                 if z.zone == Zone::Library {
                     return Err(err(format!("player {} has both a library and a rest line", player_name(who))));
                 }
                 for c in &z.cards {
                     for _ in 0..c.count {
-                        if let Some(i) = names.iter().position(|n| *n == c.name) {
-                            names.swap_remove(i);
-                        }
+                        take(&c.name)?;
                     }
                 }
+            }
+            for name in &p.top[who.index()] {
+                take(name)?;
             }
             names.sort();
             let mut rng = mix(seed ^ (u64::from(who.0) << 32) ^ 0x5eed);
@@ -555,12 +584,70 @@ pub fn start(pool: &Arc<CardPool>, p: &Position, seed: u64) -> Result<Engine, St
                 rng = mix(rng);
                 names.swap(i, (rng % (i as u64 + 1)) as usize);
             }
-            let list: Vec<String> = names.iter().map(|n| format!("\"{}\"", n.replace('"', "\\\""))).collect();
+            let list: Vec<String> = p.top[who.index()].iter().chain(names.iter()).map(|n| format!("\"{}\"", n.replace('"', "\\\""))).collect();
             extra.push(format!("library {}: {}", player_name(who), list.join(", ")));
         }
     }
-    let sc = parse(&scenario_text(p, &extra, seed))?;
+    let mut sc = parse(&scenario_text(p, &extra, seed))?;
+    // The order of a hand says nothing, and a pilot that takes the first
+    // option it is shown must not pass or fail by it: each hand is put
+    // in an order the seed picks.
+    for z in sc.setup.zones.iter_mut().filter(|z| z.zone == Zone::Hand) {
+        let mut cards: Vec<antikythera_scenario::ast::CardSpec> = Vec::new();
+        for c in z.cards.drain(..) {
+            for _ in 0..c.count {
+                cards.push(antikythera_scenario::ast::CardSpec { count: 1, ..c.clone() });
+            }
+        }
+        let mut rng = mix(seed ^ (u64::from(z.player.0) << 40) ^ 0x4a4d);
+        for i in (1..cards.len()).rev() {
+            rng = mix(rng);
+            cards.swap(i, (rng % (i as u64 + 1)) as usize);
+        }
+        z.cards = cards;
+    }
     antikythera_scenario::start_engine(pool, &sc).map_err(|f| err(format!("{f:?}")))
+}
+
+/// Every card a position's want, avoid, foe and top lines name is a
+/// card: a misspelt name would make the line hold or fail for nothing.
+pub fn validate(pool: &CardPool, positions: &[Position]) -> Result<(), String> {
+    for p in positions {
+        let check = |name: &str, line: &str| -> Result<(), String> {
+            if name.starts_with("player ") {
+                return if matches!(name, "player A" | "player B") { Ok(()) } else { Err(format!("position \"{}\": `{line}` names {name}; it is player A or player B", p.name)) };
+            }
+            pool.lookup(name).map(|_| ()).ok_or_else(|| format!("position \"{}\": `{line}` names \"{name}\", which is not a card", p.name))
+        };
+        let pattern = |q: &Pattern, line: &str| -> Result<(), String> {
+            if !q.verb.loose() && let Some(n) = &q.name {
+                check(n, line)?;
+            }
+            q.other.as_ref().map_or(Ok(()), |o| check(o, line))
+        };
+        for e in &p.expects {
+            match &e.check {
+                Check::Does(q, _) => pattern(q, &e.text)?,
+                Check::Before(a, b) => {
+                    pattern(a, &e.text)?;
+                    pattern(b, &e.text)?;
+                }
+                Check::Count { name, .. } => check(name, &e.text)?,
+                _ => {}
+            }
+        }
+        for f in &p.foe {
+            match f {
+                Foe::Attack(names) => names.iter().try_for_each(|n| check(n, "foe attack"))?,
+                Foe::Cast { name, targets } => std::iter::once(name).chain(targets).try_for_each(|n| check(n, "foe cast"))?,
+                _ => {}
+            }
+        }
+        for n in p.top.iter().flatten() {
+            check(n, "top")?;
+        }
+    }
+    Ok(())
 }
 
 fn target_name(state: &GameState, t: &Target) -> String {
@@ -611,10 +698,7 @@ impl Watch {
                     self.acts.push(Act { verb: Verb::Play, name: state.name_of_or_lki(*land).to_string(), others: Vec::new(), active: self.active, step: self.step });
                 }
                 Event::Attack { attacker, target } if controls(*attacker) => {
-                    let others = match target {
-                        Target::Object(_) => vec![target_name(state, target)],
-                        Target::Player(_) => Vec::new(),
-                    };
+                    let others = vec![target_name(state, target)];
                     self.acts.push(Act { verb: Verb::Attack, name: state.name_of_or_lki(*attacker).to_string(), others, active: self.active, step: self.step });
                 }
                 Event::Block { blocker, attacker } if controls(*blocker) => {
@@ -682,7 +766,9 @@ fn selection(k: DecisionKind) -> bool {
 fn picks(state: &GameState, d: &Decision, i: usize) -> bool {
     match &d.options[i] {
         Choice::Done | Choice::Decline | Choice::Pass => false,
-        Choice::Discard { card, .. } => d.kind == DecisionKind::Discard && state.objects.get(*card).is_some_and(|o| o.owner != d.player),
+        // In a discard decision, only a card of another player's hand:
+        // the seat's own discards are read from the log.
+        Choice::Discard { card, .. } if d.kind == DecisionKind::Discard => state.objects.get(*card).is_some_and(|o| o.owner != d.player),
         _ => selection(d.kind),
     }
 }
@@ -734,9 +820,13 @@ pub struct Outcome {
     /// Some(true): the seat won. Some(false): it lost. None: not over.
     pub won: Option<bool>,
     pub life: [i32; 2],
+    /// The seat's untapped lands at the end of the window's last turn
+    /// (before the next untap step).
     pub open: u32,
     /// Each player's permanents by name.
     pub board: [Vec<String>; 2],
+    /// Scripted `foe cast` lines that never happened.
+    pub unfired: Vec<String>,
 }
 
 fn holds(c: &Check, o: &Outcome) -> bool {
@@ -776,6 +866,18 @@ struct Script<'a> {
 impl<'a> Script<'a> {
     fn new(foe: &'a [Foe]) -> Script<'a> {
         Script { foe, cast: vec![false; foe.len()], targets: VecDeque::new() }
+    }
+
+    /// The scripted casts that never came.
+    fn unfired(&self) -> Vec<String> {
+        self.foe
+            .iter()
+            .zip(&self.cast)
+            .filter_map(|(f, done)| match f {
+                Foe::Cast { name, .. } if !done => Some(name.clone()),
+                _ => None,
+            })
+            .collect()
     }
 
     fn choose(&mut self, state: &GameState, d: &Decision) -> Option<u32> {
@@ -892,7 +994,7 @@ impl<'a> Guide<'a> {
                 // battle, never a refused one, else the player.
                 let n = state.name_of(attacker);
                 let aimed = |i: usize| match &d.options[i] {
-                    Choice::AttackTarget(Target::Object(id)) => Some(state.name_of(*id).to_string()),
+                    Choice::AttackTarget(t) => Some(target_name(state, t)),
                     _ => None,
                 };
                 let wanted: Vec<&str> = todo.iter().filter(|p| p.verb == Verb::Attack && named(p, n)).filter_map(|p| p.other.as_deref()).collect();
@@ -1007,6 +1109,9 @@ pub fn play(pool: &Arc<CardPool>, p: &Position, seat: &Seat, foe_pilot: &str, se
     };
     let mut guide = Guide::new(&p.expects);
     let mut watch = Watch::new(engine.state(), p.seat);
+    let untapped = |state: &GameState| u32::try_from(state.permanents_of(p.seat).filter(|id| !state.objects[*id].tapped && state.characteristics(*id).is_some_and(|c| c.is_land())).count()).unwrap_or(0);
+    let mut open = untapped(engine.state());
+    let mut unfired = Vec::new();
     if p.mulligan {
         let d = Decision { player: p.seat, kind: DecisionKind::Mulligan, options: vec![Choice::Keep, Choice::Mulligan], labels: Vec::new() };
         let c = match pilot_agent.as_mut() {
@@ -1028,6 +1133,9 @@ pub fn play(pool: &Arc<CardPool>, p: &Position, seat: &Seat, foe_pilot: &str, se
             if engine.state().turn_number > until {
                 break;
             }
+            // The lands open at the last decision of the window: the
+            // next turn's untap step comes before its first decision.
+            open = untapped(engine.state());
             steps += 1;
             if steps > MAX_STEPS {
                 return Err(err(format!("the window did not close in {MAX_STEPS} decisions")));
@@ -1046,17 +1154,20 @@ pub fn play(pool: &Arc<CardPool>, p: &Position, seat: &Seat, foe_pilot: &str, se
                 }
             };
             engine.step(c).map_err(|e| err(format!("illegal choice: {e}")))?;
+            if engine.state().turn_number <= until {
+                open = untapped(engine.state());
+            }
         }
         watch.events(engine.state());
+        unfired = script.unfired();
     }
     let state = engine.state();
     let won = match engine.current() {
         StepResult::Over(GameResult::Win { winner }) => Some(*winner == p.seat),
         _ => None,
     };
-    let open = state.permanents_of(p.seat).filter(|id| !state.objects[*id].tapped && state.characteristics(*id).is_some_and(|c| c.is_land())).count();
     let board = [PlayerId(0), PlayerId(1)].map(|q| state.permanents_of(q).map(|id| state.name_of(id).to_string()).collect::<Vec<String>>());
-    Ok(Outcome { acts: watch.acts, won, life: [state.player(PlayerId(0)).life, state.player(PlayerId(1)).life], open: u32::try_from(open).unwrap_or(0), board })
+    Ok(Outcome { acts: watch.acts, won, life: [state.player(PlayerId(0)).life, state.player(PlayerId(1)).life], open, board, unfired })
 }
 
 /// Print the board each position starts from.
@@ -1089,9 +1200,10 @@ pub fn told(acts: &[Act], seat: PlayerId) -> String {
         if acts[i].verb == Verb::Attack {
             let mut names = Vec::new();
             while i < acts.len() && acts[i].verb == Verb::Attack {
+                // The player is the usual target and is left unsaid.
                 names.push(match acts[i].others.first() {
-                    Some(t) => format!("{} at {t}", acts[i].name),
-                    None => acts[i].name.clone(),
+                    Some(t) if !t.starts_with("player ") => format!("{} at {t}", acts[i].name),
+                    _ => acts[i].name.clone(),
                 });
                 i += 1;
             }
@@ -1164,6 +1276,11 @@ pub fn run(pool: &Arc<CardPool>, positions: &[Position], seat: &Seat, foe_pilot:
                 let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| play(pool, p, seat, foe_pilot, s))).unwrap_or_else(|_| Err(format!("position \"{}\": the engine or the pilot panicked", p.name)));
                 row.runs += 1;
                 match out {
+                    // A scripted cast the guide's game never saw: the
+                    // position's script does not work as written.
+                    Ok(o) if matches!(seat, Seat::Guide) && !o.unfired.is_empty() && o.won.is_none() => {
+                        row.error.get_or_insert(format!("position \"{}\": foe cast {} never happened", p.name, o.unfired.join(", ")));
+                    }
                     Ok(o) => {
                         let b = broken(p, &o);
                         if b.is_empty() {
@@ -1287,6 +1404,26 @@ mod tests {
         assert_eq!(broken(&other, &o).len(), 2);
     }
 
+    /// A misspelt card in a line that would hold for nothing is refused,
+    /// an attack is told by its target, and the lands counted as open are
+    /// the ones open before the next untap step.
+    #[test]
+    fn names_targets_and_open_lands() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let text = "position \"p\" {\n  principle tempo\n  battlefield A: \"Hill Giant\", 4 \"Island\"\n  hand A: \"Inspiration\"\n  battlefield B: 2 \"Mountain\"\n  start turn 9 A precombat_main\n  until turn 10\n  foe pass\n  want attack \"Hill Giant\" at player B\n  avoid attack \"Hill Giant\" at player A\n  want cast \"Inspiration\" during B in end\n  avoid open 1\n}\n";
+        let p = parse(text, Path::new("x.pos")).expect("parses");
+        validate(&pool, &p).expect("names are cards");
+        let o = play(&pool, &p[0], &Seat::Guide, "skilled-fast", 1).expect("plays");
+        assert!(broken(&p[0], &o).is_empty(), "{:?} {}", broken(&p[0], &o), told(&o.acts, p[0].seat));
+        // Inspiration at their end step tapped all four Islands, and they
+        // untap before the window's last look.
+        assert_eq!(o.open, 0);
+        for (bad, good) in [("avoid open 1", "avoid cast \"Inspirtion\""), ("avoid open 1", "want count B \"Mountan\" <= 2"), ("foe pass", "foe cast \"Shok\""), ("at player A", "at \"No Such Planeswalker\"")] {
+            let q = parse(&text.replace(bad, good), Path::new("x.pos")).expect("parses");
+            assert!(validate(&pool, &q).is_err(), "{good}");
+        }
+    }
+
     /// Every shipped position can be passed: the guide makes the wanted
     /// plays in each of them, on two seeds.
     #[test]
@@ -1294,7 +1431,8 @@ mod tests {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
         assert!(all.len() >= 50, "{} positions", all.len());
-        let report = run(&pool, &all, &Seat::Guide, "skilled-fast", 2, 1);
+        validate(&pool, &all).expect("names are cards");
+        let report = run(&pool, &all, &Seat::Guide, "skilled-fast", 40, 1);
         let failed: Vec<String> = report.rows.iter().filter(|r| r.passes != r.runs || r.error.is_some()).map(|r| format!("{}: {} {:?} {:?}", r.name, r.did, r.broken, r.error)).collect();
         assert!(failed.is_empty(), "{failed:#?}");
     }
