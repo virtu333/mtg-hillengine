@@ -27,6 +27,12 @@ use clap::{Parser, Subcommand};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+// Lookaheads copy and drop game states by the million across threads;
+// mimalloc's per-thread heaps beat the system allocator there. Allocation
+// order decides no result, so studies replay the same.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 use study::{Control, ENGINE_REV, Side, Study};
 use trust::Trust;
 
