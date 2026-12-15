@@ -3395,10 +3395,10 @@ fn submit_action_inner(actor: PlayerId, action: GameAction) -> Result<SubmittedA
 /// against the bot. Online, the server applies the same forfeit for the seat
 /// bound to the connection (server-core `handle_match_concede_outcome`). A
 /// local game has no transport, so, as for [`submit_action`], the caller passes
-/// the local human's seat. Refused in multiplayer sessions, where the transport
-/// owns match concedes. Returns `submit_action`'s outcome shape, or an error
-/// string when the engine refuses the forfeit (not a best-of-three, already
-/// over).
+/// the local human's seat. Returns `submit_action`'s outcome shape: a forfeit
+/// the engine refuses (not a best-of-three, already over) and any call in a
+/// multiplayer session, where the transport owns match concedes, come back as
+/// a rejection. An error string means only that no game is installed.
 #[wasm_bindgen]
 pub fn concede_local_match(actor: u8) -> JsValue {
     match concede_local_match_inner(PlayerId(actor)) {
@@ -3408,23 +3408,26 @@ pub fn concede_local_match(actor: u8) -> JsValue {
 }
 
 fn concede_local_match_inner(actor: PlayerId) -> Result<SubmittedAction, String> {
+    let refused = || SubmittedAction::Rejected {
+        rejection: ActionRejection::new(ActionRejectionCode::ActionNotAllowed),
+    };
     if is_multiplayer_mode() {
-        return Err(
-            "concede_local_match refused: the transport owns match concedes in multiplayer sessions"
-                .into(),
-        );
+        return Ok(refused());
     }
-    let result = with_installed_state_mut(|state| {
+    let applied = with_installed_state_mut(|state| {
         engine::game::match_flow::apply_trusted_match_forfeit(
             state,
             actor,
             MatchForfeitCause::MatchConcede,
         )
         .map(|events| ActionResult::applied(events, state.waiting_for.clone()))
-    })??;
+    })?;
+    let Ok(result) = applied else {
+        return Ok(refused());
+    };
     invalidate_ai_proposals();
-    // A match forfeit is not an action a replay can repeat.
-    REPLAY_LOG.with(|cell| cell.set(None));
+    // The replay log is kept: it replays up to the forfeit, as a game concede's
+    // log replays up to the Concede.
     Ok(SubmittedAction::Applied {
         result: Box::new(result),
         takeback: None,
@@ -3467,19 +3470,25 @@ mod concede_local_match_tests {
         assert_eq!(forfeit.winner, PlayerId(1));
         assert_eq!(live.match_score.p1_wins, 2);
         // Nothing is left to concede.
-        assert!(concede_local_match_inner(PlayerId(0)).is_err());
+        assert!(matches!(
+            concede_local_match_inner(PlayerId(0)),
+            Ok(SubmittedAction::Rejected { .. })
+        ));
     }
 
     #[test]
     fn refused_outside_a_best_of_three_and_in_multiplayer_sessions() {
         install(MatchType::Bo1);
-        assert!(concede_local_match_inner(PlayerId(0)).is_err());
+        assert!(matches!(
+            concede_local_match_inner(PlayerId(0)),
+            Ok(SubmittedAction::Rejected { .. })
+        ));
 
         install(MatchType::Bo3);
         set_multiplayer_mode(true);
         let refused = concede_local_match_inner(PlayerId(0));
         set_multiplayer_mode(false);
-        assert!(refused.is_err());
+        assert!(matches!(refused, Ok(SubmittedAction::Rejected { .. })));
         let live = with_installed_state(GameState::clone).expect("a game is installed");
         assert_eq!(live.match_phase, MatchPhase::InGame);
     }

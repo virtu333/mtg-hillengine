@@ -71,6 +71,7 @@ import { UnActionsHost } from "../components/unactions/UnActionsHost.tsx";
 import { ScryOutcomeOverlay } from "../components/animation/ScryOutcomeOverlay.tsx";
 import { flashStartingPlayerContest } from "../game/diceContest.ts";
 import { dispatchLocalMatchConcede } from "../game/dispatch.ts";
+import { clearFinishedGameRecords } from "../services/gamePersistence.ts";
 import { loopDetectionModeFromQuery } from "../game/loopDetectionMode.ts";
 import { BattlefieldBackground } from "../components/board/BattlefieldBackground.tsx";
 import { BoardContextMenu } from "../components/board/BoardContextMenu.tsx";
@@ -1381,6 +1382,7 @@ function GamePageContent({
   const [concedeSearchParams] = useSearchParams();
   const isDraftGame = concedeSearchParams.get("source") === "draft" || mode === "draft-match";
   const botConcedeAsks = mode === "ai" && !isDraftGame && (isBestOfThree || teamTable);
+  const matchComplete = useGameStore((s) => s.gameState?.match_phase === "Completed");
   const concedeAsks = isOnlineMode || botConcedeAsks;
   const handleBotGameConcede = useCallback(() => {
     onHideConcedeDialog();
@@ -1392,10 +1394,23 @@ function GamePageContent({
   // match ends on its result screen ("You conceded · Games a–b").
   const handleBotMatchConcede = useCallback(() => {
     onHideConcedeDialog();
-    void dispatchLocalMatchConcede(playerId).catch((err) => {
-      console.error("[GamePage] match concede failed:", err);
-    });
-  }, [onHideConcedeDialog, playerId]);
+    // Desktop solo games run on the native engine, whose transport applies it.
+    if (supportsMatchConcede(adapter)) {
+      adapter.sendMatchConcede();
+      return;
+    }
+    void dispatchLocalMatchConcede(playerId)
+      .then(() => {
+        // A finished game is never saved, so its last saved position would
+        // still be offered for Resume.
+        if (gameId && useGameStore.getState().gameState?.match_phase === "Completed") {
+          void clearFinishedGameRecords(gameId);
+        }
+      })
+      .catch((err) => {
+        console.error("[GamePage] match concede failed:", err);
+      });
+  }, [adapter, gameId, onHideConcedeDialog, playerId]);
 
   const handleSendEmote = useCallback(
     (emote: string) => {
@@ -2892,7 +2907,7 @@ function GamePageContent({
                 consequence: isBestOfThree ? "best-of-three-game" : "ordinary-game",
                 onConfirm: handleBotGameConcede,
               }}
-              matchAction={isBestOfThree ? { kind: "match", onConfirm: handleBotMatchConcede } : undefined}
+              matchAction={isBestOfThree && !matchComplete ? { kind: "match", onConfirm: handleBotMatchConcede } : undefined}
               onCancel={onHideConcedeDialog}
               returnFocusRef={gameMenuTriggerRef}
             />

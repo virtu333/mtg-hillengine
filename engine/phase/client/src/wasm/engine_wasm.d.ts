@@ -193,8 +193,8 @@ export function companionCandidates(request: any): any;
 
 /**
  * mtg-hillengine fork: "Concede entire match" in a local best-of-three
- * against the bot. Returns `submit_action`'s outcome shape, or an error
- * string when the engine refuses the forfeit. Refused in multiplayer sessions.
+ * against the bot. Returns `submit_action`'s outcome shape; a refused forfeit,
+ * or any call in a multiplayer session, is a rejection.
  */
 export function concede_local_match(actor: number): any;
 

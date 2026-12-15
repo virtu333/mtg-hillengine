@@ -602,6 +602,34 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     expect(screen.queryByText("Home")).toBeNull();
   });
 
+  // Review: desktop solo games reach this page as mode=ai on the native
+  // engine, whose transport applies the match forfeit.
+  it("concedes a desktop bot match through the native engine's transport", () => {
+    vi.mocked(dispatchLocalMatchConcede).mockClear();
+    const adapter = new FakeWebSocketAdapter();
+    const send = vi.spyOn(adapter, "sendMatchConcede").mockImplementation(() => {});
+    storeOverrides.adapter = adapter;
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    expect(send).toHaveBeenCalledOnce();
+    expect(dispatchLocalMatchConcede).not.toHaveBeenCalled();
+  });
+
+  it("offers no match concede once the match is over", () => {
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never, match_phase: "Completed" } as never);
+    renderGamePage("/game/test-game-123?mode=ai");
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    expect(capturedConcedeDialogProps?.matchAction).toBeUndefined();
+  });
+
   it("leaves a single bot game at once from Phase's table", () => {
     storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
     renderGamePage("/game/test-game-123?mode=ai");

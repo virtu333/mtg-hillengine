@@ -60,12 +60,9 @@ function expectConcededMatch(betweenGames: boolean): void {
   const { gameState, waitingFor } = useGameStore.getState();
   expect(waitingFor).toEqual({ type: "GameOver", data: { winner: 1 } });
   expect(gameState?.match_phase).toBe("Completed");
-  expect(gameState?.match_forfeit_result).toMatchObject({
-    winner: 1,
-    forfeiting_player: 0,
-    cause: "MatchConcede",
-    between_games: betweenGames,
-  });
+  expect(gameState?.match_forfeit_result).toMatchObject({ winner: 1, forfeiting_player: 0, cause: "MatchConcede" });
+  // Serialized only when true.
+  expect(gameState?.match_forfeit_result?.between_games ?? false).toBe(betweenGames);
   expect(gameState?.match_score?.p1_wins).toBe(2);
 }
 
