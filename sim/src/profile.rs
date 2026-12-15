@@ -610,6 +610,25 @@ fn pump_of(text: &str) -> (i8, i8) {
     (0, 0)
 }
 
+/// Whether a line of (lowercase) rules text may hand its controller a card
+/// to play: it draws, takes a card from the top of the library or out of
+/// it into the hand, or lets a card be played from where it was put. A
+/// line that counts lands is left out: it does more with the land played.
+pub fn finds_line(line: &str) -> bool {
+    !line.contains("lands you control")
+        && (line.contains("draw")
+            || (line.contains("into your hand") && any(line, &["look at the top", "search your library", "reveal the top"]))
+            || any(line, &["you may play that card", "you may play those cards", "you may play it"]))
+}
+
+/// Whether casting the card may find its controller a card to play this
+/// turn (`finds_line`): anywhere in an instant or sorcery, and in an
+/// ability that goes off as it enters for a permanent.
+pub fn finds_cards(def: &CardDef) -> bool {
+    let permanent = def.is_permanent_card();
+    def.oracle_text.to_lowercase().lines().any(|l| finds_line(l) && (!permanent || (l.starts_with("when ") && l.split(',').next().is_some_and(|head| head.ends_with(" enters")))))
+}
+
 fn any(text: &str, needles: &[&str]) -> bool {
     needles.iter().any(|n| text.contains(n))
 }
@@ -941,6 +960,28 @@ pub fn land_entry(def: &CardDef) -> Entry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cards_that_may_find_a_card_to_play() {
+        let pool = antikythera_dsl::builtin_pool();
+        let finds = |name: &str| finds_cards(pool.get(pool.lookup(name).unwrap_or_else(|| panic!("{name} is a card"))));
+        // A look at the top, a draw, a search for a card to hand.
+        for name in ["Stock Up", "Opt", "Sleight of Hand", "Bushwhack", "Winternight Stories"] {
+            assert!(finds(name), "{name}");
+        }
+        // A permanent that does it as it enters, and one whose milled
+        // card may be played.
+        for name in ["Quantum Riddler", "Steamcore Scholar", "Tablet of Discovery"] {
+            assert!(finds(name), "{name}");
+        }
+        // Counts lands, so the land first; a search that puts the land
+        // onto the battlefield; a draw that is no part of entering.
+        for name in ["Consult the Star Charts", "Lumbering Worldwagon", "Mightform Harmonizer", "Day of Judgment", "Kaito, Bane of Nightmares"] {
+            assert!(!finds(name), "{name}");
+        }
+        assert!(finds_line("{3}{r}, {t}: exile the top card of your library. until the end of your next turn, you may play that card."));
+        assert!(!finds_line("look at the top x cards of your library, where x is the number of lands you control. put one of those cards into your hand."));
+    }
 
     #[test]
     fn engines_from_text() {

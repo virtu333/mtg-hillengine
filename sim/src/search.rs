@@ -28,6 +28,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use antikythera_agents::Agent;
 use antikythera_core::card::{AbilityDef, Keyword};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::digest::state_digest;
 use antikythera_core::engine::Engine;
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::{GameResult, GameState, Target, Zone};
@@ -80,6 +81,10 @@ pub const SKIP_INNER: u8 = 16;
 /// Not a kind of decision: without the "this play, then keep the mana
 /// open" options at a priority decision (holding is all or nothing).
 pub const SKIP_THEN: u8 = 32;
+/// Not a kind of decision: a land always comes before another play of the
+/// main phase, as the policy has it (`sooner`, and the plays `land` tries
+/// beside the lands).
+pub const SKIP_ORDER: u8 = 64;
 
 /// What reads the position a lookahead ends in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -185,6 +190,11 @@ pub struct Skilled {
     model: Option<Option<&'static Model>>,
     /// A pilot inside another pilot's lookahead: left out of the totals.
     quiet: bool,
+    /// Asking what it would do next on a copy of the game (`sooner`).
+    peeking: bool,
+    /// What it answered there, kept for when the game comes to that
+    /// decision: one question gets one answer.
+    planned: Option<Plan>,
 }
 
 impl Drop for Skilled {
@@ -207,13 +217,62 @@ impl Drop for Skilled {
 const TIE_HAND: f64 = 0.15;
 const TIE_FITTED: f64 = 0.01;
 
+/// The pilot's answer to a decision it has looked at on a copy of the
+/// game, before the game came to it.
+struct Plan {
+    /// The state at that decision (`state_digest`).
+    digest: u64,
+    turn: u32,
+    /// The option chosen; None where the policy chooses.
+    pick: Option<(ChoiceId, Choice)>,
+    /// The turn held with that choice (`Policy::hold_turn`).
+    hold: u32,
+}
+
+/// What a play cost its player (`Skilled::paid`).
+struct Paid {
+    tapped: Vec<ObjId>,
+    life: i32,
+    /// The player's lands left untapped.
+    open: Vec<ObjId>,
+}
+
+/// Whether resolving this play may hand its player a card to play this
+/// turn: a spell that draws or looks for cards, a permanent that does so
+/// as it enters, an ability that does. A land found that way before the
+/// land drop is one the turn can still use.
+fn finds_cards(state: &GameState, c: &Choice) -> bool {
+    match c {
+        Choice::Cast(id) => state.objects.get(*id).is_some_and(|o| pf::finds_cards(state.pool.get(o.def))),
+        Choice::Activate { ability, .. } => matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if !a.is_mana_ability() && pf::finds_line(&a.text.to_lowercase())),
+        _ => false,
+    }
+}
+
+/// Whether this play gains from being made before the turn's land: a
+/// landfall permanent that only its warp cost puts down before the land
+/// (the policy already casts one in full first), and a crew while a
+/// landfall permanent is in play, since what the land's trigger does to a
+/// creature it can't do to a Vehicle nobody is driving.
+fn sees_land(state: &GameState, me: PlayerId, c: &Choice) -> bool {
+    let landfall = |id: ObjId| state.objects.get(id).is_some_and(|o| pf::of(&state.pool, o.def).is(pf::LANDFALL));
+    match c {
+        Choice::CastWarp(id) => state.objects.get(*id).is_some_and(|o| {
+            let p = pf::of(&state.pool, o.def);
+            p.is(pf::LANDFALL) && p.is(pf::PERMANENT)
+        }),
+        Choice::Activate { ability, .. } => matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if a.cost.crew > 0) && state.permanents_of(me).any(landfall),
+        _ => false,
+    }
+}
+
 fn same_set<T: PartialEq>(a: &[T], b: &[T]) -> bool {
     a.len() == b.len() && a.iter().all(|x| b.contains(x))
 }
 
 impl Skilled {
     pub fn new(seed: u64, cfg: Config) -> Self {
-        Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false }
+        Skilled { policy: Policy::new(), cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
     }
 
     /// A policy for a lookahead that chooses cards as this pilot does, so
@@ -424,12 +483,35 @@ impl Skilled {
         let me = d.player;
         let when = timing(state, me);
         let pass = d.options.iter().position(|c| *c == Choice::Pass)?;
+        if let Some(plan) = self.planned.take() {
+            if plan.digest == state_digest(state) && plan.pick.as_ref().is_none_or(|(c, want)| d.options.get(*c as usize) == Some(want)) {
+                // Already weighed, with the land still in hand.
+                self.policy.hold_turn = plan.hold;
+                return plan.pick.map(|(c, _)| c);
+            }
+            // Still to come: the land's own triggers resolve first.
+            if plan.turn == state.turn_number && !(when == Timing::Main && state.stack.is_empty()) {
+                self.planned = Some(plan);
+            }
+        }
         if when == Timing::Other {
             return None;
         }
         let holding = self.policy.hold_turn == state.turn_number && state.active_player == me;
         if when == Timing::Main && d.options.iter().any(|c| matches!(c, Choice::PlayLand(_))) {
-            return if self.cfg.skip & SKIP_LANDS == 0 { self.land(engine, d) } else { None };
+            if self.cfg.skip & SKIP_LANDS != 0 {
+                return None;
+            }
+            let pick = self.land(engine, d);
+            if self.cfg.skip & SKIP_ORDER != 0 || self.peeking || holding {
+                return pick;
+            }
+            // The land about to be played, by the lookahead or the policy.
+            let land = pick.map_or_else(|| self.policy_pick(state, d) as usize, |c| c as usize);
+            if !matches!(d.options.get(land), Some(Choice::PlayLand(_))) {
+                return pick;
+            }
+            return self.sooner(engine, d, land).or(pick);
         }
         if self.cfg.skip & SKIP_PRIORITY != 0 {
             return None;
@@ -524,6 +606,10 @@ impl Skilled {
 
     /// Which land to play, when the hand offers different ones and the
     /// policy means to play one now: each is tried.
+    /// Which land to play, where there is more than one. A play that
+    /// gains from seeing the land enter (`sees_land`) is weighed beside the
+    /// lands, and made first where that is clearly better than the best
+    /// land; in a tie the land goes first, as the policy has it.
     fn land(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
         let state = engine.state();
         let me = d.player;
@@ -532,30 +618,183 @@ impl Skilled {
             return None;
         }
         let mut lands: Vec<(usize, f64, String)> = Vec::new();
+        let mut first: Vec<(usize, String)> = Vec::new();
+        let order = self.cfg.skip & SKIP_ORDER == 0 && !self.peeking && !(self.policy.hold_turn == state.turn_number && state.active_player == me);
         for (i, c) in d.options.iter().enumerate() {
-            if !matches!(c, Choice::PlayLand(_)) {
-                continue;
-            }
             let name = c.describe(state);
-            if lands.iter().any(|(_, _, n)| *n == name) {
-                continue;
+            if matches!(c, Choice::PlayLand(_)) {
+                if lands.iter().any(|(_, _, n)| *n == name) {
+                    continue;
+                }
+                let s = self.policy.option_score(state, me, Timing::Main, c);
+                lands.push((i, s, name));
+            } else if order && sees_land(state, me, c) && !first.iter().any(|(_, n)| *n == name) {
+                first.push((i, name));
             }
-            let s = self.policy.option_score(state, me, Timing::Main, c);
-            lands.push((i, s, name));
         }
-        if lands.len() < 2 {
+        if lands.len() + first.len() < 2 {
             return None;
         }
         lands.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         lands.truncate(4);
+        first.truncate(2);
         let top = lands[0].1;
-        let cands: Vec<Cand> = lands.iter().map(|(i, _, _)| Cand::Option(*i)).collect();
-        let prefer: Vec<f64> = lands.iter().map(|(_, s, _)| s - top).collect();
+        let mut cands: Vec<Cand> = lands.iter().map(|(i, _, _)| Cand::Option(*i)).collect();
+        let mut prefer: Vec<f64> = lands.iter().map(|(_, s, _)| s - top).collect();
+        for (i, _) in &first {
+            cands.push(Cand::Option(*i));
+            // Under the policy's land, over a land it likes less.
+            prefer.push(-0.5);
+        }
         let samples = self.cfg.samples.saturating_sub(1).max(2);
         let values = self.evaluate(engine, d, &cands, samples);
         let k = self.best(&values, &prefer);
-        self.explain(state, d, "which land", &cands, &values, &prefer, k);
-        u32::try_from(lands[k].0).ok()
+        self.explain(state, d, if first.is_empty() { "which land" } else { "the land, or a play before it" }, &cands, &values, &prefer, k);
+        match &cands[k] {
+            Cand::Option(i) => u32::try_from(*i).ok(),
+            _ => None,
+        }
+    }
+
+    /// A play that may find this turn's land (`finds_cards`) comes before
+    /// the land, when it is what the pilot would do next with the land
+    /// played and what is already in play pays for it the same way. Only
+    /// the order changes: whether to make the play at all is still asked
+    /// with the land played, on a copy of the game. The cards the play
+    /// then shows are there before the land drop is spent.
+    ///
+    /// The land stays first where it could matter while the play is on the
+    /// stack: the opponent has a land untapped, and the new land would be
+    /// one of two or more left untapped to pay with ("counter target spell
+    /// unless its controller pays").
+    fn sooner(&mut self, engine: &Engine, d: &Decision, land: usize) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        let finds: Vec<usize> = (0..d.options.len()).filter(|i| finds_cards(state, &d.options[*i])).collect();
+        if finds.is_empty() {
+            return None;
+        }
+        // The land played on a copy, up to the pilot's next decision of
+        // the main phase with nothing on the stack.
+        let mut sim = engine.clone();
+        sim.step(u32::try_from(land).ok()?).ok()?;
+        let mut policy = self.fresh(self.policy.hold_turn);
+        let mut steps = 0;
+        let next = loop {
+            let StepResult::Decision(n) = sim.current() else { return None };
+            let n = n.clone();
+            let s = sim.state();
+            if s.turn_number != state.turn_number || s.step != state.step {
+                return None;
+            }
+            let c = match n.kind {
+                DecisionKind::PriorityAction if n.player == me && s.stack.is_empty() => break n,
+                // A trigger of the land on the stack: it resolves.
+                DecisionKind::PriorityAction => u32::try_from(n.options.iter().position(|c| *c == Choice::Pass)?).ok()?,
+                // What the land asks as it enters, and a trigger's target.
+                // Nothing here shows a hidden card.
+                DecisionKind::YouMay { .. } | DecisionKind::ChooseOption { .. } | DecisionKind::ChooseMode { .. } | DecisionKind::ChooseTarget { .. } | DecisionKind::ChooseColor | DecisionKind::ChooseType
+                    if n.player == me =>
+                {
+                    policy.choose(s, &n)
+                }
+                _ => return None,
+            };
+            steps += 1;
+            if steps > 16 || sim.step(c).is_err() {
+                return None;
+            }
+        };
+        // The copy holds the real library: nothing may have left it or
+        // come to hand, or the answer below would rest on a card not seen.
+        let (was, is) = (state.player(me), sim.state().player(me));
+        let them = PlayerId(1 - me.0);
+        if sim.mid_decision()
+            || is.library.len() != was.library.len()
+            || is.hand.len() + 1 != was.hand.len()
+            || is.hand.iter().any(|id| !was.hand.contains(id))
+            || sim.state().player(them).library.len() != state.player(them).library.len()
+            || sim.state().player(them).hand.len() != state.player(them).hand.len()
+        {
+            return None;
+        }
+        if !self.quiet && EXPLAIN.load(Ordering::Relaxed) {
+            println!("      P{} asks what comes next with the land played ({}):", me.0 + 1, d.describe_option(land, state));
+        }
+        let held = self.policy.hold_turn;
+        self.peeking = true;
+        let pick = self.priority(&sim, &next);
+        self.peeking = false;
+        let hold = std::mem::replace(&mut self.policy.hold_turn, held);
+        let chosen = pick.map_or_else(|| self.policy_pick(sim.state(), &next) as usize, |c| c as usize);
+        // Whatever follows, the answer stands when the land is played.
+        let plan = Plan { digest: state_digest(sim.state()), turn: state.turn_number, pick: pick.and_then(|c| Some((c, next.options.get(c as usize)?.clone()))), hold: if pick.is_some() { hold } else { held } };
+        let first = self.first(engine, d, &sim, &next, chosen, &finds);
+        if first.is_none() {
+            self.planned = Some(plan);
+        } else if !self.quiet && EXPLAIN.load(Ordering::Relaxed) {
+            println!("      P{}: what is in play pays for it the same way, so it comes before the land", me.0 + 1);
+        }
+        first
+    }
+
+    /// The play `chosen` at `next` (the decision after the land, in the
+    /// copy `sim`), as an option of `d` (the decision with the land still
+    /// in hand), if it is one of `finds` and may come first.
+    fn first(&self, engine: &Engine, d: &Decision, sim: &Engine, next: &Decision, chosen: usize, finds: &[usize]) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        let want = next.options.get(chosen)?;
+        let now = d.options.iter().position(|c| c == want)?;
+        if !finds.contains(&now) {
+            return None;
+        }
+        let before = self.paid(engine, now)?;
+        let after = self.paid(sim, chosen)?;
+        if before.tapped != after.tapped || before.life != after.life {
+            return None;
+        }
+        let old: Vec<ObjId> = state.permanents_of(me).collect();
+        let new_open = after.open.iter().any(|id| !old.contains(id));
+        if new_open && after.open.len() >= 2 && crate::policy::lands_of(state, PlayerId(1 - me.0)).1 > 0 {
+            return None;
+        }
+        u32::try_from(now).ok()
+    }
+
+    /// What making the play at option `i` of the decision `from` stands at
+    /// costs its player, on a copy: the permanents it taps, the life it
+    /// pays, and the lands left untapped with the play on the stack. The
+    /// policy answers what the play asks on the way. None if the play
+    /// can't be made or asks the other player something.
+    fn paid(&self, from: &Engine, i: usize) -> Option<Paid> {
+        let mut sim = from.clone();
+        let (me, life) = match sim.current() {
+            StepResult::Decision(d) => (d.player, sim.state().player(d.player).life),
+            StepResult::Over(_) => return None,
+        };
+        let untapped = |state: &GameState| -> Vec<ObjId> { state.permanents_of(me).filter(|id| !state.objects[*id].tapped).collect() };
+        let was = untapped(sim.state());
+        sim.step(u32::try_from(i).ok()?).ok()?;
+        let mut policy = self.fresh(self.policy.hold_turn);
+        for _ in 0..24 {
+            let StepResult::Decision(d) = sim.current() else { return None };
+            if matches!(d.kind, DecisionKind::PriorityAction) {
+                let state = sim.state();
+                let still = untapped(state);
+                let mut tapped: Vec<ObjId> = was.iter().copied().filter(|id| !still.contains(id)).collect();
+                tapped.sort();
+                let open = still.into_iter().filter(|id| state.characteristics(*id).is_some_and(|c| c.is_land())).collect();
+                return Some(Paid { tapped, life: life - state.player(me).life, open });
+            }
+            if d.player != me {
+                return None;
+            }
+            let d = d.clone();
+            let c = policy.choose(sim.state(), &d);
+            sim.step(c).ok()?;
+        }
+        None
     }
 
     /// The options of a decision inside an action that are worth trying:
@@ -1002,6 +1241,139 @@ mod tests {
                 p.quiet = true;
             }
         }
+    }
+
+    /// The default pilot's answer at the first decision of the position,
+    /// with `skip` taken away from it.
+    fn answer(setup: &str, skip: u8) -> (Skilled, Engine, String) {
+        let engine = position(setup);
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        let mut p = Skilled::new(7, Config { skip, ..Config::default() });
+        p.quiet = true;
+        let c = p.choose_in(&engine, &d);
+        let said = d.describe_option(c as usize, engine.state());
+        (p, engine, said)
+    }
+
+    /// Stock Up and an Island in hand on turn 5, with `mine` Islands in
+    /// play and the opponent's two Forests tapped or not.
+    fn stock_up(mine: u32, theirs: &str) -> String {
+        format!("  battlefield A: {mine} \"Island\"\n  hand A: \"Stock Up\", \"Island\"\n  library A: 12 \"Island\"\n  battlefield B: 2 \"Forest\"{theirs}\n  library B: 12 \"Forest\"\n  start turn 5 A precombat_main")
+    }
+
+    #[test]
+    fn a_spell_that_may_find_the_land_comes_before_the_land() {
+        // Three Islands pay for Stock Up, so its five cards are seen with
+        // the land drop still to make.
+        assert_eq!(answer(&stock_up(3, " tapped"), 0).2, "cast Stock Up");
+        // Without the order rule, as the policy has it: the land first.
+        assert_eq!(answer(&stock_up(3, " tapped"), SKIP_ORDER).2, "play Island");
+        // Two Islands don't pay for it: the land first.
+        assert_eq!(answer(&stock_up(2, " tapped"), 0).2, "play Island");
+        // With the opponent's mana open and enough of its own, the new
+        // land could pay for "counter unless you pay": the land first.
+        assert_eq!(answer(&stock_up(4, ""), 0).2, "play Island");
+        // A new land that would be the only one left untapped pays for
+        // no such thing.
+        assert_eq!(answer(&stock_up(3, ""), 0).2, "cast Stock Up");
+    }
+
+    /// Where the land stays first, the pilot has already asked what comes
+    /// after it. That answer is the one it gives when the game gets
+    /// there: asking again would cast the spell more often than a pilot
+    /// that asks once.
+    #[test]
+    fn what_comes_after_the_land_is_asked_once() {
+        let (mut p, mut engine, said) = answer(&stock_up(4, ""), 0);
+        assert_eq!(said, "play Island");
+        let plan = p.planned.as_ref().expect("an answer is kept");
+        let (_, want) = plan.pick.clone().expect("a play, not a pass by the policy");
+        assert_eq!(want.describe(engine.state()), "cast Stock Up");
+        let looks = p.looks;
+        let land = match engine.current() {
+            StepResult::Decision(d) => d.options.iter().position(|c| matches!(c, Choice::PlayLand(_))).expect("a land to play"),
+            other => panic!("no decision: {other:?}"),
+        };
+        engine.step(u32::try_from(land).unwrap()).expect("a legal choice");
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        let c = p.choose_in(&engine, &d);
+        assert_eq!(d.describe_option(c as usize, engine.state()), "cast Stock Up");
+        assert_eq!(p.looks, looks, "no second lookahead");
+        assert!(p.planned.is_none());
+        // An answer for another state is dropped, and the pilot looks again.
+        let (mut p, mut engine, _) = answer(&stock_up(4, ""), 0);
+        p.planned.as_mut().expect("an answer is kept").digest ^= 1;
+        let looks = p.looks;
+        engine.step(u32::try_from(land).unwrap()).expect("a legal choice");
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        p.choose_in(&engine, &d);
+        assert!(p.planned.is_none());
+        assert!(p.looks > looks, "a lookahead of its own");
+    }
+
+    #[test]
+    fn plays_that_gain_from_the_land_entering_are_told_apart() {
+        let options = |battlefield: &str| -> (Vec<String>, Vec<String>, bool) {
+            let engine = position(&format!("  battlefield A: 3 \"Forest\", \"Lumbering Worldwagon\", {battlefield}\n  hand A: \"Mightform Harmonizer\", \"Stock Up\", \"Forest\"\n  library A: 12 \"Forest\"\n  library B: 12 \"Forest\"\n  start turn 5 A precombat_main"));
+            let d = match engine.current() {
+                StepResult::Decision(d) => d.clone(),
+                other => panic!("no decision: {other:?}"),
+            };
+            let state = engine.state();
+            let said = |keep: &dyn Fn(&Choice) -> bool| -> Vec<String> { d.options.iter().filter(|c| keep(c)).map(|c| c.describe(state).chars().take(44).collect()).collect() };
+            let crew = |c: &Choice| matches!(c, Choice::Activate { ability, .. } if matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if a.cost.crew > 0));
+            (said(&|c| sees_land(state, A, c)), said(&|c| finds_cards(state, c)), d.options.iter().any(crew))
+        };
+        // Three Forests pay Harmonizer's warp cost and not its full cost.
+        // With no landfall permanent in play, a crew gains nothing from
+        // coming before the land. No blue mana: Stock Up is not on offer.
+        let (sees, finds, crew) = options("2 \"Grizzly Bears\"");
+        assert_eq!(sees, vec!["cast Mightform Harmonizer for its warp cost".to_string()]);
+        assert!(crew, "the Worldwagon can be crewed");
+        assert!(finds.is_empty(), "{finds:?}");
+        // With a Harmonizer in play, the Worldwagon it crews is a creature
+        // for the land's trigger only if the crew comes first.
+        let (sees, _, crew) = options("\"Mightform Harmonizer\"");
+        assert!(crew);
+        assert_eq!(sees.len(), 2, "{sees:?}");
+        assert!(sees.iter().any(|s| s.starts_with("activate Lumbering Worldwagon")), "{sees:?}");
+    }
+
+    /// The rule changes the order and nothing else, so it asks that the
+    /// spell is paid for the same way before the land as after it.
+    #[test]
+    fn the_land_goes_first_where_it_would_help_pay() {
+        let board = |lands: &str, land: &str| format!("  battlefield A: {lands}\n  hand A: \"Stock Up\", \"{land}\"\n  library A: 12 \"Island\"\n  battlefield B: 2 \"Forest\" tapped\n  library B: 12 \"Forest\"\n  start turn 5 A precombat_main");
+        // With the Island played it pays the blue, and Steam Vents stays
+        // open for either colour. Before the Island, Steam Vents pays it.
+        let (p, engine, said) = answer(&board("\"Steam Vents\", \"Mountain\", \"Mountain\"", "Island"), 0);
+        assert_eq!(said, "play Island");
+        let next = p.planned.as_ref().and_then(|plan| plan.pick.as_ref()).map(|(_, c)| c.describe(engine.state()));
+        assert_eq!(next.as_deref(), Some("cast Stock Up"));
+        // An Island in play pays the blue either way: Stock Up first.
+        assert_eq!(answer(&board("\"Island\", \"Mountain\", \"Mountain\", \"Mountain\"", "Steam Vents"), 0).2, "cast Stock Up");
+        // A land that asks something as it enters is no obstacle.
+        assert_eq!(answer(&board("\"Island\", \"Island\", \"Island\"", "Multiversal Passage"), 0).2, "cast Stock Up");
+    }
+
+    /// The copy the pilot asks on holds the real library. A land that
+    /// shows a card as it enters (surveil 1) would show the real one, so
+    /// the pilot asks nothing there and plays as it did before.
+    #[test]
+    fn no_question_is_asked_past_a_card_the_land_would_show() {
+        let (p, _, said) = answer("  battlefield A: 3 \"Island\"\n  hand A: \"Stock Up\", \"Undercity Sewers\"\n  library A: 12 \"Island\"\n  battlefield B: 2 \"Forest\" tapped\n  library B: 12 \"Forest\"\n  start turn 5 A precombat_main", 0);
+        assert_eq!(said, "play Undercity Sewers");
+        assert!(p.planned.is_none());
+        assert_eq!(p.looks, 0, "one land, and nothing weighed beside it");
     }
 
     /// Play turn 1 with the named pilot in both seats.

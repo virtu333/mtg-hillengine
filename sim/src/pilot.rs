@@ -56,7 +56,9 @@ fn skilled(name: &str) -> Option<Config> {
         } else if let Some(r) = rest.strip_prefix("-no") {
             // No lookahead at the kinds named by letters: Attacks, Blocks,
             // Priority (what to cast), Lands, Inner choices (targets, modes).
-            let letters = r.chars().take_while(|c| "ABPLITC".contains(*c)).count();
+            // Not kinds: Then (a play, then the mana kept open), Cards (by
+            // the rules), Order (a play weighed before the land).
+            let letters = r.chars().take_while(|c| "ABPLITCO".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
@@ -71,6 +73,7 @@ fn skilled(name: &str) -> Option<Config> {
                     'P' => crate::search::SKIP_PRIORITY,
                     'L' => crate::search::SKIP_LANDS,
                     'T' => crate::search::SKIP_THEN,
+                    'O' => crate::search::SKIP_ORDER,
                     _ => crate::search::SKIP_INNER,
                 };
             }
@@ -405,6 +408,8 @@ mod tests {
         // Checks: kinds of decision left to the policy.
         assert_eq!(skilled("skilled-noAB").expect("skips").skip, SKIP_ATTACKS | SKIP_BLOCKS);
         assert_eq!(skilled("skilled-noPLI").expect("skips").skip, SKIP_PRIORITY | SKIP_LANDS | SKIP_INNER);
+        assert_eq!(skilled("skilled-noO").expect("skips").skip, crate::search::SKIP_ORDER);
+        assert_eq!(skilled("skilled-noCO").expect("skips").skip, crate::search::SKIP_ORDER);
         assert!(skilled("skilled-no").is_none() && skilled("skilled-noX").is_none());
         // Checks: lookaheads inside the lookahead.
         let nest = skilled("skilled-nest").expect("nest");

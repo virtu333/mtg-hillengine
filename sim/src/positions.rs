@@ -1571,6 +1571,25 @@ mod tests {
         }
     }
 
+    /// The default pilot makes a play before its land where the play
+    /// gains from it: Tablet of Discovery, whose milled land is then the
+    /// land drop; a warp or a crew that the land's trigger then sees.
+    /// Without the order rule (`-noO`) it plays the land first in each.
+    #[test]
+    fn the_default_pilot_puts_these_plays_before_its_land() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        for name in ["Tablet of Discovery before the land, for the land it mills", "Warp before the first Passage trigger", "Crew before the land that doubles Worldwagon"] {
+            let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled"), "skilled", seed).expect("plays");
+                assert!(broken(p, &o).is_empty(), "{name}, seed {seed}: {:?} {}", broken(p, &o), told(&o.acts, p.seat));
+                let o = play(&pool, p, &Seat::Pilot("skilled-noO"), "skilled", seed).expect("plays");
+                assert!(!broken(p, &o).is_empty(), "{name}, seed {seed}, land first: {}", told(&o.acts, p.seat));
+            }
+        }
+    }
+
     /// Every shipped position can be passed: the guide makes the wanted
     /// plays in each of them, on two seeds.
     #[test]
