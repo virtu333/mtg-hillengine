@@ -131,6 +131,7 @@ pub fn resolve(
         destination,
         distinct_names: false,
         pick_step: None,
+        play_this_turn: false,
     };
     events.push(GameEvent::EffectResolved {
         kind: EffectKind::OpenBoosterPack,

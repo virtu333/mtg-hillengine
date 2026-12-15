@@ -564,6 +564,7 @@ mod winnowing;
 mod wise_mothman_milled_trigger;
 mod wise_mothman_target_distinctness;
 mod wish_outside_game_scope;
+mod wish_play_this_turn;
 mod witchs_oven_food_tokens;
 mod wither_deathtouch_counter_form_sba;
 mod within_range_attacking_them;

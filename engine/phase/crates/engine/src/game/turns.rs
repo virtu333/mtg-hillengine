@@ -4257,6 +4257,9 @@ pub fn execute_cleanup(state: &mut GameState, events: &mut Vec<GameEvent>) -> Op
     }) {
         defer_cleanup_observers(state, events, start);
     }
+    // CR 400.11b + CR 514.1: Wish's unplayed card leaves the hand before the
+    // hand-size check.
+    super::effects::search_outside_game::return_unplayed_wished_cards(state);
     let first = {
         let mut owed = cleanup_discard_requirements(state);
         owed.next()

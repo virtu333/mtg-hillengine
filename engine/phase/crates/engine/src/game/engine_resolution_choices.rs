@@ -7343,6 +7343,7 @@ pub(super) fn handle_resolution_choice(
                 destination,
                 distinct_names,
                 pick_step,
+                play_this_turn,
             },
             GameAction::ChooseOutsideGameCards { selections },
         ) => {
@@ -7502,6 +7503,7 @@ pub(super) fn handle_resolution_choice(
                     destination,
                     distinct_names: false,
                     pick_step: Some(OutsideGamePickStep::OpponentPicks { recipient: player }),
+                    play_this_turn,
                 };
                 return Ok(ResolutionChoiceOutcome::WaitingFor(state.waiting_for.clone()));
             }
@@ -7524,6 +7526,16 @@ pub(super) fn handle_resolution_choice(
                                 destination,
                             )
                             .map_err(|error| EngineError::InvalidAction(format!("{error:?}")))?;
+                        // CR 400.11b: Wish lets the card be played this turn
+                        // only; it goes back outside the game at cleanup.
+                        if play_this_turn && destination == Zone::Hand {
+                            effects::search_outside_game::mark_playable_this_turn(
+                                state,
+                                player,
+                                sideboard_index,
+                                object_id,
+                            );
+                        }
                         chosen_ids.push(object_id);
                     }
                     // CR 400.11b: the pack's card is not in any zone, so it is

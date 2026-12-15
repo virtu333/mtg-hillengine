@@ -3757,6 +3757,7 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
                 destination,
                 distinct_names,
                 pick_step,
+                play_this_turn: false,
             };
         }
     }

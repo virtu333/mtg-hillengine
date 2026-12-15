@@ -379,6 +379,26 @@ time, so a replacement can't see the amount. The change:
 - Card data regenerated: only Damping Sphere changed (gained). Also refreshed
   `workspace/seed/card-gaps.json`, which still listed Tamiyo and Ral.
 
+## Wish (Dec 15)
+
+"You may play a card you own from outside the game this turn." Phase already
+offered the sideboard and put the chosen card into hand, where it stayed for
+good. Now the card is recorded (`OutsideGameCardUse::playable_this_turn`), and
+at the start of cleanup, before the hand-size check (CR 514.1), a recorded card
+still in hand leaves the game and its sideboard copy is free again. A card
+played that turn stays in the game. Burning Wish and the other "put it into
+your hand" wishes are unchanged.
+
+- Wish is told apart by its parsed "this turn" duration (only Wish and
+  Playtest Wish carry one on this effect).
+- Tests: `wish_play_this_turn.rs` (4).
+- Known gaps of the hand model: while it waits in hand the card can be
+  discarded, pitched or cycled, which real Wish doesn't allow, and it then
+  stays in the game. A revealed companion or face-up exile card taken by Wish
+  isn't recorded.
+- Card data regenerated: only Wish changed (gained). Removed its
+  `confirmed-misparses.toml` row.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
