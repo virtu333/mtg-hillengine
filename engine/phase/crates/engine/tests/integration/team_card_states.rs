@@ -190,6 +190,34 @@ fn warped_creature_is_marked_as_leaving_and_cant_attack_yet() {
 }
 
 #[test]
+fn a_token_exiled_at_end_step_is_marked_as_leaving() {
+    // Elemental Appeal's delayed exile names the token it created through a
+    // tracked set, not a target or "this".
+    let Some(db) = shared_card_db() else { return };
+    let mut scenario = main_phase();
+    let appeal = scenario.add_real_card(P0, "Elemental Appeal", Zone::Hand, db);
+    scenario.with_mana_pool(P0, pool(&[ManaType::Red; 4]));
+    let mut runner = scenario.build();
+    play(&mut runner, appeal, None, false, None);
+    let token = runner
+        .state()
+        .battlefield
+        .iter()
+        .copied()
+        .find(|id| runner.state().objects[id].name == "Elemental")
+        .expect("the Elemental token is on the battlefield");
+    let wire = received(&runner, P1, "elemental-appeal");
+    let triggers = wire["derived"]["delayed_triggers"].as_array().unwrap();
+    assert!(
+        triggers
+            .iter()
+            .any(|t| t["removes_from_battlefield"] == true
+                && t["objects"] == serde_json::json!([token.0])),
+        "{triggers:?}"
+    );
+}
+
+#[test]
 fn giant_growth_is_marked_for_this_turn_and_gone_next_turn() {
     let Some(db) = shared_card_db() else { return };
     let mut scenario = main_phase();

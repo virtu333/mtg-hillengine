@@ -940,14 +940,18 @@ html[data-team-table] [data-board-choice-actions] button {
 }
 .tt-abc-cost { padding: 0 6px 0 4px; }
 .tt-abc.tt-brief { box-shadow: var(--tt-brief-ring), 0 2px 3px rgba(0, 0, 0, 0.6); }
-/* Coins stay upright on a tapped card. */
+/* Coins stay upright on a tapped card, clear of the P/T pill (its top-right
+   corner on screen is the card's top-left). */
 .tt-tapped .tt-coin, .tt-tapped .tt-abc { rotate: -90deg; }
+.tt-tapped .tt-abil { top: 50px; }
+.tt-tapped .tt-dmg { top: -10px; right: auto; left: -10px; rotate: -90deg; }
 /* A crowded card shows only its right part: its counter coins move there. */
 .tt-crowd .tt-card:not(.tt-tapped) .tt-coins { left: auto; right: -8px; }
 .tt-crowd .tt-card:not(.tt-tapped) .tt-coins + .tt-abil { top: auto; bottom: 26px; }
 
 /* Piles: real copies fanned to the right under the top card, up to three. */
 .tt-pile { isolation: isolate; }
+/* A copy is part of the card: a click on it is a click on the pile. */
 .tt-und {
   position: absolute;
   inset: 0;
@@ -955,16 +959,20 @@ html[data-team-table] [data-board-choice-actions] button {
   z-index: -1;
   background: #111;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
+  transition: translate 0.12s ease-out;
 }
 .tt-und .tt-face { filter: brightness(0.78); }
 .tt-row > .tt-pile { margin-right: var(--tt-fan, 0px); }
 .tt-row > .tt-sm.tt-tapped.tt-pile { margin-right: calc(15px + var(--tt-fan, 0px)); }
 .tt-row > .tt-md.tt-tapped.tt-pile { margin-right: calc(20px + var(--tt-fan, 0px)); }
 .tt-pile .tt-cnt { z-index: 4; }
-/* While you pay, the lands that will tap lift out of their pile with a teal ring. */
+/* While you pay, the lands that will tap lift with a teal ring: the whole
+   pile, or the copies of it that will tap. */
 .tt-row > .tt-sm.tt-pay { translate: 0 -12px; }
-.tt-pay .tt-und { box-shadow: 0 0 0 3px var(--tt-teal); }
+.tt-pay .tt-und, .tt-und.tt-und-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
+.tt-und.tt-und-pay { translate: 0 -12px; }
+/* The highlight ring, drawn again above the card's own states. */
+.tt-ring { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 2; box-shadow: inherit; }
 
 /* Below full motion nothing moves; the edges stay. */
 .tt:not([data-motion="full"]) .tt-glint { animation: none; background: rgba(176, 166, 226, 0.9); }

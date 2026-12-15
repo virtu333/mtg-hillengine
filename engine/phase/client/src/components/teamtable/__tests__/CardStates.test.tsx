@@ -9,6 +9,7 @@ import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFa
 import { BattlefieldSide } from "../Battlefield.tsx";
 import { useTableStore } from "../tableStore.ts";
 import actOfTreason from "./fixtures/card-states/act-of-treason.json";
+import elementalAppeal from "./fixtures/card-states/elemental-appeal.json";
 import floodpitsDrowner from "./fixtures/card-states/floodpits-drowner.json";
 import giantGrowth from "./fixtures/card-states/giant-growth.json";
 import pressForAnswers from "./fixtures/card-states/press-for-answers.json";
@@ -66,6 +67,14 @@ describe("team table card states, from real engine states", () => {
       expect(useTableStore.getState().peekNote.join(" ")).toMatch(/exile Quantum Riddler/);
       cleanup();
     }
+  });
+
+  it("draws a token exiled at the end step as leaving", () => {
+    load(elementalAppeal);
+    const { container } = side(0);
+    const token = cardNamed(container, "Elemental");
+    expect(token.querySelector(".tt-mist")).not.toBeNull();
+    expect(token.querySelector(".tt-tags")).toBeNull();
   });
 
   it("fills in and rings a P/T that goes back at the end of the turn, and grows it for +3", () => {
@@ -193,14 +202,23 @@ describe("team table land piles", () => {
     ]);
   });
 
-  it("lifts the copies a payment will tap out of the pile", () => {
-    lands([forest(1), forest(2), forest(3)]);
-    useTableStore.getState().setPayIds(new Set([2, 3]));
+  it("lifts the copies a payment will tap without moving the pile", () => {
+    lands([forest(1), forest(2), forest(3), forest(4)]);
+    useTableStore.getState().setPayIds(new Set([3, 4]));
     const { container } = side(0);
-    const piles = [...container.querySelectorAll<HTMLElement>('.tt-card[aria-label="Forest"]')];
-    expect(piles.map((p) => [p.classList.contains("tt-pay"), p.querySelectorAll(".tt-und").length])).toEqual([
-      [false, 0],
-      [true, 1],
-    ]);
+    // Still one pile: hovering a hand card must not reflow the row under the pointer.
+    const pile = cardNamed(container, "Forest");
+    expect(pile.classList.contains("tt-pay")).toBe(false);
+    expect([...pile.querySelectorAll(".tt-und")].map((u) => u.classList.contains("tt-und-pay"))).toEqual([true, true, false]);
+  });
+
+  it("lifts the whole pile when the payment taps all of it", () => {
+    lands([forest(1), forest(2)]);
+    useTableStore.getState().setPayIds(new Set([1, 2]));
+    const { container } = side(0);
+    const pile = cardNamed(container, "Forest");
+    expect(pile.classList.contains("tt-pay")).toBe(true);
+    // The ring is drawn again above the pile's copies.
+    expect(pile.querySelector(".tt-ring")).not.toBeNull();
   });
 });

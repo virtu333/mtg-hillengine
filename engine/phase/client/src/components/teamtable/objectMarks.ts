@@ -5,7 +5,7 @@ import type {
   ChosenAttribute,
   DelayedTriggerView,
   GameState,
-  Keyword,
+  KeywordKind,
   ObjectId,
   PlayerId,
   ThisTurnChange,
@@ -41,7 +41,8 @@ export interface CardLook {
   /** What an effect ending this turn changed (P/T, creature, control, abilities). */
   thisTurn: readonly ThisTurnChange[];
   /** Keywords it has until the end of the turn. */
-  briefKeywords: readonly Keyword[];
+  /** Keyword kinds it has only until the end of the turn or combat. */
+  briefKeywords: readonly KeywordKind[];
   /** An effect has taken all its abilities. */
   lostAbilities: boolean;
   /** Its controller's next untap step won't untap it. */
@@ -229,7 +230,7 @@ export function marksSignature(marks: ObjectMarks): string {
     look.lostAbilities ? "lost" : "",
     look.doesntUntap ? "untap" : "",
     ...look.thisTurn,
-    ...look.briefKeywords.map((kw) => JSON.stringify(kw)),
+    ...look.briefKeywords,
   ].filter(Boolean);
   return [...marks.tags, ...flags].join("|");
 }

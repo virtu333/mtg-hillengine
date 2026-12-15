@@ -10,6 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::game::filter::{matches_target_filter, FilterContext};
 use crate::game::visibility::HIDDEN_CARD_NAME;
 use crate::types::ability::{
     AbilityCost, CastingPermission, DelayedTriggerCondition, DelayedTriggerLifetime, Effect,
@@ -55,7 +56,7 @@ pub fn delayed_trigger_views(state: &GameState) -> Vec<DelayedTriggerView> {
 fn delayed_trigger_view(state: &GameState, trigger: &DelayedTrigger) -> DelayedTriggerView {
     let source_name = source_name(state, trigger.source_id, &trigger.ability);
     DelayedTriggerView {
-        objects: watched_objects(&trigger.condition, &trigger.ability),
+        objects: watched_objects(state, &trigger.condition, &trigger.ability),
         text: delayed_trigger_text(state, &trigger.condition, &trigger.ability),
         label: delayed_trigger_label(&trigger.condition, &trigger.ability),
         removes_from_battlefield: removes_from_battlefield(&trigger.condition, &trigger.ability),
@@ -71,7 +72,7 @@ pub fn delayed_trigger_text(
     ability: &ResolvedAbility,
 ) -> String {
     let waited_on = condition_objects(condition);
-    let acted_on = effect_objects(ability, &waited_on);
+    let acted_on = effect_objects(state, ability, &waited_on);
     let when = condition_phrase(state, condition, &subject_phrase(state, &waited_on));
     match effect_phrase(ability, &subject_phrase(state, &acted_on)) {
         Some(what) => format!("{when}, {what}."),
@@ -159,8 +160,14 @@ fn removes_from_battlefield(
         | DelayedTriggerCondition::WhenNextEvent { .. } => false,
     };
     let removes = match &ability.effect {
-        Effect::ChangeZone { destination, .. } => *destination != Zone::Battlefield,
-        Effect::Bounce { .. } | Effect::Destroy { .. } | Effect::Sacrifice { .. } => true,
+        Effect::ChangeZone { destination, .. } | Effect::ChangeZoneAll { destination, .. } => {
+            *destination != Zone::Battlefield
+        }
+        Effect::Bounce { .. }
+        | Effect::BounceAll { .. }
+        | Effect::Destroy { .. }
+        | Effect::DestroyAll { .. }
+        | Effect::Sacrifice { .. } => true,
         _ => false,
     };
     at_a_step && removes
@@ -188,18 +195,19 @@ pub fn delayed_stack_description(state: &GameState, ability: &ResolvedAbility) -
     let origin = ability.delayed_origin.as_ref()?;
     // Once it has triggered, the moment has come: describe only the effect.
     let waited_on = condition_objects(&origin.condition);
-    let acted_on = effect_objects(ability, &waited_on);
+    let acted_on = effect_objects(state, ability, &waited_on);
     let what = effect_phrase(ability, &subject_phrase(state, &acted_on))?;
     Some(capitalize(&format!("{what}.")))
 }
 
 /// Objects the trigger acts on or waits on, for marks on the board.
 fn watched_objects(
+    state: &GameState,
     condition: &DelayedTriggerCondition,
     ability: &ResolvedAbility,
 ) -> Vec<ObjectId> {
     let mut ids = condition_objects(condition);
-    for id in effect_objects(ability, &ids) {
+    for id in effect_objects(state, ability, &ids) {
         push_unique(&mut ids, id);
     }
     ids
@@ -236,15 +244,37 @@ fn condition_objects(condition: &DelayedTriggerCondition) -> Vec<ObjectId> {
 
 /// The objects the effect acts on: its targets, its source for "this", or
 /// else the object the condition waited on ("return it").
-fn effect_objects(ability: &ResolvedAbility, waited_on: &[ObjectId]) -> Vec<ObjectId> {
+fn effect_objects(
+    state: &GameState,
+    ability: &ResolvedAbility,
+    waited_on: &[ObjectId],
+) -> Vec<ObjectId> {
     let mut ids = Vec::new();
     for target in &ability.targets {
         if let TargetRef::Object(id) = target {
             push_unique(&mut ids, *id);
         }
     }
-    if ids.is_empty() && effect_target(&ability.effect).is_some_and(is_self_ref) {
+    let target = effect_target(&ability.effect);
+    if ids.is_empty() && target.is_some_and(is_self_ref) {
         push_unique(&mut ids, ability.source_id);
+    }
+    // CR 603.7c + CR 608.2c: a delayed trigger bound to the objects an earlier
+    // instruction affected ("exile those tokens", "sacrifice them") names a
+    // tracked set; its members are the objects it acts on.
+    if ids.is_empty() {
+        if let Some(
+            filter @ (TargetFilter::TrackedSet { id: set }
+            | TargetFilter::TrackedSetFiltered { id: set, .. }),
+        ) = target
+        {
+            let ctx = FilterContext::from_source(state, ability.source_id);
+            for &member in state.tracked_object_sets.get(set).into_iter().flatten() {
+                if matches_target_filter(state, member, filter, &ctx) {
+                    push_unique(&mut ids, member);
+                }
+            }
+        }
     }
     if ids.is_empty() {
         ids.extend_from_slice(waited_on);
@@ -259,8 +289,11 @@ fn is_self_ref(filter: &TargetFilter) -> bool {
 fn effect_target(effect: &Effect) -> Option<&TargetFilter> {
     match effect {
         Effect::ChangeZone { target, .. }
+        | Effect::ChangeZoneAll { target, .. }
         | Effect::Bounce { target, .. }
+        | Effect::BounceAll { target, .. }
         | Effect::Destroy { target, .. }
+        | Effect::DestroyAll { target, .. }
         | Effect::Sacrifice { target, .. } => Some(target),
         _ => None,
     }
@@ -540,7 +573,10 @@ mod tests {
             delayed_trigger_text(&state, &condition, &ability),
             "When Alpha leaves the battlefield, destroy Beta."
         );
-        assert_eq!(watched_objects(&condition, &ability), vec![alpha, beta]);
+        assert_eq!(
+            watched_objects(&state, &condition, &ability),
+            vec![alpha, beta]
+        );
     }
 
     #[test]

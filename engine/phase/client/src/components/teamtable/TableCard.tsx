@@ -67,6 +67,7 @@ export function statNote(obj: GameObject): string[] {
 }
 
 const NO_KEYWORDS: Keyword[] = [];
+const RING_MARKS: ReadonlySet<CardMark> = new Set<CardMark>(["tgt", "pick", "pay", "can", "atk", "src"]);
 
 /**
  * Keywords the permanent has now but wasn't printed with (an Aura's flying, a
@@ -102,6 +103,8 @@ interface TableCardProps {
   tags?: readonly string[];
   /** States the card's frame draws (leaving, borrowed, changed this turn). Battlefield only. */
   look?: CardLook;
+  /** How many of a pile a payment will tap, when not all of it: those copies lift out. */
+  paying?: number;
   /** Extra preview lines (how auto-pay would pay, why it can't be cast…). */
   note?: string[];
   /** What casting it costs now, when that isn't the printed cost (hand cards). */
@@ -156,6 +159,7 @@ export const TableCard = memo(function TableCard({
   chip,
   tags,
   look = PLAIN_LOOK,
+  paying = 0,
   note,
   cost,
   bare = false,
@@ -265,7 +269,7 @@ export const TableCard = memo(function TableCard({
         // card is turned, so its fan is written in the card's own frame.
         <span
           key={`u${i}`}
-          className="tt-und"
+          className={i < paying ? "tt-und tt-und-pay" : "tt-und"}
           style={{ transform: tapped ? `translate(0, ${-(under - i) * PILE_STEP}px)` : `translate(${(under - i) * PILE_STEP}px, 0)` }}
         >
           <CardFace obj={obj} size={faceSize} />
@@ -312,6 +316,9 @@ export const TableCard = memo(function TableCard({
         </span>
       )}
       {count > 1 && <span className="tt-cnt">×{count}</span>}
+      {/* A highlight ring drawn again on top, so a sleeve, a glint or a pile's
+          copies never cover it. */}
+      {!bare && marks.some((m) => RING_MARKS.has(m)) && <span className="tt-ring" />}
     </button>
   );
 });

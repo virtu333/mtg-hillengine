@@ -54,7 +54,7 @@ use crate::types::game_state::{
 };
 use crate::types::identifiers::ObjectId;
 use crate::types::interaction::{InteractionId, InteractionSubmission};
-use crate::types::keywords::Keyword;
+use crate::types::keywords::{Keyword, KeywordKind};
 use crate::types::layers::Layer;
 use crate::types::mana::{ManaCost, ManaPipId, ManaPool, PaymentContext};
 use crate::types::player::PlayerId;
@@ -1007,8 +1007,8 @@ pub struct DerivedViews {
     /// Keyed by recipient ObjectId; absent when no such grant is active.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub temporary_cant_be_blocked: HashMap<ObjectId, Option<ObjectId>>,
-    /// CR 514.2: what effects that end this turn (in the cleanup step, or at
-    /// end of combat) changed about each battlefield permanent: Giant Growth's
+    /// CR 514.2 / CR 511.3: what effects that end this turn (in the cleanup
+    /// step, or at end of combat) changed about each battlefield permanent: Giant Growth's
     /// +3/+3, a "gains flying until end of turn", Act of Treason's control, a
     /// crewed Vehicle being a creature. The table marks these apart from
     /// lasting changes. Absent for a permanent with none.
@@ -2186,10 +2186,12 @@ pub struct ThisTurnChanges {
     /// Each changed characteristic once, in `ThisTurnChange` order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changed: Vec<ThisTurnChange>,
-    /// Keywords granted until end of turn or end of combat, in the order the
-    /// layer pass applied them.
+    /// Kinds of keyword granted until end of turn or end of combat, each
+    /// once, in the order the layer pass applied them. Kinds, not payloads:
+    /// a grant can carry an unresolved payload ("hexproof from the chosen
+    /// color") where the permanent's keywords hold the resolved one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub keywords: Vec<Keyword>,
+    pub keywords: Vec<KeywordKind>,
 }
 
 /// A characteristic an effect ending this turn changed.
@@ -2206,11 +2208,18 @@ pub enum ThisTurnChange {
     LostAbilities,
 }
 
-/// The modification an attribution entry points at, if it still resolves.
+/// One modification an attribution entry points at, if it still resolves.
+struct Attributed<'a> {
+    modification: &'a ContinuousModification,
+    /// `None` for a static ability: it lasts as long as its source.
+    duration: Option<&'a Duration>,
+    source: ObjectId,
+}
+
 fn attributed_modification<'a>(
     state: &'a GameState,
     effect_ref: &EffectRef,
-) -> Option<(&'a ContinuousModification, Option<&'a Duration>)> {
+) -> Option<Attributed<'a>> {
     match *effect_ref {
         EffectRef::Transient { id, mod_index } => {
             let effect = state
@@ -2220,7 +2229,11 @@ fn attributed_modification<'a>(
             if !crate::game::layers::transient_effect_is_live(state, effect) {
                 return None;
             }
-            Some((effect.modifications.get(mod_index)?, Some(&effect.duration)))
+            Some(Attributed {
+                modification: effect.modifications.get(mod_index)?,
+                duration: Some(&effect.duration),
+                source: effect.source_id,
+            })
         }
         EffectRef::Static {
             source,
@@ -2232,13 +2245,23 @@ fn attributed_modification<'a>(
                 .get(&source)?
                 .static_definitions
                 .get(def_index)?;
-            Some((definition.modifications.get(mod_index)?, None))
+            Some(Attributed {
+                modification: definition.modifications.get(mod_index)?,
+                duration: None,
+                source,
+            })
         }
     }
 }
 
-/// CR 514.2 + CR 613.1: read one permanent's attribution from the last layer
-/// pass. Returns the this-turn changes (if any) and whether some applied
+fn push_kind(kinds: &mut Vec<KeywordKind>, kind: KeywordKind) {
+    if !kinds.contains(&kind) {
+        kinds.push(kind);
+    }
+}
+
+/// CR 514.2 / CR 511.3 + CR 613.1: read one permanent's attribution from
+/// the last layer pass. Returns the this-turn changes (if any) and whether some applied
 /// effect removed all its abilities.
 fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurnChanges>, bool) {
     let Some(attribution) = state.attribution.get(&object_id) else {
@@ -2247,7 +2270,12 @@ fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurn
     let mut changes = ThisTurnChanges::default();
     let mut lost_all_abilities = false;
     for effect_ref in attribution.by_layer.values().flatten() {
-        let Some((modification, duration)) = attributed_modification(state, effect_ref) else {
+        let Some(Attributed {
+            modification,
+            duration,
+            source,
+        }) = attributed_modification(state, effect_ref)
+        else {
             continue;
         };
         if matches!(modification, ContinuousModification::RemoveAllAbilities) {
@@ -2287,8 +2315,19 @@ fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurn
             }
             ContinuousModification::RemoveAllAbilities => &[ThisTurnChange::LostAbilities],
             ContinuousModification::AddKeyword { keyword } => {
-                if !changes.keywords.contains(keyword) {
-                    changes.keywords.push(keyword.clone());
+                push_kind(&mut changes.keywords, keyword.kind());
+                &[]
+            }
+            ContinuousModification::AddDynamicKeyword { kind, .. } => {
+                push_kind(&mut changes.keywords, kind.with_value(0).kind());
+                &[]
+            }
+            // CR 608.2d: the keyword its source chose, as the layer pass reads it.
+            ContinuousModification::AddChosenKeyword => {
+                if let Some(source) = state.objects.get(&source) {
+                    for keyword in source.chosen_keywords() {
+                        push_kind(&mut changes.keywords, keyword.kind());
+                    }
                 }
                 &[]
             }

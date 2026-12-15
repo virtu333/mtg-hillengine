@@ -2766,8 +2766,8 @@ export type ThisTurnChange = "Power" | "Toughness" | "Creature" | "Control" | "L
 /** CR 514.2: see `DerivedViews.this_turn_changes`. */
 export interface ThisTurnChanges {
   changed?: ThisTurnChange[];
-  /** Keywords granted until end of turn or end of combat. */
-  keywords?: Keyword[];
+  /** Kinds of keywords granted until end of turn or end of combat (e.g. "Flying", "Ward"). */
+  keywords?: KeywordKind[];
 }
 
 export interface DelayedTriggerView {

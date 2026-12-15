@@ -1,4 +1,4 @@
-import type { GameObject, Keyword, Phase } from "../../adapter/types.ts";
+import type { GameObject, Keyword, KeywordKind, Phase } from "../../adapter/types.ts";
 import { counterIconClass, formatCounterType } from "../../viewmodel/cardProps.ts";
 import {
   getKeywordDetail,
@@ -90,8 +90,9 @@ export interface AbilityCoin {
   title: string;
 }
 
-function sameKeyword(a: Keyword, b: Keyword): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+/** The keyword's kind, as the engine names it ("Flying", "Ward"). */
+function keywordKind(kw: Keyword): KeywordKind {
+  return typeof kw === "string" ? kw : Object.keys(kw)[0];
 }
 
 /**
@@ -113,7 +114,7 @@ export function abilityCoins(obj: GameObject, badges: readonly Keyword[], look: 
     const ward = name === "Ward";
     if (!ward && !isGrantedKeyword(kw, [...base])) continue;
     if (counterKeywords.has(name)) continue;
-    const brief = look.briefKeywords.some((b) => sameKeyword(b, kw));
+    const brief = look.briefKeywords.includes(keywordKind(kw));
     const detail = getKeywordDetail(kw);
     const icon = protectionIcon(kw) ?? getKeywordIconClass(kw);
     coins.push({
