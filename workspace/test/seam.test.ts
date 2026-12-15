@@ -13,18 +13,22 @@ const SEAM = new URL('../../fixtures/seam/', import.meta.url);
 const update = !!process.env.UPDATE_SEAM;
 
 let app: ReturnType<typeof createApp>;
+// Set-up goes through the admin token; the scripts' own calls (sim:guides, sim:push) use the team password.
+const admin = { authorization: 'Bearer admin-secret' };
 const team = { authorization: 'Bearer team-secret' };
-const call = async (method: string, path: string, body?: unknown) => {
-  const res = await app.request(`http://ws.test${path}`, { method, headers: { host: 'ws.test', 'content-type': 'application/json', ...team }, body: body === undefined ? undefined : JSON.stringify(body) });
+const call = async (method: string, path: string, body?: unknown, auth = admin) => {
+  const res = await app.request(`http://ws.test${path}`, { method, headers: { host: 'ws.test', 'content-type': 'application/json', ...auth }, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: res.status, json: await res.json() };
 };
-beforeEach(() => { app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret' }); });
+beforeEach(() => { app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret', auth: { adminToken: 'admin-secret' } }); });
 
 const control = izzet.replace('4 Play with Fire', '4 Negate').replace('4 Negate\n4 Abrade', '4 Abrade');
 
 describe('seam with the simulator', () => {
   it('exports guides in the shape fixtures/seam/guides.json pins', async () => {
-    const d = (await call('POST', '/api/decks', { name: 'Izzet Prowess', format: 'standard', text: izzet, kind: 'ours' })).json;
+    const made = await call('POST', '/api/decks', { name: 'Izzet Prowess', format: 'standard', text: izzet, kind: 'ours' });
+    expect(made.status, JSON.stringify(made.json)).toBe(201);
+    const d = made.json;
     await call('POST', '/api/decks', { name: 'Izzet Control', format: 'standard', text: control, kind: 'gauntlet' });
     const branches = [
       { id: 'u', opponent: 'unknown', side: 'either', ins: [{ name: 'Negate', qty: 1 }], outs: [{ name: 'Play with Fire', qty: 1 }] },
@@ -34,7 +38,7 @@ describe('seam with the simulator', () => {
     ];
     const g = (await call('POST', '/api/guides', { deckVersionId: d.version.id, branches })).json;
     expect((await call('PATCH', `/api/guides/${g.id}`, { frozen: true })).status).toBe(200);
-    const out = (await call('GET', '/api/sim/guides')).json;
+    const out = (await call('GET', '/api/sim/guides', undefined, team)).json;
     // Ids and times differ on every run; the fixture holds placeholders.
     const ids = new Map<string, string>();
     const id = (x: string) => ids.get(x) ?? (ids.set(x, `id-${ids.size + 1}`), ids.get(x)!);
@@ -49,7 +53,7 @@ describe('seam with the simulator', () => {
 
   it('takes the report in fixtures/seam/report.json and shows its sideboard notes', async () => {
     const rep = JSON.parse(readFileSync(new URL('report.json', SEAM), 'utf8'));
-    const r = await call('POST', '/api/ingest/sim', rep);
+    const r = await call('POST', '/api/ingest/sim', rep, team);
     expect(r.status, JSON.stringify(r.json)).toBe(201);
     const noted = rep.studies.flatMap((s: any) => [s.a.board?.note, s.b.board?.note]).filter(Boolean);
     expect(noted.length, 'the fixture has a plan with a note').toBeGreaterThan(0);

@@ -34,6 +34,7 @@ mod socket_test_hooks;
 mod spectator_tickets;
 mod wire;
 mod workspace_ingest;
+mod workspace_outbox;
 
 use socket_io::NegotiatedSocket;
 

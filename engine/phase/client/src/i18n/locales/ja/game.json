@@ -760,7 +760,13 @@
     "castFromZone": "{{zone}}から唱える: {{name}}",
     "activateFromZone": "{{zone}}から起動する: {{name}}",
     "viewCount": "{{count}}枚を表示",
-    "castableCount": "{{zone}} — 唱えられるカード{{count}}枚"
+    "castableCount": "{{zone}} — 唱えられるカード{{count}}枚",
+    "noVisibleCards": "これらのカードはあなたには見えません",
+    "libraryTop": "一番上",
+    "libraryFromTop_ordinal_one": "上から{{count}}枚目",
+    "libraryFromTop_ordinal_two": "上から{{count}}枚目",
+    "libraryFromTop_ordinal_few": "上から{{count}}枚目",
+    "libraryFromTop_ordinal_other": "上から{{count}}枚目"
   },
   "mana": {
     "free": "無料",
@@ -967,6 +973,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "コピーするパーマネントを選択",
+    "chooseGraveyardCardToCopy": "コピーする墓地のカードを選択",
+    "chooseCardToCopy": "コピーするカードを選択",
     "retargetCopySlot": "コピーの対象を変更：{{current}} / {{total}}",
     "chooseTargetForCopySlot": "コピーの対象を選択：{{current}} / {{total}}",
     "chooseNewTargetForCopy": "コピーの新しい対象を選択",
@@ -1595,7 +1603,8 @@
       "exileCount": "追放（{{selected}}/{{count}}）",
       "discardCount": "捨てる（{{selected}}/{{count}}）",
       "collectCount": "集める（{{total}}/{{minimum}}）",
-      "labelCount": "{{label}}（{{selected}}/{{count}}）"
+      "labelCount": "{{label}}（{{selected}}/{{count}}）",
+      "continue": "続ける"
     },
     "ringBearer": {
       "title": "指輪所持者を選択",
@@ -1634,7 +1643,13 @@
       "badgeTop": "上から{{order}}番目",
       "badgeBottom": "一番下",
       "hintSplit": "ドラッグして並べ替え · 緑のカードは一番上（左端が最上）、灰色のカードは一番下に置く",
-      "hintSplitOrderOnly": "ドラッグまたは矢印ボタンで各グループ内の順番を変更 · 一番上に置くカードは別のプレイヤーが選択済み"
+      "hintSplitOrderOnly": "ドラッグまたは矢印ボタンで各グループ内の順番を変更 · 一番上に置くカードは別のプレイヤーが選択済み",
+      "destinationExile": "追放領域へ",
+      "destinationGraveyard": "墓地へ",
+      "subtitleExactStay_one": "{{count}}枚のカードを選択",
+      "subtitleExactStay_other": "{{count}}枚のカードを選択",
+      "subtitleUpToStay_one": "最大{{count}}枚のカードを選択",
+      "subtitleUpToStay_other": "最大{{count}}枚のカードを選択"
     },
     "reorder": {
       "moveEarlier": "{{position}}番目の{{card}}を前に移動",
@@ -1651,7 +1666,30 @@
       "subtitleReveal": "公開するカードを選択するか、断る",
       "subtitleChoose": "カードを選択",
       "subtitleRevealAnyNumber": "公開するカードを好きな枚数選択",
-      "subtitleChooseCount": "{{count}}枚のカードを選択"
+      "subtitleChooseCount": "{{count}}枚のカードを選択",
+      "titleHand": "{{player}}の手札",
+      "titleYourHand": "あなたの手札",
+      "sourceFallback": "この効果",
+      "onlyYouSee": " · これらのカードはあなたにだけ見えています",
+      "subtitleNoneEligible": "{{source}}：選べるカードがありません",
+      "subtitleMust_choose_one": "{{source}}：カードを1枚選ぶ",
+      "subtitleMust_choose_other": "{{source}}：カードを{{count}}枚選ぶ",
+      "subtitleMust_discard_one": "{{source}}：捨てるカードを1枚選ぶ",
+      "subtitleMust_discard_other": "{{source}}：捨てるカードを{{count}}枚選ぶ",
+      "subtitleMust_exile_one": "{{source}}：追放するカードを1枚選ぶ",
+      "subtitleMust_exile_other": "{{source}}：追放するカードを{{count}}枚選ぶ",
+      "subtitleMay_choose_one": "{{source}}：カードを1枚選んでもよい",
+      "subtitleMay_choose_other": "{{source}}：カードを{{count}}枚選んでもよい",
+      "subtitleMay_discard_one": "{{source}}：捨てるカードを1枚選んでもよい",
+      "subtitleMay_discard_other": "{{source}}：捨てるカードを{{count}}枚選んでもよい",
+      "subtitleMay_exile_one": "{{source}}：追放するカードを1枚選んでもよい",
+      "subtitleMay_exile_other": "{{source}}：追放するカードを{{count}}枚選んでもよい",
+      "confirm_discard": "{{name}}を捨てる",
+      "confirm_exile": "{{name}}を追放する",
+      "confirmEmpty_discard": "捨てる",
+      "confirmEmpty_exile": "追放する",
+      "notEligible": "選べません",
+      "unseenCard": "まだ見ていないカード"
     },
     "search": {
       "title": "ライブラリーを検索",
@@ -1898,6 +1936,18 @@
       "subtitle_one": "{{count}}枚の素材を追放して作製",
       "subtitle_other": "{{count}}枚の素材を追放して作製",
       "subtitleRange": "{{min}}〜{{count}}枚の素材を追放して作製"
+    },
+    "exileAggregate": {
+      "title": "Exile cards",
+      "titleGraveyard": "Exile cards from your graveyard",
+      "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
+      "subtitleTotal": "Exile cards with a total of {{value}} or more",
+      "cardTypes": "{{count}} of {{value}} card types",
+      "total": "{{total}} of {{value}}"
+    },
+    "unknownCost": {
+      "title": "Can't pay this cost here",
+      "subtitle": "This cost ({{kind}}) has no picker yet. Cancel to take the spell back."
     },
     "exilePermanent": {
       "title": "追放領域 パーマネント",

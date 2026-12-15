@@ -22,6 +22,7 @@ import type {
   ObjectId,
   OutsideGameChoiceEntry,
   OutsideGameSelection,
+  PayCostKind,
   SerializedPlayerIdKey,
   TargetFilter,
   WaitingFor,
@@ -90,6 +91,7 @@ import {
   type EffectZoneMode,
 } from "./cardChoice/shared.tsx";
 import { manaValueOfObject } from "./cardChoice/manaValue.ts";
+import { measureSelection, selectionMeetsCost } from "./cardChoice/exileAggregate.ts";
 import SelectableCardGrid from "./cardChoice/SelectableCardGrid.tsx";
 import { CardOrganizerToolbar } from "./cardChoice/CardOrganizerToolbar.tsx";
 import { useCardOrganizer } from "./cardChoice/useCardOrganizer.ts";
@@ -2525,6 +2527,7 @@ function ExileForCostModal({
   title,
   subtitle,
   confirmLabel = "Exile",
+  gate,
 }: {
   cards: ObjectId[];
   count: number;
@@ -2532,6 +2535,9 @@ function ExileForCostModal({
   title: string;
   subtitle: string;
   confirmLabel?: string;
+  /** Aggregate costs: a running status line and an extra Confirm gate
+   * (`ready: null` = can't mirror it here; the engine validates). */
+  gate?: (selected: ObjectId[]) => { status: string; ready: boolean | null };
 }) {
   const { t } = useTranslation("game");
   const dispatch = useGameDispatch();
@@ -2567,22 +2573,28 @@ function ExileForCostModal({
 
   if (!objects) return null;
 
-  const isReady = selected.size >= minCount && selected.size <= count;
+  const gateResult = gate?.(Array.from(selected));
+  const isReady =
+    selected.size >= minCount && selected.size <= count && gateResult?.ready !== false;
 
   return (
     <ChoiceOverlay
       title={title}
-      subtitle={subtitle}
+      subtitle={gateResult ? `${subtitle} · ${gateResult.status}` : subtitle}
       footer={
         <CostActionFooter onCancel={handleCancel}>
           <ConfirmButton
             onClick={handleConfirm}
             disabled={!isReady}
-            label={t("cardChoice.buttons.labelCount", {
-              label: confirmLabel,
-              selected: selected.size,
-              count,
-            })}
+            label={
+              gate
+                ? confirmLabel
+                : t("cardChoice.buttons.labelCount", {
+                    label: confirmLabel,
+                    selected: selected.size,
+                    count,
+                  })
+            }
           />
         </CostActionFooter>
       }
@@ -2754,7 +2766,79 @@ function PayCostDispatch({ data, promptKey }: { data: PayCost["data"]; promptKey
       return <ExilePermanentForCostModal key={promptKey} data={data} />;
     case "ExileFromManaZone":
       return <ExileForManaAbilityModal key={promptKey} data={data} zone={data.kind.zone} />;
+    case "ExileAggregate":
+      return <ExileAggregateForCostModal key={promptKey} data={data} kind={data.kind} />;
+    default:
+      // A cost kind this client doesn't know yet must still leave a way out.
+      return <UnknownCostModal key={promptKey} kind={(data.kind as { type: string }).type} />;
   }
+}
+
+// CR 117.1 + CR 601.2b + CR 702.138a: exile any number of cards whose set
+// measure meets the threshold (Nethergoyf's escape: four or more card types
+// among them). The running figure mirrors the engine's check for display; the
+// engine re-validates the selection.
+function ExileAggregateForCostModal({
+  data,
+  kind,
+}: {
+  data: PayCost["data"];
+  kind: Extract<PayCostKind, { type: "ExileAggregate" }>;
+}) {
+  const { t } = useTranslation("game");
+  const objects = useGameStore((s) => s.gameState?.objects);
+  const isCardTypes = kind.measure === "DistinctCardTypes";
+  const gate = useCallback(
+    (selected: ObjectId[]) => {
+      const figure = objects ? measureSelection(objects, selected, kind.measure) : null;
+      const ready = selectionMeetsCost(figure, kind.comparator, kind.value);
+      const status = isCardTypes
+        ? t("cardChoice.exileAggregate.cardTypes", { count: figure ?? 0, value: kind.value })
+        : t("cardChoice.exileAggregate.total", { total: figure ?? "?", value: kind.value });
+      return { status, ready };
+    },
+    [objects, kind, isCardTypes, t],
+  );
+  return (
+    <ExileForCostModal
+      cards={data.choices}
+      count={Math.max(data.count, data.choices.length)}
+      minCount={Math.max(1, data.min_count)}
+      title={
+        kind.zone === "Graveyard"
+          ? t("cardChoice.exileAggregate.titleGraveyard")
+          : t("cardChoice.exileAggregate.title")
+      }
+      subtitle={
+        isCardTypes
+          ? t("cardChoice.exileAggregate.subtitleCardTypes", { value: kind.value })
+          : t("cardChoice.exileAggregate.subtitleTotal", { value: kind.value })
+      }
+      confirmLabel={t("cardChoice.badges.exile")}
+      gate={gate}
+    />
+  );
+}
+
+// Fallback for a `PayCost` kind this client has no picker for: the game must
+// never sit on a blank screen. Cancel backs out of the cast (CR 601.2 lets the
+// caster stop before the cast is complete); the engine rejects it if not legal.
+function UnknownCostModal({ kind }: { kind: string }) {
+  const { t } = useTranslation("game");
+  const dispatch = useGameDispatch();
+  return (
+    <ChoiceOverlay
+      title={t("cardChoice.unknownCost.title")}
+      subtitle={t("cardChoice.unknownCost.subtitle", { kind })}
+      footer={
+        <div className="mx-auto w-full max-w-xs">
+          <CancelButton onClick={() => dispatch({ type: "CancelCast" })} />
+        </div>
+      }
+    >
+      <div />
+    </ChoiceOverlay>
+  );
 }
 
 // CR 601.2h + CR 701.13: Exile a battlefield permanent you control as an

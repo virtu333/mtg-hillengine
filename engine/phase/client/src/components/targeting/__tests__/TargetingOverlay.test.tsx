@@ -87,6 +87,27 @@ describe("TargetingOverlay", () => {
     });
   });
 
+  it("says Superior Spider-Man's copy candidates are cards in graveyards, not permanents", () => {
+    const objects = buildObjectMap(
+      buildGameObject({ id: 121, name: "Sage of the Skies", zone: "Graveyard", owner: 1 }),
+      buildGameObject({ id: 122, name: "Mossborn Hydra", zone: "Graveyard", owner: 0 }),
+      buildGameObject({ id: 124, name: "Superior Spider-Man", zone: "Stack", owner: 0 }),
+    );
+    const waitingFor = {
+      type: "CopyTargetChoice" as const,
+      data: { player: 0, source_id: 124, valid_targets: [121, 122], purpose: { type: "BecomeCopy" as const } },
+    };
+    const gameState = createGameState({ objects, waiting_for: waitingFor });
+    act(() => {
+      useGameStore.setState({ gameState, waitingFor, dispatch: vi.fn() });
+    });
+
+    render(<TargetingOverlay />);
+
+    expect(screen.getByText("Choose a card in a graveyard to copy")).toBeInTheDocument();
+    expect(screen.queryByText("Choose a permanent to copy")).not.toBeInTheDocument();
+  });
+
   it("keeps Ward's blight instruction and names the spell the payment protects", () => {
     const creature = buildGameObjectWithCoreTypes(["Creature"], { id: 10, zone: "Battlefield" });
     const bolt = buildGameObjectWithCoreTypes(["Instant"], { id: 20, zone: "Stack", name: "Lightning Bolt" });

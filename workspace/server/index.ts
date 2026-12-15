@@ -8,12 +8,16 @@ import { createApp } from './app.ts';
 import { Store } from './store.ts';
 import { loadCards } from './cards.ts';
 import { seedDecks, seedResults } from './seed.ts';
+import { startBackups } from './backups.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = process.env.DATA_DIR ?? path.join(root, 'data');
 mkdirSync(dataDir, { recursive: true });
 
 const store = new Store(path.join(dataDir, 'workspace.sqlite'));
+// Database copies on the data volume: at start, then every BACKUP_HOURS (24), keeping BACKUP_KEEP (14). BACKUP_HOURS=0 turns them off.
+const backupHours = Number(process.env.BACKUP_HOURS ?? 24);
+if (backupHours > 0) startBackups(store, { dir: process.env.BACKUP_DIR ?? path.join(dataDir, 'backups'), hours: backupHours, keep: Math.max(1, Number(process.env.BACKUP_KEEP ?? 14) || 14) });
 const cards = loadCards(process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json'));
 // Starting decks, added once. A failure here should not keep the workspace down.
 if (process.env.SEED_DECKS !== '0') {
@@ -28,7 +32,7 @@ const internalToken = randomUUID();
 const app = createApp({
   store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'), decisionsDir: path.join(dataDir, 'decisions'),
   auth: {
-    discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: process.env.NODE_ENV === 'production', internalToken,
+    discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: 'auto', internalToken, adminToken: env('ADMIN_TOKEN'),
     // The game server checks spectator tickets with its PHASE_WORKSPACE_TOKEN, the team password.
     spectateKey: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD'),
   },

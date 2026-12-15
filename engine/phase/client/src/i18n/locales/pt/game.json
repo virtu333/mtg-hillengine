@@ -724,7 +724,13 @@
     "castFromZone": "Conjurar de {{zone}}: {{name}}",
     "activateFromZone": "Ativar de {{zone}}: {{name}}",
     "viewCount": "Ver {{count}}",
-    "castableCount": "{{zone}} — {{count}} conjuráveis"
+    "castableCount": "{{zone}} — {{count}} conjuráveis",
+    "noVisibleCards": "Nenhuma destas cartas está visível para você",
+    "libraryTop": "Topo",
+    "libraryFromTop_ordinal_one": "{{count}}ª a partir do topo",
+    "libraryFromTop_ordinal_two": "{{count}}ª a partir do topo",
+    "libraryFromTop_ordinal_few": "{{count}}ª a partir do topo",
+    "libraryFromTop_ordinal_other": "{{count}}ª a partir do topo"
   },
   "mana": {
     "free": "Grátis",
@@ -931,6 +937,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "Escolha um permanente para copiar",
+    "chooseGraveyardCardToCopy": "Escolha uma carta de um cemitério para copiar",
+    "chooseCardToCopy": "Escolha uma carta para copiar",
     "retargetCopySlot": "Remirar cópia: espaço {{current}} de {{total}}",
     "chooseTargetForCopySlot": "Escolha o alvo da cópia: espaço {{current}} de {{total}}",
     "chooseNewTargetForCopy": "Escolha um novo alvo para a cópia",
@@ -1554,7 +1562,8 @@
       "exileCount": "Exilar ({{selected}}/{{count}})",
       "discardCount": "Descartar ({{selected}}/{{count}})",
       "collectCount": "Coletar ({{total}}/{{minimum}})",
-      "labelCount": "{{label}} ({{selected}}/{{count}})"
+      "labelCount": "{{label}} ({{selected}}/{{count}})",
+      "continue": "Continuar"
     },
     "ringBearer": {
       "title": "Escolher Portador do Anel",
@@ -1593,7 +1602,13 @@
       "badgeTop": "Topo {{order}}",
       "badgeBottom": "Fundo",
       "hintSplit": "Arraste para reordenar · as verdes vão para o topo (a primeira no topo), as cinzas para o fundo",
-      "hintSplitOrderOnly": "Arraste ou use as setas para reordenar dentro de cada pilha · outro jogador escolheu quais cartas vão para o topo"
+      "hintSplitOrderOnly": "Arraste ou use as setas para reordenar dentro de cada pilha · outro jogador escolheu quais cartas vão para o topo",
+      "destinationExile": "no exílio",
+      "destinationGraveyard": "no cemitério",
+      "subtitleExactStay_one": "Selecione {{count}} carta",
+      "subtitleExactStay_other": "Selecione {{count}} cartas",
+      "subtitleUpToStay_one": "Selecione até {{count}} carta",
+      "subtitleUpToStay_other": "Selecione até {{count}} cartas"
     },
     "reorder": {
       "moveEarlier": "Mover {{card}} na posição {{position}} para antes",
@@ -1610,7 +1625,30 @@
       "subtitleReveal": "Escolha uma carta para revelar ou recuse",
       "subtitleChoose": "Escolha uma carta",
       "subtitleRevealAnyNumber": "Escolha qualquer número de cartas para revelar",
-      "subtitleChooseCount": "Escolha {{count}} cartas"
+      "subtitleChooseCount": "Escolha {{count}} cartas",
+      "titleHand": "Mão de {{player}}",
+      "titleYourHand": "Sua mão",
+      "sourceFallback": "Este efeito",
+      "onlyYouSee": " · Só você vê estas cartas",
+      "subtitleNoneEligible": "{{source}}: nenhuma carta pode ser escolhida",
+      "subtitleMust_choose_one": "{{source}}: escolha uma carta",
+      "subtitleMust_choose_other": "{{source}}: escolha {{count}} cartas",
+      "subtitleMust_discard_one": "{{source}}: escolha uma carta para descartar",
+      "subtitleMust_discard_other": "{{source}}: escolha {{count}} cartas para descartar",
+      "subtitleMust_exile_one": "{{source}}: escolha uma carta para exilar",
+      "subtitleMust_exile_other": "{{source}}: escolha {{count}} cartas para exilar",
+      "subtitleMay_choose_one": "{{source}}: você pode escolher uma carta",
+      "subtitleMay_choose_other": "{{source}}: você pode escolher {{count}} cartas",
+      "subtitleMay_discard_one": "{{source}}: você pode escolher uma carta para descartar",
+      "subtitleMay_discard_other": "{{source}}: você pode escolher {{count}} cartas para descartar",
+      "subtitleMay_exile_one": "{{source}}: você pode escolher uma carta para exilar",
+      "subtitleMay_exile_other": "{{source}}: você pode escolher {{count}} cartas para exilar",
+      "confirm_discard": "Descartar {{name}}",
+      "confirm_exile": "Exilar {{name}}",
+      "confirmEmpty_discard": "Descartar",
+      "confirmEmpty_exile": "Exilar",
+      "notEligible": "Não pode ser escolhida",
+      "unseenCard": "Uma carta que você não viu"
     },
     "search": {
       "title": "Procurar no Grimório",
@@ -1857,6 +1895,18 @@
       "subtitle_one": "Exile {{count}} material para criar",
       "subtitle_other": "Exile {{count}} materiais para criar",
       "subtitleRange": "Exile de {{min}} a {{count}} materiais para criar"
+    },
+    "exileAggregate": {
+      "title": "Exile cards",
+      "titleGraveyard": "Exile cards from your graveyard",
+      "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
+      "subtitleTotal": "Exile cards with a total of {{value}} or more",
+      "cardTypes": "{{count}} of {{value}} card types",
+      "total": "{{total}} of {{value}}"
+    },
+    "unknownCost": {
+      "title": "Can't pay this cost here",
+      "subtitle": "This cost ({{kind}}) has no picker yet. Cancel to take the spell back."
     },
     "exilePermanent": {
       "title": "Exile uma permanente",

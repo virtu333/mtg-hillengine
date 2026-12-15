@@ -21,6 +21,8 @@ pub struct Args {
     pub alternate: bool,
     pub out: Option<PathBuf>,
     pub workspace_out: Option<PathBuf>,
+    /// The workspace format key the matches are filed under.
+    pub format: String,
     pub checkpoints: bool,
 }
 
@@ -112,6 +114,7 @@ pub fn run(a: &Args) -> Result<()> {
                 serde_json::to_string(&antikythera_match::ingest::to_workspace(
                     m,
                     [&players[0], &players[1]],
+                    &a.format,
                     None,
                 ))
             }),

@@ -326,6 +326,7 @@ mod team_mana_undo_life;
 mod team_dominion_saboteur;
 mod team_extrapolate;
 mod team_mandatory_picks;
+mod team_table_information;
 mod team_weight_room;
 mod teamwork_aggregate_legal_actions;
 mod teamwork_keyword;
