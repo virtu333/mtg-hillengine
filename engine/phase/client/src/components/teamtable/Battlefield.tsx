@@ -43,9 +43,17 @@ export function placeGhostSlots(
   live: readonly GameObject[],
   onBattlefield: ReadonlySet<ObjectId>,
   turnKey: string,
+  gameKey = "",
 ): Slot[] {
   const m = memory;
-  if (m.turnKey !== turnKey) {
+  if ((m.gameKey ?? "") !== gameKey) {
+    // A new game (the next game of a match, or Play again) starts with an
+    // empty board: nothing from the last game leaves an outline.
+    m.gameKey = gameKey;
+    m.turnKey = turnKey;
+    m.order = [];
+    m.seen.clear();
+  } else if (m.turnKey !== turnKey) {
     m.turnKey = turnKey;
     m.order = m.order.filter((entry) => typeof entry === "number");
   }
@@ -84,14 +92,19 @@ export function placeGhostSlots(
 }
 
 export interface GhostMemory {
+  /** The game the outlines belong to; a new one clears them all. */
+  gameKey?: string;
   turnKey: string;
   order: (ObjectId | { ghost: GameObject })[];
   seen: Map<ObjectId, GameObject>;
 }
 
-function useGhostSlots(live: GameObject[], onBattlefield: ReadonlySet<ObjectId>, turnKey: string): Slot[] {
-  const memory = useRef<GhostMemory>({ turnKey, order: [], seen: new Map() });
-  return useMemo(() => placeGhostSlots(memory.current, live, onBattlefield, turnKey), [live, onBattlefield, turnKey]);
+function useGhostSlots(live: GameObject[], onBattlefield: ReadonlySet<ObjectId>, turnKey: string, gameKey: string): Slot[] {
+  const memory = useRef<GhostMemory>({ gameKey, turnKey, order: [], seen: new Map() });
+  return useMemo(
+    () => placeGhostSlots(memory.current, live, onBattlefield, turnKey, gameKey),
+    [live, onBattlefield, turnKey, gameKey],
+  );
 }
 
 /**
@@ -115,41 +128,74 @@ export function orderLandPiles<T extends { name: string; tapped: boolean }>(pile
 }
 
 /**
- * Tokens that are only resources (Map, Treasure, Clue, Food): noncreature
- * tokens that aren't attached to anything. They sit in piles at the end of
- * the lands row, out of the way of the creatures, one pile per kind.
+ * Tokens that are only resources (Map, Treasure, Clue, Food): the predefined
+ * noncreature tokens (CR 111.10), not attached to anything and with nothing
+ * attached to them. They sit in piles at the end of the lands row, out of the
+ * way of the creatures, one pile per kind. A token copy of a card (The One
+ * Ring, a copied enchantment) has no predefined token printing and stays with
+ * the other permanents.
  */
 export function isPiledToken(obj: GameObject): boolean {
   const types = obj.card_types.core_types;
   return obj.is_token === true
+    && obj.token_image_ref?.preset_id != null
     && obj.attached_to == null
+    && (obj.attachments?.length ?? 0) === 0
     && !types.includes("Creature")
     && !types.includes("Land")
     && !types.includes("Planeswalker")
     && !types.includes("Battle");
 }
 
+/** The counters a card shows, as a key: the same source its chips are drawn from. */
+export function countersKey(obj: GameObject): string {
+  return Object.entries(obj.counters ?? {})
+    .filter(([, n]) => (n ?? 0) > 0)
+    .map(([type, n]) => `${type}:${n}`)
+    .sort()
+    .join(",");
+}
+
 /**
  * Piles of identical resource tokens. Two tokens share a pile when they read
- * the same, are both tapped or both untapped, show the same counters and the
+ * the same, are both tapped or both untapped, carry the same counters and the
  * same lasting marks; a different printing of the same token doesn't split it.
  */
 export function tokenPiles(
   tokens: readonly GameObject[],
-  counterRows: (id: ObjectId) => string,
   markSignature: (id: ObjectId) => string,
 ): { obj: GameObject; memberIds: ObjectId[]; sig: string }[] {
   const piles = new Map<string, GameObject[]>();
+  const sigOf = (token: GameObject) => `${token.token_rules_text ?? ""}|${countersKey(token)}|${markSignature(token.id)}`;
   for (const token of tokens) {
-    const sig = `${token.token_rules_text ?? ""}|${counterRows(token.id)}|${markSignature(token.id)}`;
-    const key = `${token.name}|${token.tapped ? 1 : 0}|${sig}`;
+    const key = `${token.name}|${token.tapped ? 1 : 0}|${sigOf(token)}`;
     piles.set(key, [...(piles.get(key) ?? []), token]);
   }
   return [...piles.values()].map((members) => ({
     obj: members[0],
     memberIds: members.map((m) => m.id),
-    sig: `${members[0].token_rules_text ?? ""}|${counterRows(members[0].id)}|${markSignature(members[0].id)}`,
+    sig: sigOf(members[0]),
   }));
+}
+
+type CardSlot = Extract<Slot, { kind: "card" }>;
+
+/**
+ * A pile stands for interchangeable cards. When the game singles one out (a
+ * prompt asks for a choice among them, a card is picked, a spell or ability
+ * on the stack points at one, something is attached to one) the pile opens
+ * into its cards, so each click and each mark lands on the card it means.
+ */
+export function openPilesWhereIdentityMatters(slots: readonly CardSlot[], singledOut: ReadonlySet<ObjectId>, objects: Record<string, GameObject | undefined>): CardSlot[] {
+  return slots.flatMap((slot) => {
+    if (slot.count < 2) return [slot];
+    const opens = slot.memberIds.some((id) => singledOut.has(id) || (objects[id]?.attachments?.length ?? 0) > 0);
+    if (!opens) return [slot];
+    return slot.memberIds.flatMap((id) => {
+      const obj = objects[id];
+      return obj ? [{ kind: "card" as const, obj, count: 1, memberIds: [id] }] : [];
+    });
+  });
 }
 
 /** What a click on a slot aims at: one card, or a pile by name and tapped state. */
@@ -290,9 +336,28 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
       .filter((o): o is GameObject => o != null && o.attached_to == null && !isPiledToken(o));
   }, [gameState, view]);
 
-  const turnKey = `${gameState?.game_number ?? 1}:${gameState?.turn_number ?? 0}`;
+  const gameId = useGameStore((s) => s.gameId);
+  const gameKey = `${gameId ?? ""}:${gameState?.game_number ?? 1}`;
+  const turnKey = `${gameKey}:${gameState?.turn_number ?? 0}`;
   const battlefieldIds = useMemo(() => new Set<ObjectId>(gameState?.battlefield ?? []), [gameState?.battlefield]);
-  const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey);
+  const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey, gameKey);
+
+  const board = useMemo(
+    () => buildBoardInteractionState(gameState, waitingFor, legalActionsByObject, canAct, true),
+    [gameState, waitingFor, legalActionsByObject, canAct],
+  );
+
+  // Cards the game is singling out right now: piles holding one open up.
+  const singledOut = useMemo(() => {
+    const ids = new Set<ObjectId>([
+      ...board.validTargetObjectIds,
+      ...board.boardChoiceObjectIds,
+      ...board.selectableManaCostCreatureIds,
+      ...selectedCardIds,
+      ...stackMarks.keys(),
+    ]);
+    return ids;
+  }, [board, selectedCardIds, stackMarks]);
 
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];
@@ -319,22 +384,14 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
     const tokens = gameState.battlefield
       .map((id) => gameState.objects[id])
       .filter((o): o is GameObject => o != null && o.controller === playerId && isPiledToken(o));
-    const counterRows = (id: ObjectId) =>
-      (gameState.derived?.counter_display?.[String(id)]?.pills ?? [])
-        .map((r) => `${r.counter}:${r.count}`)
-        .join(",");
-    const tokenSlots = tokenPiles(tokens, counterRows, (id) => marksSignature(objectMarks(id))).map((pile) => ({
+    const tokenSlots = tokenPiles(tokens, (id) => marksSignature(objectMarks(id))).map((pile) => ({
       slot: { kind: "card" as const, obj: pile.obj, count: pile.memberIds.length, memberIds: pile.memberIds, sig: pile.sig },
       name: pile.obj.name,
       tapped: pile.obj.tapped,
     }));
-    return [...orderLandPiles(piles), ...orderLandPiles(tokenSlots)].map(({ slot }) => slot);
-  }, [gameState, view, objectMarks, playerId]);
-
-  const board = useMemo(
-    () => buildBoardInteractionState(gameState, waitingFor, legalActionsByObject, canAct, true),
-    [gameState, waitingFor, legalActionsByObject, canAct],
-  );
+    const ordered = [...orderLandPiles(piles), ...orderLandPiles(tokenSlots)].map(({ slot }) => slot);
+    return openPilesWhereIdentityMatters(ordered, singledOut, gameState.objects);
+  }, [gameState, view, objectMarks, playerId, singledOut]);
 
   const marksFor = (ids: ObjectId[]) => {
     const marks: CardMark[] = [];

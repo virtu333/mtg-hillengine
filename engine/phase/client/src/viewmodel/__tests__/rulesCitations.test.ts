@@ -12,9 +12,17 @@ describe("withoutRulesCitations", () => {
       "When this permanent enters, create a token.",
     ],
     ["X can't attack alone (CR 506.5)", "X can't attack alone"],
-    ["Dies triggers see it (CR 111.7 note: they do).", "Dies triggers see it."],
+    ["Dies triggers see it (CR 111.7 note: they do).", "Dies triggers see it (they do)."],
+    ["Taps it (CR 701.26a: tapped permanents can't attack).", "Taps it (tapped permanents can't attack)."],
+    ["Draws (see CR 121.2) a card", "Draws a card"],
   ])("%s", (text, shown) => {
     expect(withoutRulesCitations(text)).toBe(shown);
+  });
+
+  it("keeps the explanation in a parenthetical that only starts with a citation", () => {
+    expect(withoutRulesCitations("Can't be countered (CR 101.2, but a replacement still applies)")).toBe(
+      "Can't be countered (CR 101.2, but a replacement still applies)",
+    );
   });
 
   it("leaves card text alone", () => {

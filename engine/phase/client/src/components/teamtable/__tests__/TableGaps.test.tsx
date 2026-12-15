@@ -78,6 +78,22 @@ describe("team table: clicks on cards that move", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("drops a press on the hover strip below a raised hand card", () => {
+    // The strip is the card's ::after: it keeps the card raised while the
+    // pointer travels down, but a click on it must not play the card.
+    const onClick = vi.fn();
+    const card = buildGameObject({ id: 5, name: "Opt", zone: "Hand" });
+    render(<TableCard obj={card} size="hd" bare movedAt={now - SETTLE_MS - 1} onClick={onClick} />);
+    const button = screen.getByRole("button", { name: "Opt" });
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left: 100, right: 200, top: 300, bottom: 440, x: 100, y: 300, width: 100, height: 140, toJSON: () => ({}) });
+    fireEvent.pointerDown(button, { clientX: 150, clientY: 500 });
+    fireEvent.click(button, { detail: 1, clientX: 150, clientY: 500 });
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.pointerDown(button, { clientX: 150, clientY: 400 });
+    fireEvent.click(button, { detail: 1, clientX: 150, clientY: 400 });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a click when the prompt changed between press and release", () => {
     const onClick = vi.fn();
     const card = buildGameObject({ id: 5, name: "Opt", zone: "Hand" });

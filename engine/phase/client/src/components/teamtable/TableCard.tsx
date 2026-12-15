@@ -97,6 +97,17 @@ interface TableCardProps {
   repeatable?: boolean;
 }
 
+/**
+ * Whether a pointer event landed on the card's own box. A raised hand card
+ * keeps a hover bridge below its face (its ::after) so the pointer can travel
+ * down without dropping the card. The strip belongs to the button, but a
+ * press on it is not a press on the card.
+ */
+export function onCardBox(event: { clientX: number; clientY: number; currentTarget: Element }): boolean {
+  const box = event.currentTarget.getBoundingClientRect();
+  return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+}
+
 /** A dropped click shows as a short shake, so the player knows to click again. */
 function refuse(el: HTMLElement): void {
   el.classList.remove("tt-nope");
@@ -176,6 +187,10 @@ export const TableCard = memo(function TableCard({
       data-object-id={obj.id}
       data-motion-members={members && members.length > 1 ? members.join(" ") : undefined}
       onPointerDown={(event) => {
+        if (!onCardBox(event)) {
+          pressedOn.current = null;
+          return;
+        }
         if (movedTooRecently(movedAt, performance.now())) {
           pressedOn.current = null;
           refuse(event.currentTarget);
@@ -188,6 +203,7 @@ export const TableCard = memo(function TableCard({
         pressedOn.current = null;
         // Keyboard activation has no press; it acts on the focused card.
         const keyboard = event.detail === 0;
+        if (!keyboard && !onCardBox(event)) return;
         if (!keyboard && (pressed?.id !== obj.id || pressed.waitingFor !== useGameStore.getState().waitingFor)) {
           if (pressed) refuse(event.currentTarget);
           return;
