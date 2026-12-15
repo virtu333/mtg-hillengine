@@ -18,8 +18,12 @@ let server: RunningServer;
 test.beforeAll(async () => { server = await startServer(); });
 test.afterAll(async () => { await server?.stop(); });
 
-/** Past the table's settle wait for a new window (a press sooner is ignored on purpose). */
-const SETTLE = 500;
+/**
+ * Past the table's settle wait for a new window (a press sooner is ignored on
+ * purpose). The browser gets each update later than Ana's socket does, so the
+ * wait counts from when the browser shows the window, with room to spare.
+ */
+const SETTLE = 900;
 
 async function holdSpace(page: Page, ms: number, shift = false): Promise<void> {
   if (shift) await page.keyboard.down("Shift");
@@ -76,6 +80,8 @@ async function twoSpellsForBen(t: Table): Promise<void> {
   await host.play({ type: "PassPriority" });
   await host.until("Ben's priority", () => host.waitingSeat() === t.me);
   expect(host.state!.stack).toHaveLength(2);
+  // The browser shows the window: the settle wait counts from here.
+  await expect(mainButton(t.guest.page, "Resolve")).toBeEnabled();
 }
 
 /** Ben's own first main phase, Ana with untapped Mountains and a Desperate Ritual in hand. */
@@ -246,6 +252,10 @@ test.describe("passing with Space", () => {
       await page.keyboard.press("Escape");
       await expect(pill).toBeHidden();
       const ana = hostKeepsPassing(t);
+      // Without a held pass, Ben answers the (empty) attack step himself.
+      await host.until("Ben's attack step", () => host.state!.waiting_for.type === "DeclareAttackers", 20_000);
+      await page.waitForTimeout(SETTLE);
+      await mainButton(page, "No attacks").click();
       await host.until("Ben's main 2", () => host.state!.phase === "PostCombatMain" && host.waitingSeat() === t.me, 20_000);
       await page.waitForTimeout(1_500);
       await ana.stop();
