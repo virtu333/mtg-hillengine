@@ -534,7 +534,7 @@ export function abilityChoiceLabel(
     const costSuffix = costSymbols ? ` (${costSymbols})` : "";
     return {
       label: `Sneak — return ${returnedName}${costSuffix}`,
-      description: `Cast ${object.name} by paying its sneak cost and returning ${returnedName} to your hand (CR 702.190a).`,
+      description: `Cast ${object.name} by paying its sneak cost and returning ${returnedName} to your hand.`,
     };
   }
   if (action.type === "ActivateNinjutsu") {
@@ -551,7 +551,7 @@ export function abilityChoiceLabel(
     const costSuffix = costSymbols ? ` (${costSymbols})` : "";
     return {
       label: `Ninjutsu — return ${returnedName}${costSuffix}`,
-      description: `Activate ${object.name}'s ninjutsu ability and return ${returnedName} to your hand (CR 702.49a).`,
+      description: `Activate ${object.name}'s ninjutsu ability and return ${returnedName} to your hand.`,
     };
   }
   if (action.type === "CastSpellAsWebSlinging") {
@@ -571,7 +571,7 @@ export function abilityChoiceLabel(
     const costSuffix = costSymbols ? ` (${costSymbols})` : "";
     return {
       label: `Web-Slinging — return ${returnedName}${costSuffix}`,
-      description: `Cast ${object.name} by paying its Web-slinging cost and returning ${returnedName} to your hand (CR 702.188a).`,
+      description: `Cast ${object.name} by paying its Web-slinging cost and returning ${returnedName} to your hand.`,
     };
   }
   if (action.type === "TapForConvoke") {

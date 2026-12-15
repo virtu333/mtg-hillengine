@@ -702,9 +702,16 @@ fn run_game(
             seed ^ (seat + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15),
         ))
     });
-    let step = reads_out.is_some() || calibrate_out.is_some() || seat_streams;
+    // Fork: PHASE_AI_STUCK_DIR=<dir> captures games that stall. A game that hits the action cap
+    // writes its state and its last actions there; a single step that runs longer than
+    // PHASE_AI_STUCK_SECS (default 600) writes the state before that step and exits with 3.
+    let stuck = StuckCapture::from_env(seed);
+    let step = reads_out.is_some() || calibrate_out.is_some() || seat_streams || stuck.is_some();
 
     loop {
+        if let Some(stuck) = &stuck {
+            stuck.before_step(&state);
+        }
         // Reads are recorded between AI actions, so take them one at a time.
         let results = if step {
             let rng = if seat_streams {
@@ -789,6 +796,9 @@ fn run_game(
             break;
         }
         total_actions += results.len();
+        if let Some(stuck) = &stuck {
+            stuck.after_step(results.iter().map(|result| format!("{:?}", result.action)));
+        }
 
         if !silent {
             for result in &results {
@@ -808,9 +818,17 @@ fn run_game(
         }
 
         if total_actions >= MAX_TOTAL_ACTIONS {
-            eprintln!("Safety: hit {MAX_TOTAL_ACTIONS} total actions — aborting game");
+            eprintln!(
+                "Safety: hit {MAX_TOTAL_ACTIONS} total actions — aborting game (seed {seed})"
+            );
+            if let Some(stuck) = &stuck {
+                stuck.write("cap", &serde_json::to_string(&state).unwrap_or_default());
+            }
             break;
         }
+    }
+    if let Some(stuck) = &stuck {
+        stuck.finish();
     }
 
     if let Some(path) = &reads_out {
@@ -855,6 +873,114 @@ fn run_game(
         _ => None,
     };
     (winner, state.turn_number)
+}
+
+/// Fork: see `PHASE_AI_STUCK_DIR` in [`run_game`].
+struct StuckCapture {
+    dir: std::path::PathBuf,
+    seed: u64,
+    shared: std::sync::Arc<StuckShared>,
+}
+
+struct StuckShared {
+    /// The state before the step in progress, as JSON.
+    state: std::sync::Mutex<String>,
+    /// The most recent actions, oldest first.
+    recent: std::sync::Mutex<std::collections::VecDeque<String>>,
+    /// Steps started; the watchdog reads a stall as no change in this.
+    steps: std::sync::atomic::AtomicU64,
+    done: std::sync::atomic::AtomicBool,
+}
+
+impl StuckCapture {
+    const RECENT: usize = 300;
+
+    fn from_env(seed: u64) -> Option<Self> {
+        let dir = std::path::PathBuf::from(std::env::var("PHASE_AI_STUCK_DIR").ok()?);
+        let _ = std::fs::create_dir_all(&dir);
+        let limit = std::env::var("PHASE_AI_STUCK_SECS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(600);
+        let shared = std::sync::Arc::new(StuckShared {
+            state: std::sync::Mutex::new(String::new()),
+            recent: std::sync::Mutex::new(Default::default()),
+            steps: Default::default(),
+            done: Default::default(),
+        });
+        let capture = Self { dir, seed, shared };
+        let watch = Self {
+            dir: capture.dir.clone(),
+            seed,
+            shared: capture.shared.clone(),
+        };
+        std::thread::spawn(move || {
+            use std::sync::atomic::Ordering;
+            let mut seen = u64::MAX;
+            let mut since = std::time::Instant::now();
+            while !watch.shared.done.load(Ordering::Relaxed) {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let now = watch.shared.steps.load(Ordering::Relaxed);
+                if now != seen {
+                    seen = now;
+                    since = std::time::Instant::now();
+                } else if since.elapsed().as_secs() >= limit {
+                    let state = watch
+                        .shared
+                        .state
+                        .lock()
+                        .map(|s| s.clone())
+                        .unwrap_or_default();
+                    watch.write("hang", &state);
+                    eprintln!(
+                        "Stuck: seed {} step {now} ran over {limit}s; state written",
+                        watch.seed
+                    );
+                    std::process::exit(3);
+                }
+            }
+        });
+        Some(capture)
+    }
+
+    fn before_step(&self, state: &GameState) {
+        if let Ok(mut slot) = self.shared.state.lock() {
+            *slot = serde_json::to_string(state).unwrap_or_default();
+        }
+        self.shared
+            .steps
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn after_step(&self, actions: impl Iterator<Item = String>) {
+        if let Ok(mut recent) = self.shared.recent.lock() {
+            for action in actions {
+                if recent.len() == Self::RECENT {
+                    recent.pop_front();
+                }
+                recent.push_back(action);
+            }
+        }
+    }
+
+    /// Writes `seed-<seed>-<kind>-state.json` and `seed-<seed>-<kind>-actions.txt`.
+    fn write(&self, kind: &str, state_json: &str) {
+        let stem = self.dir.join(format!("seed-{}-{kind}", self.seed));
+        let _ = std::fs::write(stem.with_extension("state.json"), state_json);
+        let actions = self
+            .shared
+            .recent
+            .lock()
+            .map(|recent| recent.iter().cloned().collect::<Vec<_>>().join("\n"))
+            .unwrap_or_default();
+        let _ = std::fs::write(stem.with_extension("actions.txt"), actions);
+    }
+
+    fn finish(&self) {
+        self.shared
+            .done
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 struct CommanderSuiteOptions<'a> {

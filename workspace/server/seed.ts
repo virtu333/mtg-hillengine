@@ -1,10 +1,10 @@
 /**
- * Starting decks: a one-time import of the Standard meta lists in seed/.
+ * Starting decks: a one-time import of a format's meta lists in seed/ (standard-meta.json, modern-meta.json).
  *
  * Runs on every start but only adds what is missing. A seeded deck is recorded by name, so a deck the team
  * later edits, renames, archives or deletes is never touched or re-added. If a deck with the same name already
- * exists, for example one registered without a list when a match against it was logged, the seed adds the list
- * as its first version and leaves it alone otherwise.
+ * exists in the manifest's format, for example one registered without a list when a match against it was logged,
+ * the seed adds the list as its first version and leaves it alone otherwise. Decks of other formats never match.
  *
  * `kindChanges` move a named deck between "ours" and "gauntlet" once, for decks seeded before the team's choice
  * changed. Each change is recorded by id, so moving the deck back later is never undone by a restart.
@@ -19,6 +19,8 @@ import type { Store } from './store.ts';
 
 export interface SeedManifest {
   id: string;
+  /** The format every deck in the manifest belongs to. Standard when unset. */
+  format?: string;
   source: string;
   decks: { name: string; kind: Deck['kind']; fieldShare?: number; file: string; url?: string }[];
   kindChanges?: { id: string; name: string; kind: Deck['kind'] }[];
@@ -37,6 +39,8 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
     return undefined;
   }
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as SeedManifest;
+  const format = manifest.format ?? 'standard';
+  const inFormat = (d: Deck) => (d.format ?? 'standard') === format;
   const dir = path.dirname(manifestFile);
   const now = new Date().toISOString();
   const result: SeedResult = { added: [], listed: [], skipped: [], moved: [], unknownCards: {} };
@@ -58,7 +62,7 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
       const notes = `Starting list: ${manifest.source}.${s.url ? ` ${s.url}` : ''}`;
       const version = (deckId: string): DeckVersion => ({ id: store.newId(), deckId, number: 1, hash: deckHash(lists), ...lists, notes, source: 'mtgo', createdBy: 'Seed', createdAt: now });
 
-      const existing = decks.filter((d) => d.name.trim().toLowerCase() === key);
+      const existing = decks.filter((d) => inFormat(d) && d.name.trim().toLowerCase() === key);
       if (existing.length) {
         const empty = existing.length === 1 && !versions.some((v) => v.deckId === existing[0].id) ? existing[0] : undefined;
         if (empty) {
@@ -70,7 +74,7 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
           result.skipped.push(s.name);
         }
       } else {
-        const deck: Deck = { id: store.newId(), name: s.name.trim(), format: 'standard', kind: s.kind, fieldShare: s.fieldShare, createdAt: now };
+        const deck: Deck = { id: store.newId(), name: s.name.trim(), format, kind: s.kind, fieldShare: s.fieldShare, createdAt: now };
         store.put('decks', deck);
         store.put('versions', version(deck.id));
         result.added.push(s.name);
@@ -83,7 +87,7 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
     for (const c of manifest.kindChanges ?? []) {
       if (applied.has(c.id)) continue;
       const key = c.name.trim().toLowerCase();
-      const matches = store.all<Deck>('decks').filter((d) => d.name.trim().toLowerCase() === key && (d.format ?? 'standard') === 'standard');
+      const matches = store.all<Deck>('decks').filter((d) => d.name.trim().toLowerCase() === key && inFormat(d));
       // Only an unambiguous match moves; either way the change is spent, so the team's later choice stands.
       if (matches.length === 1 && matches[0].kind !== c.kind) {
         store.put('decks', { ...matches[0], kind: c.kind });
@@ -102,7 +106,7 @@ export function seedDecks(store: Store, cards: CardIndex, manifestFile: string):
     result.skipped.length && `kept ${result.skipped.length} existing (${result.skipped.join(', ')})`,
     result.moved.length && `moved ${result.moved.join(', ')}`,
   ].filter(Boolean);
-  if (parts.length) console.log(`Starting decks: ${parts.join('; ')}.`);
+  if (parts.length) console.log(`Starting decks (${format}): ${parts.join('; ')}.`);
   for (const [deck, names] of Object.entries(result.unknownCards)) console.warn(`Starting deck ${deck}: cards not in the card database: ${names.join(', ')}`);
   return result;
 }

@@ -3807,12 +3807,16 @@ function ManaColorChoiceModal({ data }: { data: ChooseManaColor["data"] }) {
   // sequence). `AnyCombination` is a per-mana-slot spell/effect choice
   // (Manamorphose). All share this single modal — the engine dispatches a
   // `ManaChoice` whose shape mirrors the prompt.
+  // mtg-hillengine fork: each prompt gets a fresh modal, so a color picked for
+  // the last one is never confirmed for this one.
+  const promptKey = JSON.stringify(data);
   if (data.choice.type === "Combination") {
-    return <ManaCombinationChoiceModal options={data.choice.data.options} />;
+    return <ManaCombinationChoiceModal key={promptKey} options={data.choice.data.options} />;
   }
   if (data.choice.type === "AnyCombination") {
     return (
       <ManaAnyCombinationChoiceModal
+        key={promptKey}
         count={data.choice.data.count}
         options={data.choice.data.options}
       />
@@ -3829,6 +3833,7 @@ function ManaColorChoiceModal({ data }: { data: ChooseManaColor["data"] }) {
       : 1;
   return (
     <ManaSingleColorChoiceModal
+      key={promptKey}
       options={data.choice.data.options}
       batchMax={batchMax}
     />

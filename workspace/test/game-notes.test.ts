@@ -89,4 +89,14 @@ describe('notes from the game table', () => {
     expect((await sam('PUT', '/api/auth/game-notes', { key: 'ABCD', game: 1, note: 'x' })).status).toBe(400);
     expect((await sam('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'x', lossReason: 'Bad luck' })).status).toBe(400);
   });
+
+  it('takes a loss reason the player cleared off the filed game', async () => {
+    const { app, sam, ana } = await setup();
+    const { matchId } = await engine(app, '/api/ingest/match', { engine: { name: 'phase-rs', version: '0.1' }, recordId: 'ABCD-3-9f', complete: true, seats: [{ player: 'Sam', deck: izzet }, { player: 'Ana', deck: izzet }], games: [{ onPlay: 0, winner: 0 }] });
+    await ana('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'x', lossReason: 'Mulligans and draws' });
+    await ana('PUT', '/api/auth/game-notes', { key: 'ABCD-3', game: 1, note: 'x', lossReason: '' });
+    const m = (await sam('GET', '/api/matches')).json.find((x: any) => x.id === matchId);
+    expect((await ana('GET', '/api/auth/game-notes?key=ABCD-3')).json[0].lossReason).toBeUndefined();
+    expect(m.games[0].lossReason).toBeUndefined();
+  });
 });

@@ -202,7 +202,10 @@ jobs:
           file: deploy/phase/Dockerfile
           build-contexts: ${{ env.CONTEXTS }}
           target: web
-          build-args: MTGJSON_WEEK=${{ env.MTGJSON_WEEK }}
+          # The live image, whose recent builds' files the new one keeps serving.
+          build-args: |
+            MTGJSON_WEEK=${{ env.MTGJSON_WEEK }}
+            PREVIOUS_WEB_IMAGE=${{ env.IMAGE_BASE }}-web:latest
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ env.IMAGE_BASE }}-web:latest,${{ env.IMAGE_BASE }}-web:${{ github.sha }}
           cache-from: |

@@ -5,6 +5,7 @@ import { tableOwnsPrompt } from "../../config/teamTable.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { usePromptClickGuard } from "./promptClick.ts";
 import { PromptPeekBar, SeeTableButton, resolvingSourceName, usePromptPeek } from "./PromptPeek.tsx";
 import { TableCard } from "./TableCard.tsx";
 
@@ -45,6 +46,7 @@ export function LibraryPrompt() {
   const [order, setOrder] = useState<ObjectId[]>(cards);
   const [away, setAway] = useState<ReadonlySet<ObjectId>>(new Set());
   const [sent, setSent] = useState(false);
+  const fresh = usePromptClickGuard();
   // A new prompt starts fresh.
   useEffect(() => {
     setOrder(cards);
@@ -83,8 +85,8 @@ export function LibraryPrompt() {
     [next[a], next[b]] = [next[b], next[a]];
     setOrder(next);
   };
-  const done = () => {
-    if (sent) return;
+  const done = (event: React.MouseEvent) => {
+    if (sent || !fresh(event)) return;
     setSent(true);
     const action: GameAction = orderBottom
       ? { type: "ArrangeLibraryTop", data: { arrangements: [{ holder: prompt.data.player, top: kept, bottom }] } }

@@ -1703,6 +1703,23 @@ describe("GameProvider native AI routing", () => {
     );
   });
 
+  it("keeps the bot's chosen deck and dealt deck name on the native resume pointer", async () => {
+    const seats = [{ difficulty: "Medium", deckId: "saved:Dimir Control (team)", deckName: "Dimir Control (team)" }];
+    loadActiveGame.mockReturnValue({ id: "native-bot-deck", mode: "ai", difficulty: "Medium", aiSeats: seats });
+
+    render(
+      <GameProvider gameId="native-bot-deck" mode="ai">
+        <div />
+      </GameProvider>,
+    );
+
+    await waitFor(() => {
+      expect(saveActiveGame).toHaveBeenCalledWith(expect.objectContaining({ id: "native-bot-deck", nativeSession: expect.anything() }));
+    });
+    const pointer = saveActiveGame.mock.calls.map(([meta]) => meta).find((meta) => meta.nativeSession);
+    expect(pointer?.aiSeats).toEqual([{ difficulty: "Medium", deckId: "saved:Dimir Control (team)", deckName: "Dimir Control (team)" }]);
+  });
+
   it("writes a native resume pointer and suspends (no concede) on exit", async () => {
     const view = render(
       <GameProvider gameId="native-resume-write" mode="ai">

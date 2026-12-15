@@ -374,7 +374,9 @@ fn assess_pre_cast(ctx: &PolicyContext<'_>) -> GateDecision {
         return GateDecision::Allow;
     }
 
-    if is_redundant_creature_only_removal(ctx, &effects) {
+    if is_redundant_creature_only_removal(ctx, &effects)
+        || is_redundant_permanent_removal(ctx, &effects)
+    {
         return GateDecision::Reject;
     }
 
@@ -1858,6 +1860,132 @@ fn is_redundant_creature_only_removal(ctx: &PolicyContext<'_>, effects: &[&Effec
     }
 
     saw_creature_only_harm
+}
+
+/// Fork: [`is_redundant_creature_only_removal`] for removal whose targets are not only
+/// creatures (Get Lost: "creature, enchantment, or planeswalker"). Reported in a team game
+/// (2026-12-15): Seam Rip's enters trigger was exiling Spyglass Siren, and the AI cast Get Lost
+/// on the Siren in response. The same board showed the heuristic AI casting Get Lost on its own
+/// Seam Rip once the Siren was gone, which returns the Siren (CR 610.3).
+///
+/// It rejects a harmful targeted effect when no opponent's object it can target survives the
+/// stack, and either one of them is already dying to the AI's own stack, or the only targets left
+/// are the AI's own, the effect would lose them for good, and the filter doesn't name them as its
+/// own ("target creature you control" is a choice the card is built for). Any player target, any target off the battlefield, or an effect that
+/// isn't harmful, fails open.
+fn is_redundant_permanent_removal(ctx: &PolicyContext<'_>, effects: &[&Effect]) -> bool {
+    let Some(source) = ctx.source_object() else {
+        return false;
+    };
+    // CR 700.2a + CR 601.2b: an unchosen mode can't prove the whole cast redundant.
+    if matches!(ctx.candidate.action, GameAction::CastSpell { .. }) && source.modal.is_some() {
+        return false;
+    }
+    if ctx.has_opposing_mass_population() {
+        return false;
+    }
+    // A payoff that doesn't hang on the target (a card, life, a look at the library, a token of
+    // the AI's own) can make the cast worth it anyway.
+    if effects
+        .iter()
+        .any(|effect| is_payoff_beside_the_target(effect))
+    {
+        return false;
+    }
+    // Only the AI's own effects make a target "already leaving": an opponent's blink or bounce
+    // of their own permanent is something removal in response can punish.
+    let stack_is_ours = ctx.state.stack.iter().all(|entry| {
+        !engine::game::players::is_opponent(ctx.state, ctx.ai_player, entry.controller)
+    });
+    let mut saw_doomed_opponent_target = false;
+    let mut saw_unnamed_own_target = false;
+    for effect in effects {
+        if !matches!(effect_polarity(effect), EffectPolarity::Harmful)
+            || targets_creatures_only(effect)
+        {
+            continue;
+        }
+        let Some(filter) = extract_target_filter(effect) else {
+            return false;
+        };
+        // On the AI's own permanent, only a loss for good is a waste: a bounce, a flicker or a
+        // phase-out can be how it saves one.
+        let names_own = filter_names_your_own(filter) || !is_permanent_loss(effect);
+        for target in find_legal_targets(ctx.state, filter, ctx.ai_player, source.id) {
+            let TargetRef::Object(id) = target else {
+                return false;
+            };
+            let Some(object) = ctx.state.objects.get(&id) else {
+                continue;
+            };
+            // Only permanents: a spell, or a card in a graveyard, is another question.
+            if object.zone != Zone::Battlefield {
+                return false;
+            }
+            if !engine::game::players::is_opponent(ctx.state, ctx.ai_player, object.controller) {
+                saw_unnamed_own_target |= !names_own;
+                continue;
+            }
+            if stack_is_ours && will_target_die_from_stack(ctx.state, id) {
+                saw_doomed_opponent_target = true;
+            } else {
+                return false;
+            }
+        }
+    }
+    saw_doomed_opponent_target || saw_unnamed_own_target
+}
+
+/// Destruction (CR 701.8a), or a move to the graveyard or exile.
+fn is_permanent_loss(effect: &Effect) -> bool {
+    match effect {
+        Effect::Destroy { .. } => true,
+        Effect::ChangeZone { destination, .. } => {
+            matches!(destination, Zone::Graveyard | Zone::Exile)
+        }
+        _ => false,
+    }
+}
+
+/// An effect [`is_redundant_permanent_removal`] reads as worth casting for on its own. A token is
+/// one only when the caster gets it: Get Lost's Maps go to the destroyed permanent's controller.
+fn is_payoff_beside_the_target(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Draw {
+            target: TargetFilter::Controller,
+            ..
+        } | Effect::GainLife {
+            player: TargetFilter::Controller,
+            ..
+        } | Effect::Scry { .. }
+            | Effect::Surveil { .. }
+            | Effect::Connive { .. }
+            | Effect::ChangeZone {
+                destination: Zone::Battlefield,
+                ..
+            }
+            | Effect::Token {
+                owner: TargetFilter::Controller,
+                ..
+            }
+    )
+}
+
+/// Whether `filter` names the controller's own objects in some branch ("you control").
+fn filter_names_your_own(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::Typed(typed) => {
+            matches!(
+                typed.controller,
+                Some(engine::types::ability::ControllerRef::You)
+            )
+        }
+        TargetFilter::Or { filters } | TargetFilter::And { filters } => {
+            filters.iter().any(filter_names_your_own)
+        }
+        _ => false,
+    }
 }
 
 fn pure_fixed_pump_bonus(effects: &[&Effect]) -> Option<(i32, i32)> {
@@ -12734,5 +12862,44 @@ mod tests {
                 "lethal {lethal}"
             );
         }
+    }
+}
+
+/// Fork: [`is_payoff_beside_the_target`] keeps a removal spell with its own payoff out of the
+/// redundant-removal gate, and Get Lost's Maps (the target's controller's) in it.
+#[cfg(test)]
+mod fork_payoff_tests {
+    use super::*;
+
+    fn effect(json: &str) -> Effect {
+        serde_json::from_str(json).expect("effect parses")
+    }
+
+    #[test]
+    fn a_card_for_the_caster_is_a_payoff_and_the_targets_maps_are_not() {
+        assert!(is_payoff_beside_the_target(&effect(
+            r#"{"type":"Draw","count":{"type":"Fixed","value":1},"target":{"type":"Controller"}}"#
+        )));
+        let maps = r#"{"type":"Token","name":"Map","power":{"type":"Fixed","value":0},
+            "toughness":{"type":"Fixed","value":0},"types":["Artifact","Map"],"colors":[],
+            "keywords":[],"tapped":false,"count":{"type":"Fixed","value":2},
+            "owner":{"type":"ParentTargetController"},"enters_attacking":false}"#;
+        assert!(!is_payoff_beside_the_target(&effect(maps)));
+        let own = maps.replace("ParentTargetController", "Controller");
+        assert!(is_payoff_beside_the_target(&effect(&own)));
+    }
+
+    #[test]
+    fn a_flicker_return_is_a_payoff_and_only_a_loss_for_good_is_a_waste_on_your_own() {
+        let move_to = |zone: &str| {
+            effect(&format!(
+                r#"{{"type":"ChangeZone","origin":null,"destination":"{zone}","target":{{"type":"SelfRef"}},
+                "owner_library":false,"enter_transformed":false,"enter_tapped":false,"enters_attacking":false}}"#
+            ))
+        };
+        assert!(is_payoff_beside_the_target(&move_to("Battlefield")));
+        assert!(is_permanent_loss(&move_to("Exile")));
+        assert!(is_permanent_loss(&move_to("Graveyard")));
+        assert!(!is_permanent_loss(&move_to("Hand")));
     }
 }
