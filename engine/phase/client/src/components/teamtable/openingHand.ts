@@ -108,22 +108,28 @@ export const MAX_SEND_TRIES = 4;
 
 const storageKey = (key: string) => `tt-opening:${key}`;
 /**
- * This page's copy of the captures. Session storage carries them across a reload; when it is
- * off or full, this copy still carries them for the life of the page.
+ * This page's copy of the captures, always the newest. Session storage only carries them across
+ * a reload; when it is off or full, this copy still carries them for the life of the page.
  */
 const inPage = new Map<string, Record<number, OpeningCapture>>();
 
 function load(key: string): Record<number, OpeningCapture> {
+  const mine = inPage.get(key);
+  if (mine) return { ...mine };
+  // Nothing on this page yet: after a reload, session storage holds what the page had.
   try {
     const raw = sessionStorage.getItem(storageKey(key));
     if (raw != null) {
       const v = JSON.parse(raw);
-      if (v && typeof v === "object") return v;
+      if (v && typeof v === "object") {
+        inPage.set(key, v);
+        return { ...v };
+      }
     }
   } catch {
-    // Storage off or unreadable: fall back to this page's copy.
+    // Storage off or unreadable: nothing carried over.
   }
-  return { ...(inPage.get(key) ?? {}) };
+  return {};
 }
 
 function save(key: string, all: Record<number, OpeningCapture>) {
@@ -131,7 +137,13 @@ function save(key: string, all: Record<number, OpeningCapture>) {
   try {
     sessionStorage.setItem(storageKey(key), JSON.stringify(all));
   } catch {
-    // Storage full or off: this page's copy keeps the capture.
+    // Storage full or off: this page's copy keeps the capture. An older stored copy would come
+    // back after a reload as if it were current (a seven short, or not yet sent), so drop it.
+    try {
+      sessionStorage.removeItem(storageKey(key));
+    } catch {
+      // Nothing more to do.
+    }
   }
 }
 

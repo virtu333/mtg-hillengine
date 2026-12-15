@@ -240,6 +240,45 @@ describe("opening hands on the team table", () => {
     }
   });
 
+  // Outside review 2026-12-15: storage that fills up mid-mulligan kept answering with its
+  // older copy, so the second seven vanished and the kept hand was sent on every update.
+  it("keeps the newest capture and sends it once when session storage fills up partway", async () => {
+    const stored = new Map<string, string>();
+    let writes = 0;
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        writes += 1;
+        if (writes > 1) throw new DOMException("quota", "QuotaExceededError");
+        stored.set(k, v);
+      },
+      removeItem: (k: string) => void stored.delete(k),
+      clear: () => stored.clear(),
+    });
+    try {
+      table(first, decide(0));
+      const { rerender } = render(<OpeningPrompt {...props} />);
+      table(second, decide(1));
+      rerender(<OpeningPrompt {...props} />);
+      table(second, decide(1, "BottomCards"));
+      rerender(<OpeningPrompt {...props} />);
+      for (let turn = 0; turn < 6; turn++) {
+        table(second.filter(([id]) => id !== 17), { type: "Priority", data: { player: turn % 2 } } as WaitingFor);
+        await act(async () => {
+          rerender(<OpeningPrompt {...props} />);
+        });
+      }
+      expect(puts()).toEqual([
+        { key: "ABCD-3", game: 1, mulligans: 0, seen: [first.map(([, n]) => n), second.map(([, n]) => n)], bottom: ["Negate"] },
+      ]);
+      // The stale one-seven copy is gone, so a reload can't bring it back as current.
+      expect(stored.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.stubGlobal("fetch", fetchMock);
+    }
+  });
+
   it("tries again after server failures, a bounded number of times", async () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response("{}", { status: 502 })));
     table(first, decide(0));

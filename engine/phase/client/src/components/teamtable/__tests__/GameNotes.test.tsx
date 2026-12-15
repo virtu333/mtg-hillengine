@@ -17,13 +17,18 @@ interface Put {
   lossReason?: string;
 }
 
+/** Requests that aren't for game notes (the opening-hand note below the game notes) answer "nothing saved". */
+const elsewhere = (url: string) => !url.startsWith("/api/auth/game-notes");
+const nothingSaved = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+
 /** The workspace: the GET answers when the test says so; PUTs are recorded. */
 function workspace(saved: { game: number; note: string; lossReason?: string }[]) {
   let answer: (rows: unknown) => void = () => {};
   const puts: Put[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn((_url: string, init?: RequestInit) => {
+    vi.fn((url: string, init?: RequestInit) => {
+      if (elsewhere(url)) return nothingSaved();
       if (init?.method === "PUT") {
         puts.push(JSON.parse(init.body as string) as Put);
         return Promise.resolve({ ok: true });
@@ -42,7 +47,8 @@ function flakyWorkspace(saved: { game: number; note: string; lossReason?: string
   let reads = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn((_url: string, init?: RequestInit) => {
+    vi.fn((url: string, init?: RequestInit) => {
+      if (elsewhere(url)) return nothingSaved();
       if (init?.method === "PUT") {
         puts.push(JSON.parse(init.body as string) as Put);
         return Promise.resolve({ ok: true });
