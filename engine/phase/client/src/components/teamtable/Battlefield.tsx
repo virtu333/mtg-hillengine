@@ -360,7 +360,12 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   }, [gameState, view]);
 
   const gameId = useGameStore((s) => s.gameId);
-  const gameKey = `${gameId ?? ""}:${gameState?.game_number ?? 1}`;
+  // The game whose board this is. Between games the engine already counts the
+  // next game while the last one's permanents are still on the board, so a
+  // key from game_number alone filed them under the new game, and the new
+  // game's empty board left an outline for each.
+  const gameOnBoard = (gameState?.game_number ?? 1) - (gameState?.match_phase === "BetweenGames" ? 1 : 0);
+  const gameKey = `${gameId ?? ""}:${gameOnBoard}`;
   const turnKey = `${gameKey}:${gameState?.turn_number ?? 0}`;
   const battlefieldIds = useMemo(() => new Set<ObjectId>(gameState?.battlefield ?? []), [gameState?.battlefield]);
   const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey, gameKey);
