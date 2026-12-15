@@ -16,7 +16,8 @@ import { nextCode } from "./harness/game";
 const deck = { main: copies([60, "Forest"]) };
 let server: RunningServer;
 
-test.beforeAll(async () => { server = await startServer(); });
+// Info-level server log, attached to the report if the walk fails (CI-only hangs, 2026-12-15).
+test.beforeAll(async () => { server = await startServer({ RUST_LOG: "info" }); });
 test.afterAll(async () => { await server?.stop(); });
 
 const KEEP = { type: "MulliganDecision", data: { choice: { type: "Keep" } } };
@@ -29,6 +30,23 @@ async function settle(a: ProtocolSeat, b: ProtocolSeat): Promise<void> {
   await a.until("both seats caught up", () => a.revision === b.revision, 3_000).catch(() => {});
 }
 
+/** The walk's last moves, for the failure report. */
+const trail: string[] = [];
+function note(line: string): void {
+  trail.push(`${new Date().toISOString()} ${line}`);
+  if (trail.length > 60) trail.shift();
+}
+
+// Runs after a failure or a test timeout too, and before afterAll removes the server's log.
+// eslint-disable-next-line no-empty-pattern -- Playwright passes testInfo second
+test.afterEach(async ({}, info) => {
+  if (info.status === info.expectedStatus) return;
+  await info.attach("walk trail", { body: trail.join("\n"), contentType: "text/plain" });
+  await info.attach("server log", { body: server.output().split("\n").slice(-400).join("\n"), contentType: "text/plain" });
+  console.log(`walk trail (last ${trail.length}):\n${trail.join("\n")}`);
+  console.log(`server log tail:\n${server.output().split("\n").slice(-60).join("\n")}`);
+});
+
 interface Sent { seat: "a" | "b"; action: GameAction; revision: number }
 
 test("an action re-sent against an old revision is always refused", async () => {
@@ -37,6 +55,7 @@ test("an action re-sent against an old revision is always refused", async () => 
   let replays = 0;
   let moves = 0;
   const step = fc.record({ pick: fc.nat(), replay: fc.option(fc.nat(), { freq: 3 }) });
+  trail.length = 0;
   await fc.assert(
     fc.asyncProperty(fc.array(step, { minLength: 10, maxLength: 30 }), async (steps) => {
       const code = nextCode();
@@ -70,6 +89,7 @@ test("an action re-sent against an old revision is always refused", async () => 
             await seat.until("caught up", () => seat.revision >= a.revision && seat.revision >= b.revision, 3_000).catch(() => {});
             const before = Math.max(a.revision, b.revision);
             const refusals = seat.rejected.length;
+            note(`${old.seat} replays ${JSON.stringify(old.action)} @${old.revision} (now a=${a.revision} b=${b.revision})`);
             seat.act(old.action, old.revision);
             await seat.until(`a refusal of the stale ${old.action.type}`, () => seat.rejected.length > refusals || seat.revision > before, 3_000).catch(() => {});
             replays++;
@@ -91,6 +111,7 @@ test("an action re-sent against an old revision is always refused", async () => 
           }
           const action = options[pick % options.length];
           const revision = seat.revision;
+          note(`${who} plays ${JSON.stringify(action)} @${revision} (a=${a.revision} b=${b.revision}, ${seat.state?.waiting_for.type})`);
           await seat.play(action);
           sent.push({ seat: who, action, revision });
           moves++;
