@@ -64,27 +64,55 @@ describe('profiles', () => {
     expect(JSON.stringify(ps)).not.toContain('scrypt');
   });
 
-  it('uses invite codes once, and only admins make them', async () => {
+  it('lets anyone join with an invite until it expires or is revoked, and only admins make them', async () => {
     const app = make();
     const admin = browser(app);
     await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
-    const code = (await admin.req('POST', '/api/auth/invites')).json.id;
+    const inv = (await admin.req('POST', '/api/auth/invites')).json;
+    const week = Date.parse(inv.expiresAt) - Date.now();
+    expect(week).toBeGreaterThan(6.9 * 864e5);
+    expect(week).toBeLessThan(7.1 * 864e5);
     const sam = browser(app);
-    expect((await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: code.toLowerCase() })).status).toBe(201);
+    expect((await sam.req('POST', '/api/auth/signup', { name: 'Sam', password: 'long enough', invite: inv.id.toLowerCase() })).status).toBe(201);
     expect((await sam.req('POST', '/api/auth/invites')).status).toBe(403);
     const kim = browser(app);
-    expect((await kim.req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: code })).status).toBe(400);
+    expect((await kim.req('POST', '/api/auth/signup', { name: 'Kim', password: 'long enough', invite: inv.id })).status).toBe(201);
+    expect((await admin.req('GET', '/api/auth/invites')).json).toEqual([expect.objectContaining({ id: inv.id, joined: ['Sam', 'Kim'] })]);
     // Names are unique, case aside.
-    expect((await kim.req('POST', '/api/auth/signup', { name: 'SAM', password: 'long enough', invite: 'team-secret' })).status).toBe(409);
+    expect((await browser(app).req('POST', '/api/auth/signup', { name: 'SAM', password: 'long enough', invite: inv.id })).status).toBe(409);
+    await admin.req('DELETE', `/api/auth/invites/${inv.id}`);
+    expect((await browser(app).req('POST', '/api/auth/signup', { name: 'Lee', password: 'long enough', invite: inv.id })).status).toBe(400);
   });
 
-  it('lets two sign-ups at once use one invite only once', async () => {
+  it('lets admins pick how long an invite lasts', async () => {
+    const app = make();
+    const admin = browser(app);
+    await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const days = async (q: string) => (Date.parse((await admin.req('POST', `/api/auth/invites?days=${q}`)).json.expiresAt) - Date.now()) / 864e5;
+    expect(Math.round(await days('1'))).toBe(1);
+    expect(Math.round(await days('30'))).toBe(30);
+    expect(Math.round(await days('9999'))).toBe(90);
+    expect(Math.round(await days('nope'))).toBe(7);
+  });
+
+  it('refuses old single-use codes that were spent, and expired codes', async () => {
+    const store = new Store(':memory:');
+    const app = createApp({ store, cards, teamPassword: 'team-secret', auth: {} });
+    await browser(app).req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    const later = new Date(Date.now() + 864e5).toISOString();
+    store.put('invites', { id: 'SPENTOLD', createdBy: 'Dave', createdAt: later, expiresAt: later, usedBy: 'Ann', usedAt: later });
+    store.put('invites', { id: 'EXPIRED1', createdBy: 'Dave', createdAt: later, expiresAt: new Date(Date.now() - 1000).toISOString() });
+    for (const invite of ['SPENTOLD', 'EXPIRED1']) expect((await browser(app).req('POST', '/api/auth/signup', { name: 'Lee', password: 'long enough', invite })).status).toBe(400);
+  });
+
+  it('lets two sign-ups at once both use one invite', async () => {
     const app = make();
     const admin = browser(app);
     await admin.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
     const code = (await admin.req('POST', '/api/auth/invites')).json.id;
     const [a, b] = await Promise.all(['Ann', 'Bob'].map((name) => browser(app).req('POST', '/api/auth/signup', { name, password: 'long enough', invite: code })));
-    expect([a.status, b.status].sort()).toEqual([201, 400]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect((await admin.req('GET', '/api/auth/invites')).json[0].joined.sort()).toEqual(['Ann', 'Bob']);
   });
 
   it('ends other sessions when the password changes', async () => {
