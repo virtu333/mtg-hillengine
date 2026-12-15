@@ -148,6 +148,29 @@ describe("team table review fixes", () => {
     expect(combat.button.onClick).toHaveBeenCalledTimes(1);
   });
 
+  // E2E priority.spec (2026-12-15): Ana's stack resolved hands-off, so Ben's
+  // Resolve on her top spell came straight back as Resolve on the next one,
+  // and a quick second click (a fresh press, not detail 2) passed on that too.
+  it("drops a click that lands just after a new prompt under the same label", () => {
+    show({ type: "Priority", data: { player: 0 } } as WaitingFor);
+    render(<ActionCorner opponentName="Ana" combat={null} />);
+    now += BUTTON_SETTLE_MS + 10;
+    const label = "Pass";
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(dispatchMock).toHaveBeenCalledTimes(1);
+    dispatchMock.mockClear();
+
+    act(() => show({ type: "Priority", data: { player: 0 } } as WaitingFor));
+    expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    now += 50;
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(dispatchMock).not.toHaveBeenCalled();
+
+    now += BUTTON_SETTLE_MS;
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(dispatchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps an attacker blocked after its blocker leaves", () => {
     const attacker = buildGameObject({ id: 5, card_id: 5, zone: "Battlefield", name: "Bear", controller: 1, owner: 1 });
     show({ type: "Priority", data: { player: 0 } } as WaitingFor, {
