@@ -113,8 +113,13 @@ describe('refresh route', () => {
     const hot = decks.find((d: any) => d.name === 'New Hotness');
     expect(hot).toMatchObject({ focus: false, fieldShare: 0.05, kind: 'gauntlet' });
     expect(hot.latest.number).toBe(1);
+    // The page is kept for the Metagame page's MTGGoldfish column, but not sent back here.
+    expect(r.json.page).toBeUndefined();
+    expect(store.all<MetaRefresh>('metaRefreshes')[0].page?.map((a) => a.name)).toContain('New Hotness');
     expect((await call('POST', '/api/admin/meta-refresh', { format: 'standard' })).status).toBe(429);
-    expect((await call('GET', '/api/meta-refresh?format=standard')).json.wait).toBeGreaterThan(0);
+    const last = (await call('GET', '/api/meta-refresh?format=standard')).json;
+    expect(last.wait).toBeGreaterThan(0);
+    expect(last.last.page).toBeUndefined();
     expect((await call('POST', '/api/admin/meta-refresh', { format: 'limited' })).status).toBe(400);
   });
 

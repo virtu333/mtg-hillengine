@@ -231,7 +231,7 @@ type Form = { name: string; start: string; end: string; time: string; kind: Even
 const EMPTY: Form = { name: '', start: '', end: '', time: '', kind: 'local', format: '', place: '', entry: 'open', link: '', notes: '' };
 
 /** Shrink a screenshot to what the model reads anyway (1568px on the long side). */
-async function shrink(file: Blob): Promise<string> {
+export async function shrink(file: Blob): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That file is not an image.')); i.src = url; });

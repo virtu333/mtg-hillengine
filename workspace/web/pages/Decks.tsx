@@ -304,9 +304,10 @@ interface Preview { mainCount: number; sideCount: number; unknown: string[]; unr
 /**
  * New deck; a new version of `deck` on the line of `base`; or, with `newVariant`, a new variant starting from `base`.
  */
-export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?: DeckDetail; base?: VersionView; newVariant?: boolean; onClose: () => void; onDone: (deckId: string, versionId?: string) => void }) {
+/** `fresh` starts a new deck with a name and format filled in (the Metagame page's Make a deck). */
+export function ImportModal({ deck, base, newVariant, fresh, onClose, onDone }: { deck?: DeckDetail; base?: VersionView; newVariant?: boolean; fresh?: { name: string; format: string }; onClose: () => void; onDone: (deckId: string, versionId?: string) => void }) {
   const latest = base ?? deck?.versions.filter((v) => !v.variant).at(-1) ?? deck?.versions.at(-1);
-  const [name, setName] = useState(deck?.deck.name ?? '');
+  const [name, setName] = useState(deck?.deck.name ?? fresh?.name ?? '');
   const [variantName, setVariantName] = useState('');
   const [share, setShare] = useState(deck?.deck.fieldShare !== undefined ? String(Math.round(deck.deck.fieldShare * 100)) : '');
   const [text, setText] = useState(latest ? exportArena(latest) : '');
@@ -316,7 +317,7 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const debounced = useDebounced(text, 350);
-  const format = deck?.deck.format ?? 'standard';
+  const format = deck?.deck.format ?? fresh?.format ?? 'standard';
   useEffect(() => {
     if (!debounced.trim()) { setPreview(null); return; }
     api<Preview>('/parse', { body: { text: debounced, format } }).then(setPreview).catch(() => setPreview(null));
@@ -340,7 +341,7 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
         toast(nv ? `Saved v${nv.number}` : 'Saved');
         onDone(deck.deck.id, nv?.id);
       } else {
-        const r = await api<{ deck: { id: string } }>('/decks', { body: { name, focus: false, text, notes, fieldShare: fieldShare ?? undefined } });
+        const r = await api<{ deck: { id: string } }>('/decks', { body: { name, focus: false, text, notes, fieldShare: fieldShare ?? undefined, ...(fresh ? { format, kind: 'gauntlet' } : {}) } });
         onDone(r.deck.id);
       }
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
