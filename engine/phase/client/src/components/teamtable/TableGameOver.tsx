@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import type { PlayerId } from "../../adapter/types.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
-import { useGameStore } from "../../stores/gameStore.ts";
+import { loadActiveGame, saveActiveGame, useGameStore } from "../../stores/gameStore.ts";
 import { GameNotes, gameNotesKey } from "./GameNotes.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 
@@ -57,7 +57,19 @@ export function TableGameOver({ opponent, opponentName }: TableGameOverProps) {
     const params = new URLSearchParams(searchParams);
     params.delete("code");
     params.delete("roomName");
-    navigate(`/game/${crypto.randomUUID()}?${params.toString()}`, { state: { formatConfig: gameState.format_config } });
+    const nextId = crypto.randomUUID();
+    // Against the bot, the rematch keeps each seat's chosen deck; a Random seat deals again.
+    const meta = loadActiveGame();
+    if (againstAi && meta?.mode === "ai" && meta.aiSeats?.length) {
+      saveActiveGame({
+        id: nextId,
+        mode: "ai",
+        difficulty: meta.difficulty,
+        formatConfig: meta.formatConfig ?? gameState.format_config,
+        aiSeats: meta.aiSeats.map((seat) => ({ difficulty: seat.difficulty, deckId: seat.deckId ?? null })),
+      });
+    }
+    navigate(`/game/${nextId}?${params.toString()}`, { state: { formatConfig: gameState.format_config } });
   };
   const leave = () => navigate(againstAi ? "/" : "/?view=lobby");
 

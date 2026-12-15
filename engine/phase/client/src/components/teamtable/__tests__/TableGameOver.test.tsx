@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WaitingFor } from "../../../adapter/types.ts";
-import { useGameStore } from "../../../stores/gameStore.ts";
+import { loadActiveGame, saveActiveGame, useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { TableGameOver } from "../TableGameOver.tsx";
@@ -71,6 +71,22 @@ describe("team table game over", () => {
     show("ai");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByRole("button", { name: "Play again" })).toBeInTheDocument();
+  });
+
+  it("keeps the bot's chosen deck for Play again, and lets a Random seat deal again", () => {
+    saveActiveGame({
+      id: "x", mode: "ai", difficulty: "Medium",
+      aiSeats: [{ difficulty: "Medium", deckId: "saved:Dimir Control (team)", deckName: "Dimir Control (team)" }, { difficulty: "Medium", deckId: null, deckName: "Izzet (team)" }],
+    });
+    over(0);
+    show("ai");
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    const next = loadActiveGame();
+    expect(next?.id).not.toBe("x");
+    expect(next?.aiSeats).toEqual([
+      { difficulty: "Medium", deckId: "saved:Dimir Control (team)" },
+      { difficulty: "Medium", deckId: null },
+    ]);
   });
 
   it("folds into a pill to look at the board", () => {
