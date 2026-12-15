@@ -9,6 +9,7 @@ import { activateGameSleeve, type GameSleeveBindings } from "../services/gameSle
 import type { PlayerAvatarIdentity } from "../services/playerAvatars.ts";
 
 import type {
+  AssistMode,
   BuiltInGameFormat,
   CustomGameFormat,
   FormatConfig,
@@ -1538,6 +1539,8 @@ export interface HostingSettings {
   matchType: MatchType;
   /** CR 732.2a: combo (infinite-loop) detector opt-in, chosen at match creation. */
   loopDetection: LoopDetectionMode;
+  /** Team play: the match's assistance mode. Left out means Practice. */
+  assist?: AssistMode;
   aiSeats: AiSeatConfig[];
   localSleeves?: GameSleeveBindings;
   startWhenFull: boolean;
@@ -3491,6 +3494,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
               match_config: {
                 match_type: settings.matchType,
                 loop_detection: settings.loopDetection,
+                ...(settings.assist && settings.assist !== "Practice" ? { assist: settings.assist } : {}),
               },
               format_config: settings.formatConfig,
               ai_seats: aiSeats.map(aiSeatRequest),

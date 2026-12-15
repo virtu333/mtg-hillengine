@@ -429,6 +429,10 @@ impl TakebackLedger {
                 }
             });
         }
+        // Team play: a tournament rehearsal is played without takebacks.
+        if !state.match_config.assist.allows_takebacks() {
+            return Err("Takebacks are off in a rehearsal match".to_string());
+        }
         if self.pending.is_some() {
             return Err("A takeback request is already pending for this game".to_string());
         }
@@ -1084,6 +1088,21 @@ mod tests {
             table.request(P0),
             Err("A takeback cannot be requested after the game has ended".to_string())
         );
+    }
+
+    /// Team play: a tournament rehearsal has no takebacks; practice keeps them.
+    #[test]
+    fn a_takeback_is_refused_in_a_rehearsal_match() {
+        let (mut table, bolt) = duel([20, 20], 1, add_bolt);
+        table.cast(P0, bolt, 0, Some(TargetRef::Player(P1)));
+        table.pass(P0);
+        let mut practice = table.clone();
+        table.state.match_config.assist = crate::types::match_config::AssistMode::Rehearsal;
+        assert_eq!(
+            table.request(P0),
+            Err("Takebacks are off in a rehearsal match".to_string())
+        );
+        assert_eq!(practice.request(P0), Ok(TakebackOutcome::Pending));
     }
 
     /// L3 hostile: a draw (CR 104.4a) is `GameOver` too.

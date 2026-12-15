@@ -1,4 +1,4 @@
-import type { Deck } from './model.ts';
+import type { AssistMode, Deck } from './model.ts';
 
 /**
  * The name a workspace deck has in the Phase game client's deck list, where the
@@ -44,13 +44,15 @@ export const PLAY_READS: readonly PlayRead[] = ['counts', 'standard', 'full', 'p
 export function phaseStartUrl(
   gameUrl: string,
   deck: Pick<Deck, 'name' | 'kind'> | string,
-  pick: { format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; read?: PlayRead },
+  pick: { format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; read?: PlayRead },
 ): string {
   const q = new URLSearchParams({ deck: typeof deck === 'string' ? deck : phaseDeckName(deck) });
   q.set('format', PHASE_FORMATS[pick.format] ?? pick.format);
   if (pick.versionId) q.set('version', pick.versionId);
   q.set('vs', pick.opponent);
   q.set('match', pick.match);
+  // Practice is the game client's default, so only the other modes are spelled out.
+  if (pick.assist && pick.assist !== 'practice') q.set('assist', pick.assist);
   if (pick.opponent === 'bot' && pick.read) q.set('read', pick.read);
   return `${gameUrl.replace(/\/+$/, '')}/start?${q}`;
 }

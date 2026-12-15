@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import type { LobbyGame, MatchType } from "../../adapter/types.ts";
+import { assistFromQuery, assistQueryValue } from "../../config/assist.ts";
 import { TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
@@ -75,6 +76,8 @@ export function TeamStart() {
   const [deckName] = useState(() => params.get("deck")?.trim() || localStorage.getItem(ACTIVE_DECK_KEY));
   const opponent = readOpponent(params.get("vs"));
   const matchType = readMatch(params.get("match"));
+  // Rehearsal, practice or review: the host's pick holds for the whole match.
+  const assist = assistFromQuery(params.get("assist"));
   const me = teamProfileName() ?? useMultiplayerStore.getState().displayName;
 
   const [deckReady, setDeckReady] = useState(() => deckName != null && loadSavedDeck(deckName) != null);
@@ -108,11 +111,12 @@ export function TeamStart() {
     const gameId = crypto.randomUUID();
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });
     useGameStore.setState({ gameId });
+    const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType, params]);
+  }, [navigate, opponent, matchType, params, assist]);
 
   useEffect(() => {
     if (deckReady && opponent !== "teammate") playBot();
@@ -173,6 +177,7 @@ export function TeamStart() {
           formatConfig: FORMAT_DEFAULTS[TEAM_FORMAT],
           matchType,
           loopDetection: { type: "Off" },
+          assist,
           aiSeats: [],
           startWhenFull: true,
           ranked: false,
@@ -186,7 +191,7 @@ export function TeamStart() {
     } finally {
       setBusy(false);
     }
-  }, [deckName, hostingServer, matchType, me]);
+  }, [deckName, hostingServer, matchType, assist, me]);
 
   const join = useCallback((game: LobbyGame, source: LobbySource) => {
     if (!deckName) return;
@@ -236,7 +241,7 @@ export function TeamStart() {
     <main className="tt tt-start">
       <div className="tt-start-box">
         <div className="tt-start-deck">
-          {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}</span>
+          {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}{assist !== "Practice" && ` · ${assist}`}</span>
         </div>
         <h1>{status}</h1>
         {hosting && hostingStatus === "waiting" && (
@@ -254,6 +259,9 @@ export function TeamStart() {
               </li>
             ))}
           </ul>
+        )}
+        {opponent === "teammate" && deckReady && others.length > 0 && assist !== "Practice" && (
+          <p className="tt-start-sub">A game you join keeps its host's settings.</p>
         )}
         {opponent === "teammate" && deckReady && !hosting && !busy && others.length > 0 && (
           <button type="button" className="tt-btn tt-quiet" onClick={() => void host()}>

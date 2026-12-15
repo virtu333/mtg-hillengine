@@ -253,6 +253,7 @@ import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
 import { isTeamTableEnabled, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
+import { assistFromQuery, useAssist } from "../config/assist.ts";
 
 type ZoneRailStyle = CSSProperties & {
   "--card-w": string;
@@ -341,6 +342,8 @@ export function GamePage() {
   const playersParam = searchParams.get("players");
   const matchParam = searchParams.get("match");
   const loopParam = searchParams.get("loop");
+  // Team play: the workspace's assistance mode (rehearsal / practice / review).
+  const assistParam = searchParams.get("assist");
   const firstParam = searchParams.get("first");
   const roomNameParam = searchParams.get("roomName");
   const sourceParam = searchParams.get("source") ?? undefined;
@@ -397,8 +400,9 @@ export function GamePage() {
       // CR 732.2a: combo (infinite-loop) detector opt-in carried from the local
       // game-setup screen; immutable once the game starts (engine default Off).
       loop_detection: loopDetectionModeFromQuery(loopParam),
+      ...(assistParam ? { assist: assistFromQuery(assistParam) } : {}),
     }),
-    [matchParam, loopParam],
+    [matchParam, loopParam, assistParam],
   );
 
   // Map URL modes to GameProvider modes
@@ -1154,6 +1158,8 @@ function GamePageContent({
   // Team build: the redesigned table replaces Phase's board, hand and action
   // rail; Phase's dialogs below still answer every prompt it doesn't draw.
   const teamTable = useSyncExternalStore(subscribeTeamTable, isTeamTableEnabled) && !isSpectatorMode;
+  // A rehearsal match has no takebacks (the engine refuses them too).
+  const { features: assistFeatures } = useAssist();
   // Card-report picker is valid in a live, participating game (never spectate).
   // Team build: card reports go upstream, so the flag and its nudge are off.
   const canReportCard = gameState != null && !isSpectatorMode && !isTeamMode();
@@ -1896,7 +1902,7 @@ function GamePageContent({
           onViewZone={handleViewZone}
           onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
           onRequestTakeback={
-            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver && assistFeatures.takebacks
               ? handleRequestTakeback
               : undefined
           }
@@ -2273,7 +2279,7 @@ function GamePageContent({
         // takeback events, while the game is unfinished: the engine refuses a
         // takeback after the game has ended (`game/takeback.rs`).
         onRequestTakeback={
-          supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+          supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver && assistFeatures.takebacks
             ? handleRequestTakeback
             : undefined
         }

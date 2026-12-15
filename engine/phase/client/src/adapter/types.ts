@@ -796,7 +796,15 @@ export interface MatchConfig {
    *  immutable during play. Optional on the wire — omitted means `Off` (the engine's
    *  `#[serde(default)]`), so existing payloads are unchanged. */
   loop_detection?: LoopDetectionMode;
+  /** Team play: how much help the table gives both players (engine
+   *  `AssistMode`). Optional on the wire: omitted means `Practice`. */
+  assist?: AssistMode;
 }
+
+/** Team play: rehearsal (required information only, no takebacks), practice
+ *  (memory aids, odds, read panel) or review (also branching and a
+ *  full-information look after the match). See `config/assist.ts`. */
+export type AssistMode = "Rehearsal" | "Practice" | "Review";
 
 export interface MatchScore {
   p0_wins: number;

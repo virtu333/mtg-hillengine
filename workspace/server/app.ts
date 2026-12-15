@@ -12,7 +12,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent } from '../shared/model.ts';
+import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
@@ -387,9 +387,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const b = await readJson(c);
     const v = mustGet<DeckVersion>('versions', b.versionId, 'Version');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
-    const mode = b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const opponent = b.opponent === 'bot' || b.opponent === 'goldfish' ? b.opponent : 'teammate';
     const match = b.match === 'bo1' ? 'bo1' : 'bo3';
+    const assist: AssistMode = ASSIST_MODES.find((a) => a === b.assist) ?? 'practice';
+    // A review match never counts, so it can't be filed as counted or under a question.
+    const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const read = PLAY_READS.find((r) => r === b.read);
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
     // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
@@ -399,8 +401,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!entry) throw bad(`v${v.number} isn't the newest list of ${v.variant ?? deck.name}, so the game client doesn't offer it.`);
     const player = c.get('player')?.name as string | undefined;
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
-    if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match, read }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
+    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match, assist, read }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- sessions and matches ----------
@@ -935,7 +937,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       if (d !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw bad(`${k} must be a date like 2027-01-29.`);
       return d || undefined;
     };
-    const m = buildMatrix(store.all('decks'), store.all('versions'), store.all('sessions'), allMatches(), { format, from: day('from'), to: day('to'), modes, currentOnly: c.req.query('current') !== '0' });
+    // Optional: only matches played with this table help (engine games report it).
+    const assistQ = c.req.query('assist');
+    const assist = assistQ ? assistQ.split(',').filter((a): a is AssistMode => ASSIST_MODES.includes(a as AssistMode)) : undefined;
+    const m = buildMatrix(store.all('decks'), store.all('versions'), store.all('sessions'), allMatches(), { format, from: day('from'), to: day('to'), modes, assist, currentOnly: c.req.query('current') !== '0' });
     return c.json(m);
   });
 
@@ -1206,6 +1211,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       id: existing?.id ?? store.newId(), sessionId, format, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
       games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
       complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
+      ...((rec.assist ?? existing?.assist) ? { assist: rec.assist ?? existing?.assist } : {}),
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? [...(rec.usedManualMode ? ['manual-mode'] : []), ...(pickTag ? [pickTag] : []), ...(rec.format ? [] : ['format-not-reported'])], createdAt: existing?.createdAt ?? now(),
     };
