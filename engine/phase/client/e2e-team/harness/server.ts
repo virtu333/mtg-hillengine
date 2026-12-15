@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -75,7 +75,11 @@ export interface RunningServer {
 export async function startServer(env: Record<string, string> = {}): Promise<RunningServer> {
   const port = await freePort();
   const dataDir = buildDataDir();
-  let out = "";
+  // The server logs to a file, not a pipe: a pipe the test process drains late
+  // can fill, and a server blocked on a log write stops answering.
+  const logPath = join(dataDir, "server.log");
+  const logFd = openSync(logPath, "a");
+  const out = () => readFileSync(logPath, "utf8");
   const child: ChildProcess = spawn(serverBinary(), [
     "--port", String(port), "--bind", "127.0.0.1", "--data-dir", dataDir, "--no-data-download",
   ], {
@@ -87,32 +91,37 @@ export async function startServer(env: Record<string, string> = {}): Promise<Run
       RUST_LOG: process.env.RUST_LOG ?? "warn",
       ...env,
     },
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", logFd, logFd],
   });
+  closeSync(logFd);
   // A worker that dies without afterAll still takes its server with it.
   const killOnExit = () => child.kill("SIGKILL");
   process.on("exit", killOnExit);
-  child.stdout?.on("data", (d) => { out += String(d); });
-  child.stderr?.on("data", (d) => { out += String(d); });
   const url = `ws://127.0.0.1:${port}/ws`;
   const deadline = Date.now() + 90_000; // inside the 120 s hook timeout, so a slow start still gets killed
   for (;;) {
     if (child.exitCode !== null) {
       process.off("exit", killOnExit);
-      throw new Error(`phase-server exited (${child.exitCode}):\n${out}`);
+      throw new Error(`phase-server exited (${child.exitCode}):\n${out()}`);
     }
     const up = await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false);
     if (up) break;
     if (Date.now() > deadline) {
       child.kill("SIGKILL");
-      throw new Error(`phase-server did not come up in 90 s:\n${out}`);
+      throw new Error(`phase-server did not come up in 90 s:\n${out()}`);
     }
     await new Promise((r) => setTimeout(r, 250));
   }
   return {
     url,
     dataDir,
-    output: () => out,
+    output: () => {
+      try {
+        return out();
+      } catch {
+        return "";
+      }
+    },
     stop: () => new Promise<void>((done) => {
       const finish = () => {
         process.off("exit", killOnExit);
