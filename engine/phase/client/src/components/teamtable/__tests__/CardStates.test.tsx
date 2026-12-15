@@ -219,6 +219,6 @@ describe("team table land piles", () => {
     const pile = cardNamed(container, "Forest");
     expect(pile.classList.contains("tt-pay")).toBe(true);
     // The ring is drawn again above the pile's copies.
-    expect(pile.querySelector(".tt-ring")).not.toBeNull();
+    expect(pile.querySelector(".tt-card-ring")).not.toBeNull();
   });
 });
