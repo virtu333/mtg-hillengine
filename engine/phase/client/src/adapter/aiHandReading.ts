@@ -29,6 +29,7 @@ export type AiHandReadEvidence =
   | { kind: "curve"; turn: number; spent: number; mana: number }
   | { kind: "land_choice"; turn: number }
   | { kind: "passed_on_spell"; turn: number; mana: number }
+  | { kind: "held_through_turn"; turn: number; mana: number }
   | { kind: "top_unplayed"; turn: number };
 
 /** The bot's read of one opponent at one checkpoint (engine `hand_reading::ReadRecord`). */
@@ -60,4 +61,9 @@ export function closedDecklists(): ClosedDecklist[] {
 /** Whether an AI label asks for closed decklists (`Medium+read=standard+lists=closed`). */
 export function wantsClosedDecklists(label: string): boolean {
   return label.split("+").some((part) => part.trim().toLowerCase() === "lists=closed");
+}
+
+/** The difficulty part of an AI label: `VeryHard+read=standard` is `VeryHard`. */
+export function baseDifficulty(label: string): string {
+  return label.split("+")[0].trim();
 }

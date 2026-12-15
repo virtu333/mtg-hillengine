@@ -74,20 +74,26 @@ function readOpponent(value: string | null): Opponent {
   return value === "bot" || value === "goldfish" ? value : "teammate";
 }
 
+/** The strongest bot: the hardest preset, reading hands at the strength that played best in measurement (docs/hand-reading.md). */
+export const STRONGEST_BOT = { level: "VeryHard", read: "standard" } as const;
+/** A typical tournament player: the middle preset, reading hands cautiously. */
+export const TYPICAL_BOT = { level: "Medium", read: "standard" } as const;
+
 /**
  * The team bot's AI label. The bot does not see hidden cards: it reads hands
- * from what the table can see (engine `phase_ai::hand_reading`), at the
- * strength the workspace asks for (?read=counts|standard|full, default
- * standard). `?read=perfect` is upstream Phase's bot, which sees every card.
- * `?lists=closed` keeps your list from it: it assumes you are on one of the
- * team's decks (config/teamClosedDecklists.ts).
+ * from what the table can see (engine `phase_ai::hand_reading`). `?style=`
+ * picks how it plays: `strongest` (the default) or `typical`. `?read=` overrides
+ * the reading strength (counts|standard|full); `?read=perfect` is upstream
+ * Phase's bot, which sees every card. `?lists=closed` keeps your list from it:
+ * it assumes you are on one of the team's decks (config/teamClosedDecklists.ts).
  */
-export function teamBotDifficulty(read: string | null, lists: string | null = null): string {
+export function teamBotDifficulty(read: string | null, lists: string | null = null, style: string | null = null): string {
+  const bot = style?.toLowerCase() === "typical" ? TYPICAL_BOT : STRONGEST_BOT;
   const level = read?.toLowerCase();
-  if (level === "perfect") return "Medium";
-  const strength = level === "counts" || level === "full" ? level : "standard";
+  if (level === "perfect") return bot.level;
+  const strength = level === "counts" || level === "standard" || level === "full" ? level : bot.read;
   const closed = lists?.toLowerCase() === "closed" ? "+lists=closed" : "";
-  return `Medium+read=${strength}${closed}`;
+  return `${bot.level}+read=${strength}${closed}`;
 }
 
 function readMatch(value: string | null): MatchType {
@@ -167,7 +173,7 @@ export function TeamStart() {
   }, [deckName, deckReady]);
 
   const playBot = useCallback(() => {
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"));
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
     const gameId = crypto.randomUUID();
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });

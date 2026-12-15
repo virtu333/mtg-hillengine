@@ -243,12 +243,18 @@ pub fn unknown_hidden_pool_from(
         .chain(co_seat_hands)
         .chain(known_ids.iter().copied())
     {
-        if !seen.insert(object_id) {
-            continue;
-        }
         let Some(object) = state.objects.get(&object_id) else {
             continue;
         };
+        // Fork (hand reading): CR 708.2 + CR 406.3, a face-down card's identity
+        // is hidden even in a public zone, so it stays in the unknown pool
+        // unless the observer knows it.
+        if object.face_down && !known_ids.contains(&object_id) {
+            continue;
+        }
+        if !seen.insert(object_id) {
+            continue;
+        }
         // CR 111.1 + CR 707.12: tokens and copies (a cast copy of a spell) are
         // not cards from the deck, so they never leave a deck slot.
         if !object.is_represented_by_a_card()
@@ -294,7 +300,10 @@ pub fn public_card_names(
         .into_iter()
         .chain(known_ids.iter().copied())
         .filter(|id| seen.insert(*id))
-        .filter_map(|id| state.objects.get(&id))
+        .filter_map(|id| state.objects.get(&id).map(|object| (id, object)))
+        // CR 708.2: a face-down card's identity is hidden even in public.
+        .filter(|(id, object)| !object.face_down || known_ids.contains(id))
+        .map(|(_, object)| object)
         .filter(|object| {
             object.is_represented_by_a_card()
                 && pool_holder(state, object.owner) == Some(pool.player)

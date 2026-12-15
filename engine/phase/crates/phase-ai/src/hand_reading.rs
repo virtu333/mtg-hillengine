@@ -205,17 +205,23 @@ const COUNTER_RATE: f64 = 0.7;
 /// (CR 401.5) with the mana they left untapped, and with the turn's mana.
 const TOP_CAST_RATE: f64 = 0.75;
 const TOP_CAST_TOTAL_RATE: f64 = 0.4;
+/// P(flash in a creature it could pay for | the player held it through
+/// another player's whole turn with that mana open). CR 702.8a.
+const FLASH_HELD_RATE: f64 = 0.4;
+/// P(use instant-speed removal it could pay for on another player's turn,
+/// while that player had a creature | held it). Low: removal is often saved.
+const REMOVAL_HELD_RATE: f64 = 0.15;
 /// Keep evidence is read only through this turn.
 const KEEP_EVIDENCE_LAST_TURN: u32 = 5;
 /// Candidate hands drawn per sample when the keep check reweights them.
 const KEEP_RESAMPLE_CANDIDATES: usize = 8;
 
-/// Colours as a bit set (W U B R G).
+/// Colours as a bit set (W U B R G, and C for colourless mana).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Colors(u8);
 
 impl Colors {
-    const ALL: Colors = Colors(0b1_1111);
+    const ALL: Colors = Colors(0b11_1111);
 
     fn bit(mana: ManaType) -> u8 {
         match mana {
@@ -224,20 +230,40 @@ impl Colors {
             ManaType::Black => 4,
             ManaType::Red => 8,
             ManaType::Green => 16,
-            ManaType::Colorless => 0,
+            ManaType::Colorless => 32,
         }
     }
 
     fn insert(&mut self, mana: ManaType) {
         self.0 |= Self::bit(mana);
     }
+}
 
-    fn has(self, mana: ManaType) -> bool {
-        self.0 & Self::bit(mana) != 0
+/// Mana sources as the table sees them: how many lands make each set of
+/// colours (CR 106.1). A Plains and an Island are two sources, one of each
+/// colour, not two sources of either.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Sources([u8; 64]);
+
+impl Default for Sources {
+    fn default() -> Self {
+        Sources([0; 64])
+    }
+}
+
+impl Sources {
+    fn add(&mut self, colors: Colors) {
+        let slot = &mut self.0[usize::from(colors.0 & 63)];
+        *slot = slot.saturating_add(1);
     }
 
-    fn union(self, other: Colors) -> Colors {
-        Colors(self.0 | other.0)
+    fn with(mut self, colors: Colors) -> Sources {
+        self.add(colors);
+        self
+    }
+
+    fn total(&self) -> u32 {
+        self.0.iter().map(|&n| u32::from(n)).sum()
     }
 }
 
@@ -249,11 +275,11 @@ struct TurnSnapshot {
     library_size: usize,
     lands_played: u8,
     untapped_lands: u32,
-    untapped_colors: Colors,
+    untapped_colors: Sources,
     tapped_land_drop: bool,
     /// Every land the player controls, tapped or not, and their colours.
     total_lands: u32,
-    all_colors: Colors,
+    all_colors: Sources,
     /// Mana value of the spells the player cast this turn (CR 202.3).
     spent: u32,
     /// Lands the player controlled before this turn's land drop, when the land
@@ -279,7 +305,7 @@ struct PassSnapshot {
     hand_size: usize,
     library_size: usize,
     mana: u32,
-    colors: Colors,
+    colors: Sources,
 }
 
 #[derive(Debug, Clone)]
@@ -294,9 +320,9 @@ struct StackWatch {
 #[derive(Debug, Clone, Copy, Default)]
 struct LandSummary {
     untapped: u32,
-    untapped_colors: Colors,
+    untapped_colors: Sources,
     total: u32,
-    all_colors: Colors,
+    all_colors: Sources,
     tapped_land_drop: bool,
     entered_this_turn: u32,
     /// A land that entered this turn is a fast land that entered untapped.
@@ -321,7 +347,7 @@ fn land_summary(state: &GameState, player: PlayerId) -> LandSummary {
             colors.insert(mana);
         }
         summary.total += 1;
-        summary.all_colors = summary.all_colors.union(colors);
+        summary.all_colors.add(colors);
         let entered_now = obj.entered_battlefield_turn == Some(turn) && !obj.is_token;
         if entered_now {
             summary.entered_this_turn += 1;
@@ -338,9 +364,24 @@ fn land_summary(state: &GameState, player: PlayerId) -> LandSummary {
             continue;
         }
         summary.untapped += 1;
-        summary.untapped_colors = summary.untapped_colors.union(colors);
+        summary.untapped_colors.add(colors);
     }
     summary
+}
+
+/// CR 103.5 + CR 103.6: the pregame procedure (companion reveal, mulligans,
+/// bottoming, beginning-of-game abilities) is still running, so hands are not
+/// final yet. Mirrors the engine's own `mulligan::pregame_in_progress`.
+fn pregame_in_progress(state: &GameState) -> bool {
+    use engine::types::game_state::WaitingFor;
+    state.resolving_begin_game_abilities
+        || matches!(
+            state.waiting_for,
+            WaitingFor::CompanionReveal { .. }
+                | WaitingFor::SecretAgendaChoice { .. }
+                | WaitingFor::MulliganDecision { .. }
+                | WaitingFor::OpeningHandBottomCards { .. }
+        )
 }
 
 fn spells_cast_this_turn(state: &GameState, player: PlayerId) -> (usize, u32) {
@@ -410,6 +451,19 @@ struct PlayerLog {
     opening: Option<Opening>,
     /// Times the player let an opposing spell resolve without casting anything.
     passes: Vec<PassSnapshot>,
+    /// The player's state at the end of each other player's turn.
+    held: BTreeMap<u32, HeldSnapshot>,
+}
+
+/// A player at the end of another player's turn (CR 500.1: their last chance
+/// to act in it).
+#[derive(Debug, Clone, Copy)]
+struct HeldSnapshot {
+    pass: PassSnapshot,
+    /// Spells the player cast during the turn.
+    cast: usize,
+    /// The turn's active player controlled a creature.
+    threat: bool,
 }
 
 /// Public observations of every player's turns, kept on the `AiSession` and
@@ -417,16 +471,30 @@ struct PlayerLog {
 #[derive(Debug, Clone, Default)]
 pub struct ObservationLog {
     game: Option<(u8, u64)>,
+    /// A worker's reseeded generator seed and the game seed it stands for
+    /// (see `alias_seed`).
+    alias: Option<(u64, u64)>,
     players: HashMap<PlayerId, PlayerLog>,
     watching: Vec<StackWatch>,
 }
 
 impl ObservationLog {
+    /// A parallel scoring worker reseeds its copy of the state before it
+    /// scores (engine-wasm `scored_candidates_inner`). Without this the log
+    /// would take each reseed for a new game and forget everything it saw.
+    pub fn alias_seed(&mut self, worker_seed: u64, game_seed: u64) {
+        self.alias = Some((worker_seed, game_seed));
+    }
+
     /// Record what `state` shows publicly. Snapshots of the active player's
     /// current turn are replaced by later ones; a takeback (the turn number
     /// going back) or a new game drops what no longer happened.
     pub fn observe(&mut self, state: &GameState) {
-        let game = (state.game_number, state.rng_seed);
+        let seed = match self.alias {
+            Some((worker, game)) if worker == state.rng_seed => game,
+            _ => state.rng_seed,
+        };
+        let game = (state.game_number, seed);
         if self.game != Some(game) {
             self.game = Some(game);
             self.players.clear();
@@ -436,6 +504,7 @@ impl ObservationLog {
         for log in self.players.values_mut() {
             log.turns.retain(|&t, _| t <= turn);
             log.passes.retain(|p| p.turn <= turn);
+            log.held.retain(|&t, _| t <= turn);
         }
         self.watching.retain(|w| w.turn <= turn);
         self.observe_stack(state);
@@ -443,13 +512,18 @@ impl ObservationLog {
         // CR 103.5: the kept hand size, read on turn 1 from public counts: every
         // card a player owns outside the library and hand came from the opening
         // hand or this turn's draw.
-        if turn <= 1 {
+        if turn == 1 && !pregame_in_progress(state) {
             for player in &state.players {
                 let log = self.players.entry(player.id).or_default();
                 if log.opening.is_none() {
                     let left_hand = public_cards_owned(state, player.id);
                     let kept = (player.hand.len() + left_hand)
                         .saturating_sub(player.cards_drawn_this_turn as usize);
+                    // Nothing dealt yet (the starting player is still being
+                    // chosen): wait for the hands.
+                    if kept == 0 {
+                        continue;
+                    }
                     log.opening = Some(Opening {
                         kept,
                         library_size: state.library_of(player.id).len()
@@ -486,6 +560,34 @@ impl ObservationLog {
             .or_default()
             .turns
             .insert(turn, snapshot);
+
+        if matches!(state.phase, Phase::End | Phase::Cleanup) {
+            let threat = state.battlefield.iter().any(|id| {
+                state.objects.get(id).is_some_and(|obj| {
+                    obj.controller == active
+                        && obj.card_types.core_types.contains(&CoreType::Creature)
+                })
+            });
+            for other in state.players.iter().filter(|p| p.id != active) {
+                let lands = land_summary(state, other.id);
+                let held = HeldSnapshot {
+                    pass: PassSnapshot {
+                        turn,
+                        hand_size: other.hand.len(),
+                        library_size: state.library_of(other.id).len(),
+                        mana: lands.untapped,
+                        colors: lands.untapped_colors,
+                    },
+                    cast: spells_cast_this_turn(state, other.id).0,
+                    threat,
+                };
+                self.players
+                    .entry(other.id)
+                    .or_default()
+                    .held
+                    .insert(turn, held);
+            }
+        }
     }
 
     /// CR 117.3d + CR 608.1: an opposing spell that left the stack while a
@@ -654,6 +756,25 @@ impl ObservationLog {
             }
         }
 
+        // Held everything through another player's finished turn.
+        for (&turn, held) in &log.held {
+            if turn >= state.turn_number || held.cast > 0 || held.pass.mana == 0 {
+                continue;
+            }
+            let slots = old_slots(held.pass.hand_size, held.pass.library_size);
+            if slots > 0 {
+                evidence.items.push(Evidence {
+                    turn,
+                    old_slots: slots,
+                    kind: EvidenceKind::HeldThroughTurn {
+                        mana: held.pass.mana,
+                        colors: held.pass.colors,
+                        threat: held.threat,
+                    },
+                });
+            }
+        }
+
         if state.turn_number <= KEEP_EVIDENCE_LAST_TURN {
             if let Some(opening) = log.opening {
                 let slots = old_slots(opening.kept, opening.library_size);
@@ -706,18 +827,18 @@ enum EvidenceKind {
     NoLandDrop,
     UnspentMana {
         mana: u32,
-        colors: Colors,
+        colors: Sources,
     },
     TappedLandDrop {
         mana: u32,
-        colors: Colors,
+        colors: Sources,
     },
     /// Cast `spent` mana value of spells with `total` lands, leaving `left`.
     Curve {
         total: u32,
-        colors: Colors,
+        colors: Sources,
         left: u32,
-        left_colors: Colors,
+        left_colors: Sources,
         spent: u32,
     },
     /// Played a land other than a fast land while holding `lands_before` lands.
@@ -727,7 +848,13 @@ enum EvidenceKind {
     /// Let an opposing spell resolve with `mana` untapped.
     PassedOnSpell {
         mana: u32,
-        colors: Colors,
+        colors: Sources,
+    },
+    /// Cast nothing during another player's turn, with `mana` open at its end.
+    HeldThroughTurn {
+        mana: u32,
+        colors: Sources,
+        threat: bool,
     },
 }
 
@@ -737,9 +864,9 @@ enum EvidenceKind {
 struct TopEvidence {
     turn: u32,
     mana: u32,
-    colors: Colors,
+    colors: Sources,
     total: u32,
-    all_colors: Colors,
+    all_colors: Sources,
     types: Vec<CoreType>,
     lands: bool,
 }
@@ -805,6 +932,10 @@ impl PlayerEvidence {
                 },
                 EvidenceKind::LandChoice { .. } => EvidenceNote::LandChoice { turn: item.turn },
                 EvidenceKind::PassedOnSpell { mana, .. } => EvidenceNote::PassedOnSpell {
+                    turn: item.turn,
+                    mana,
+                },
+                EvidenceKind::HeldThroughTurn { mana, .. } => EvidenceNote::HeldThroughTurn {
                     turn: item.turn,
                     mana,
                 },
@@ -1179,51 +1310,112 @@ fn is_permanent_spell(face: &CardFace) -> bool {
     })
 }
 
-/// Whether `cost` could be paid from `mana` untapped lands of `colors`
-/// (CR 202.1). Hybrid shards need either colour; Phyrexian shards can be paid
-/// with life; X counts as zero.
-fn castable_with(cost: &ManaCost, mana: u32, colors: Colors) -> bool {
+/// Whether `cost` could be paid from `mana` sources, of which `sources` are
+/// the ones whose colours are known (the rest make only colourless mana), CR
+/// 202.1 + CR 107.4. Each coloured symbol needs its own source of that colour;
+/// hybrid symbols need either colour, two-generic hybrids a source of the
+/// colour or two of any, Phyrexian symbols can be paid with life, and X
+/// counts as zero.
+fn castable_with(cost: &ManaCost, mana: u32, sources: Sources) -> bool {
     let ManaCost::Cost { shards, generic } = cost else {
         // No printed cost (or a cost defined elsewhere): not a normal cast.
         return false;
     };
-    let mut needed = *generic;
+    use ManaCostShard as S;
+    const W: u8 = 1;
+    const U: u8 = 2;
+    const B: u8 = 4;
+    const R: u8 = 8;
+    const G: u8 = 16;
+    const C: u8 = 32;
+    // (colours that pay it, generic mana that can pay it instead)
+    let mut needs: Vec<(u8, u32)> = Vec::new();
+    let mut generic_needed = *generic;
     for shard in shards {
-        use ManaCostShard as S;
-        use ManaType as M;
-        let ok = match shard {
-            S::White => colors.has(M::White),
-            S::Blue => colors.has(M::Blue),
-            S::Black => colors.has(M::Black),
-            S::Red => colors.has(M::Red),
-            S::Green => colors.has(M::Green),
-            S::WhiteBlue | S::ColorlessWhite => colors.has(M::White) || colors.has(M::Blue),
-            S::WhiteBlack => colors.has(M::White) || colors.has(M::Black),
-            S::BlueBlack => colors.has(M::Blue) || colors.has(M::Black),
-            S::BlueRed => colors.has(M::Blue) || colors.has(M::Red),
-            S::BlackRed => colors.has(M::Black) || colors.has(M::Red),
-            S::BlackGreen => colors.has(M::Black) || colors.has(M::Green),
-            S::RedWhite => colors.has(M::Red) || colors.has(M::White),
-            S::RedGreen => colors.has(M::Red) || colors.has(M::Green),
-            S::GreenWhite => colors.has(M::Green) || colors.has(M::White),
-            S::GreenBlue => colors.has(M::Green) || colors.has(M::Blue),
+        let need = match shard {
+            S::White => (W, 0),
+            S::Blue => (U, 0),
+            S::Black => (B, 0),
+            S::Red => (R, 0),
+            S::Green => (G, 0),
+            S::Colorless => (C, 0),
+            S::WhiteBlue => (W | U, 0),
+            S::WhiteBlack => (W | B, 0),
+            S::BlueBlack => (U | B, 0),
+            S::BlueRed => (U | R, 0),
+            S::BlackRed => (B | R, 0),
+            S::BlackGreen => (B | G, 0),
+            S::RedWhite => (R | W, 0),
+            S::RedGreen => (R | G, 0),
+            S::GreenWhite => (G | W, 0),
+            S::GreenBlue => (G | U, 0),
+            S::ColorlessWhite => (C | W, 0),
+            S::ColorlessBlue => (C | U, 0),
+            S::ColorlessBlack => (C | B, 0),
+            S::ColorlessRed => (C | R, 0),
+            S::ColorlessGreen => (C | G, 0),
+            S::TwoWhite => (W, 2),
+            S::TwoBlue => (U, 2),
+            S::TwoBlack => (B, 2),
+            S::TwoRed => (R, 2),
+            S::TwoGreen => (G, 2),
             S::X => continue,
-            _ => true,
-        };
-        if !ok {
-            return false;
-        }
-        needed += match shard {
-            S::TwoWhite | S::TwoBlue | S::TwoBlack | S::TwoRed | S::TwoGreen => 1,
+            // Phyrexian symbols: life.
             S::PhyrexianWhite
             | S::PhyrexianBlue
             | S::PhyrexianBlack
             | S::PhyrexianRed
-            | S::PhyrexianGreen => 0,
-            _ => 1,
+            | S::PhyrexianGreen
+            | S::PhyrexianWhiteBlue
+            | S::PhyrexianWhiteBlack
+            | S::PhyrexianBlueBlack
+            | S::PhyrexianBlueRed
+            | S::PhyrexianBlackRed
+            | S::PhyrexianBlackGreen
+            | S::PhyrexianRedWhite
+            | S::PhyrexianRedGreen
+            | S::PhyrexianGreenWhite
+            | S::PhyrexianGreenBlue => continue,
+            // Snow and "two or more colours" sources are not modelled: any
+            // source.
+            S::Snow | S::TwoOrMoreColorSource => {
+                generic_needed += 1;
+                continue;
+            }
         };
+        needs.push(need);
     }
-    needed <= mana
+    let mut counts = sources.0;
+    let unknown = mana.saturating_sub(sources.total());
+    // Lands beyond the known ones make colourless mana only.
+    counts[usize::from(C)] =
+        counts[usize::from(C)].saturating_add(u8::try_from(unknown).unwrap_or(u8::MAX));
+    let pool = mana.max(sources.total());
+    // Coloured symbols with a generic alternative go last, so the search tries
+    // coloured payment for the strict ones first.
+    needs.sort_by_key(|&(_, alt)| alt);
+    pay_symbols(&needs, &mut counts, generic_needed, pool)
+}
+
+/// Whether the coloured symbols `needs` can each take a distinct source
+/// from `counts`, leaving enough sources for `generic` more mana.
+fn pay_symbols(needs: &[(u8, u32)], counts: &mut [u8; 64], generic: u32, pool: u32) -> bool {
+    let Some((&(colors, alt), rest)) = needs.split_first() else {
+        return generic <= pool;
+    };
+    for mask in 0..64usize {
+        if counts[mask] == 0 || (mask as u8) & colors == 0 {
+            continue;
+        }
+        counts[mask] -= 1;
+        let ok = pay_symbols(rest, counts, generic, pool.saturating_sub(1));
+        counts[mask] += 1;
+        if ok {
+            return true;
+        }
+    }
+    // Two generic instead of the coloured mana (CR 107.4e).
+    alt > 0 && pay_symbols(rest, counts, generic + alt, pool)
 }
 
 fn has_x(cost: &ManaCost) -> bool {
@@ -1254,7 +1446,7 @@ fn likelihood(face: &CardFace, kind: &EvidenceKind, strength: f64) -> f64 {
             // Only plays the extra (untapped) land would have enabled; the
             // unspent-mana evidence already covers cheaper ones. The missing
             // land could have made any colour the deck plays.
-            let widened = colors.union(Colors::ALL);
+            let widened = colors.with(Colors::ALL);
             if is_land(face) || !castable_with(&face.mana_cost, *mana, widened) {
                 0.0
             } else if !is_sorcery_speed(face) {
@@ -1302,6 +1494,21 @@ fn likelihood(face: &CardFace, kind: &EvidenceKind, strength: f64) -> f64 {
                 0.0
             }
         }
+        EvidenceKind::HeldThroughTurn {
+            mana,
+            colors,
+            threat,
+        } => {
+            if is_sorcery_speed(face) || !castable_with(&face.mana_cost, *mana, *colors) {
+                0.0
+            } else if face.card_type.core_types.contains(&CoreType::Creature) {
+                FLASH_HELD_RATE
+            } else if *threat && is_instant_removal(face) {
+                REMOVAL_HELD_RATE
+            } else {
+                0.0
+            }
+        }
     };
     // Behavioural evidence is tempered by raising it to `strength` (β): 0
     // ignores it, 0.5 is a square-root discount, 1 applies it in full.
@@ -1345,6 +1552,29 @@ fn is_counterspell(face: &CardFace) -> bool {
                 collect_chain_effects(a)
                     .iter()
                     .any(|e| matches!(e, Effect::Counter { .. }))
+            })
+}
+
+/// An instant-speed spell that destroys, damages, exiles or bounces.
+fn is_instant_removal(face: &CardFace) -> bool {
+    !is_sorcery_speed(face)
+        && face
+            .abilities
+            .iter()
+            .filter(|a| a.kind == AbilityKind::Spell)
+            .any(|a| {
+                collect_chain_effects(a).iter().any(|e| {
+                    matches!(
+                        e,
+                        Effect::Destroy { .. }
+                            | Effect::DealDamage { .. }
+                            | Effect::Bounce { .. }
+                            | Effect::ChangeZone {
+                                destination: Zone::Exile,
+                                ..
+                            }
+                    )
+                })
             })
 }
 
@@ -1396,6 +1626,9 @@ pub enum EvidenceNote {
     LandChoice { turn: u32 },
     /// Let an opposing spell resolve with `mana` lands untapped on `turn`.
     PassedOnSpell { turn: u32, mana: u32 },
+    /// Cast nothing during another player's `turn`, with `mana` lands
+    /// untapped at its end.
+    HeldThroughTurn { turn: u32, mana: u32 },
     /// Could cast the top card of their library at the end of `turn` and
     /// didn't (about the library's top card, not the hand).
     TopUnplayed { turn: u32 },
@@ -1412,6 +1645,7 @@ impl EvidenceNote {
             | EvidenceNote::Curve { turn, .. }
             | EvidenceNote::LandChoice { turn }
             | EvidenceNote::PassedOnSpell { turn, .. }
+            | EvidenceNote::HeldThroughTurn { turn, .. }
             | EvidenceNote::TopUnplayed { turn } => turn,
         }
     }
@@ -1633,16 +1867,19 @@ mod tests {
         face("Bear", &[CoreType::Creature], vec![ManaCostShard::Green], 1)
     }
 
-    fn green() -> Colors {
+    /// `n` lands that each make one colour.
+    fn lands_of(mana: ManaType, n: u32) -> Sources {
         let mut c = Colors::default();
-        c.insert(ManaType::Green);
-        c
+        c.insert(mana);
+        (0..n).fold(Sources::default(), |sources, _| sources.with(c))
     }
 
-    fn blue() -> Colors {
-        let mut c = Colors::default();
-        c.insert(ManaType::Blue);
-        c
+    fn green(n: u32) -> Sources {
+        lands_of(ManaType::Green, n)
+    }
+
+    fn blue(n: u32) -> Sources {
+        lands_of(ManaType::Blue, n)
     }
 
     fn fast_land() -> CardFace {
@@ -1697,9 +1934,9 @@ mod tests {
         // Three Forests, cast a two-drop, one left: a three-drop was skipped.
         let curve = EvidenceKind::Curve {
             total: 3,
-            colors: green(),
+            colors: green(3),
             left: 1,
-            left_colors: green(),
+            left_colors: green(1),
             spent: 2,
         };
         let three = face(
@@ -1728,11 +1965,11 @@ mod tests {
     fn passing_on_a_spell_marks_down_castable_counterspells() {
         let open = EvidenceKind::PassedOnSpell {
             mana: 2,
-            colors: blue(),
+            colors: blue(2),
         };
         let short = EvidenceKind::PassedOnSpell {
             mana: 1,
-            colors: blue(),
+            colors: blue(1),
         };
         assert!(likelihood(&counterspell(), &open, 1.0) < 0.5);
         assert_eq!(likelihood(&counterspell(), &short, 1.0), 1.0);
@@ -1752,9 +1989,9 @@ mod tests {
                 top: vec![TopEvidence {
                     turn: 3,
                     mana: 2,
-                    colors: green(),
+                    colors: green(2),
                     total: 3,
-                    all_colors: green(),
+                    all_colors: green(3),
                     types: vec![CoreType::Creature],
                     lands: false,
                 }],
@@ -1837,7 +2074,7 @@ mod tests {
     fn unspent_mana_marks_down_only_castable_sorcery_speed_cards() {
         let kind = EvidenceKind::UnspentMana {
             mana: 1,
-            colors: green(),
+            colors: green(1),
         };
         assert!(likelihood(&elf(), &kind, 1.0) < 0.25);
         assert_eq!(likelihood(&bear(), &kind, 1.0), 1.0);
@@ -1888,7 +2125,7 @@ mod tests {
                     old_slots: 1,
                     kind: EvidenceKind::UnspentMana {
                         mana: 1,
-                        colors: green(),
+                        colors: green(1),
                     },
                 }],
                 keep: None,
@@ -2009,12 +2246,154 @@ mod tests {
             shards: vec![ManaCostShard::RedGreen],
             generic: 0,
         };
-        assert!(castable_with(&hybrid, 1, green()));
+        assert!(castable_with(&hybrid, 1, green(1)));
         let phyrexian = ManaCost::Cost {
             shards: vec![ManaCostShard::PhyrexianBlue],
             generic: 1,
         };
-        assert!(castable_with(&phyrexian, 1, green()));
-        assert!(!castable_with(&ManaCost::NoCost, 5, Colors::ALL));
+        assert!(castable_with(&phyrexian, 1, green(1)));
+        assert!(!castable_with(
+            &ManaCost::NoCost,
+            5,
+            Sources::default().with(Colors::ALL)
+        ));
+    }
+
+    #[test]
+    fn castable_with_needs_a_source_per_coloured_symbol() {
+        let uu = ManaCost::Cost {
+            shards: vec![ManaCostShard::Blue, ManaCostShard::Blue],
+            generic: 0,
+        };
+        let ub = ManaCost::Cost {
+            shards: vec![ManaCostShard::Blue, ManaCostShard::Black],
+            generic: 0,
+        };
+        let mut black = Colors::default();
+        black.insert(ManaType::Black);
+        let mut dual = Colors::default();
+        dual.insert(ManaType::Blue);
+        dual.insert(ManaType::Black);
+        // One Island and one Swamp: {U}{B} yes, {U}{U} no (the old colour
+        // union said yes to both).
+        let island_swamp = blue(1).with(black);
+        assert!(castable_with(&ub, 2, island_swamp));
+        assert!(!castable_with(&uu, 2, island_swamp));
+        // A dual land can pay either symbol.
+        assert!(castable_with(&uu, 2, blue(1).with(dual)));
+        // Lands of unknown colours make only colourless mana.
+        assert!(!castable_with(&uu, 2, blue(1)));
+        // {2/U}: a blue source, or two of anything.
+        let two_blue = ManaCost::Cost {
+            shards: vec![ManaCostShard::TwoBlue],
+            generic: 0,
+        };
+        assert!(castable_with(&two_blue, 1, blue(1)));
+        assert!(!castable_with(&two_blue, 1, green(1)));
+        assert!(castable_with(&two_blue, 2, green(2)));
+        // {C/W} takes colourless or white mana, not blue.
+        let c_w = ManaCost::Cost {
+            shards: vec![ManaCostShard::ColorlessWhite],
+            generic: 0,
+        };
+        assert!(!castable_with(&c_w, 1, blue(1)));
+        assert!(castable_with(&c_w, 1, Sources::default()));
+    }
+
+    #[test]
+    fn opening_hand_is_read_only_after_mulligans_finish() {
+        use engine::game::zones::create_object;
+        use engine::types::game_state::{MulliganDecisionEntry, WaitingFor};
+        use engine::types::identifiers::CardId;
+        use engine::types::zones::Zone;
+        let mut state = GameState::new_two_player(42);
+        state.turn_number = 1;
+        for _ in 0..7 {
+            let id = state.next_object_id;
+            create_object(
+                &mut state,
+                CardId(id),
+                PlayerId(1),
+                "Card".into(),
+                Zone::Hand,
+            );
+        }
+        state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![MulliganDecisionEntry {
+                player: PlayerId(1),
+                mulligan_count: 0,
+                free_reveals_taken: 0,
+                phase: Default::default(),
+            }],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        let mut log = ObservationLog::default();
+        log.observe(&state);
+        assert!(log.players.values().all(|p| p.opening.is_none()));
+        // A mulligan to six: one card goes to the bottom, then play starts.
+        let bottom = state.players[1].hand[0];
+        state.players[1].hand.retain(|&id| id != bottom);
+        state.players[1].library.push_back(bottom);
+        state.objects.get_mut(&bottom).unwrap().zone = Zone::Library;
+        state.waiting_for = WaitingFor::Priority {
+            player: PlayerId(0),
+        };
+        log.observe(&state);
+        assert_eq!(log.players[&PlayerId(1)].opening.map(|o| o.kept), Some(6));
+    }
+
+    #[test]
+    fn a_worker_reseed_is_not_a_new_game() {
+        let mut state = GameState::new_two_player(42);
+        state.turn_number = 3;
+        let mut log = ObservationLog::default();
+        log.observe(&state);
+        log.players.entry(PlayerId(1)).or_default().opening = Some(Opening {
+            kept: 7,
+            library_size: 53,
+        });
+        let game_seed = state.rng_seed;
+        state.rng_seed = 99;
+        log.alias_seed(99, game_seed);
+        log.observe(&state);
+        assert!(log.players[&PlayerId(1)].opening.is_some());
+        // A real new game still clears the log.
+        state.rng_seed = 100;
+        log.observe(&state);
+        assert!(log
+            .players
+            .get(&PlayerId(1))
+            .is_none_or(|p| p.opening.is_none()));
+    }
+
+    #[test]
+    fn holding_through_a_turn_marks_down_flash_creatures_and_removal() {
+        let flash = {
+            let mut f = face(
+                "Flash Bear",
+                &[CoreType::Creature],
+                vec![ManaCostShard::Blue],
+                1,
+            );
+            f.keywords.push(Keyword::Flash);
+            f
+        };
+        let held = |threat| EvidenceKind::HeldThroughTurn {
+            mana: 2,
+            colors: blue(2),
+            threat,
+        };
+        assert!(likelihood(&flash, &held(false), 1.0) < 0.7);
+        // Not castable with the open mana: nothing to read.
+        let short = EvidenceKind::HeldThroughTurn {
+            mana: 1,
+            colors: blue(1),
+            threat: true,
+        };
+        assert_eq!(likelihood(&flash, &short, 1.0), 1.0);
+        // Sorcery-speed cards and counterspells are untouched.
+        assert_eq!(likelihood(&bear(), &held(true), 1.0), 1.0);
+        assert_eq!(likelihood(&counterspell(), &held(true), 1.0), 1.0);
     }
 }

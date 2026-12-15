@@ -28,6 +28,9 @@ Each piece of evidence is a likelihood: how likely the opponent's play was if th
 | Cast something smaller than their mana allowed (a two-drop on three lands, one left) | Sorcery-speed cards bigger than what they cast that the leftover mana couldn't pay for but the turn's lands could: "a two-drop instead of the three-drop" |
 | Played a land other than a fast land while a fast land would still enter untapped | Fast lands (Spirebluff Canal and the like): a basic over a fast land early says they don't hold one |
 | Let an opposing spell resolve with mana up (any time, not just their turn) | Counterspells they could have cast with that mana |
+| Cast nothing during another player's turn, with mana open at its end | Flash creatures they could have paid for; instant removal (weakly), when that player had a creature to hit |
+
+Every mana read counts sources the way the table sees them: one untapped land is one source of the colours it makes, so a Plains and an Island can pay {W}{U} but not {U}{U}. Hybrid, two-generic hybrid ({2/U}), colourless ({C}) and colourless hybrid symbols are each matched to a source; Phyrexian symbols count as paid with life.
 
 The stack read watches each spell on the stack with every other player's untapped lands. When the spell leaves the stack and a player cast nothing in the meantime, that player let it resolve.
 
@@ -41,13 +44,26 @@ A hand is sampled slot by slot, each card weighted by the likelihoods for that s
 
 **Reveals and looks.** Cards the bot has seen stay exactly what they are. A hand revealed by Thoughtseize or Duress is pinned through the engine's knowledge facts (CR 701.20a). Evidence from before the reveal then covers only the cards drawn since, so a read never lands on a card the bot has seen. A library card the bot's own view shows, such as a top card seen with Mishra's Bauble or one Eladamri, Korvecdal lets its controller look at, keeps its identity and its place. The engine's own visibility rule (`library_ids_hidden_from`) decides which those are.
 
+## Fairness
+
+A second outside review (December 15) listed ways the real game could still reach the sampled world. Each was reproduced with a test before it was fixed: two real states that differ only in what the bot may not see must give the same world. All five tests fail with the fix taken out.
+
+* **Post-board list.** The AI session analyses each deck (profile, archetype, plan, synergy) from the current main deck, which after sideboarding is the opponent's real 60. In a sampled world the opponent's deck pool now holds the list the bot assumes (the registered list, or under closed lists the candidate list drawn for that world), and `AiSession::for_world` re-analyses the opponents from it. Remaining-deck counts read the same pool.
+* **Back faces.** A sampled card kept the real card's back face, so a modal double-faced card with a land back still offered a land play. Sampled cards now carry their own back face. A test compares the legal actions of the two worlds.
+* **Face-down cards.** Cards exiled face down were subtracted from the unknown pool by their real identity. They are now unknown slots, resampled like hand cards.
+* **Opening hand.** The kept-hand count could be read before mulligans finished. It is read only once the pregame is over.
+* **Stale library pins.** A card revealed once and later shuffled away stayed pinned to its place. The engine's library visibility now decides.
+
+Two more fixes: a browser scoring worker reseeds its copy of the game, which made the observation log think a new game had started at every decision (the log now maps the worker's seed back to the game's), and labels such as `VeryHard+read=standard` now use the VeryHard worker pool (the client matched the label exactly). Forced decisions, with one candidate, skip building a world.
+
 ## Turning it on
 
 * **Native or tests:** `config.with_hand_reading(strength, k)`, and optionally `hand_reading.decklists = DecklistKnowledge::Closed(lists)`.
 * **WASM bridge:** put the options on the difficulty label, for example `Medium+read=standard`, `Medium+read=full+k=2`, or `Medium+read=standard+lists=closed`. Every bridge entry point, including the scoring workers, passes the label through. Closed lists are installed per engine instance with `set_ai_closed_decklists(json)`.
-* **Measuring:** in `ai-duel` single-matchup mode, set `PHASE_AI_P0_READING` / `PHASE_AI_P1_READING` (a strength) and optionally `PHASE_AI_READING_SAMPLES`.
+* **Measuring:** in `ai-duel` single-matchup mode, set `PHASE_AI_P0_READING` / `PHASE_AI_P1_READING` (a strength) and optionally `PHASE_AI_READING_SAMPLES`. `PHASE_AI_P0_DIFFICULTY` / `PHASE_AI_P1_DIFFICULTY` play one seat at another preset. `PHASE_AI_SEAT_STREAMS=1` gives each seat its own policy generator, and under measurement a reading seat's worlds are seeded from the game seed and the state, so changing one seat's settings leaves the other seat's draws alone. `PHASE_AI_CALIBRATE_OUT=<file>` writes each seat's reads of its opponent at Counts, Standard and Full at every checkpoint, with the hand the opponent really held; `harness/phase/hand_read_calibration.py` scores them.
+* **Bot style (the team bot):** the workspace Play sheet's Bot row picks Strongest (the default) or Typical player and sends `?style=`. The client maps it in `teamBotDifficulty` (`teamtable/TeamStart.tsx`): Strongest is `VeryHard+read=standard`, Typical player is `Medium+read=standard`. `?read=` still overrides the strength, and `?read=perfect` gives upstream's all-seeing bot for testing; the sheet no longer offers it.
 
-* **The team bot's list knowledge:** the workspace Play sheet has "Open list" and "Closed list" under Hand reading. Closed sends `?lists=closed`; the client then installs the team's decks (the team-decks feed, ours and the gauntlet, equally weighted) as the candidates before the bot's first decision (`adapter/aiHandReading.ts`, `config/teamClosedDecklists.ts`).
+* **The team bot's list knowledge:** the workspace Play sheet has Open and Closed under Lists. Closed sends `?lists=closed`; the client then installs the team's decks (the team-decks feed, ours and the gauntlet, equally weighted) as the candidates before the bot's first decision (`adapter/aiHandReading.ts`, `config/teamClosedDecklists.ts`).
 * **The bot's reads, for the after-match compare:** the bridge records the bot's read of each opponent at the end of each of their turns and after each reveal, 48 sampled worlds each. `get_ai_hand_reads()` (adapter `getAiHandReads()`) returns `[{ game, turn, opponent, reason: "end_of_turn" | "reveal", read: { hand_size, cards: [{ name, chance }], evidence, lists } }]` for the match so far. Installing a game clears it, so a reload mid-match loses the earlier reads. In `ai-duel`, `PHASE_AI_READS_OUT=<file>` writes the same records per game.
 * **Reading a hand for a player** (the practice panel): `hand_reading::read_hand(log, state, observer, opponent, reading, samples, seed)` returns the opponent's hand size, the chance each card name is in hand, the evidence the read rests on (`EvidenceNote`: kept hand, no land drop, mana left up, tapped land drop, curve, land choice, passed on a spell, top card unplayed, each with its turn), and under closed lists the chance of each candidate list. It works for any seat because it reads only what `observer` may see. The `ObservationLog` must have observed the game's states up to `state`; a replay can feed it every state in order.
 
@@ -68,11 +84,12 @@ Across the 1,200 games the reading seat won one game more than the seeing seat d
 
 ## Known gaps
 
-* **Face-down permanents** (manifest dread, disguise, cloak) keep their real identity in the sampled world. Hand reading doesn't resample them yet.
 * **Same-cost choices.** "Otter over Talent", a choice between two cards of the same cost, isn't modelled: it needs a model of which card a player prefers, not just what they could afford. The curve read only covers choosing a smaller play over a bigger one.
-* **Stack reads cover counterspells only.** Combat tricks and removal held through combat, and flash creatures held at the end of turn, aren't read yet.
+* **Stack reads cover counterspells only.** Combat tricks and removal held through combat aren't read yet. Flash creatures and removal held through a whole turn are.
 * **Mana from creatures and rocks** isn't counted in the curve and stack reads, only lands.
 * **Card ids.** The `card_id` of a resampled hidden card is still the real card's instance id. Upstream notes that the scoring path never reads it, but the fairness test only checks names and order.
+* **Hand-set likelihoods.** The rates are fixed numbers; they don't yet depend on the turn, the archetype or the board, and they aren't learned from games. The calibration runs score them against Phase's own bots, which don't play like people.
+* **`score_candidates`** (the public scorer without a session, used only by upstream tests) doesn't apply hand reading. Every decision path does.
 * **Observation timing.** Observations come from the states the bot sees when it is asked to decide. If the bot is never asked during an opponent's end step, it gets no non-play evidence for that turn. That costs evidence but never fairness.
 
 ## How the same model could serve hillsim (not built)
