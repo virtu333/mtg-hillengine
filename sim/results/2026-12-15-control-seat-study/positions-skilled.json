@@ -4,15 +4,15 @@
   "seeds": 100,
   "seed": 1,
   "positions": 9,
-  "always": 0,
-  "sometimes": 0,
-  "never": 9,
-  "score": 0.0,
+  "always": 1,
+  "sometimes": 1,
+  "never": 7,
+  "score": 20.333333333333332,
   "by_principle": [
     [
       "sequencing",
       2,
-      0.0
+      91.5
     ],
     [
       "life as a resource",
@@ -51,12 +51,12 @@
       "wants": [
         "want cast \"Stock Up\" before play"
       ],
-      "passes": 0,
+      "passes": 83,
       "runs": 100,
       "broken": [
         "want cast \"Stock Up\" before play"
       ],
-      "did": "accept Sacred Foundry; play Sacred Foundry; cast Stock Up; choose target Inevitable Defeat; choose target No More Lies",
+      "did": "accept Sacred Foundry; play Sacred Foundry",
       "error": null
     },
     {
@@ -69,12 +69,10 @@
       "wants": [
         "want cast \"Tablet of Discovery\" before play \"Sundown Pass\""
       ],
-      "passes": 0,
+      "passes": 100,
       "runs": 100,
-      "broken": [
-        "want cast \"Tablet of Discovery\" before play \"Sundown Pass\""
-      ],
-      "did": "play Cori Mountain Monastery; cast Tablet of Discovery",
+      "broken": [],
+      "did": "cast Tablet of Discovery; play Sundown Pass",
       "error": null
     },
     {
