@@ -15,6 +15,10 @@ describe("withoutRulesCitations", () => {
     ["Dies triggers see it (CR 111.7 note: they do).", "Dies triggers see it (they do)."],
     ["Taps it (CR 701.26a: tapped permanents can't attack).", "Taps it (tapped permanents can't attack)."],
     ["Draws (see CR 121.2) a card", "Draws a card"],
+    ["Draws two (CR 121.2a-c).", "Draws two."],
+    ["Draws two (CR 121.2a–c).", "Draws two."],
+    ["Copies its values (CR 613.7b/d)", "Copies its values"],
+    ["Checks again (CR 704.5a – state-based actions)", "Checks again (state-based actions)"],
   ])("%s", (text, shown) => {
     expect(withoutRulesCitations(text)).toBe(shown);
   });

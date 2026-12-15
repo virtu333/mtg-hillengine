@@ -11,7 +11,7 @@ import { useCombatMarks } from "./Combat.tsx";
 import { clickObject } from "./objectClick.ts";
 import { type CardMark, type CardSize, GhostSlot, TableCard, cardLayoutWidth } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
-import { useStackHighlights } from "./stackHighlights.ts";
+import { useStackHighlights, useStackObjectIds } from "./stackHighlights.ts";
 import { type ObjectMarks, marksSignature, useObjectMarks } from "./objectMarks.ts";
 import { type Placed, useMovedAt } from "./settle.ts";
 
@@ -127,18 +127,23 @@ export function orderLandPiles<T extends { name: string; tapped: boolean }>(pile
     .map(({ p }) => p);
 }
 
+/** The predefined resource tokens of CR 111.10 that tables keep in a pile. */
+const RESOURCE_TOKEN_TYPES = new Set([
+  "Treasure", "Food", "Gold", "Clue", "Blood", "Powerstone", "Map", "Junk", "Shard", "Incubator", "Lander", "Mutagen",
+]);
+
 /**
- * Tokens that are only resources (Map, Treasure, Clue, Food): the predefined
- * noncreature tokens (CR 111.10), not attached to anything and with nothing
- * attached to them. They sit in piles at the end of the lands row, out of the
- * way of the creatures, one pile per kind. A token copy of a card (The One
- * Ring, a copied enchantment) has no predefined token printing and stays with
- * the other permanents.
+ * Tokens that are only resources (Map, Treasure, Clue, Food): noncreature
+ * tokens with one of the predefined resource subtypes (CR 111.10), not
+ * attached to anything and with nothing attached to them. They sit in piles
+ * at the end of the lands row, out of the way of the creatures, one pile per
+ * kind. Any other token (a copy of The One Ring, a Role, a big artifact
+ * token) stays with the other permanents.
  */
 export function isPiledToken(obj: GameObject): boolean {
   const types = obj.card_types.core_types;
   return obj.is_token === true
-    && obj.token_image_ref?.preset_id != null
+    && obj.card_types.subtypes.some((t) => RESOURCE_TOKEN_TYPES.has(t))
     && obj.attached_to == null
     && (obj.attachments?.length ?? 0) === 0
     && !types.includes("Creature")
@@ -166,7 +171,15 @@ export function tokenPiles(
   markSignature: (id: ObjectId) => string,
 ): { obj: GameObject; memberIds: ObjectId[]; sig: string }[] {
   const piles = new Map<string, GameObject[]>();
-  const sigOf = (token: GameObject) => `${token.token_rules_text ?? ""}|${countersKey(token)}|${markSignature(token.id)}`;
+  // Anything that tells two of them apart on the table keeps them apart.
+  const sigOf = (token: GameObject) => [
+    token.token_rules_text ?? "",
+    countersKey(token),
+    JSON.stringify(token.keywords ?? []),
+    [...(token.color ?? [])].sort().join(""),
+    token.phase_status?.status ?? "PhasedIn",
+    markSignature(token.id),
+  ].join("|");
   for (const token of tokens) {
     const key = `${token.name}|${token.tapped ? 1 : 0}|${sigOf(token)}`;
     piles.set(key, [...(piles.get(key) ?? []), token]);
@@ -316,6 +329,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   const combatMarks = useCombatMarks();
   const payIds = useTableStore((s) => s.payIds);
   const stackMarks = useStackHighlights().objects;
+  const stackObjectIds = useStackObjectIds();
   const objectMarks = useObjectMarks();
 
   const view = useMemo(
@@ -355,9 +369,10 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
       ...board.selectableManaCostCreatureIds,
       ...selectedCardIds,
       ...stackMarks.keys(),
+      ...stackObjectIds,
     ]);
     return ids;
-  }, [board, selectedCardIds, stackMarks]);
+  }, [board, selectedCardIds, stackMarks, stackObjectIds]);
 
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];

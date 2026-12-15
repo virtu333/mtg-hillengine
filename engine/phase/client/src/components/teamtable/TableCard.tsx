@@ -103,7 +103,9 @@ interface TableCardProps {
  * down without dropping the card. The strip belongs to the button, but a
  * press on it is not a press on the card.
  */
-export function onCardBox(event: { clientX: number; clientY: number; currentTarget: Element }): boolean {
+export function onCardBox(event: { clientX: number; clientY: number; target: EventTarget | null; currentTarget: Element }): boolean {
+  // A chip, badge or counter that sits past the card's edge is still the card.
+  if (event.target !== event.currentTarget) return true;
   const box = event.currentTarget.getBoundingClientRect();
   return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
 }

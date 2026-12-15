@@ -94,6 +94,18 @@ describe("team table: clicks on cards that move", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("takes a click on a badge that sits past the card's edge", () => {
+    const onClick = vi.fn();
+    const land = buildGameObject({ id: 9, name: "Island", zone: "Battlefield" });
+    render(<TableCard obj={land} size="sm" count={3} repeatable onClick={onClick} />);
+    const button = screen.getByRole("button", { name: "Island" });
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left: 100, right: 200, top: 300, bottom: 440, x: 100, y: 300, width: 100, height: 140, toJSON: () => ({}) });
+    const badge = screen.getByText("×3");
+    fireEvent.pointerDown(badge, { clientX: 205, clientY: 295 });
+    fireEvent.click(badge, { detail: 1, clientX: 205, clientY: 295 });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a click when the prompt changed between press and release", () => {
     const onClick = vi.fn();
     const card = buildGameObject({ id: 5, name: "Opt", zone: "Hand" });

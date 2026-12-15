@@ -1,6 +1,8 @@
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { GameObject, ObjectId } from "../../../adapter/types.ts";
+import type { GameObject, GameState, ObjectId, StackEntryDisplay } from "../../../adapter/types.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import {
   countersKey,
@@ -10,6 +12,7 @@ import {
   placeGhostSlots,
   tokenPiles,
 } from "../Battlefield.tsx";
+import { useStackObjectIds } from "../stackHighlights.ts";
 
 const map = (id: ObjectId, extra: Partial<GameObject> = {}) =>
   buildGameObject({
@@ -33,9 +36,13 @@ describe("team table: resource token piles", () => {
     expect(isPiledToken(map(4, { is_token: false }))).toBe(false);
   });
 
-  it("piles only predefined tokens: a token copy of a card stays with the permanents", () => {
+  it("piles only resource tokens: a copy of a card or another artifact token stays with the permanents", () => {
     const ring = map(5, { name: "The One Ring", token_image_ref: null, card_types: { supertypes: ["Legendary"], core_types: ["Artifact"], subtypes: [] } });
     expect(isPiledToken(ring)).toBe(false);
+    const golem = map(7, { name: "Construct", card_types: { supertypes: [], core_types: ["Artifact"], subtypes: ["Construct"] } });
+    expect(isPiledToken(golem)).toBe(false);
+    const treasure = map(8, { name: "Treasure", token_image_ref: null, card_types: { supertypes: [], core_types: ["Artifact"], subtypes: ["Treasure"] } });
+    expect(isPiledToken(treasure)).toBe(true);
   });
 
   it("does not pile a token with something attached to it", () => {
@@ -51,6 +58,17 @@ describe("team table: resource token piles", () => {
     ];
     const piles = tokenPiles(tokens, () => "");
     expect(piles.map((p) => p.memberIds)).toEqual([[1, 2, 3], [4]]);
+  });
+
+  it("splits tokens that differ in keywords, colour or phasing", () => {
+    const piles = tokenPiles([
+      map(1),
+      map(2, { keywords: ["Indestructible"] } as unknown as Partial<GameObject>),
+      map(3, { color: ["Blue"] } as Partial<GameObject>),
+      map(4, { phase_status: { status: "PhasedOut", cause: "Directly" } } as Partial<GameObject>),
+      map(5, { phase_status: { status: "PhasedIn" } } as Partial<GameObject>),
+    ], () => "");
+    expect(piles.map((p) => p.memberIds)).toEqual([[1, 5], [2], [3], [4]]);
   });
 
   it("splits tokens that carry different counters, read from the counters the card draws", () => {
@@ -104,5 +122,22 @@ describe("team table: no outline for a token that left", () => {
     // Game 2, turn 1: the board is empty and nothing from game 1 lingers.
     const slots = placeGhostSlots(memory, [], new Set(), "g:2:1", "g:2");
     expect(slots).toEqual([]);
+  });
+});
+
+describe("team table: what the stack singles out", () => {
+  it("counts the targets of every stack entry, not only the top one", () => {
+    // Abrade on Treasure 2 sits under a later spell; the pile must still open.
+    const entry = (id: number) => ({ id, source_id: id, controller: 0, kind: { type: "Spell", data: { card_id: id } } });
+    const detail = (target: number) => ({ source_name: "X", kind_label: "Spell", targets: [{ target: { Object: target } }] }) as unknown as StackEntryDisplay;
+    useGameStore.setState({
+      gameState: {
+        stack: [entry(50), entry(51)],
+        derived: { stack_entry_details: { "50": detail(2), "51": detail(30) } },
+      } as unknown as GameState,
+    });
+    const { result } = renderHook(() => useStackObjectIds());
+    expect([...result.current].sort()).toEqual([2, 30]);
+    useGameStore.setState({ gameState: null });
   });
 });

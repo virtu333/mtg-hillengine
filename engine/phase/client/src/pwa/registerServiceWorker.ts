@@ -3,7 +3,7 @@ import { registerSW } from "virtual:pwa-register";
 import { isBundledTauriOrigin } from "../services/platform";
 import { markRemoteLoadOk } from "../services/legacyMigration";
 import { getEffectiveOffline, subscribeEffectiveOffline } from "../stores/connectivityStore";
-import { deferUntilMultiplayerSessionEnds, isMultiplayerGameLive } from "./multiplayerGuard";
+import { deferUpdateReloadUntilGamesEnd, isMultiplayerGameLive } from "./multiplayerGuard";
 import { claimServiceWorkerReload, hasServiceWorkerReloadBudget, markPendingAutoUpdate } from "./updateMarker";
 import {
   claimUpdateStatus,
@@ -365,7 +365,7 @@ function requestCheck(candidate: Lifecycle, reason: "startup" | "resume" | "inte
 function submitRetainedReload(candidate: Lifecycle): void {
   const reload = candidate.deferredReload;
   if (!reload || !isCurrent(candidate) || getEffectiveOffline() || candidate.deferredReloadCancel) return;
-  const scheduled = deferUntilMultiplayerSessionEnds(() => {
+  const scheduled = deferUpdateReloadUntilGamesEnd(() => {
     if (!isCurrent(candidate) || getEffectiveOffline() || candidate.deferredReload !== reload) return;
     candidate.deferredReload = null;
     candidate.deferredReloadCancel = null;
@@ -379,7 +379,7 @@ function submitRetainedReload(candidate: Lifecycle): void {
     pushUpdateDebug("Service worker update ready; reloading.");
     for (const listener of needReloadListeners) listener();
     window.location.reload();
-  }, "reload");
+  });
   if (scheduled.deferred) {
     candidate.deferredReloadCancel = scheduled.cancel;
     setLifecycleStatus(candidate, "deferred");

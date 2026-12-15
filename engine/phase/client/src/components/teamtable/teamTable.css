@@ -298,7 +298,9 @@
   content: "";
   position: absolute;
   left: 0;
-  right: 0;
+  /* Only under the part of the card left showing, so the next card in a
+     crowded hand still takes the pointer. */
+  right: calc(0px - var(--tt-hand-overlap, -34px));
   top: 100%;
   height: 0;
 }
