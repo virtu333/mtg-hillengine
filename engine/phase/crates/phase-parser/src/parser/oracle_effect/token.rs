@@ -1059,12 +1059,22 @@ fn parse_token_description_with_context(
     if is_all_colors {
         colors = ManaColor::ALL.to_vec();
     }
+    let (suffix, every_basic_land_type) = strip_token_every_basic_land_type_suffix(suffix);
     // CR 107.1a: Parse and apply standalone trailing rounding suffix.
     if let Some(rounding) = parse_rounding_suffix_only(suffix) {
         rewrite_quantity_expr_rounding(&mut count, rounding);
     }
     let mut keywords = parse_token_keyword_clause(suffix);
-    let (mut name, types) = parse_token_identity(descriptor, ctx.card_name.as_deref())?;
+    let (mut name, mut types) = parse_token_identity(descriptor, ctx.card_name.as_deref())?;
+    // CR 205.3i + CR 305.6: a land token that "is every basic land type" has
+    // the five basic land subtypes (and so their intrinsic mana abilities).
+    if every_basic_land_type {
+        for subtype in ["Plains", "Island", "Swamp", "Mountain", "Forest"] {
+            if !types.iter().any(|t| t == subtype) {
+                types.push(subtype.to_string());
+            }
+        }
+    }
 
     // CR 111.4 + CR 111.1: When the token is a registry-defined named token
     // (descriptor is a bare catalog name such as "Vibranium" / "Mutavault" with
@@ -1394,6 +1404,36 @@ fn token_all_colors_clause(i: &str) -> OracleResult<'_, ()> {
     Ok((i, ()))
 }
 
+/// CR 205.3i + CR 305.6: the lowercase "that is every basic land type" clause
+/// that closes a land token description (Overlord of the Hauntwoods'
+/// Everywhere). Shared by the strip below and the token-name terminator.
+fn token_every_basic_land_type_clause(i: &str) -> OracleResult<'_, ()> {
+    let (i, _) = alt((tag("that's"), tag("that is"))).parse(i)?;
+    let (i, _) = tag(" every basic land type").parse(i)?;
+    let (i, _) = alt((value((), nom::combinator::eof), value((), tag(".")))).parse(i)?;
+    Ok((i, ()))
+}
+
+/// Strip a trailing "that is every basic land type" clause from a token
+/// suffix, reporting whether it was present.
+fn strip_token_every_basic_land_type_suffix(text: &str) -> (&str, bool) {
+    let trimmed = text.trim();
+    let lower = trimmed.to_lowercase();
+    if token_every_basic_land_type_clause(&lower).is_ok() {
+        return ("", true);
+    }
+    for (pos, ch) in trimmed.char_indices() {
+        if ch != ' ' {
+            continue;
+        }
+        let candidate_lower = trimmed[pos + 1..].to_lowercase();
+        if token_every_basic_land_type_clause(&candidate_lower).is_ok() {
+            return (trimmed[..pos].trim_end(), true);
+        }
+    }
+    (text, false)
+}
+
 /// Strip a trailing "that's all colors" color clause from a token suffix.
 ///
 /// CR 105.1 + CR 105.2: a token that is "all colors" is each of the five
@@ -1519,6 +1559,9 @@ fn parse_token_name_terminator(input: &str) -> OracleResult<'_, ()> {
         // CR 111.4 + CR 105.2: "named Reliquary Dragon that's all colors" —
         // the color clause closes the descriptor, not the name.
         value((), preceded(tag(" "), token_all_colors_clause)),
+        // CR 205.3i + CR 305.6: "named Everywhere that is every basic land
+        // type" — the land-type clause closes the name.
+        value((), preceded(tag(" "), token_every_basic_land_type_clause)),
         value((), tag(".")),
         value((), eof),
     ))
@@ -3563,6 +3606,32 @@ mod tests {
             "Crow Storm token must be a Bird creature, got {types:?}"
         );
         assert_eq!(keywords, vec![Keyword::Flying]);
+    }
+
+    /// CR 205.3i + CR 305.6: Overlord of the Hauntwoods' Everywhere — the
+    /// land-type clause is not part of the name, and the token has all five
+    /// basic land types.
+    #[test]
+    fn named_land_token_that_is_every_basic_land_type() {
+        let text = "Create a tapped colorless land token named Everywhere that is every basic land type.";
+        let effect = try_parse_token(&text.to_lowercase(), text, &mut ParseContext::default())
+            .expect("Everywhere token must parse");
+        let Effect::Token {
+            name,
+            types,
+            colors,
+            tapped,
+            ..
+        } = effect
+        else {
+            panic!("expected Token effect, got {effect:?}");
+        };
+        assert_eq!(name, "Everywhere");
+        assert!(tapped);
+        assert!(colors.is_empty());
+        for expected in ["Land", "Plains", "Island", "Swamp", "Mountain", "Forest"] {
+            assert!(types.iter().any(|t| t == expected), "{expected} missing from {types:?}");
+        }
     }
 
     #[test]

@@ -2889,7 +2889,10 @@ fn mayhem_castable_from_graveyard(
     object_id: ObjectId,
 ) -> bool {
     was_discarded_this_turn(state, object_id)
-        && super::keywords::effective_mayhem_cost(state, object_id).is_some()
+        // CR 702.187c: bare Mayhem (`NoCost`) is a play permission with no
+        // alternative cost; its land is played (`graveyard_lands_playable_by_permission`).
+        && super::keywords::effective_mayhem_cost(state, object_id)
+            .is_some_and(|cost| !matches!(cost, ManaCost::NoCost))
         && state
             .objects
             .get(&object_id)
@@ -8693,6 +8696,29 @@ pub fn graveyard_lands_playable_by_permission(
             .into_iter()
             .map(|(land, source, _)| (land, source)),
     );
+
+    // CR 702.187c + CR 305.1: bare Mayhem — "You may play this card from your
+    // graveyard if you discarded it this turn" (Oscorp Industries). The land is
+    // its own permission source; timing and the land drop still apply.
+    for &gy_obj_id in state.graveyard_of(player_data.id) {
+        let Some(obj) = state.objects.get(&gy_obj_id) else {
+            continue;
+        };
+        if obj.owner == player
+            && obj
+                .card_types
+                .core_types
+                .contains(&crate::types::card_type::CoreType::Land)
+            && was_discarded_this_turn(state, gy_obj_id)
+            && matches!(
+                super::keywords::effective_mayhem_cost(state, gy_obj_id),
+                Some(ManaCost::NoCost)
+            )
+            && !results.iter().any(|(land, _)| *land == gy_obj_id)
+        {
+            results.push((gy_obj_id, gy_obj_id));
+        }
+    }
     results
 }
 

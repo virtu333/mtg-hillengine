@@ -1894,7 +1894,27 @@ pub fn parse_mana_spend_restriction(
         ));
     }
 
-    // "spend this mana only to activate abilities" -- activation-only
+    // "spend this mana only to activate abilities [of <quality> sources]" --
+    // activation-only. CR 106.6: a source qualifier ("abilities of land
+    // sources", Sunken Citadel) narrows the activations it can pay for, so it
+    // must not collapse to the unqualified `ActivateOnly`.
+    if let Ok((_, qualifier)) =
+        all_consuming(parse_activation_tail_after_or).parse(base_lower.as_str())
+    {
+        let restriction = match qualifier {
+            Some(ActivationQualifier::OfType(quality)) => {
+                ManaSpendRestriction::SpellTypeOrAbilityActivation {
+                    spell_type: quality,
+                    ability: AbilityActivationScope::OfSpellType,
+                }
+            }
+            Some(ActivationQualifier::Tagged(ability_tag)) => {
+                ManaSpendRestriction::ActivateTagged(ability_tag)
+            }
+            None => ManaSpendRestriction::ActivateOnly,
+        };
+        return Some((vec![restriction], vec![]));
+    }
     if nom_on_lower(base, &base_lower, |i| {
         value((), tag("to activate abilities")).parse(i)
     })

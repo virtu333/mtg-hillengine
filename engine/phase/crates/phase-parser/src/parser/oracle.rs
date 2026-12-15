@@ -7666,6 +7666,19 @@ fn parse_normalized_oracle_ir(
             }
         }
 
+        // CR 702.187c: bare "Mayhem" (no cost) is a play permission. MTGJSON names
+        // only "Mayhem", which the keyword-list slot below cannot turn into a
+        // keyword, so the line is claimed here first.
+        if lower_starts_with(&lower, "mayhem") {
+            if let Some(bare @ Keyword::Mayhem(crate::types::mana::ManaCost::NoCost)) =
+                parse_mayhem_keyword(&line)
+            {
+                emitter.keyword_at(item_line, bare);
+                i += 1;
+                continue;
+            }
+        }
+
         // Priority 1b: keyword-only line — extract any keywords for the union set
         // Guard: "{Keyword} abilities you activate cost {N} less" is a static ability,
         // not a keyword line. Don't let keyword extraction consume it.

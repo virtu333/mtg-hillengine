@@ -419,8 +419,26 @@ fn parse_keyword_mana_cost_line(line: &str, keyword: &'static str) -> Option<Man
 /// cost is extracted here from the card's Oracle text (the cost precedes the
 /// parenthesized reminder text). Mirrors `parse_harmonize_keyword`.
 pub(super) fn parse_mayhem_keyword(line: &str) -> Option<Keyword> {
-    let cost = parse_keyword_mana_cost_line(line, "mayhem ")?;
-    Some(Keyword::Mayhem(cost))
+    if let Some(cost) = parse_keyword_mana_cost_line(line, "mayhem ") {
+        return Some(Keyword::Mayhem(cost));
+    }
+    // CR 702.187c: bare "Mayhem" (Oscorp Industries) means "You may play this
+    // card from your graveyard if you discarded it this turn." It carries no
+    // cost; `ManaCost::NoCost` marks the play permission.
+    let lower = line.to_lowercase();
+    let ((), rest) = nom_on_lower(line, &lower, |i| value((), tag("mayhem")).parse(i))?;
+    let rest = rest.trim();
+    if rest.is_empty() {
+        return Some(Keyword::Mayhem(ManaCost::NoCost));
+    }
+    let lower_rest = rest.to_lowercase();
+    let ((), remainder) = nom_on_lower(rest, &lower_rest, |i| {
+        value((), delimited(char('('), take_until(")"), char(')'))).parse(i)
+    })?;
+    remainder
+        .trim()
+        .is_empty()
+        .then_some(Keyword::Mayhem(ManaCost::NoCost))
 }
 
 /// CR 702.24a: Dispatch a cumulative-upkeep cost text into a typed

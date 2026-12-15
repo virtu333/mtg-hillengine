@@ -4,17 +4,17 @@
   "manifest_id": "modern-meta-2026-12-14",
   "deck_digest": "7bdfc5761bca78e229d895d924a2b7a683889897f02d57e5c4e45c18d5fc6bc1",
   "phase_version": "0.145.0",
-  "phase_tree": "dabae72b75521bbbf36b9e11405eca54d467f7e6",
+  "phase_tree": "fdc28d9b1f77766a9a8c80d80b7b4dc5a53ce7cd-dirty",
   "mtgjson_version": "5.3.0+20261213",
-  "card_data_sha256": "e341baac407da15fa742aa1aef6982b39461b8db62eb81c0ed72bc4df8584ec4",
-  "coverage_data_sha256": "cee63cc8faff2a6667118918777bb41a7b96a6cdbbef63d9ca26eb51d6f70e44",
+  "card_data_sha256": "3c01a3c50691682a980e0c3f14a3cc9b8a2ca52a153f581603df9616b65151cb",
+  "coverage_data_sha256": "711f67dcc4f714303e3cfb42f1f3b2f1fec962a8fa3944d42321a147b60725a6",
   "cards": 272,
   "status_counts": {
     "checked": 7,
     "false-alarm": 2,
     "fixed": 8,
-    "gap": 8,
-    "supported": 247
+    "gap": 7,
+    "supported": 248
   },
   "team_status_counts": {},
   "not_legal": [],

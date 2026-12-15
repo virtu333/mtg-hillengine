@@ -270,9 +270,40 @@ group; the rest are listed below.
   from the chosen copy source at entry. Tests: `team_dominion_saboteur.rs` and
   a parser test.
 
-Still open from the review: Foggy Swamp Visions, Oscorp Industries, Open
-Communications, Timeline Culler, Dr. Leonard "Bones" McCoy, Dragonhawk,
-Captain Jean-Luc Picard, Overlord of the Hauntwoods and Sunken Citadel.
+- **Dr. Leonard "Bones" McCoy** (mode two): the export scheduled the end step
+  first and only then started watching for the death, and "it" in a mode
+  bound to McCoy. Now the death watcher comes first and names the mode's
+  chosen creature; when it dies, the return to the battlefield under its
+  owner's control with a +1/+1 counter is scheduled for the next end step and
+  takes the card that died (CR 603.7c, 400.7). The watcher no longer
+  snapshots the battlefield creature, which made it fizzle once the creature
+  died. The coverage check also stopped reading a "• Choose up to one …"
+  mode as a new modal header. Tests: `team_p2_cards.rs` (own creature,
+  opponent's creature returns to its owner, no death, another creature dying)
+  and parser tests.
+- **Dragonhawk, Fate's Tempest**: the end-step damage was always 2. It is now
+  2 for each card of that exile batch still in exile (CR 406.3, 603.7c); the
+  delayed trigger binds the batch when it is created, so a later exile can't
+  be counted. Tests: 0, 2 and 4 damage in `team_p2_cards.rs`.
+- **Captain Jean-Luc Picard**: the searched Spacecraft now enters with seven
+  charge counters (CR 122.1, 614.1c). The same fix gives Neoform its extra
+  +1/+1 counter. Test in `team_p2_cards.rs`.
+- **Overlord of the Hauntwoods**: the token name swallowed "that is every
+  basic land type"; Everywhere now has Plains, Island, Swamp, Mountain and
+  Forest (CR 305.6). Test in `team_p2_cards.rs`.
+- **Sunken Citadel**: "spend this mana only to activate abilities of land
+  sources" lost its qualifier and paid any ability. It now pays only abilities
+  of lands (CR 106.6). Same fix for Eumidian Lifeseed, Shang-Chi, Soldevi
+  Machinist and Steelswarm Operator (creature or artifact sources).
+- **Oscorp Industries**: bare Mayhem was dropped. It is now a play permission
+  (CR 702.187c): discarded this turn, the land can be played from the
+  graveyard with the normal land drop and timing, entering tapped and costing
+  2 life; it can't be played if it was milled or discarded on an earlier turn.
+  Tests in `team_p2_cards.rs`.
+
+Still open from the review: Foggy Swamp Visions (waterbend X cost), Open
+Communications (Beam me up) and Timeline Culler (graveyard warp with a life
+cost). Each needs a new casting route and comes in a separate change.
 
 ## Keeping up with upstream
 

@@ -4629,8 +4629,38 @@ mod tests {
         assert_eq!(etb.valid_card, Some(TargetFilter::SelfRef));
         let execute = etb.execute.as_deref().expect("modal body");
         assert_eq!(execute.mode_abilities.len(), 2);
-        // SHAPE only: the delayed death/return consumer belongs to phase 21.
-        // Its full-card coverage must stay unsupported at final projection.
+        // CR 603.7c + CR 400.7: the death watcher comes first and names the
+        // mode's own target; its body schedules the return for the next end
+        // step, carrying the +1/+1 counter.
+        use crate::types::ability::{DelayedTriggerCondition, Effect};
+        let protect = &execute.mode_abilities[1];
+        let watcher = protect.sub_ability.as_deref().expect("death watcher");
+        let Effect::CreateDelayedTrigger {
+            condition: DelayedTriggerCondition::WhenDies { filter, .. },
+            effect: on_death,
+            ..
+        } = watcher.effect.as_ref()
+        else {
+            panic!("expected WhenDies watcher, got {:?}", watcher.effect);
+        };
+        assert_eq!(*filter, TargetFilter::ParentTarget);
+        let Effect::CreateDelayedTrigger {
+            condition: DelayedTriggerCondition::AtNextPhase { .. },
+            effect: at_end,
+            ..
+        } = on_death.effect.as_ref()
+        else {
+            panic!("expected end-step return, got {:?}", on_death.effect);
+        };
+        assert!(matches!(
+            at_end.effect.as_ref(),
+            Effect::ChangeZone {
+                destination: crate::types::zones::Zone::Battlefield,
+                target: TargetFilter::ParentTarget,
+                enter_with_counters,
+                ..
+            } if enter_with_counters.len() == 1
+        ));
     }
 
     #[test]
