@@ -19,6 +19,7 @@ import {
   exportAuthoritativeGameStateZip,
 } from "../services/gameStateExport";
 import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
+import { togglePriorityHold } from "../game/priorityHold.ts";
 
 function isActivationKey(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
@@ -248,6 +249,18 @@ export function useKeyboardShortcuts({
           usePreferencesStore.getState().setPriorityPassingMode(
             holdsFullControl(usePreferencesStore.getState()) ? "Standard" : "FullControl",
           );
+          break;
+
+        case "h":
+        case "H":
+          // mtg-hillengine fork: the team table's hold-priority control. The
+          // next window that would pass by itself (your own spell or trigger
+          // on top) waits for you instead.
+          if (isSpectatorModeNow()) break;
+          if (!document.documentElement.hasAttribute("data-team-table")) break;
+          if (e.ctrlKey || e.metaKey || e.altKey) break;
+          e.preventDefault();
+          togglePriorityHold();
           break;
 
         case "z":

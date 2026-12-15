@@ -7,6 +7,7 @@ import { effectiveStackPressure } from "../../utils/stackThroughput";
 import { currentPass, needsBoundPass } from "../../viewmodel/passAdmission";
 import { shouldAutoPass } from "../autoPass";
 import { isAutomaticPassHeld } from "../automaticPassHold";
+import { holdsPriorityWindow, priorityWindowIdentity } from "../priorityHold.ts";
 import { dispatchAction } from "../dispatch";
 import { createAIController, type AISeatBinding } from "./aiController";
 import { createStaleStateWatchdog } from "../staleStateWatchdog";
@@ -104,6 +105,10 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     }
     const fullControl = holdsFullControl(usePreferencesStore.getState());
     if (!shouldAutoPass(gameState, waitingFor, fullControl, store.autoPassRecommended)) {
+      return null;
+    }
+    // mtg-hillengine fork: the player asked to stop at this window.
+    if (holdsPriorityWindow(priorityWindowIdentity(gameState, store.gameSessionGeneration))) {
       return null;
     }
     const actor = getPlayerId();

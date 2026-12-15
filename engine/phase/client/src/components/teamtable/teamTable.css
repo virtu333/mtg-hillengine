@@ -581,3 +581,5 @@ html[data-team-table] [data-board-choice-actions] button {
 
 /* Hang watchdog: a prompt is waiting on you and nothing on screen answers it. */
 .tt-stuck { position: absolute; right: 28px; bottom: 150px; z-index: 25; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--tt-panel); border: 1px solid var(--tt-line-2); font-size: 13px; color: var(--tt-text); }
+/* Keep lasting marks clear of a creature's P/T badge. */
+.tt-card:has(> .tt-pt) > .tt-tags { bottom: 20px; }

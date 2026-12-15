@@ -2208,6 +2208,10 @@ export interface GameObject {
    * only when true; the frontend does not read it (display only).
    */
   is_copy?: boolean;
+  /** Prepared (Strixhaven prepare cards): its prepare-spell copy waits in exile. Present only when true. */
+  prepared?: boolean;
+  /** On the prepare-spell copy in exile (or on the stack): the permanent it was prepared from. */
+  prepared_copy_source?: ObjectId | null;
   /**
    * CR 701.42a / CR 730.2: which keyword built this merged permanent (mirrors the
    * engine's `merge_kind`). Present only on a merged permanent. `"Meld"` marks a

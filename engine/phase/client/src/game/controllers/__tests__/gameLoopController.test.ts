@@ -351,6 +351,40 @@ describe("gameLoopController auto-pass authorization", () => {
     controller.dispose();
   });
 
+  it("keeps the window the player asked to stop at, then passes the next one", async () => {
+    const { usePriorityHold } = await import("../../priorityHold");
+    usePriorityHold.getState().arm();
+    const waitingFor = priority(0);
+    const withStack = (ids: number[]) => ({
+      ...stateFor(waitingFor, 0),
+      stack: ids.map((id) => buildStackEntry({ id, controller: 0 })),
+    });
+    storeState = { waitingFor, gameState: withStack([5]), autoPassRecommended: true };
+    const controller = createGameLoopController({ mode: "local" });
+    controller.start();
+
+    // The armed hold takes the first window that would pass by itself.
+    await vi.advanceTimersByTimeAsync(500);
+    const firstWindowPassed = dispatchAction.mock.calls.length;
+    const armedAfter = usePriorityHold.getState().armed;
+
+    // The same window stays held through unrelated store updates.
+    for (const notify of [...storeSubscribers]) notify();
+    await vi.advanceTimersByTimeAsync(500);
+    const sameWindowPassed = dispatchAction.mock.calls.length;
+
+    // A new window (the player cast something on top) passes as usual.
+    storeState = { waitingFor, gameState: withStack([5, 6]), autoPassRecommended: true };
+    for (const notify of [...storeSubscribers]) notify();
+    await vi.advanceTimersByTimeAsync(1000);
+    usePriorityHold.getState().cancel();
+    controller.dispose();
+    expect(firstWindowPassed).toBe(0);
+    expect(armedAfter).toBe(false);
+    expect(sameWindowPassed).toBe(0);
+    expect(dispatchAction).toHaveBeenCalledWith({ type: "PassPriority" });
+  });
+
   it("holds auto-pass while a card gesture is held and resumes on release", async () => {
     const waitingFor = priority(0);
     storeState = { waitingFor, gameState: stateFor(waitingFor, 0), autoPassRecommended: true };
