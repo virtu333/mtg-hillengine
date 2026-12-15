@@ -62,9 +62,23 @@ describe("Enter on the table", () => {
   it("leaves Enter to a card the player reached with the keyboard", () => {
     const { getByRole } = render(<Harness />);
     const card = getByRole("button", { name: "Watery Grave" });
-    card.focus();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      card.focus();
+    });
     enter(card);
     expect(armed()).toBe(0);
+  });
+
+  it("still passes to end of turn after a click left focus on a card", () => {
+    const { getByRole } = render(<Harness />);
+    const card = getByRole("button", { name: "Watery Grave" });
+    act(() => {
+      card.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      card.focus();
+    });
+    enter(card);
+    expect(armed()).toBe(1);
   });
 
   it("passes to end of turn once for a held Enter, not again on each repeat", () => {

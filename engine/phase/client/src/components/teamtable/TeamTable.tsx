@@ -141,7 +141,9 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   useEffect(() => {
     if (!openPanel) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // One Esc does one thing: the other table Esc handlers skip a handled key.
+      e.preventDefault();
       e.stopPropagation();
       setOpenPanel(null);
     };

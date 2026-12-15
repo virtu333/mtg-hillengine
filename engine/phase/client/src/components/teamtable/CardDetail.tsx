@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, Keyword } from "../../adapter/types.ts";
 import { useCardRulings, useEngineCardData } from "../../hooks/useEngineCardData.ts";
@@ -54,10 +54,22 @@ export function CardDetail() {
     detailId != null ? s.gameState?.derived?.battlefield_keyword_badges?.[String(detailId)] : undefined,
   );
 
+  // Focus moves to the close button while the detail is open and goes back
+  // to the card it was opened from.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const open = detailId != null && obj != null;
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    return () => before?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (detailId == null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
       e.stopPropagation();
       openDetail(null);
     };
@@ -82,7 +94,7 @@ export function CardDetail() {
   return (
     <>
       <div className="tt-detail-back" onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }} />
-      <div className="tt-detail" role="dialog" aria-label={hidden ? "Face-down card" : obj.name}>
+      <div className="tt-detail" role="dialog" aria-modal="true" aria-label={hidden ? "Face-down card" : obj.name}>
         <div className="tt-detail-face">
           <CardFace obj={obj} size="large" />
         </div>
@@ -92,7 +104,7 @@ export function CardDetail() {
               <span className="tt-detail-name">{hidden ? "Face down" : obj.name}</span>
               {!hidden && <span className="tt-detail-type">{typeLine(obj)}</span>}
             </div>
-            <button type="button" className="tt-detail-x" aria-label="Close" onClick={close}>×</button>
+            <button ref={closeRef} type="button" className="tt-detail-x" aria-label="Close" onClick={close}>×</button>
           </div>
           {content && (
             <>

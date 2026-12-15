@@ -30,19 +30,45 @@ function isActivationKey(key: string): boolean {
 const CONTROL = "button, a[href], summary, [role=button], [role=menuitem], [role=option], [role=checkbox], [role=radio], [role=tab], [role=switch]";
 
 /**
- * mtg-hillengine fork: a control the player reached with the keyboard owns
- * Enter, so Enter on a focused card plays that card instead of passing the
- * turn. A control that only holds focus because it was clicked (no visible
- * focus ring) leaves Enter to the game shortcut, as before.
+ * mtg-hillengine fork: the control the player moved focus to with the
+ * keyboard (Tab, arrows), if focus is still there. A control that took focus
+ * from a click is not it, so Enter after a click on a card still passes the
+ * turn instead of clicking that card again. Read at focus time: a browser
+ * marks any focused control `:focus-visible` once a key is pressed, so the
+ * keydown itself can't tell the two apart.
  */
+let lastInput: "keyboard" | "pointer" | null = null;
+let keyboardFocused: Element | null = null;
+
+function trackFocusOrigin(): () => void {
+  const onKey = () => {
+    lastInput = "keyboard";
+  };
+  const onPointer = () => {
+    lastInput = "pointer";
+    keyboardFocused = null;
+  };
+  const onFocusIn = (e: FocusEvent) => {
+    keyboardFocused = lastInput !== "pointer" && e.target instanceof Element ? e.target : null;
+  };
+  const onFocusOut = (e: FocusEvent) => {
+    if (e.target === keyboardFocused) keyboardFocused = null;
+  };
+  window.addEventListener("keydown", onKey, true);
+  window.addEventListener("pointerdown", onPointer, true);
+  window.addEventListener("focusin", onFocusIn, true);
+  window.addEventListener("focusout", onFocusOut, true);
+  return () => {
+    window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("pointerdown", onPointer, true);
+    window.removeEventListener("focusin", onFocusIn, true);
+    window.removeEventListener("focusout", onFocusOut, true);
+  };
+}
+
+/** A control the player reached with the keyboard owns Enter: Enter on a focused card plays that card. */
 function keyboardFocusedControl(target: EventTarget | null): boolean {
-  if (!(target instanceof Element) || target === document.body) return false;
-  if (!target.matches(CONTROL)) return false;
-  try {
-    return target.matches(":focus-visible");
-  } catch {
-    return false;
-  }
+  return target instanceof Element && target === keyboardFocused && target !== document.body && target.matches(CONTROL);
 }
 
 /**
@@ -498,6 +524,7 @@ export function useKeyboardShortcuts({
     };
     const blurHandler = () => suppressedKeys.clear();
 
+    const stopTrackingFocus = trackFocusOrigin();
     window.addEventListener("keydown", captureHeldKeyHandler, true);
     window.addEventListener("keyup", keyupHandler, true);
     window.addEventListener("blur", blurHandler);
@@ -505,6 +532,7 @@ export function useKeyboardShortcuts({
     return () => {
       unsubscribeWindow();
       mounted = false;
+      stopTrackingFocus();
       window.removeEventListener("keydown", captureHeldKeyHandler, true);
       window.removeEventListener("keydown", handler);
       window.removeEventListener("keyup", keyupHandler, true);

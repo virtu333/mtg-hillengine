@@ -302,22 +302,14 @@ pub(crate) fn handle_select_modes(
             &target_slots,
             &pending.target_constraints,
         )?;
-        let mut pending_sel =
-            PendingCast::new(pending.object_id, pending.card_id, resolved, total_cost);
-        pending_sel.base_cost = pending.base_cost.clone();
-        pending_sel.declared_mana_additions = pending.declared_mana_additions.clone();
-        pending_sel.target_constraints = pending.target_constraints;
-        pending_sel.casting_variant = pending.casting_variant;
-        pending_sel.alternative_cost_keyword = pending.alternative_cost_keyword.clone();
-        pending_sel.casting_permission_index = pending.casting_permission_index;
-        pending_sel.origin_zone = pending.origin_zone;
-        pending_sel.linked_exile = pending.linked_exile;
-        pending_sel.additional_cost_flow = pending.additional_cost_flow;
-        pending_sel.deferred_target_selection = pending.deferred_target_selection;
+        // CR 601.2c: the cast continues exactly as announced (payment mode,
+        // timing permission, origin, costs decided so far); only the chosen
+        // modes' ability, its cost and the modes themselves are new. This is
+        // the same pending cast the auto-targeted branch above carries on.
+        let mut pending_sel = pending;
+        pending_sel.ability = Box::new(resolved);
+        pending_sel.cost = total_cost;
         pending_sel.chosen_modes = sorted_indices.clone();
-        pending_sel.additional_cost_decided = pending.additional_cost_decided;
-        pending_sel.declared_kickers_to_pay = pending.declared_kickers_to_pay;
-        pending_sel.declined_kickers = pending.declined_kickers;
         // CR 601.2c + CR 115.1: target declaration belongs to the controller by
         // default, but the FIRST slot may route its announcement to another player
         // ("of an opponent's choice"). For this card class slot 0 is the
@@ -327,12 +319,6 @@ pub(crate) fn handle_select_modes(
             .first()
             .and_then(|slot| slot.chooser)
             .unwrap_or(controller);
-        pending_sel.activation_cost = pending.activation_cost;
-        pending_sel.activation_ability_index = pending.activation_ability_index;
-        pending_sel.activation_cost_snapshot = pending.activation_cost_snapshot;
-        pending_sel.pending_loyalty_activation_player = pending.pending_loyalty_activation_player;
-        pending_sel.activation_residual = pending.activation_residual;
-        pending_sel.activation_target_selection = pending.activation_target_selection;
         return Ok(WaitingFor::TargetSelection {
             player: initial_player,
             pending_cast: Box::new(pending_sel),

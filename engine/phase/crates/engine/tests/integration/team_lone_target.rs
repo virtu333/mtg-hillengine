@@ -213,3 +213,57 @@ fn fixed_stops_still_declares_a_lone_opponent_target() {
     ));
     assert_eq!(stack_top_targets(&runner), vec![TargetRef::Player(P1)]);
 }
+
+#[test]
+fn fixed_stops_keeps_the_payment_choice_of_a_modal_spell_that_asks_for_its_target() {
+    // Orzhov Charm, "destroy target creature" mode, at the lone Grizzly Bears:
+    // the caster who chose to pay by hand still pays by hand after picking it.
+    let Some(Board {
+        mut runner,
+        card: charm,
+        creature: bears,
+    }) = board("Orzhov Charm", Zone::Hand, true)
+    else {
+        return;
+    };
+
+    let card_id = runner.state().objects[&charm].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: charm,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Manual,
+        })
+        .expect("the cast is accepted");
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::ModeChoice { .. }),
+        "Orzhov Charm asks for its mode: {:?}",
+        runner.state().waiting_for
+    );
+    runner
+        .act(GameAction::SelectModes { indices: vec![1] })
+        .expect("choose the destroy mode");
+    assert!(
+        asks_for(&runner, bears),
+        "the caster picks the lone target: {:?}",
+        runner.state().waiting_for
+    );
+    match &runner.state().waiting_for {
+        WaitingFor::TargetSelection { pending_cast, .. } => {
+            assert_eq!(pending_cast.payment_mode, CastPaymentMode::Manual);
+        }
+        other => panic!("expected the target prompt, got {other:?}"),
+    }
+
+    runner
+        .act(GameAction::ChooseTarget {
+            target: Some(TargetRef::Object(bears)),
+        })
+        .expect("choose the target");
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::ManaPayment { .. }),
+        "paying by hand stops at the payment step: {:?}",
+        runner.state().waiting_for
+    );
+}

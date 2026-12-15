@@ -233,6 +233,7 @@ export const TableCard = memo(function TableCard({
       className={classes}
       style={cardStyle}
       aria-label={obj.name}
+      aria-pressed={selected || undefined}
       data-object-id={obj.id}
       data-motion-members={members && members.length > 1 ? members.join(" ") : undefined}
       onPointerDown={(event) => {

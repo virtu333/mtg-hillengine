@@ -104,7 +104,8 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
   useEffect(() => {
     if (liftedId == null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || useTableStore.getState().openPanel || useTableStore.getState().detailId != null) return;
+      if (e.key !== "Escape" || e.defaultPrevented || useTableStore.getState().openPanel || useTableStore.getState().detailId != null) return;
+      e.preventDefault();
       e.stopPropagation();
       lift(null);
     };

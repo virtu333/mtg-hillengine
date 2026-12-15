@@ -117,6 +117,25 @@ describe("picking up a hand card", () => {
     expect(dispatchMock).toHaveBeenCalledWith(cast);
   });
 
+  it("keeps the card up when the same Esc already closed a panel", () => {
+    priorityWithSiren();
+    const { container } = render(<Hand playerId={0} stageWidth={1440} top={722} />);
+    // Stands in for the panel's own Esc handler, registered before the card was picked up.
+    const panelEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", panelEsc, true);
+    const card = container.querySelector(`.tt-hand [data-object-id="${SIREN}"]`) as HTMLElement;
+    fireEvent.click(card);
+    fireEvent.keyDown(window, { key: "Escape" });
+    window.removeEventListener("keydown", panelEsc, true);
+    expect(useTableStore.getState().liftedId).toBe(SIREN);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(useTableStore.getState().liftedId).toBeNull();
+  });
+
   it("puts the card back when priority moves on", () => {
     priorityWithSiren();
     const { container } = render(<Hand playerId={0} stageWidth={1440} top={722} />);
