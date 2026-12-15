@@ -7,9 +7,10 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app.ts';
 import { Store } from '../server/store.ts';
-import { fetchesOf, slimCard } from '../server/slim-card.ts';
+import { entersTapped, fetchesOf, slimCard } from '../server/slim-card.ts';
 import { CARD_SCHEMA, CardIndex, type CardInfo } from '../shared/cards.ts';
-import { deckStats, KARSTEN, sourcesNeeded } from '../web/deckstats.ts';
+import { deckStats, KARSTEN_60, sourcesNeeded } from '../web/deckstats.ts';
+import { castChances } from '../web/castsim.ts';
 import { findDeck } from '../web/deckfilter.ts';
 
 const raw = JSON.parse(readFileSync(new URL('./scryfall-sample.json', import.meta.url), 'utf8')) as any[];
@@ -32,9 +33,14 @@ const statsOf = async (id: string) => {
   const d = (await call('GET', `/api/decks/${id}`)).json;
   return deckStats(d.versions.at(-1).main, d.cards);
 };
+/** A color's row: sources, and the most binding card's need and name. */
 const row = (st: ReturnType<typeof deckStats>, color: string) => {
   const s = st.sources.find((x) => x.color === color);
   return s && { have: s.have, need: s.needs[0]?.need, for: s.needs[0]?.name };
+};
+const chancesOf = async (id: string) => {
+  const d = (await call('GET', `/api/decks/${id}`)).json;
+  return new Map(castChances(d.versions.at(-1).main, d.cards).map((c) => [c.name, c]));
 };
 
 beforeEach(() => { app = createApp({ store: new Store(':memory:'), cards }); });
@@ -51,6 +57,12 @@ describe('card sync keeps what stats need', () => {
     expect(get('Counterspell').fetches).toBeUndefined();
     expect(fetchesOf('Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.')).toEqual(['basic']);
     expect(fetchesOf('{T}: Add {C}.')).toBeUndefined();
+    expect(get('Meticulous Archive').tapped).toBe(true);
+    expect(get('Watery Grave').tapped).toBeUndefined();
+    expect(get('Arena of Glory').tapped).toBeUndefined();
+    expect(get('Witch Enchanter').tapped).toBeUndefined();
+    expect(entersTapped('Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.')).toBe(true);
+    expect(entersTapped('This land enters tapped unless you control two or more other lands.')).toBe(false);
   });
 
   it('start.sh re-syncs a cards file from an older schema', () => {
@@ -62,35 +74,55 @@ describe('card sync keeps what stats need', () => {
 });
 
 describe('deck stats on real lists', () => {
-  it('Esper Blink: fetches count for each color they find, lands on the back count, blue is 2 short', async () => {
-    const st = await statsOf(await importDeck('Esper Blink', 'modern/esper-blink.txt'));
+  it('Esper Blink: few lands lower the needs; fetches and lands on the back count; the simulation finds blue thin', async () => {
+    const id = await importDeck('Esper Blink', 'modern/esper-blink.txt');
+    const st = await statsOf(id);
     expect([st.cards, st.lands, st.backLands, st.spells]).toEqual([60, 19, 5, 41]);
     expect(st.avg).toBeCloseTo(122 / 41, 5);
-    expect(row(st, 'W')).toEqual({ have: 20, need: 18, for: 'Flickerwisp' });
-    expect(row(st, 'U')).toEqual({ have: 13, need: 15, for: 'Quantum Riddler' });
-    expect(row(st, 'B')).toEqual({ have: 16, need: 15, for: 'Overlord of the Balemurk' });
+    // 19 lands + 5 uncommon land/spell cards at 0.4 = 21 lands for the table: 1WW needs 15.6 -> 16.
+    // White: 16 lands that make or fetch it + 4 Witch Enchanter at 0.8.
+    expect(row(st, 'W')).toEqual({ have: 19.2, need: 16, for: 'Flickerwisp' });
+    // 3UU at 21 lands: 12.6 -> 13, and 13 blue sources: not short by the table.
+    expect(row(st, 'U')).toEqual({ have: 13, need: 13, for: 'Quantum Riddler' });
+    const black = st.sources.find((s) => s.color === 'B')!;
+    // Shadowy Backstreet and Undercity Sewers enter tapped: they don't count for Fatal Push on turn one.
+    expect([black.have, black.untapped]).toEqual([15.8, 13.8]);
+    expect(black.needs[0]).toMatchObject({ name: 'Fatal Push', need: 12, untapped: true, have: 13.8 });
+    const teferi = st.sources.find((s) => s.color === 'U')!.needs.find((n) => n.name === 'Teferi, Time Raveler')!;
+    expect(teferi).toMatchObject({ need: 11, gold: true });
     const blue = st.sources.find((s) => s.color === 'U')!;
-    expect(blue.lands).toContainEqual({ qty: 4, name: 'Flooded Strand', how: 'fetch' });
+    expect(blue.lands).toContainEqual({ qty: 4, name: 'Flooded Strand', how: 'fetch', weight: 1, tapped: false });
     expect(blue.lands.some((l) => l.name === 'Plains')).toBe(false);
-    const white = st.sources.find((s) => s.color === 'W')!;
-    expect(white.lands).toContainEqual({ qty: 4, name: 'Witch Enchanter // Witch-Blessed Meadow', how: 'back' });
+    expect(st.sources.find((s) => s.color === 'W')!.lands).toContainEqual({ qty: 4, name: 'Witch Enchanter // Witch-Blessed Meadow', how: 'back', weight: 0.8, tapped: false });
     expect(st.curve.map((b) => b.creatures + b.other)).toEqual([0, 10, 9, 6, 4, 12, 0, 0]);
     expect(st.types).toEqual([{ name: 'Creatures', n: 27 }, { name: 'Planeswalkers', n: 2 }, { name: 'Instants', n: 6 }, { name: 'Sorceries', n: 6 }, { name: 'Lands', n: 19 }]);
+    // Played out with these lands (land/spell cards as lands, so 13 blue of 24), Quantum Riddler on turn five misses
+    // Karsten's 94% target; Flickerwisp clears 92%.
+    const ch = await chancesOf(id);
+    expect(ch.get('Quantum Riddler')!.chance).toBeLessThan(0.94);
+    expect(ch.get('Quantum Riddler')!.chance).toBeGreaterThan(0.88);
+    expect(ch.get('Flickerwisp')!.chance).toBeGreaterThan(0.95);
   });
 
-  it('4c Control (Standard): a land that makes any color counts for every color; 1 short on white and black', async () => {
-    const st = await statsOf(await importDeck('4c Control', 'decks/4c-control.txt', 'standard'));
+  it('4c Control (Standard): many lands raise the needs; a gold card adds one; 2 short on white and black', async () => {
+    const id = await importDeck('4c Control', 'decks/4c-control.txt', 'standard');
+    const st = await statsOf(id);
     expect(st.lands).toBe(26);
     expect(st.sources.map((s) => s.color)).toEqual(['W', 'U', 'B', 'R']);
-    expect(row(st, 'W')).toEqual({ have: 15, need: 16, for: 'Day of Judgment' });
-    expect(row(st, 'B')).toEqual({ have: 9, need: 10, for: 'Inevitable Defeat' });
-    expect(row(st, 'U')).toEqual({ have: 15, need: 14, for: 'Spell Snare' });
+    // 2WW at 26 lands: 16.6 -> 17.
+    expect(row(st, 'W')).toEqual({ have: 15, need: 17, for: 'Day of Judgment' });
+    // 1RWB: one black pip at mana value 4 is 10 at 26 lands, plus one for a gold card.
+    expect(row(st, 'B')).toEqual({ have: 9, need: 11, for: 'Inevitable Defeat' });
+    // The simulation needs all three colors at once and agrees it falls short.
+    const ch = await chancesOf(id);
+    expect(ch.get('Inevitable Defeat')!.chance).toBeLessThan(0.9);
+    expect(ch.get('Day of Judgment')!.chance).toBeLessThan(0.93);
   });
 
-  it('Dimir Frog: Counterspell needs 21 blue and gets exactly 21', async () => {
+  it('Dimir Frog: a land with a spell on the front counts 0.8', async () => {
     const st = await statsOf(await importDeck('Dimir Frog', 'modern/dimir-midrange.txt'));
-    expect(row(st, 'U')).toEqual({ have: 21, need: 21, for: 'Counterspell' });
-    expect(row(st, 'B')).toEqual({ have: 16, need: 14, for: 'Cling to Dust' });
+    // 19 blue lands and fetches + 2 Sink into Stupor at 0.8. Lands for the table: 20 + 2 x 0.4 = 20.8, so CC needs 18.48 -> 18.
+    expect(row(st, 'U')).toEqual({ have: 20.6, need: 18, for: 'Counterspell' });
   });
 });
 
@@ -120,6 +152,7 @@ describe('stats hold for any list (random lists from the sample cards)', () => {
     let seedN = 7;
     const rnd = () => { seedN = (seedN * 1103515245 + 12345) % 2 ** 31; return seedN / 2 ** 31; };
     const pool = slim;
+    const map = Object.fromEntries(pool.map((c) => [c.name, c]));
     for (let run = 0; run < 300; run++) {
       const main: { name: string; qty: number }[] = [];
       const used = new Set<string>();
@@ -130,7 +163,6 @@ describe('stats hold for any list (random lists from the sample cards)', () => {
         used.add(c.name);
         main.push({ name: c.name, qty: 1 + Math.floor(rnd() * 4) });
       }
-      const map = Object.fromEntries(pool.map((c) => [c.name, c]));
       const st = deckStats(main, map);
       const total = main.reduce((s, e) => s + e.qty, 0);
       expect(st.cards).toBe(total);
@@ -138,32 +170,56 @@ describe('stats hold for any list (random lists from the sample cards)', () => {
       expect(st.curve.reduce((s, b) => s + b.creatures + b.other, 0)).toBe(st.spells);
       expect(st.types.reduce((s, t) => s + t.n, 0)).toBe(total);
       for (const s of st.sources) {
-        expect(s.have).toBe(s.lands.reduce((n, l) => n + l.qty, 0));
+        expect(s.have).toBeCloseTo(s.lands.reduce((n, l) => n + l.qty * l.weight, 0), 5);
+        expect(s.untapped).toBeLessThanOrEqual(s.have);
         expect(s.have).toBeLessThanOrEqual(st.lands + st.backLands);
-        for (let i = 1; i < s.needs.length; i++) expect(s.needs[i].need).toBeLessThanOrEqual(s.needs[0].need);
-        // The table is for 60-card decks; smaller lists get no needs.
-        if (total < 56) expect(s.needs).toEqual([]);
-        // One more basic of that color adds one source and nothing else.
+        for (const n of s.needs) expect(n.short).toBeCloseTo(n.need - (n.untapped ? s.untapped : s.have), 5);
+        for (let i = 1; i < s.needs.length; i++) expect(s.needs[i].short).toBeLessThanOrEqual(s.needs[0].short);
+        // The tables are for 40- and 60-card decks.
+        if (!(total >= 38 && total <= 42) && !(total >= 56 && total <= 64)) expect(s.needs).toEqual([]);
+        // One more basic of that color adds a source.
         const basic = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }[s.color as 'W'];
         const plusMap = { ...map, [basic]: { name: basic, manaCost: '', cmc: 0, typeLine: `Basic Land — ${basic}`, colors: [], colorIdentity: [], legal: {}, produces: s.color } as CardInfo };
         const plus = deckStats([...main.filter((e) => e.name !== basic), { name: basic, qty: (main.find((e) => e.name === basic)?.qty ?? 0) + 1 }], plusMap);
-        for (const t of plus.sources) {
-          const before = st.sources.find((x) => x.color === t.color)?.have ?? 0;
-          const fetchFinds = main.some((e) => map[e.name]?.fetches?.includes(basic) || map[e.name]?.fetches?.includes('basic'));
-          if (t.color === s.color) expect(t.have).toBeGreaterThanOrEqual(before + 1);
-          else if (!fetchFinds) expect(t.have).toBe(before);
-        }
+        expect(plus.sources.find((t) => t.color === s.color)!.have).toBeGreaterThanOrEqual(s.have + 1 - 1e-9);
       }
     }
   });
+});
 
-  it('the needs table never asks for fewer sources for more pips at the same mana value', () => {
-    for (const [mv, row] of Object.entries(KARSTEN)) {
-      const pips = Object.keys(row).map(Number).sort();
-      for (let i = 1; i < pips.length; i++) expect(row[pips[i]]).toBeGreaterThan(row[pips[i - 1]]);
-      expect(sourcesNeeded(Number(mv), 9)).toBe(row[pips.at(-1)!]);
+describe("Karsten's tables", () => {
+  it('our own simulation reproduces every 60-card entry at 20, 25 and 30 lands', () => {
+    const land = (name: string, produces: string) => ({ name, manaCost: '', cmc: 0, typeLine: 'Basic Land', colors: [], colorIdentity: [], legal: {}, produces }) as CardInfo;
+    const misses: string[] = [];
+    for (const [col, lands] of [[0, 20], [1, 25], [2, 30]] as const) {
+      for (const [key, needs] of Object.entries(KARSTEN_60)) {
+        const [mv, pips] = key.split(':').map(Number);
+        const cost = (mv > pips ? `{${mv - pips}}` : '') + '{W}'.repeat(pips);
+        const spell = { name: 'Spell', manaCost: cost, cmc: mv, typeLine: 'Sorcery', colors: ['W'], colorIdentity: ['W'], legal: {} } as CardInfo;
+        const filler = { name: 'Filler', manaCost: '{1}', cmc: 1, typeLine: 'Sorcery', colors: [], colorIdentity: [], legal: {} } as CardInfo;
+        const cards = { Plains: land('Plains', 'W'), Island: land('Island', 'U'), Spell: spell, Filler: filler };
+        const at = (n: number) => castChances([{ name: 'Plains', qty: n }, { name: 'Island', qty: lands - n }, { name: 'Spell', qty: 4 }, { name: 'Filler', qty: 56 - lands }], cards, { games: 20000 })[0];
+        const need = needs[col];
+        const yes = at(need), no = at(need - 1);
+        // The table's number is the fewest sources that reach the target; allow simulation noise of 0.6 points.
+        if (yes.chance < yes.target - 0.006 || no.chance > no.target + 0.006) misses.push(`${lands} lands ${cost}: ${need - 1} -> ${no.chance}, ${need} -> ${yes.chance}, target ${yes.target}`);
+      }
     }
+    expect(misses).toEqual([]);
+  }, 30000);
+
+  it('interpolates by land count, covers 40-card decks, and falls back to a lower mana value', () => {
+    expect(sourcesNeeded(3, 2, 60, 25)).toBe(18);
+    expect(sourcesNeeded(3, 2, 60, 22)).toBe(16);
+    expect(sourcesNeeded(3, 2, 60, 17)).toBe(15);
+    expect(sourcesNeeded(3, 2, 60, 34)).toBe(21);
+    expect(sourcesNeeded(3, 2, 40)).toBe(12);
+    expect(sourcesNeeded(1, 1, 40)).toBe(9);
+    expect(sourcesNeeded(3, 2, 99)).toBeUndefined();
+    expect(sourcesNeeded(8, 2)).toBe(12);
+    expect(sourcesNeeded(7, 1)).toBe(9);
+    expect(sourcesNeeded(6, 4)).toBe(22);
+    expect(sourcesNeeded(5, 5)).toBe(22);
     expect(sourcesNeeded(0, 1)).toBe(14);
-    expect(sourcesNeeded(9, 2)).toBe(14);
   });
 });

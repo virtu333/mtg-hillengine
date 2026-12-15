@@ -305,11 +305,11 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .type-row .num { width: 24px; text-align: right; }
 .track, .meter { position: relative; flex: 1; height: 8px; background: #F0EFEA; border-radius: 4px; }
 .track i { display: block; height: 8px; border-radius: 4px; background: #9C9A94; }
-.meter { max-width: 140px; }
+.meter { max-width: 80px; }
 .meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #9C9A94; }
 .meter i.short { background: #D9895B; }
 .meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
-.src-grid { display: grid; grid-template-columns: 90px minmax(0, 1fr) 96px minmax(0, 1.4fr); gap: 0 12px; align-items: center; }
+.src-grid { display: grid; grid-template-columns: 80px 130px 112px minmax(0, 1fr) 70px; gap: 0 12px; align-items: center; white-space: nowrap; }
 .src-head { padding: 0 8px 4px; }
 .src-row { border-top: 1px solid var(--line); }
 .src-row > button { width: 100%; min-height: 44px; padding: 0 8px; border: none; background: transparent; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; }
@@ -317,4 +317,4 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .src-detail { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 4px 8px 14px 110px; }
 .src-detail > div { flex: 1 1 200px; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-@media (max-width: 640px) { .src-detail { padding-left: 8px; } .src-grid { grid-template-columns: 80px minmax(0, 1fr) 80px; } .src-grid > :nth-child(4) { display: none; } }
+@media (max-width: 640px) { .src-detail { padding-left: 8px; } .src-grid { grid-template-columns: 80px minmax(0, 1fr) 96px 52px; } .src-grid > :nth-child(4) { display: none; } }

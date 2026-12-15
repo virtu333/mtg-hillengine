@@ -26,6 +26,14 @@ export function fetchesOf(oracle: string): string[] | undefined {
   return /\bbasic land\b/i.test(what) ? ['basic'] : undefined;
 }
 
+/**
+ * Whether a land always enters tapped: "This land enters tapped." yes; "...tapped unless you control a Mountain."
+ * and shock lands' "If you don't, it enters tapped." no. A fetch that puts its land onto the battlefield tapped, yes.
+ */
+export function entersTapped(oracle: string): boolean {
+  return oracle.split(/(?<=\.)\s+|\n/).some((s) => /\b(enters|onto the battlefield) (the battlefield )?tapped\b/i.test(s) && !/\bunless\b|^\s*If\b|\byou may\b/i.test(s));
+}
+
 /** One Scryfall Oracle Cards entry -> the slim record the workspace keeps, or null for cards it skips. */
 export function slimCard(c: any): CardInfo | null {
   if (c.layout === 'token' || c.layout === 'double_faced_token' || c.layout === 'emblem' || c.layout === 'art_series') return null;
@@ -58,10 +66,14 @@ export function slimCard(c: any): CardInfo | null {
   if (lim !== undefined) info.copyLimit = lim;
   const produces = 'WUBRG'.split('').filter((x) => (c.produced_mana ?? []).includes(x)).join('');
   if (produces) info.produces = produces;
-  if (c.layout === 'modal_dfc') info.mdfc = true;
+  if (c.layout === 'modal_dfc') {
+    info.mdfc = true;
+    if (c.rarity === 'mythic') info.mythic = true;
+  }
   if (/\bLand\b/.test(typeLine)) {
     const f = fetchesOf(oracle);
     if (f) info.fetches = f;
+    if (entersTapped(oracle)) info.tapped = true;
   }
   return info;
 }

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CardInfo, Entry } from './types.ts';
 import { ManaCost, useCardPreview } from './decklist.tsx';
-import { COLOR_NAMES, COLORS, deckStats, type DeckStats } from './deckstats.ts';
+import { COLOR_NAMES, COLORS, deckStats, type Need } from './deckstats.ts';
+import { castChances, type CastChance } from './castsim.ts';
 import { Hint, Term } from './ui.tsx';
 
 type Cards = Record<string, CardInfo>;
@@ -26,7 +27,10 @@ export function ColorFilter({ value, onChange }: { value: string[]; onChange: (v
   );
 }
 
-const shortBy = (s: DeckStats['sources'][number]) => (s.needs[0] ? s.needs[0].need - s.have : 0);
+/** Sources as counted: whole, or to one decimal when partial sources count. */
+const src = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+const needTip = (n: Need) => [n.untapped && 'A one-drop: only lands that enter untapped count.', n.gold && 'A gold card: one more than the table, as Karsten suggests.'].filter(Boolean).join(' ');
 
 /** One line above the decklist: average mana value and sources per color, a short color in warn. */
 export function StatsSummary({ main, cards, onOpen }: { main: Entry[]; cards: Cards; onOpen: () => void }) {
@@ -36,10 +40,11 @@ export function StatsSummary({ main, cards, onOpen }: { main: Entry[]; cards: Ca
     <button type="button" className="link stats-line" onClick={onOpen} aria-label="Open stats">
       <span>Avg {fmt(st.avg)}</span>
       {st.sources.map((s) => {
-        const short = shortBy(s);
+        const top = s.needs[0];
+        const short = top && top.short > 0;
         return (
-          <span key={s.color} className={short > 0 ? 'warn' : ''} title={`${COLOR_NAMES[s.color]}: ${s.have} sources${short > 0 ? `, ${s.needs[0].need} suggested for ${s.needs[0].name}` : ''}`}>
-            <Pip c={s.color} /> {s.have}
+          <span key={s.color} className={short ? 'warn' : ''} title={`${COLOR_NAMES[s.color]}: ${src(s.have)} sources${short ? `, ${top.need}${top.untapped ? ' untapped' : ''} suggested for ${top.name}` : ''}`}>
+            <Pip c={s.color} /> {src(s.have)}
           </span>
         );
       })}
@@ -53,6 +58,19 @@ export function StatsTab({ main, cards }: { main: Entry[]; cards: Cards }) {
   const [mv, setMv] = useState(tallest.mv);
   const [open, setOpen] = useState<string | null>(null);
   const { handlers, node } = useCardPreview(cards);
+  // The simulation takes a moment on a big deck; show the tab first.
+  const [chances, setChances] = useState<Map<string, CastChance> | null>(null);
+  useEffect(() => {
+    setChances(null);
+    const t = setTimeout(() => setChances(new Map(castChances(main, cards).map((c) => [c.name, c]))), 30);
+    return () => clearTimeout(t);
+  }, [main, cards]);
+  const chance = (name?: string) => {
+    const c = name ? chances?.get(name) : undefined;
+    if (!name || !chances) return <span className="muted">{name && '…'}</span>;
+    if (!c) return <span className="muted">–</span>;
+    return <span className={c.chance < c.target ? 'warn' : ''} title={`Cast on curve in ${pct(c.chance)} of ${c.games.toLocaleString()} games with enough lands. Target ${pct(c.target)}.`}>{pct(c.chance)}</span>;
+  };
   const max = Math.max(...st.curve.map((b) => b.creatures + b.other), 1);
   const bar = st.curve[mv];
   const maxType = Math.max(...st.types.map((t) => t.n), 1);
@@ -102,7 +120,7 @@ export function StatsTab({ main, cards }: { main: Entry[]; cards: Cards }) {
       </div>
 
       <div className="stats-row">
-        <div className="col" style={{ flex: '1 1 220px', gap: 8 }}>
+        <div className="col" style={{ flex: '1 1 220px', maxWidth: 300, gap: 8 }}>
           <h3 className="stats-h">Types</h3>
           {st.types.map((t) => (
             <div key={t.name} className="type-row small">
@@ -111,38 +129,41 @@ export function StatsTab({ main, cards }: { main: Entry[]; cards: Cards }) {
           ))}
         </div>
         {st.sources.length > 0 && (
-          <div className="col" style={{ flex: '2 1 420px', gap: 0 }}>
+          <div className="col" style={{ flex: '999 1 520px', gap: 0 }}>
             <div className="bar" style={{ alignItems: 'baseline', marginBottom: 8 }}>
               <h3 className="stats-h"><Term tip="Lands that make each color. A fetch land counts for each color it can find; a card with a land on the back counts.">Colored sources</Term></h3>
               <div className="grow" />
               <a className="small" href={KARSTEN_URL} target="_blank" rel="noreferrer">Karsten's numbers</a>
             </div>
-            <div className="src-grid small muted src-head"><span>Color</span><span>Sources</span><span><Term tip="Sources Frank Karsten suggests to cast the card on curve about 9 times in 10 (2022 tables, 60-card decks).">Needed</Term></span><span>For</span></div>
+            <div className="src-grid small muted src-head"><span>Color</span><span>Sources</span><span><Term tip="Sources Frank Karsten suggests to cast the card on curve about 9 times in 10 (2022 tables, adjusted for this deck's land count).">Needed</Term></span><span>For</span><span><Term tip="How often this deck casts the card on curve, given enough lands, over 10,000 games played out with these exact lands and Karsten's mulligan rule. Orange: below his target, 89% plus the mana value.">On curve</Term></span></div>
             {st.sources.map((s) => {
               const top = s.needs[0];
-              const short = shortBy(s);
+              const short = top && top.short > 0 ? top.short : 0;
               const isOpen = open === s.color;
               return (
                 <div key={s.color} className="src-row">
                   <button type="button" className="src-grid" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.color)}>
                     <span className="bar" style={{ gap: 8 }}><Pip c={s.color} size={15} />{COLOR_NAMES[s.color]}</span>
                     <span className="bar" style={{ gap: 10 }}>
-                      <strong className={`num${short > 0 ? ' warn' : ''}`}>{s.have}</strong>
+                      <strong className={`num${short > 0 ? ' warn' : ''}`}>{src(s.have)}</strong>
                       <span className="meter"><i className={short > 0 ? 'short' : ''} style={{ width: `${Math.min(100, Math.round(100 * s.have / 26))}%` }} />{top && <b style={{ left: `${Math.round(100 * top.need / 26)}%` }} />}</span>
                     </span>
-                    <span className="num">{top ? top.need : '–'}{short > 0 && <span className="warn"> · {short} short</span>}</span>
+                    <span className="num" title={top ? needTip(top) : undefined}>{top ? top.need : '–'}{top?.untapped && <span className="muted"> untapped</span>}{short > 0 && <span className="warn"> · {src(short)} short</span>}</span>
                     <span className="bar" style={{ gap: 6, minWidth: 0, flexWrap: 'nowrap' }}>{top && <><span className="ellipsis">{top.name}</span><ManaCost cost={top.cost} /></>}</span>
+                    <span className="num">{chance(top?.name)}</span>
                   </button>
                   {isOpen && (
                     <div className="src-detail small">
                       <div className="col" style={{ gap: 3 }}>
                         <span className="muted">Counted</span>
-                        {s.lands.length ? s.lands.map((l) => <span key={l.name}>{l.qty} {l.name}{l.how && <span className="muted">{l.how === 'fetch' ? ' · fetch' : ' · land on back'}</span>}</span>) : <span className="muted">No lands make it.</span>}
+                        {s.lands.length ? s.lands.map((l) => (
+                          <span key={l.name}>{l.qty} {l.name}<span className="muted">{[l.how === 'fetch' && 'fetch', l.how === 'back' && 'land on back', l.tapped && 'enters tapped', l.weight < 1 && `counts ${src(Math.round(l.weight * 100) / 100)} each`].filter(Boolean).map((t) => ` · ${t}`).join('')}</span></span>
+                        )) : <span className="muted">No lands make it.</span>}
                       </div>
                       {s.needs.length > 1 && (
                         <div className="col" style={{ gap: 3 }}>
                           <span className="muted">Next most demanding</span>
-                          {s.needs.slice(1, 5).map((n) => <span key={n.name} className="bar" style={{ gap: 8 }}><span className="num" style={{ width: 22 }}>{n.need}</span>{n.name}</span>)}
+                          {s.needs.slice(1, 6).map((n) => <span key={n.name} className="bar" style={{ gap: 8, flexWrap: 'nowrap' }} title={needTip(n) || undefined}><span className="num" style={{ width: 22 }}>{n.need}</span><span className="grow ellipsis">{n.name}{n.untapped ? ' (untapped)' : ''}</span><span className="num">{chance(n.name)}</span></span>)}
                         </div>
                       )}
                     </div>

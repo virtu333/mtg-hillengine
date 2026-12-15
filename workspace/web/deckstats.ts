@@ -6,27 +6,49 @@ export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
 export const COLOR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
 
 /**
- * Colored sources Frank Karsten suggests for a 60-card deck, to cast a spell on curve about 9 times in 10:
- * KARSTEN[mana value][colored pips of one color]. Mana value 6 stands for 6 or more.
- * "How Many Sources Do You Need to Consistently Cast Your Spells? A 2022 Update", TCGplayer.
+ * Colored sources Frank Karsten suggests to cast a spell on curve: "How Many Sources Do You Need to Consistently
+ * Cast Your Spells? A 2022 Update" (TCGplayer, updated 2025). Keyed "mana value:pips of one color".
+ * KARSTEN_60 gives 60-card decks with 20, 25 and 30 lands (interpolate between); KARSTEN_40 gives 40-card decks.
  */
-export const KARSTEN: Record<number, Record<number, number>> = {
-  1: { 1: 14 },
-  2: { 1: 13, 2: 21 },
-  3: { 1: 12, 2: 18, 3: 23 },
-  4: { 1: 10, 2: 16, 3: 21, 4: 24 },
-  5: { 1: 9, 2: 15, 3: 19, 4: 23 },
-  6: { 1: 9, 2: 14, 3: 18, 4: 22 },
+export const KARSTEN_60: Record<string, [number, number, number]> = {
+  '1:1': [12, 14, 15], '2:1': [11, 13, 14], '3:1': [10, 12, 13], '4:1': [9, 10, 12], '5:1': [8, 9, 11], '6:1': [7, 9, 10],
+  '2:2': [18, 21, 23], '3:2': [15, 18, 21], '4:2': [13, 16, 19], '5:2': [12, 15, 17], '6:2': [11, 13, 16], '7:2': [10, 12, 15],
+  '3:3': [19, 23, 27], '4:3': [17, 21, 24], '5:3': [15, 19, 22], '6:3': [14, 17, 20], '7:3': [12, 16, 19],
+  '4:4': [20, 24, 29], '5:4': [18, 22, 26],
 };
-/** The table is for 60-card decks; a 40-card deck needs fewer. */
-export const KARSTEN_MIN_DECK = 56;
+export const KARSTEN_40: Record<string, number> = {
+  '1:1': 9, '2:1': 9, '3:1': 8, '4:1': 7, '5:1': 6, '6:1': 6,
+  '2:2': 14, '3:2': 12, '4:2': 11, '5:2': 10, '6:2': 9, '7:2': 8,
+  '3:3': 16, '4:3': 14, '5:3': 13, '6:3': 11, '7:3': 10,
+  '4:4': 17, '5:4': 15,
+};
 
-/** Sources needed for a spell of this mana value with this many pips of one color. */
-export function sourcesNeeded(manaValue: number, pips: number): number | undefined {
+/** The table entry for a cost, or the nearest one that asks no less: a lower mana value with the same pips. */
+function tableKey(table: Record<string, unknown>, manaValue: number, pips: number): string | undefined {
+  for (let p = Math.min(pips, 4); p >= 1; p--) {
+    for (let m = Math.min(Math.max(manaValue, p), 7); m >= p; m--) if (`${m}:${p}` in table) return `${m}:${p}`;
+  }
+  return undefined;
+}
+
+/**
+ * Sources needed for a spell of this mana value with this many pips of one color, in a deck of this size with
+ * this many lands. Undefined for deck sizes the tables don't cover (they cover 40 and 60).
+ */
+export function sourcesNeeded(manaValue: number, pips: number, deckSize = 60, lands = 25): number | undefined {
   if (pips < 1) return undefined;
-  const row = KARSTEN[Math.min(Math.max(manaValue, 1), 6)];
-  const top = Math.max(...Object.keys(row).map(Number));
-  return row[Math.min(pips, top)];
+  if (deckSize >= 56 && deckSize <= 64) {
+    const k = tableKey(KARSTEN_60, manaValue, pips);
+    if (!k) return undefined;
+    const [a, b, c] = KARSTEN_60[k];
+    const l = Math.min(Math.max(lands, 20), 30);
+    return Math.round(l <= 25 ? a + (b - a) * (l - 20) / 5 : b + (c - b) * (l - 25) / 5);
+  }
+  if (deckSize >= 38 && deckSize <= 42) {
+    const k = tableKey(KARSTEN_40, manaValue, pips);
+    return k ? KARSTEN_40[k] : undefined;
+  }
+  return undefined;
 }
 
 const front = (s: string) => s.split(' // ')[0];
@@ -46,9 +68,25 @@ function frontManaValue(cost: string) {
 
 export interface CurveCard { qty: number; name: string; cost: string; creature: boolean }
 export interface CurveBar { mv: number; creatures: number; other: number; cards: CurveCard[] }
-export interface SourceLand { qty: number; name: string; how?: 'fetch' | 'back' }
-export interface Need { name: string; cost: string; need: number }
-export interface ColorSources { color: string; have: number; lands: SourceLand[]; needs: Need[] }
+/** A card counted as a source. weight is 1, or less for a partial source (see sourceWeight). */
+export interface SourceLand { qty: number; name: string; weight: number; tapped: boolean; how?: 'fetch' | 'back' }
+export interface Need {
+  name: string; cost: string; need: number;
+  /** A one-drop: only lands that enter untapped count. */
+  untapped?: boolean;
+  /** Pips of more than one color: Karsten adds one to each color's need. */
+  gold?: boolean;
+  /** Sources this need counts (untapped ones for a one-drop), and need minus that. */
+  have: number; short: number;
+}
+export interface ColorSources {
+  color: string;
+  /** Sources of the color, partial sources counted by weight; and those that enter untapped. */
+  have: number; untapped: number;
+  lands: SourceLand[];
+  /** Most demanding first: biggest shortfall, then biggest need. Empty for deck sizes the tables don't cover. */
+  needs: Need[];
+}
 export interface DeckStats {
   cards: number;
   lands: number;
@@ -61,12 +99,12 @@ export interface DeckStats {
   /** Mana values 0 to 7, the last for 7 or more. */
   curve: CurveBar[];
   types: { name: string; n: number }[];
-  /** Colors the spells ask for, WUBRG order. needs is most demanding first; empty for a deck under KARSTEN_MIN_DECK. */
+  /** Colors the spells ask for, WUBRG order. */
   sources: ColorSources[];
 }
 
-/** Colors a land counts for: what it makes, or for a fetch land, what the deck's lands it can find make. */
-function landColors(c: CardInfo, main: { qty: number; c: CardInfo }[]): Set<string> {
+/** Colors a land can make: what it makes, or for a fetch land, what the deck's lands it can find make. */
+export function landColors(c: CardInfo, main: { c: CardInfo }[]): Set<string> {
   const out = new Set((c.produces ?? '').split('').filter(Boolean));
   if (c.fetches?.length && !out.size) {
     for (const { c: t } of main) {
@@ -78,6 +116,21 @@ function landColors(c: CardInfo, main: { qty: number; c: CardInfo }[]): Set<stri
   }
   return out;
 }
+
+/**
+ * How much of a source a card is, following Karsten: a land with a spell on the front counts 0.8 (1 if mythic);
+ * a fetch that finds only basics counts 2/3 in a deck that needs three or more colors, since it makes you choose.
+ */
+function sourceWeight(c: CardInfo, colorsNeeded: number): number {
+  if (landOnBack(c)) return c.mythic ? 1 : 0.8;
+  if (c.fetches?.length && c.fetches.every((f) => f === 'basic') && colorsNeeded >= 3) return 2 / 3;
+  return 1;
+}
+
+/** Lands for Karsten's land-count columns: lands, plus land/spell cards at 0.4 (0.75 if mythic). */
+export const landCount = (main: { qty: number; c: CardInfo }[]) => main.reduce((s, x) => s + x.qty * (isLand(x.c) ? 1 : landOnBack(x.c) ? (x.c.mythic ? 0.75 : 0.4) : 0), 0);
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export function deckStats(main: Entry[], cards: Cards): DeckStats {
   const known = main.map((e) => ({ qty: e.qty, name: e.name, c: cards[e.name] })).filter((x): x is { qty: number; name: string; c: CardInfo } => !!x.c);
@@ -101,29 +154,42 @@ export function deckStats(main: Entry[], cards: Cards): DeckStats {
   if (nLands) types.set('Lands', nLands);
   const ORDER = ['Creatures', 'Planeswalkers', 'Battles', 'Instants', 'Sorceries', 'Artifacts', 'Enchantments', 'Other', 'Lands'];
 
+  // Pips of each color per spell (front face; hybrid and Phyrexian pips don't count, as either color can pay).
+  const pipsOf = (x: { c: CardInfo }) => {
+    const n = new Map<string, number>();
+    for (const sym of symbols(x.c.manaCost)) if (COLORS.includes(sym as never)) n.set(sym, (n.get(sym) ?? 0) + 1);
+    return n;
+  };
+  const asked = COLORS.filter((color) => spells.some((x) => pipsOf(x).has(color)));
+  const forLands = landCount(known);
   const sourceCards = known.filter((x) => isLand(x.c) || landOnBack(x.c));
   const sources: ColorSources[] = [];
-  for (const color of COLORS) {
-    const needs: Need[] = [];
-    const seen = new Set<string>();
-    for (const x of spells) {
-      const syms = symbols(x.c.manaCost);
-      const pips = syms.filter((s) => s === color).length;
-      if (!pips || seen.has(x.name)) continue;
-      seen.add(x.name);
-      const need = total >= KARSTEN_MIN_DECK ? sourcesNeeded(frontManaValue(x.c.manaCost), pips) : undefined;
-      if (need !== undefined) needs.push({ name: x.name, cost: x.c.manaCost, need });
-    }
-    // A color the spells only ask for through hybrid or Phyrexian mana, or not at all, gets no row.
-    if (!seen.size) continue;
-    needs.sort((a, b) => b.need - a.need || a.name.localeCompare(b.name));
+  for (const color of asked) {
     const landsFor: SourceLand[] = [];
     for (const x of sourceCards) {
       if (!landColors(x.c, known).has(color)) continue;
-      landsFor.push({ qty: x.qty, name: x.name, ...(landOnBack(x.c) ? { how: 'back' as const } : x.c.fetches && !x.c.produces ? { how: 'fetch' as const } : {}) });
+      const how = landOnBack(x.c) ? 'back' as const : x.c.fetches && !x.c.produces ? 'fetch' as const : undefined;
+      landsFor.push({ qty: x.qty, name: x.name, weight: sourceWeight(x.c, asked.length), tapped: !!x.c.tapped, ...(how ? { how } : {}) });
     }
-    landsFor.sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
-    sources.push({ color, have: landsFor.reduce((s, l) => s + l.qty, 0), lands: landsFor, needs });
+    landsFor.sort((a, b) => b.qty * b.weight - a.qty * a.weight || a.name.localeCompare(b.name));
+    const have = round1(landsFor.reduce((s, l) => s + l.qty * l.weight, 0));
+    const untapped = round1(landsFor.filter((l) => !l.tapped).reduce((s, l) => s + l.qty * l.weight, 0));
+    const needs: Need[] = [];
+    for (const x of spells) {
+      const pips = pipsOf(x);
+      const p = pips.get(color);
+      if (!p || needs.some((n) => n.name === x.name)) continue;
+      const mv = frontManaValue(x.c.manaCost);
+      const base = sourcesNeeded(mv, p, total, forLands);
+      if (base === undefined) continue;
+      const gold = pips.size > 1;
+      const one = mv <= 1;
+      const need = base + (gold ? 1 : 0);
+      const h = one ? untapped : have;
+      needs.push({ name: x.name, cost: x.c.manaCost, need, have: h, short: round1(need - h), ...(one ? { untapped: true } : {}), ...(gold ? { gold: true } : {}) });
+    }
+    needs.sort((a, b) => b.short - a.short || b.need - a.need || a.name.localeCompare(b.name));
+    sources.push({ color, have, untapped, lands: landsFor, needs });
   }
 
   return {

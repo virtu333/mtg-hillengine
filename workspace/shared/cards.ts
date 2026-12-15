@@ -22,10 +22,14 @@ export interface CardInfo {
   fetches?: string[];
   /** A modal double-faced card: either face can be played. With "// Land" in its type line, it can be a land. */
   mdfc?: true;
+  /** Set on a modal double-faced card printed at mythic. */
+  mythic?: true;
+  /** A land that always enters tapped (not "unless..." or "you may pay..."). */
+  tapped?: true;
 }
 
 /** Bump when CardInfo gains fields the sync writes, so servers re-sync an older cards.json. */
-export const CARD_SCHEMA = 2;
+export const CARD_SCHEMA = 3;
 
 export type FormatId = 'standard' | 'pioneer' | 'modern';
 export type Legality = 'legal' | 'not_legal' | 'banned' | 'restricted';

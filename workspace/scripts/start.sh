@@ -6,7 +6,7 @@ set -u
 DATA_DIR="${DATA_DIR:-/data}"
 mkdir -p "$DATA_DIR"
 CARDS="$DATA_DIR/cards.json"
-CARD_SCHEMA=2
+CARD_SCHEMA=3
 if [ ! -s "$CARDS" ] || [ -n "$(find "$CARDS" -mtime +7 2>/dev/null)" ] || ! head -c 40 "$CARDS" | grep -q "\"schema\":$CARD_SCHEMA[,}]"; then
   echo "Syncing cards from Scryfall"
   node_modules/.bin/tsx scripts/sync-cards.ts || echo "Card sync failed; starting with the existing card file, if any"
