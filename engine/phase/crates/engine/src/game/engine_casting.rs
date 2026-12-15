@@ -1548,6 +1548,19 @@ pub(super) fn cancel_pending_cast(
     pending_cast: &PendingCast,
     events: &mut Vec<GameEvent>,
 ) -> Result<WaitingFor, EngineError> {
+    cancel_pending_cast_then(state, player, pending_cast, events, |_, _| Ok(()))
+}
+
+/// [`cancel_pending_cast`], running `after_rewind` once the cast is rewound
+/// and before a resolution cast's parent resumes, so its edits belong to the
+/// cancelled cast rather than to whatever the parent opens next.
+pub(super) fn cancel_pending_cast_then(
+    state: &mut GameState,
+    player: PlayerId,
+    pending_cast: &PendingCast,
+    events: &mut Vec<GameEvent>,
+    after_rewind: impl FnOnce(&mut GameState, &mut Vec<GameEvent>) -> Result<(), EngineError>,
+) -> Result<WaitingFor, EngineError> {
     if pending_cast.activation_cost_committed {
         return Err(EngineError::ActionNotAllowed(
             "Cannot cancel an activation after a cost is paid".to_string(),
@@ -1588,6 +1601,7 @@ pub(super) fn cancel_pending_cast(
         state.pending_cast = None;
     }
     casting::handle_cancel_cast(state, pending_cast, events);
+    after_rewind(state, events)?;
     if let Some(cleanup) = resolution_cleanup {
         return super::engine_resolution_choices::abort_resolution_cast(
             state,
