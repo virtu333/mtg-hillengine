@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GameState, WaitingFor } from "../../../adapter/types.ts";
@@ -78,6 +78,25 @@ describe("team table sideboarding", () => {
         sideboard: [{ name: "Negate", count: 2 }, { name: "Spell Snare", count: 1 }],
       },
     });
+  });
+
+  it("holds the lists still while Ready is on its way, and frees them if the game refuses it", async () => {
+    // A refusal comes back as an answer, not a thrown error (game/dispatch.ts).
+    let answer: () => void = () => {};
+    dispatchMock.mockImplementationOnce(() => new Promise<void>((resolve) => { answer = resolve; }));
+    show({});
+    await screen.findByText("Lands · 20");
+    fireEvent.click(screen.getByRole("button", { name: "Ready" }));
+    // A slow connection: the game hasn't answered yet.
+    const out = screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" });
+    expect(out).toBeDisabled();
+    fireEvent.click(out);
+    expect(screen.getAllByRole("button", { name: "Bring in one Negate" })[0]).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reset to game 1" })).toBeDisabled();
+    expect(screen.getByText("Same deck as game 1")).toBeInTheDocument();
+
+    await act(async () => answer());
+    expect(screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" })).toBeEnabled();
   });
 
   it("asks why game 1 was lost, also after a reload while boarding", () => {

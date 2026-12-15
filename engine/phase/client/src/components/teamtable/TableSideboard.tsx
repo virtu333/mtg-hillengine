@@ -182,6 +182,9 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
   const [main, setMain] = useState<Counts>(() => toCounts(pool.current_main));
   const [side, setSide] = useState<Counts>(() => toCounts(pool.current_sideboard));
   const [sent, setSent] = useState(false);
+  // While Ready is on its way the lists it sent are the lists: a swap made
+  // then would show but never reach the game.
+  const locked = ready || sent;
   const [peek, setPeek] = useState<{ name: string; left: number; top: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // Show the big card beside what the pointer is on, never over the column being read.
@@ -207,7 +210,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
   const info = useCardInfo(names);
 
   const move = (name: string, toMain: boolean) => {
-    if (ready) return;
+    if (locked) return;
     const from = new Map(toMain ? side : main);
     const to = new Map(toMain ? main : side);
     const have = from.get(name) ?? 0;
@@ -223,7 +226,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
     }
   };
   const reset = () => {
-    if (ready) return;
+    if (locked) return;
     setMain(new Map(baseMain));
     setSide(new Map(baseSide));
   };
@@ -306,7 +309,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
                   type="button"
                   className={k ? "tt-sb-card" : "tt-sb-card zero"}
                   aria-label={`Bring in one ${n}`}
-                  disabled={ready || k === 0}
+                  disabled={locked || k === 0}
                   onClick={() => move(n, true)}
                   onMouseEnter={(e) => showPeek(n, e.currentTarget)}
                   onMouseLeave={() => setPeek(null)}
@@ -344,10 +347,10 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
                   ) : null}
                   {!ready && (
                     <>
-                      <button type="button" aria-label={`Move one ${n} to the sideboard`} disabled={now === 0} onClick={() => move(n, false)}>
+                      <button type="button" aria-label={`Move one ${n} to the sideboard`} disabled={sent || now === 0} onClick={() => move(n, false)}>
                         −
                       </button>
-                      <button type="button" aria-label={`Bring in one ${n}`} disabled={(side.get(n) ?? 0) === 0} onClick={() => move(n, true)}>
+                      <button type="button" aria-label={`Bring in one ${n}`} disabled={sent || (side.get(n) ?? 0) === 0} onClick={() => move(n, true)}>
                         +
                       </button>
                     </>
@@ -369,7 +372,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
                 type="button"
                 className="tt-sb-chg in"
                 aria-label={`Take out one ${name}`}
-                disabled={ready}
+                disabled={locked}
                 onClick={() => move(name, false)}
                 onMouseEnter={(e) => showPeek(name, e.currentTarget)}
                 onMouseLeave={() => setPeek(null)}
@@ -384,7 +387,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
                 type="button"
                 className="tt-sb-chg out"
                 aria-label={`Put back one ${name}`}
-                disabled={ready}
+                disabled={locked}
                 onClick={() => move(name, true)}
                 onMouseEnter={(e) => showPeek(name, e.currentTarget)}
                 onMouseLeave={() => setPeek(null)}
@@ -410,7 +413,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
             Change
           </button>
         ) : (
-          <button type="button" className="tt-btn tt-quiet" onClick={reset}>
+          <button type="button" className="tt-btn tt-quiet" onClick={reset} disabled={sent}>
             Reset to game 1
           </button>
         )}

@@ -6,7 +6,8 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { setTeamProfileName } from "../../../stores/teamIdentity.ts";
 import { GameNotes, gameNotesKey } from "../GameNotes.tsx";
 
-const savedSession = { gameCode: "OLD1", fullKey: { game_code: "OLD1", generation: 2 } };
+// Another tab's newer match: the session saved in storage, shared by every tab.
+const savedSession = { gameCode: "NEW9", fullKey: { game_code: "NEW9", generation: 1 } };
 vi.mock("../../../services/multiplayerSession.ts", () => ({ loadWsSession: () => savedSession }));
 
 interface Put {
@@ -95,17 +96,39 @@ describe("game notes", () => {
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
   });
 
-  it("files notes only on the server game running now", () => {
+  it("files notes on this page's own server game, whatever another tab saved", () => {
     setTeamProfileName("Ana");
-    // A bot game: the earlier teammate match's session is still saved.
+    // A bot game: a teammate match's session is still saved.
     useGameStore.setState({ adapter: { type: "wasm" } as never });
     expect(gameNotesKey()).toBeNull();
 
-    const running = (code: string) => Object.assign(Object.create(WebSocketAdapter.prototype), { _gameCode: code });
-    useGameStore.setState({ adapter: running("NEW9") });
-    expect(gameNotesKey()).toBeNull();
-
-    useGameStore.setState({ adapter: running("OLD1") });
+    // This tab plays OLD1 while storage holds NEW9 from another tab.
+    const running = (code: string | null, generation = 1) =>
+      Object.assign(Object.create(WebSocketAdapter.prototype), {
+        _gameCode: code,
+        _playerId: code && 0,
+        playerToken: code && "token",
+        fullSessionKey: code && { game_code: code, generation },
+      });
+    useGameStore.setState({ adapter: running("OLD1", 2) });
     expect(gameNotesKey()).toBe("OLD1-2");
+
+    // A server adapter that hasn't joined yet has no match.
+    useGameStore.setState({ adapter: running(null) });
+    expect(gameNotesKey()).toBeNull();
+  });
+
+  it("never clears a recorded loss reason when this screen doesn't know the game was lost", async () => {
+    const ws = workspace([{ game: 1, note: "Flooded.", lossReason: "Mulligans and draws" }]);
+    render(<GameNotes matchKey="ABCD-9" game={1} lost={false} />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded twice." } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(ws.puts.at(-1)).toEqual({ key: "ABCD-9", game: 1, note: "Flooded twice.", lossReason: "Mulligans and draws" });
   });
 });

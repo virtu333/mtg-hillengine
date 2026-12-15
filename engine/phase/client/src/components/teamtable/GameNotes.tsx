@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { WebSocketAdapter } from "../../adapter/ws-adapter.ts";
-import { loadWsSession } from "../../services/multiplayerSession.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
 
@@ -16,14 +15,13 @@ const SAVE_DELAY_MS = 800;
  */
 export function gameNotesKey(): string | null {
   if (!teamProfileName()) return null;
-  const session = loadWsSession();
-  if (!session) return null;
-  // Only the server game running now. A session saved from an earlier match
-  // stays in storage through bot games and other matches, and must not take
-  // their notes.
+  // This page's own server game. The session saved in storage is shared by
+  // every tab and outlives the match (bot games, a newer match in another
+  // tab), so it must not decide where this page's notes go.
   const adapter = useGameStore.getState().adapter;
-  if (!(adapter instanceof WebSocketAdapter) || adapter.gameCode !== session.gameCode) return null;
-  return `${session.fullKey.game_code}-${session.fullKey.generation}`;
+  const own = adapter instanceof WebSocketAdapter ? adapter.nativeSession : null;
+  if (!own) return null;
+  return `${own.fullKey.game_code}-${own.fullKey.generation}`;
 }
 
 interface GameNotesProps {
@@ -68,7 +66,10 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
   const schedule = () => {
     clearTimeout(timer.current);
     setStatus("saving");
-    const body = JSON.stringify({ key: matchKey, game, note: current.current.note, lossReason: lost ? current.current.reason : "" });
+    // The reason is sent as it stands even when this screen doesn't think the
+    // game was lost: a save never clears a reason recorded earlier. The
+    // workspace files a reason only for the player who lost the game.
+    const body = JSON.stringify({ key: matchKey, game, note: current.current.note, lossReason: current.current.reason });
     pending.current = body;
     timer.current = setTimeout(() => {
       pending.current = null;
