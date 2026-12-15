@@ -16,7 +16,7 @@ vi.mock("../GameNotes.tsx", async (orig) => ({
   gameNotesKey: () => "ABCD-3",
 }));
 // Card art is not what these tests look at.
-vi.mock("../../card/CardImage.tsx", () => ({ CardImage: ({ cardName }: { cardName: string }) => <span>{cardName}</span> }));
+vi.mock("../read/NameCard.tsx", () => ({ NameCard: ({ name }: { name: string }) => <span>{name}</span> }));
 
 const POOL = ["Island", "Mountain", "Opt", "Swiftspear", "Lightning Strike", "Play with Fire", "Negate"];
 

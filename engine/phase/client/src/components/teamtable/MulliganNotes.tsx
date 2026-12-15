@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useGameStore } from "../../stores/gameStore.ts";
-import { CardImage } from "../card/CardImage.tsx";
+import { NameCard } from "./read/NameCard.tsx";
 import { MAX_FILED_GAME, useMulliganNote, useOpeningKey } from "./openingHand.ts";
 
 const statusText = (s: string) =>
@@ -78,7 +78,7 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
             if (down) bottom.splice(j, 1);
             return (
               <div key={i} className={`tt-mull-card${down ? " down" : ""}`} title={down ? `${name} (bottom)` : name}>
-                <CardImage cardName={name} size="small" />
+                <NameCard name={name} />
               </div>
             );
           })}
