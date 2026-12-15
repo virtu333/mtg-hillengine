@@ -9,6 +9,7 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { BattlefieldSide } from "../Battlefield.tsx";
+import { Plate } from "../Plates.tsx";
 
 // jsdom has no layout or hit-testing, so these read the table's stylesheet
 // for the stacking and pointer rules that decide which element takes a click.
@@ -90,6 +91,25 @@ describe("team table layers", () => {
   it("lets clicks through the hand row except on its cards", () => {
     expect(rulesFor(".tt-hand").some((d) => d["pointer-events"] === "none")).toBe(true);
     expect(rulesFor(".tt-hand > *").some((d) => d["pointer-events"] === "auto")).toBe(true);
+  });
+
+  // Launch check on PR 140: the card highlight ring's class also matched the
+  // life plate's priority ring, so the plate of the player the table waits on
+  // became a square box laid over the start of their name.
+  it("keeps the life plate of the player with priority round and beside the name", () => {
+    const sheet = document.createElement("style");
+    sheet.textContent = css;
+    document.head.append(sheet);
+    try {
+      render(<Plate playerId={1} name="claude-test-2" sub="" top={0} near={false} hasPriority />);
+      const life = document.querySelector<HTMLElement>(".tt-life")!;
+      expect(life.classList.contains("tt-ring")).toBe(true);
+      const style = getComputedStyle(life);
+      expect(style.position).not.toBe("absolute");
+      expect(style.borderRadius).toBe("50%");
+    } finally {
+      sheet.remove();
+    }
   });
 
   // S10: the cost badge sat at a hand card's top right, raised above the

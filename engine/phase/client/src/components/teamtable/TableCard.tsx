@@ -318,7 +318,7 @@ export const TableCard = memo(function TableCard({
       {count > 1 && <span className="tt-cnt">×{count}</span>}
       {/* A highlight ring drawn again on top, so a sleeve, a glint or a pile's
           copies never cover it. */}
-      {!bare && marks.some((m) => RING_MARKS.has(m)) && <span className="tt-ring" />}
+      {!bare && marks.some((m) => RING_MARKS.has(m)) && <span className="tt-card-ring" />}
     </button>
   );
 });
