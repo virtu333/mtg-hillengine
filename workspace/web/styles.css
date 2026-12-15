@@ -423,3 +423,6 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 @media (max-width: 760px) { .fmenu.dark { margin: 0 6px 0 0; } .fmenu.dark .fmenu-btn { width: auto; } .nav .divider { display: none; } }
 .lobby-row.other-format { background: var(--ground); color: var(--muted); }
 .lobby-row.other-format b { color: var(--muted); }
+
+/* A load failed and is being retried (deploys, dropped connections). */
+.conn-line { padding: 10px 16px; margin-bottom: 16px; border-left: 3px solid var(--warn); }
