@@ -15,19 +15,28 @@ export function nextCode(): string {
 }
 
 /**
- * A double-click that races the server: click, wait until `answered` says the
+ * A second click that races the server: click, wait until `answered` says the
  * first click took effect (the server answered and the prompt is back), then
- * click again at once. A person's double-click is about 400 ms end to end; when
+ * press again at once, as the second half of a double-click or as a quick
+ * separate click. A person's double-click is about 400 ms end to end; when
  * this machine's round trip is slower than that, the race can't be staged and
  * the test is skipped rather than passing or failing for the wrong reason.
  */
-export async function raceSecondClick(page: Page, target: Locator, answered: () => boolean | Promise<boolean>, windowMs = 400): Promise<void> {
+export async function raceSecondClick(
+  page: Page,
+  target: Locator,
+  answered: () => boolean | Promise<boolean>,
+  second: "double-click" | "quick click" = "double-click",
+  windowMs = 400,
+): Promise<void> {
   const box = await target.boundingBox();
   if (!box) throw new Error("target is not on screen");
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const start = Date.now();
-  await page.mouse.click(x, y);
+  await page.mouse.move(x, y);
+  await page.mouse.down({ clickCount: 1 });
+  await page.mouse.up({ clickCount: 1 });
   while (!(await answered())) {
     if (Date.now() - start > 5_000) throw new Error("the first click had no effect");
     await new Promise((r) => setTimeout(r, 5));
@@ -35,7 +44,12 @@ export async function raceSecondClick(page: Page, target: Locator, answered: () 
   const elapsed = Date.now() - start;
   if (process.env.E2E_DEBUG) console.log(`second click after ${elapsed} ms`);
   test.skip(elapsed > windowMs, `the server took ${elapsed} ms to answer, longer than a double-click`);
-  await page.mouse.click(x, y, { clickCount: 2 });
+  // A double-click's second press reports detail 2. A quick second click (the
+  // pointer moved a little, or a slow double-click) reports detail 1.
+  const clickCount = second === "double-click" ? 2 : 1;
+  if (second === "quick click") await page.mouse.move(x + 3, y + 2);
+  await page.mouse.down({ clickCount });
+  await page.mouse.up({ clickCount });
 }
 
 export interface Table {
