@@ -252,7 +252,20 @@ describe('lobby', () => {
     expect((await inProgress(sam)).map((g) => g.opponent)).toEqual(['Ana']);
     expect(await inProgress(ana)).toHaveLength(1);
     expect(await inProgress(bo)).toEqual([]);
-    // Ana played a list she never claimed the seat with: it doesn't count.
+    // Ana played the list she claimed with: it counts.
+    const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team);
+    expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('counted');
+  });
+
+  it('a joiner who played a list she never claimed with, or gave up, does not count', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    const first = await call(ana, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id });
+    await call(ana, 'POST', '/api/auth/lobby/leave', { code, claim: new URL(first.json.url).searchParams.get('claim') });
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    await call(sam, 'POST', '/api/auth/lobby', { id, status: 'started', joiner: 'Ana' });
     const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', third]]), team);
     expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('exploration');
     expect(store.get<any>('matches', r.json.matchId).tags).toContain('not-the-picked-list');

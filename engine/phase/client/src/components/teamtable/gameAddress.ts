@@ -6,7 +6,7 @@
  * one seat token at a time, which may by now belong to a newer game.
  */
 const KEY = "team-game-address";
-const KEEP = 8;
+const KEEP = 40;
 
 type Entry = { id: string; search: string; code?: string };
 
@@ -56,6 +56,12 @@ export function gameCodeOf(id: string): string | null {
   const saved = read().find((x) => x.id === id);
   if (!saved) return null;
   return saved.code ?? new URLSearchParams(saved.search).get("code")?.toUpperCase() ?? null;
+}
+
+/** The game page that holds a seat in server game `code`, if this browser remembers one. */
+export function gameIdForCode(code: string): string | null {
+  const upper = code.toUpperCase();
+  return read().find((x) => gameCodeOf(x.id) === upper)?.id ?? null;
 }
 
 /**

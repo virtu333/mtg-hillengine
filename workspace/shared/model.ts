@@ -130,7 +130,7 @@ export interface OpenGame {
   /** The current claim's id: a joiner's page gives the seat up by it, so a late request can't free a newer claim. */
   claimId?: Id;
   /** Every claim on the seat, oldest first: the match is checked against the list its actual joiner claimed with. */
-  claims?: { id: Id; player: string; versionId: Id; at: string }[];
+  claims?: { id: Id; player: string; versionId: Id; at: string; left?: true }[];
   /** The match record filed for this game. A later game under the same code (a rematch) isn't this one. */
   filedRecordId?: string;
   /** When the game began, and when its result was filed. A started game with no result yet can be rejoined. */

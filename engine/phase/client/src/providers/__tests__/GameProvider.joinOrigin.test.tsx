@@ -13,6 +13,7 @@ import { gameStateFactory } from "../../test/factories/gameStateFactory";
  */
 const {
   adapters,
+  adapterHandlers,
   acknowledgeFullTerminalDelivery,
   bootstrapFullTerminalDelivery,
   clearWsSession,
@@ -29,10 +30,14 @@ const {
   WebSocketAdapter,
 } = vi.hoisted(() => {
   const adapters: { serverUrl: string; mode: string; deck: unknown }[] = [];
+  const adapterHandlers: ((event: { type: string; session?: unknown }) => void)[] = [];
   const tryReconnect = vi.fn(() => true);
   class WebSocketAdapter {
     dispose = vi.fn();
-    onEvent = vi.fn(() => () => {});
+    onEvent = vi.fn((handler: (event: { type: string; session?: unknown }) => void) => {
+      adapterHandlers.push(handler);
+      return () => {};
+    });
     initialize = vi.fn(async () => {});
     tryReconnect = tryReconnect;
 
@@ -76,6 +81,7 @@ const {
   };
   return {
     adapters,
+    adapterHandlers,
     acknowledgeFullTerminalDelivery: vi.fn(async () => true),
     bootstrapFullTerminalDelivery: vi.fn(async (): Promise<FullTerminalDelivery | null> => null),
     clearWsSession: vi.fn(),
@@ -244,6 +250,7 @@ describe("GameProvider join origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     adapters.splice(0);
+    adapterHandlers.splice(0);
     loadWsSession.mockReturnValue(null);
     loadFullTerminalDelivery.mockResolvedValue(null);
     bootstrapFullTerminalDelivery.mockResolvedValue(null);
@@ -383,6 +390,21 @@ describe("GameProvider join origin", () => {
       });
       expect(tryReconnect).not.toHaveBeenCalled();
       expect(adapters).toHaveLength(0);
+    } finally {
+      teamMode.on = false;
+      localStorage.removeItem("team-game-address");
+    }
+  });
+
+  it("team build: remembers which server game a game page's seat is in", async () => {
+    teamMode.on = true;
+    try {
+      renderJoin({ joinCode: "ABC123", serverUrl: "wss://origin.example/ws" });
+      await openedServerUrl();
+      await waitFor(() => expect(adapterHandlers.length).toBeGreaterThan(0));
+      const session = { gameCode: "ABC123", playerToken: "tok", fullKey: { game_code: "ABC123", generation: 1 }, serverUrl: "wss://origin.example/ws", timestamp: Date.now() };
+      for (const handler of adapterHandlers) handler({ type: "sessionChanged", session });
+      expect(JSON.parse(localStorage.getItem("team-game-address") ?? "[]")).toEqual([{ id: "g1", search: "", code: "ABC123" }]);
     } finally {
       teamMode.on = false;
       localStorage.removeItem("team-game-address");

@@ -8,7 +8,7 @@ import { ACTIVE_DECK_KEY, ACTIVE_GAME_KEY } from "../../../constants/storage.ts"
 import { WS_SESSION_STORAGE_KEY } from "../../../services/multiplayerSession.ts";
 import { useMultiplayerStore, type LobbySource } from "../../../stores/multiplayerStore.ts";
 import { findUnfinishedGame, joinable, TeamStart } from "../TeamStart.tsx";
-import { rememberGameAddress } from "../gameAddress.ts";
+import { rememberGameAddress, rememberGameCode } from "../gameAddress.ts";
 
 vi.mock("../../../constants/storage.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../constants/storage.ts")>()),
@@ -312,6 +312,12 @@ describe("team start page from the workspace's Rejoin link", () => {
     }));
     show("resume=BBB222");
     expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
+    // Once this browser knows which game page holds that seat, it goes there instead.
+    cleanup();
+    rememberGameAddress("g-b", "?mode=host&assist=off");
+    rememberGameCode("g-b", "BBB222");
+    show("resume=BBB222");
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-b?mode=host&assist=off");
     localStorage.removeItem("team-game-address");
   });
 

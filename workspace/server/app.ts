@@ -649,7 +649,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const b = await readJson(c);
     const g = store.all<OpenGame>('openGames').find((x) => x.code === b.code && x.status === 'open' && sameName(x.joiner, p.name));
     // Only the page holding the current claim gives it up: a late request from an earlier try doesn't.
-    if (g && (!g.claimId || b.claim === g.claimId)) store.put('openGames', { ...g, joiner: undefined, joinerVersionId: undefined, joinedAt: undefined, claimId: undefined });
+    if (g && (!g.claimId || b.claim === g.claimId)) {
+      // A claim given up doesn't count toward filing.
+      const claims = g.claims?.map((x) => (x.id === g.claimId ? { ...x, left: true as const } : x));
+      store.put('openGames', { ...g, joiner: undefined, joinerVersionId: undefined, joinedAt: undefined, claimId: undefined, claims });
+    }
     return c.json({ ok: true });
   });
 
@@ -1569,7 +1573,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // The joiner must have claimed the seat with the list they played (any of their tries: a second
     // launch doesn't undo the first). Someone who never claimed it doesn't count.
     const joiner = rec.seats[joinSeat]?.player;
-    const tried = (g.claims ?? []).filter((x) => sameName(x.player, joiner)).map((x) => x.versionId);
+    const tried = (g.claims ?? []).filter((x) => sameName(x.player, joiner) && !x.left).map((x) => x.versionId);
     if (!tried.length && g.joinerVersionId && sameName(joiner, g.joiner)) tried.push(g.joinerVersionId);
     matches &&= tried.some((id) => hashOf(id) === played[joinSeat].hash);
     return { intent: { mode: g.mode, questionId: g.questionId }, matches };

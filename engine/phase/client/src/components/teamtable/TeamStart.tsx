@@ -12,7 +12,7 @@ import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGame
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
-import { gameAddress, seatBelongsTo } from "./gameAddress.ts";
+import { gameAddress, gameIdForCode, seatBelongsTo } from "./gameAddress.ts";
 import "./teamTable.css";
 import "./teamStart.css";
 
@@ -155,8 +155,11 @@ export async function findUnfinishedGame(): Promise<Unfinished | null> {
   if (!meta) return null;
   if (meta.mode === "online") {
     const session = loadWsSession();
-    // The saved seat must be this game's: a newer game may have taken it.
-    return session && !session.terminalOnly && seatBelongsTo(meta.id, session.gameCode) ? { meta, against: "Against a teammate" } : null;
+    if (!session || session.terminalOnly) return null;
+    if (seatBelongsTo(meta.id, session.gameCode)) return { meta, against: "Against a teammate" };
+    // The saved seat is another game's: offer that game, if this browser remembers its page.
+    const owner = gameIdForCode(session.gameCode);
+    return owner ? { meta: { ...meta, id: owner }, against: "Against a teammate" } : null;
   }
   if (meta.mode !== "ai" || meta.nativeSession) return null;
   const saved = await loadGame(meta.id).catch(() => null);
