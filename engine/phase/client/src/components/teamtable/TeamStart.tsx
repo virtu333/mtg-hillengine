@@ -74,10 +74,14 @@ function readOpponent(value: string | null): Opponent {
   return value === "bot" || value === "goldfish" ? value : "teammate";
 }
 
-/** The strongest bot: the hardest preset, reading hands at the strength that played best in measurement (docs/hand-reading.md). */
-export const STRONGEST_BOT = { level: "VeryHard", read: "standard" } as const;
-/** A typical tournament player: the middle preset, reading hands cautiously. */
-export const TYPICAL_BOT = { level: "Medium", read: "standard" } as const;
+/**
+ * The strongest bot. Measured in ai-duel (docs/hand-reading.md), VeryHard won
+ * 48% of 700 games against Medium and takes about 2.5 times as long, so the
+ * strongest bot is Medium, reading at Standard (the best-calibrated strength).
+ */
+export const STRONGEST_BOT = { level: "Medium", read: "standard" } as const;
+/** A typical player: Easy, which won 41.5% of 800 games against Medium. */
+export const TYPICAL_BOT = { level: "Easy", read: "standard" } as const;
 
 /**
  * The team bot's AI label. The bot does not see hidden cards: it reads hands

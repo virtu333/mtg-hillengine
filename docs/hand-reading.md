@@ -61,7 +61,7 @@ Two more fixes: a browser scoring worker reseeds its copy of the game, which mad
 * **Native or tests:** `config.with_hand_reading(strength, k)`, and optionally `hand_reading.decklists = DecklistKnowledge::Closed(lists)`.
 * **WASM bridge:** put the options on the difficulty label, for example `Medium+read=standard`, `Medium+read=full+k=2`, or `Medium+read=standard+lists=closed`. Every bridge entry point, including the scoring workers, passes the label through. Closed lists are installed per engine instance with `set_ai_closed_decklists(json)`.
 * **Measuring:** in `ai-duel` single-matchup mode, set `PHASE_AI_P0_READING` / `PHASE_AI_P1_READING` (a strength) and optionally `PHASE_AI_READING_SAMPLES`. `PHASE_AI_P0_DIFFICULTY` / `PHASE_AI_P1_DIFFICULTY` play one seat at another preset. `PHASE_AI_SEAT_STREAMS=1` gives each seat its own policy generator, and under measurement a reading seat's worlds are seeded from the game seed and the state, so changing one seat's settings leaves the other seat's draws alone. `PHASE_AI_CALIBRATE_OUT=<file>` writes each seat's reads of its opponent at Counts, Standard and Full at every checkpoint, with the hand the opponent really held; `harness/phase/hand_read_calibration.py` scores them.
-* **Bot style (the team bot):** the workspace Play sheet's Bot row picks Strongest (the default) or Typical player and sends `?style=`. The client maps it in `teamBotDifficulty` (`teamtable/TeamStart.tsx`): Strongest is `VeryHard+read=standard`, Typical player is `Medium+read=standard`. `?read=` still overrides the strength, and `?read=perfect` gives upstream's all-seeing bot for testing; the sheet no longer offers it.
+* **Bot style (the team bot):** the workspace Play sheet's Bot row picks Strongest (the default) or Typical player and sends `?style=`. The client maps it in `teamBotDifficulty` (`teamtable/TeamStart.tsx`): Strongest is `Medium+read=standard`, Typical player is `Easy+read=standard` (see "Round three measurements" for why). `?read=` still overrides the strength, and `?read=perfect` gives upstream's all-seeing bot for testing; the sheet no longer offers it.
 
 * **The team bot's list knowledge:** the workspace Play sheet has Open and Closed under Lists. Closed sends `?lists=closed`; the client then installs the team's decks (the team-decks feed, ours and the gauntlet, equally weighted) as the candidates before the bot's first decision (`adapter/aiHandReading.ts`, `config/teamClosedDecklists.ts`).
 * **The bot's reads, for the after-match compare:** the bridge records the bot's read of each opponent at the end of each of their turns and after each reveal, 48 sampled worlds each. `get_ai_hand_reads()` (adapter `getAiHandReads()`) returns `[{ game, turn, opponent, reason: "end_of_turn" | "reveal", read: { hand_size, cards: [{ name, chance }], evidence, lists } }]` for the match so far. Installing a game clears it, so a reload mid-match loses the earlier reads. In `ai-duel`, `PHASE_AI_READS_OUT=<file>` writes the same records per game.
@@ -81,6 +81,30 @@ Two more fixes: a browser scoring worker reseeds its copy of the game, which mad
 | Delver vs Green | 43 vs 45 | 56 vs 55 | +26% to +44% |
 
 Across the 1,200 games the reading seat won one game more than the seeing seat did (the noise on 100 games is about ±10). So at Medium, taking perfect information away costs no strength we can measure, and the bot is a bit slower. Medium's search is shallow and rarely uses the opponent's hidden cards, which probably explains it. Stronger presets weren't measured.
+
+## Round three measurements
+
+`ai-duel`, 100 games per run, with each seat on its own policy stream (`PHASE_AI_SEAT_STREAMS=1`), so a change to one seat leaves the other seat's draws alone.
+
+**Reading strength at Medium** (seed 1000). Of the four matchups run, three were too one-sided to say anything (Blue Control lost every game to Black and almost every game to Green, and Azorius lost 92 to 7 to Gruul). In Delver against Green, the reading seat won 36 to 45 games against 42 (seat 0) and 58 (seat 1) when it saw everything, for every strength: inside the noise of about ±10.
+
+**Reading at VeryHard** (seed 2000; reading seat's wins against that seat's wins when both see everything):
+
+| Matchup | Seat 0 reads | Seat 1 reads |
+|---|---|---|
+| Green mirror | 55 vs 53 | 48 vs 47 |
+| Red mirror | 48 vs 49 | 49 vs 51 |
+| Delver vs Green | 49 vs 49 | 49 vs 51 |
+
+So reading costs no measurable strength at VeryHard either.
+
+**Presets** (both seats reading at Standard). VeryHard against Medium, each seat once: green mirror 52 and 52, red mirror 43 and 47, Delver vs Green 37 (VeryHard Delver) and 53 (VeryHard Green), prowess mirror 54 and 57 (one run hit the action cap). VeryHard won 48% of 700 games and took about 2.5 times as long. Easy against Medium: Easy won 332 of 800 (41.5%). Medium is therefore the strongest preset we can measure here, and Easy a clearly weaker one.
+
+**Calibration** (reads at all three strengths from the same checkpoints, against the hand really held; 2,683 checkpoints in two matchups). Brier score over all card names: Counts 0.1542, Standard 0.1529, Full 0.1532. Over the names the evidence moved by more than 0.1: Counts 0.2119, Standard 0.2044, Full 0.2071. The reads move cards the right way (marked-down cards were held 19.5% of the time against a 33.6% prior), and Full overshoots a little, so Standard is the best-calibrated strength. The opponents were Phase's own bots, not people.
+
+**Multiple worlds** (`k=3`, Medium) didn't change win rates in Delver vs Green (36 and 64 against 36 and 55 for one world) and roughly doubled the time per game, so it stays off by default.
+
+**Open issue:** one run (Azorius vs Gruul, seat 1 reading at Counts) never finished; one VeryHard prowess-mirror game hit the 10,000-action cap. Neither was traced.
 
 ## Known gaps
 
