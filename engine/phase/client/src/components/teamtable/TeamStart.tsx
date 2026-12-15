@@ -20,6 +20,7 @@ import "./teamStart.css";
 export type Opponent = "teammate" | "bot" | "goldfish";
 
 const DECK_WAIT_MS = 30_000;
+const BOT_DECK_WAIT_MS = 10_000;
 /** How long to look for a teammate's open game before opening one (links from before the workspace lobby). */
 const LOBBY_SETTLE_MS = 1500;
 /** How often a host waiting on a workspace lobby game tells the workspace it is still there. */
@@ -189,6 +190,22 @@ export function TeamStart() {
     return () => window.clearInterval(timer);
   }, [deckName, deckReady]);
 
+  // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
+  // Wait for it like the player's deck, then go anyway: the feed entry (or a random deck) plays.
+  const botName = opponent === "bot" ? params.get("bot")?.trim() || null : null;
+  const [botReady, setBotReady] = useState(() => botName == null || loadSavedDeck(botName) != null);
+  useEffect(() => {
+    if (botReady || botName == null) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      if (loadSavedDeck(botName) || Date.now() - started > BOT_DECK_WAIT_MS) {
+        setBotReady(true);
+        window.clearInterval(timer);
+      }
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [botName, botReady]);
+
   const playBot = useCallback(() => {
     const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
@@ -204,8 +221,8 @@ export function TeamStart() {
   }, [navigate, opponent, matchType, params, assist]);
 
   useEffect(() => {
-    if (deckReady && opponent !== "teammate") playBot();
-  }, [deckReady, opponent, playBot]);
+    if (deckReady && botReady && opponent !== "teammate") playBot();
+  }, [deckReady, botReady, opponent, playBot]);
 
   // Teammates' open games on the team server.
   useEffect(() => {
@@ -394,6 +411,7 @@ export function TeamStart() {
   if (deckName == null) status = "No deck was picked.";
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
+  else if (!botReady) status = "Getting the bot's deck…";
   else if (opponent !== "teammate") status = "Starting…";
   else if (joinCode) status = error ? "Couldn't join" : "Joining…";
   else if (lobbyClosed) status = "This game is closed";

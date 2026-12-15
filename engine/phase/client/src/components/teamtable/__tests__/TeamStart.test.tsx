@@ -84,7 +84,14 @@ describe("team start page", () => {
     await screen.findByTestId("where");
     expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("saved:Dimir Control (team)");
     cleanup();
+    vi.useFakeTimers();
     show("vs=bot&match=bo1&bot=Izzet+%28team%29");
+    // Not in this browser's team decks yet: it waits for the feed, then plays the feed entry.
+    expect(screen.getByText("Getting the bot's deck…")).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(10_500);
+    });
+    vi.useRealTimers();
     await screen.findByTestId("where");
     expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("feed:team-decks:Izzet (team)");
     cleanup();
