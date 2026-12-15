@@ -14083,6 +14083,155 @@ mod tests {
         assert_eq!(tampered_index.decisions[later.ordinal].line, later.line);
     }
 
+    /// The replay viewer's boards, end to end on a recorded game: patches
+    /// rebuild every board exactly, a seat's view never names the other hand,
+    /// the after-the-match view names both hands but no library card, and a
+    /// step replay can't reproduce has no board while later boards are
+    /// unchanged.
+    #[test]
+    fn replay_boards_rebuild_exactly_and_show_only_what_the_view_allows() {
+        use crate::decision_log::restore_snapshot;
+        use crate::replay_view::{
+            patch, replay_frames, replay_frames_encoded, FrameEncoding, ReplayHands, ReplayView,
+            StepKind,
+        };
+        use serde_json::Value;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let text = recorded_game_for_review(&db, 120);
+        let acts = text.lines().filter(|l| l.contains("\"t\":\"act\"")).count();
+        let deck_names = [
+            "Mountain",
+            "Forest",
+            "Grizzly Bears",
+            "Llanowar Elves",
+            "Raging Goblin",
+            "Lightning Bolt",
+            "Shock",
+            "Giant Growth",
+        ];
+        let names_in = |board: &Value, ids: &Value| -> Vec<String> {
+            ids.as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|id| {
+                    let name = board["objects"][id.to_string().as_str()]["name"].as_str()?;
+                    deck_names.contains(&name).then(|| name.to_string())
+                })
+                .collect()
+        };
+        let rebuild = |frames: &[Value]| -> Vec<Option<Value>> {
+            let mut doc = Value::Null;
+            frames
+                .iter()
+                .map(|f| {
+                    let ops = f.as_array()?;
+                    patch(&mut doc, ops);
+                    Some(doc.clone())
+                })
+                .collect()
+        };
+
+        for (seat, hands) in [
+            (PlayerId(0), ReplayHands::Seat),
+            (PlayerId(1), ReplayHands::Seat),
+            (PlayerId(0), ReplayHands::Both),
+        ] {
+            let view = ReplayView { seat, hands };
+            let sent = replay_frames(&text, &db, view).unwrap();
+            let whole = replay_frames_encoded(&text, &db, view, FrameEncoding::Whole).unwrap();
+            assert_eq!(sent.steps.len(), sent.frames.len());
+            let act_steps: Vec<_> = sent
+                .steps
+                .iter()
+                .filter(|s| s.kind == StepKind::Act)
+                .collect();
+            assert_eq!(act_steps.len(), acts);
+            assert!(act_steps
+                .iter()
+                .enumerate()
+                .all(|(i, s)| s.ordinal == Some(i)));
+            assert!(act_steps.iter().all(|s| s.verified));
+            assert_eq!(sent.steps[0].kind, StepKind::Start);
+            assert_eq!(sent.steps[0].label, "Game 1 begins");
+            // The change made outside the log starts a step of its own.
+            assert!(sent.steps.iter().skip(1).any(|s| s.kind == StepKind::Start));
+
+            let patched = rebuild(&sent.frames);
+            let full = rebuild(&whole.frames);
+            assert_eq!(patched, full, "patches rebuild every board");
+            // Patches are much smaller than whole boards.
+            let size = |f: &[Value]| f.iter().map(|v| v.to_string().len()).sum::<usize>();
+            assert!(size(&sent.frames) * 4 < size(&whole.frames));
+
+            let other = if seat.0 == 0 { 1 } else { 0 };
+            let mut named_other_hand = false;
+            for board in patched.iter().flatten() {
+                let own = &board["players"][seat.0 as usize];
+                let theirs = &board["players"][other];
+                assert_eq!(
+                    names_in(board, &own["hand"]).len(),
+                    own["hand"].as_array().unwrap().len(),
+                    "the seat sees its own hand"
+                );
+                let theirs_named = names_in(board, &theirs["hand"]);
+                match hands {
+                    ReplayHands::Seat => assert!(theirs_named.is_empty(), "{theirs_named:?}"),
+                    ReplayHands::Both => {
+                        assert_eq!(theirs_named.len(), theirs["hand"].as_array().unwrap().len());
+                        named_other_hand |= !theirs_named.is_empty();
+                    }
+                }
+                for p in 0..2 {
+                    let library = &board["players"][p]["library"];
+                    assert!(names_in(board, library).is_empty(), "libraries stay hidden");
+                }
+            }
+            if hands == ReplayHands::Both {
+                assert!(named_other_hand);
+                // The first board's other hand is the hand the log recorded.
+                let snap: Value = text
+                    .lines()
+                    .map(|l| serde_json::from_str::<Value>(l).unwrap())
+                    .find(|v| v["t"] == "snap")
+                    .unwrap();
+                let state = restore_snapshot(snap["state"].clone(), &db).unwrap();
+                let mut recorded: Vec<String> = state.players[other]
+                    .hand
+                    .iter()
+                    .map(|id| state.objects[id].name.clone())
+                    .collect();
+                let first = patched[0].as_ref().unwrap();
+                let mut shown = names_in(first, &first["players"][other]["hand"]);
+                recorded.sort();
+                shown.sort();
+                assert_eq!(shown, recorded);
+            }
+        }
+
+        // A step replay can't reproduce has no board; boards after the next
+        // snapshot are the same as in the clean log.
+        let view = ReplayView {
+            seat: PlayerId(0),
+            hands: ReplayHands::Both,
+        };
+        let clean = replay_frames(&text, &db, view).unwrap();
+        let bad_line = clean.steps.iter().filter_map(|s| s.line).nth(10).unwrap();
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        lines[bad_line - 1] = lines[bad_line - 1].replacen("\"fp\":\"", "\"fp\":\"x", 1);
+        let tampered = replay_frames(&lines.join("\n"), &db, view).unwrap();
+        let bad = tampered
+            .steps
+            .iter()
+            .position(|s| s.line == Some(bad_line))
+            .unwrap();
+        assert!(!tampered.steps[bad].verified);
+        assert!(tampered.frames[bad].is_null());
+        let clean_boards = rebuild(&clean.frames);
+        let tampered_boards = rebuild(&tampered.frames);
+        assert_eq!(clean_boards.last(), tampered_boards.last());
+    }
+
     /// Information symmetry: rewrite the log's mid-game snapshot so seat 0's
     /// opponent holds a different unseen card and the bottom of their library
     /// is in another order. Every later position from seat 0 must give the

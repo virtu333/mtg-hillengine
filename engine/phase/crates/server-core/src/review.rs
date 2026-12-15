@@ -55,18 +55,18 @@ const CONTINUATION_LINES: usize = 40;
 
 /// One `act` line with its place in the file.
 #[derive(Debug, Clone)]
-struct Act {
-    ordinal: usize,
+pub(crate) struct Act {
+    pub(crate) ordinal: usize,
     /// 1-based line number in the decompressed log.
-    line: usize,
-    actor: PlayerId,
-    game: u8,
-    turn: u32,
-    phase: String,
-    entry: Value,
+    pub(crate) line: usize,
+    pub(crate) actor: PlayerId,
+    pub(crate) game: u8,
+    pub(crate) turn: u32,
+    pub(crate) phase: String,
+    pub(crate) entry: Value,
 }
 
-enum Line {
+pub(crate) enum Line {
     Snap(Value),
     Act(Act),
     Takeback(Value),
@@ -74,7 +74,7 @@ enum Line {
     End(Value),
 }
 
-fn read_lines(text: &str) -> Result<Vec<Line>, String> {
+pub(crate) fn read_lines(text: &str) -> Result<Vec<Line>, String> {
     let mut out = Vec::new();
     let mut ordinal = 0usize;
     for (index, raw) in text.lines().enumerate() {
@@ -115,7 +115,7 @@ fn phase_name(value: &Value) -> String {
 }
 
 /// What replay reports for each recorded action.
-trait Visitor {
+pub(crate) trait Visitor {
     /// Replay reached this action; `state` is the position before it.
     fn before(&mut self, _act: &Act, _state: &GameState) {}
     /// The action replayed and matched the recording.
@@ -126,7 +126,7 @@ trait Visitor {
     fn end(&mut self, _entry: &Value) {}
 }
 
-fn replay(
+pub(crate) fn replay(
     lines: &[Line],
     db: &Arc<CardDatabase>,
     visitor: &mut impl Visitor,
@@ -190,7 +190,7 @@ fn replay(
 }
 
 /// Takeback flags for every action, by ordinal (same rule as the exporter).
-fn taken_back(lines: &[Line]) -> Vec<bool> {
+pub(crate) fn taken_back(lines: &[Line]) -> Vec<bool> {
     let mut rows: Vec<Value> = Vec::new();
     for line in lines {
         match line {
@@ -312,7 +312,7 @@ fn build_of(text: &str) -> Value {
 /// The lines a player reads in the game's timeline: public, and essential or
 /// context (casts, attacks, damage, deaths, activations), without the
 /// step-by-step markers, priority passes and zone bookkeeping.
-fn timeline(entry: &GameLogEntry) -> bool {
+pub(crate) fn timeline(entry: &GameLogEntry) -> bool {
     entry.presentation.visibility == LogVisibility::Public
         && matches!(
             entry.presentation.importance,
@@ -322,7 +322,7 @@ fn timeline(entry: &GameLogEntry) -> bool {
 }
 
 /// Curator-side text: names as the engine logged them (the curator sees all).
-fn render_plain(entry: &GameLogEntry, _state: &GameState) -> String {
+pub(crate) fn render_plain(entry: &GameLogEntry, _state: &GameState) -> String {
     let mut out = String::new();
     for segment in &entry.segments {
         match segment {
@@ -949,7 +949,7 @@ fn seat_view(view: &GameState, seat: PlayerId) -> SeatView {
     }
 }
 
-fn waiting_kind(state: &GameState) -> String {
+pub(crate) fn waiting_kind(state: &GameState) -> String {
     serde_json::to_value(&state.waiting_for)
         .ok()
         .and_then(|v| v["type"].as_str().map(str::to_string))
@@ -1094,7 +1094,7 @@ fn humanize(kind: &str) -> String {
     out
 }
 
-fn action_label(action: &Value) -> String {
+pub(crate) fn action_label(action: &Value) -> String {
     let kind = action["type"].as_str().unwrap_or("Action");
     if kind == "PassPriority" {
         return "Pass".to_string();

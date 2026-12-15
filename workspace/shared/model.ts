@@ -259,8 +259,13 @@ export interface Match {
   tags: string[];
   /** The profile that logged it by hand. Engine matches have none; their players own them. */
   createdBy?: string;
+  /** Who may watch the replay with both hands face up: the whole team (default) or only the two players. */
+  replayHands?: ReplayHands;
   createdAt: string;
 }
+
+/** Who sees both hands in a recorded match's replay. Anyone signed in can always watch one player's view. */
+export type ReplayHands = 'team' | 'players';
 
 /**
  * A player's note on one game, written on the game table's result screen. Games are reported

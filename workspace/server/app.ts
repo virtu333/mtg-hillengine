@@ -21,6 +21,7 @@ import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts'
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
+import { mountReplays, REPLAY_HANDS } from './replays.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
 import { mountHands } from './hands.ts';
 import { mountMetagame } from './metagame.ts';
@@ -736,7 +737,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })) });
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m), replayUrl: replayUrlOf(m), canSetReplayHands: canSetReplayHands(c, m) })) });
   });
 
   /**
@@ -845,6 +846,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
     if (!p) return false;
     return !!p.admin || [m.createdBy, m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name));
+  };
+  /** Who decides whether teammates see both hands in a match's replay: its two players and admins. */
+  const canSetReplayHands = (c: Context, m: Match): boolean => {
+    if (!authRequired() || c.get('legacy')) return true;
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    return !!p && (!!p.admin || [m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name)));
   };
   const mustChangeMatch = (c: Context, m: Match) => {
     if (!canChangeMatch(c, m)) throw new HttpError(403, 'Only the players in this match, whoever logged it, or an admin can change it.');
@@ -1119,6 +1126,26 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return log && decisionLogPath(log);
     },
   });
+  const phaseLogPath = (recordId: string) => {
+    const log = decisionsDir && RECORD_ID.test(recordId) ? findDecisionLog(PHASE_ENGINE, recordId) : undefined;
+    return log && decisionLogPath(log);
+  };
+  const replays = mountReplays(app, { store, phase, authRequired, logPath: phaseLogPath, cacheDir: decisionsDir && path.join(decisionsDir, 'replays') });
+  /** Where a recorded match's replay opens on the game site, when it has a recording. */
+  const replayUrlOf = (m: Match): string | undefined => {
+    const recordId = m.engine?.name === PHASE_ENGINE ? m.engine.recordId : undefined;
+    if (!recordId || !auth?.gameUrl || !m.complete || !phaseLogPath(recordId)) return undefined;
+    return `${auth.gameUrl.replace(/\/$/, '')}/replay/team/${encodeURIComponent(recordId)}`;
+  };
+  app.put('/api/matches/:id/replay-hands', async (c) => {
+    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    if (!canSetReplayHands(c, m)) throw new HttpError(403, 'Only the players in this match or an admin can change who sees both hands.');
+    const b = await readJson(c);
+    if (!REPLAY_HANDS.includes(b.hands)) throw bad('hands is team or players.');
+    const next: Match = { ...m, replayHands: b.hands };
+    store.put('matches', next);
+    return c.json({ hands: next.replayHands });
+  });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   const reading = mountEvents(app, { store, isAdmin, reader: events });
   const { fileTableHands } = mountHands(app, { store, cards, isAdmin });
@@ -1132,6 +1159,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put('log', { id: store.newId(), at: now(), what: `Deleted decision log ${engine}:${recordId}`, decisionLog: log });
     store.delete('decisionLogs', log.id);
     if (decisionsDir) rmSync(decisionLogPath(log), { force: true });
+    if (engine === PHASE_ENGINE) replays.forget(recordId);
     return c.json({ ok: true });
   });
   app.get('/api/decisions/:recordId/log', (c) => {

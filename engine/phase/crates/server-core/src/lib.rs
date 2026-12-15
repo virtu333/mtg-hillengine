@@ -28,6 +28,7 @@ pub mod pass_hold;
 pub mod persist;
 pub mod protocol;
 pub mod reconnect;
+pub mod replay_view;
 pub mod review;
 pub mod seat_mutation_wire_guard;
 pub mod session;
