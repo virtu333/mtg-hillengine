@@ -147,7 +147,7 @@ export interface LobbyEntry {
 }
 
 /** How a session's results may be used. See the spec's "Session modes and evidence labels". */
-export type SessionMode = 'exploration' | 'counted' | 'controlled' | 'rehearsal' | 'ladder';
+export type SessionMode = 'exploration' | 'counted' | 'controlled' | 'rehearsal' | 'ladder' | 'tournament';
 
 /** `tip` is the one line a new teammate sees on hover. */
 export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean; tip: string }> = {
@@ -156,6 +156,7 @@ export const MODE_INFO: Record<SessionMode, { label: string; allows: string; cou
   controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true, tip: 'Played to answer a question, with lists and guides frozen. Counts.' },
   rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true, tip: 'Tournament conditions: event clock, no help. Counts.' },
   ladder: { label: 'Leagues and ladder', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true, tip: 'Our decks against real opponents on MTGO or Arena. Counts.' },
+  tournament: { label: 'Tournament', allows: 'Rounds at a real event', counts: 'Field evidence: real opponents at an event', isData: true, tip: 'Rounds played at a real event. Counts.' },
 };
 
 /** Loss reasons the team already uses in its sheets. Free text is allowed too. */
@@ -173,6 +174,8 @@ export interface Session {
    */
   format?: string;
   questionId?: Id;
+  /** The tracked event whose rounds this session holds (shared/events.ts). One per event. */
+  eventId?: Id;
   notes: string;
   endedAt?: string;
   createdAt: string;
