@@ -20,6 +20,8 @@ export const EMPTY_DECLARATION_SETTLE_MS = 800;
 
 /** What the table shows while the viewer declares attackers or blockers. */
 export interface CombatPrompt {
+  /** Which declaration the button makes, for the main button's settle guard. */
+  kind: "attackers" | "blockers";
   prompt: string;
   preview: string | null;
   button: { text: string; onClick: () => void };
@@ -129,13 +131,20 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     [blockerPrompt],
   );
 
+  const blockCapacities = blockerPrompt?.data.block_capacities;
+
   // Blockers: click one of yours, then the attacker it blocks. Clicking a
-  // blocker that already blocks takes its blocks back.
+  // blocker that already blocks all it can takes its blocks back; one that
+  // can block another creature (CR 509.1a) is picked up again for its next
+  // attacker, and clicking an attacker it blocks takes that one block back.
   const onBlockerClick = useCallback(
     (id: ObjectId) => {
       const ui = useUiStore.getState();
       if (validBlockerIds.includes(id) && (validBlockTargets[id]?.length ?? 0) > 0) {
-        if (ui.blockerAssignments.get(id)?.size) {
+        const blocks = ui.blockerAssignments.get(id)?.size ?? 0;
+        const capacity = blockCapacities?.[String(id)];
+        const roomForMore = capacity === null || (capacity ?? 1) > blocks;
+        if (blocks > 0 && !roomForMore) {
           ui.removeBlockerAssignment(id);
           ui.setPendingBlocker(null);
           return;
@@ -150,7 +159,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
         ui.setPendingBlocker(null);
       }
     },
-    [validBlockerIds, validBlockTargets],
+    [validBlockerIds, validBlockTargets, blockCapacities],
   );
 
   useEffect(() => {
@@ -183,6 +192,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
       ? attackerTargets(gameState, aimed).filter((t) => !sameAttackTarget(t, aimedAt)).map((t) => targetName(gameState, t, viewer, playerName))
       : [];
     prompt = {
+      kind: "attackers",
       prompt: aimed != null && aimedAt ? `${objectName(gameState, aimed)} attacks ${targetName(gameState, aimedAt, viewer, playerName)}` : "Choose attackers",
       preview: aimed != null && others.length ? `click ${others.join(" or ")} to switch` : attackPreview,
       button: {
@@ -197,6 +207,8 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
           const state = useGameStore.getState().gameState;
           const attacks = declaredAttacks(state, selectedAttackers, useTableStore.getState().attackAims);
           if (attacks == null) {
+            // The picker hands focus back to the button that opened it.
+            confirmRef.current = document.querySelector<HTMLButtonElement>(".tt-btn");
             setPickerOpen(true);
             return;
           }
@@ -212,6 +224,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   } else if (mode === "blockers") {
     const pairs = blockerAssignmentPairs(blockerAssignments);
     prompt = {
+      kind: "blockers",
       prompt: pendingBlocker != null ? `Now choose what ${objectName(gameState, pendingBlocker)} blocks` : "Choose blockers",
       preview: null,
       button: {

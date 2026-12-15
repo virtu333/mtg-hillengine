@@ -127,13 +127,16 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
         setPayIds(new Set(ids));
         const state = useGameStore.getState().gameState;
         const name = (i: ObjectId) => state?.objects[i]?.name ?? "";
+        // Untapped mana sources auto-pay leaves alone: lands, Treasures,
+        // mana creatures that can tap this turn.
         const open = (state?.battlefield ?? [])
           .map((i) => state?.objects[i])
           .filter((o): o is GameObject =>
             o != null
             && o.controller === playerId
             && !o.tapped
-            && o.card_types.core_types.includes("Land")
+            && (o.has_mana_ability === true || o.card_types.core_types.includes("Land"))
+            && !(o.has_summoning_sickness === true && o.card_types.core_types.includes("Creature"))
             && !ids.includes(o.id))
           .map((o) => o.name);
         const card = state?.objects[shown];

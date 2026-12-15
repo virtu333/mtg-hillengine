@@ -26,6 +26,24 @@ function isActivationKey(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
 }
 
+const CONTROL = "button, a[href], summary, [role=button], [role=menuitem], [role=option], [role=checkbox], [role=radio], [role=tab], [role=switch]";
+
+/**
+ * mtg-hillengine fork: a control the player reached with the keyboard owns
+ * Enter, so Enter on a focused card plays that card instead of passing the
+ * turn. A control that only holds focus because it was clicked (no visible
+ * focus ring) leaves Enter to the game shortcut, as before.
+ */
+function keyboardFocusedControl(target: EventTarget | null): boolean {
+  if (!(target instanceof Element) || target === document.body) return false;
+  if (!target.matches(CONTROL)) return false;
+  try {
+    return target.matches(":focus-visible");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Keeps Enter/Space on a control that stands in for a dialog but renders
  * outside it (e.g. a peek restore tab), so they activate the control instead of
@@ -251,6 +269,13 @@ export function useKeyboardShortcuts({
           break;
 
         case "Enter": {
+          // A held Enter repeats: only the press counts, so holding it never
+          // arms the pass again on each new turn.
+          if (e.repeat) {
+            e.preventDefault();
+            break;
+          }
+          if (keyboardFocusedControl(e.target)) break;
           e.preventDefault();
           // Toggle auto-pass: if the engine says a request can be cancelled,
           // cancel it; otherwise set an UntilTurnBoundary session ending at the

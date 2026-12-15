@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { dispatchPassTurn } from "../../game/passTurnRequest.ts";
 import { togglePriorityHold, usePriorityHold } from "../../game/priorityHold.ts";
-import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
+import { useCanActForWaitingState, usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../stores/multiplayerStore.ts";
@@ -12,79 +12,108 @@ import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
 import { ActionButton } from "../board/ActionButton.tsx";
 import type { CombatPrompt } from "./Combat.tsx";
 import { playLabel, playLiftedCard } from "./handPlay.ts";
+import { passLabel } from "./passLabel.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /**
  * Full control is a per-turn switch on this table: turning it on remembers
- * the mode it replaced, and the next turn puts that mode back. The mode is
- * kept in session storage, so a reload mid-turn still knows it.
+ * the mode it replaced and the turn it was turned on in, and any other turn
+ * (the next one, a new game, the same game in a new tab) puts that mode back.
+ * The record lives in local storage, as the mode itself does, so a reload or
+ * a new tab still knows it.
  */
 type PassingMode = ReturnType<typeof usePreferencesStore.getState>["priorityPassingMode"];
 const BEFORE_FULL_CONTROL_KEY = "hill-table-mode-before-full-control";
 
-function readModeBefore(): PassingMode | null {
+interface ModeBefore {
+  mode: PassingMode;
+  /** Game, game of the match and turn when full control was turned on. */
+  turnKey: string;
+}
+
+function currentTurnKey(): string | null {
+  const { gameId, gameState } = useGameStore.getState();
+  if (!gameState) return null;
+  return `${gameId ?? ""}:${gameState.game_number ?? 1}:${gameState.turn_number}`;
+}
+
+function readModeBefore(): ModeBefore | null {
   try {
-    return (sessionStorage.getItem(BEFORE_FULL_CONTROL_KEY) as PassingMode | null) ?? null;
+    const raw = localStorage.getItem(BEFORE_FULL_CONTROL_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ModeBefore>;
+    return typeof parsed.mode === "string" ? { mode: parsed.mode, turnKey: String(parsed.turnKey ?? "") } : null;
   } catch {
     return null;
   }
 }
-function writeModeBefore(mode: PassingMode | null): void {
+function writeModeBefore(before: ModeBefore | null): void {
   try {
-    if (mode) sessionStorage.setItem(BEFORE_FULL_CONTROL_KEY, mode);
-    else sessionStorage.removeItem(BEFORE_FULL_CONTROL_KEY);
+    if (before) localStorage.setItem(BEFORE_FULL_CONTROL_KEY, JSON.stringify(before));
+    else localStorage.removeItem(BEFORE_FULL_CONTROL_KEY);
   } catch {
-    // Private browsing: the mode is only lost on reload.
+    // Storage blocked: the mode can't be put back after a reload.
   }
 }
 
 export function setFullControl(on: boolean): void {
   const prefs = usePreferencesStore.getState();
   if (on) {
-    if (!holdsFullControl(prefs)) writeModeBefore(prefs.priorityPassingMode);
+    if (!holdsFullControl(prefs)) writeModeBefore({ mode: prefs.priorityPassingMode, turnKey: currentTurnKey() ?? "" });
     prefs.setPriorityPassingMode("FullControl");
   } else {
-    prefs.setPriorityPassingMode(readModeBefore() ?? "Standard");
+    prefs.setPriorityPassingMode(readModeBefore()?.mode ?? "Standard");
     writeModeBefore(null);
   }
 }
 
-/** Ends this table's full control when the turn changes. */
+/**
+ * Ends the full control this table turned on once the table shows another
+ * turn: the next turn, a new game of the match, a new game, or a table opened
+ * later. Full control set in Settings is left alone: only the table's own
+ * switch remembers a mode to go back to.
+ */
 export function useFullControlPerTurn(): void {
-  const turn = useGameStore((s) => s.gameState?.turn_number);
-  const seen = useRef(turn);
+  const turnKey = useGameStore((s) => (s.gameState ? `${s.gameId ?? ""}:${s.gameState.game_number ?? 1}:${s.gameState.turn_number}` : null));
   useEffect(() => {
-    if (seen.current === turn) return;
-    seen.current = turn;
+    if (turnKey == null) return;
+    const before = readModeBefore();
+    if (!before || before.turnKey === turnKey) return;
     if (holdsFullControl(usePreferencesStore.getState())) setFullControl(false);
-  }, [turn]);
+    else writeModeBefore(null);
+  }, [turnKey]);
 }
 
-/** A click this soon after the main button changed what it says, or what it answers, is dropped. */
+/** A click this soon after the main button changed what it does, or what it answers, is dropped. */
 export const BUTTON_SETTLE_MS = 400;
 
 /**
  * The one big button. Its meaning changes in place (Pass becomes No blocks
- * when both players pass), so a click that lands just after the change is
- * dropped rather than sent as the new action. The same goes for a new prompt
- * under an unchanged label: Resolve on one spell becomes Resolve on the next
- * one when the opponent passes straight back, and a quick second click must
- * not pass on that one too. The prompt is the store's `waitingFor` object,
- * which every engine commit replaces, so two identical priority windows in a
- * row still count as two.
+ * when both players pass, Pass becomes Resolve when the opponent casts), so a
+ * click that lands just after the change is dropped rather than sent as the
+ * new action. `kind` names what the button does: a count going up ("Attack
+ * with 1" to "Attack with 2") is the same kind and is not held back. A new
+ * prompt under an unchanged kind restarts the wait too: Resolve on one spell
+ * becomes Resolve on the next one when the opponent passes straight back,
+ * and a quick second click must not pass on that one too. The prompt is the
+ * store's `waitingFor` object, which every engine commit replaces, so two
+ * identical priority windows in a row still count as two.
  */
-function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean; onClick?: () => void; disabled: boolean }) {
+function MainButton({ text, kind, go, onClick, disabled }: { text: string; kind: string; go: boolean; onClick?: () => void; disabled: boolean }) {
   const prompt = useGameStore((s) => s.waitingFor);
   const changedAt = useRef(0);
   useEffect(() => {
     changedAt.current = performance.now();
-  }, [text, prompt]);
+  }, [kind, prompt]);
   return (
     <button
       type="button"
       className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
       data-main-button=""
-      onClick={() => {
+      onClick={(event) => {
+        // The second click of a double-click never acts: after a cast or a
+        // pass the button already means something else.
+        if (event.detail > 1) return;
         if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
         onClick?.();
       }}
@@ -111,7 +140,16 @@ interface ActionCornerProps {
 export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const waitingFor = useGameStore((s) => s.waitingFor);
   const stackLength = useGameStore((s) => s.gameState?.stack.length ?? 0);
+  // Which priority window this is: a new spell on the stack, the next step or
+  // the next turn makes Resolve or Pass a different decision.
+  const priorityWindow = useGameStore((s) => {
+    const g = s.gameState;
+    if (!g) return "";
+    return `${g.turn_number}:${g.phase}:${g.stack.length}:${g.stack[g.stack.length - 1]?.id ?? ""}`;
+  });
   const stackRunPause = useGameStore((s) => s.gameState?.derived?.stack_run_pause);
+  const passDestination = useGameStore((s) => s.gameState?.derived?.pass_destination);
+  const myTurn = useGameStore((s) => s.gameState?.active_player) === usePlayerId();
   const endOffers = useGameStore((s) => s.endContinuousEffectOffers.length);
   const companion = useGameStore((s) => s.legalActions.some((a) => a.type === "CompanionToHand"));
   const passWithheld = useGameStore(isPassWithheld);
@@ -153,23 +191,25 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; go: boolean; onClick?: () => void } | null = null;
+  let button: { text: string; kind: string; go: boolean; onClick?: () => void } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
-    button = { text: liftedLabel, go: true, onClick: () => { if (!actionPending) playLiftedCard(liftedId); } };
+    button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, onClick: () => { if (!actionPending) playLiftedCard(liftedId); } };
   } else if (combat) {
-    button = { text: combat.button.text, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+    button = { text: combat.button.text, kind: `combat:${combat.kind}`, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
   } else if (myPriority) {
+    const text = stackLength > 0 ? "Resolve" : passLabel(passDestination, myTurn);
     button = {
-      text: stackLength > 0 ? "Resolve" : "Pass",
+      text,
+      kind: `pass:${text}:${priorityWindow}`,
       go: true,
       onClick: () => {
         if (!passWithheld && !actionPending) void dispatchAction({ type: "PassPriority" });
       },
     };
   } else if (waitingFor && !canAct && display.act === "them") {
-    button = { text: `Waiting for ${opponentName}`, go: false };
+    button = { text: `Waiting for ${opponentName}`, kind: "wait", go: false };
   }
 
   const menu = [
@@ -209,7 +249,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {button && <MainButton text={button.text} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} />}
+          {button && <MainButton text={button.text} kind={button.kind} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} />}
           <button
             type="button"
             className="tt-caret"

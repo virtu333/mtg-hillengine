@@ -16,7 +16,7 @@ use crate::types::zones::Zone;
 
 use super::ability_utils::{
     ability_target_legality_needs_chosen_x, assign_selected_slots_in_chain,
-    assign_targets_in_chain, auto_select_targets_for_ability, begin_target_selection_for_ability,
+    assign_targets_in_chain, auto_select_targets_for_play, begin_target_selection_for_ability,
     build_chained_resolved, build_target_slots_labelled, choose_target_for_ability,
     distribution_targets, ordered_selected_mode_indices, prompt_actor_for_selection,
     random_select_targets_for_ability, require_pristine_target_selection, selected_mode_labels,
@@ -261,7 +261,7 @@ pub(crate) fn handle_select_modes(
             );
         }
 
-        if let Some(targets) = auto_select_targets_for_ability(
+        if let Some(targets) = auto_select_targets_for_play(
             state,
             &resolved,
             &target_slots,
