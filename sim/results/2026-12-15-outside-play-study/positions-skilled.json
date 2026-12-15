@@ -41,7 +41,7 @@
       "file": "4c-green-boards.pos",
       "principle": "sequencing",
       "source": "Outside play study, match 1 game 1, reduced to three mana, one attacker and a fetch land",
-      "why": "Three lands can't pay the full cost, but they pay warp. Harmonizer first, and Fabled Passage doubles the attacker twice, once entering and once for the Forest it finds: 2, 4, 8. The land first leaves it at 2.",
+      "why": "Three lands can't pay the full cost, but they pay warp. Harmonizer first, and Fabled Passage doubles the attacker twice, once entering and once for the Forest it finds: 2, 4, 8. The land first allows one doubling at most: 4.",
       "judgement": false,
       "wants": [
         "want cast \"Mightform Harmonizer\" before play \"Fabled Passage\"",
@@ -148,7 +148,7 @@
       "file": "4c-green-boards.pos",
       "principle": "threats and answers",
       "source": "Outside play study, derived from match 3 game 3",
-      "why": "After the Hydra they have a Forest, Fabled Passage and Escape Tunnel untapped. The Forest pays one, the land Passage finds pays one, and Escape Tunnel's comes in tapped: two, and the tax is three.",
+      "why": "After the Hydra they have a Forest, Fabled Passage and Escape Tunnel untapped: three lands, and at most two mana (the Forest, and the land Passage finds; Escape Tunnel's comes in tapped). A count of untapped lands says the tax of three can be paid. The other seat is scripted and never sacrifices a land, so what is tested is the count, not the reply.",
       "judgement": false,
       "wants": [
         "want cast \"No More Lies\" at \"Mossborn Hydra\"",

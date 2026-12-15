@@ -1500,6 +1500,11 @@ mod tests {
         watch.events(engine.state());
         let hall_tapped = engine.state().permanents_of(p.seat).any(|id| engine.state().name_of(id) == hall && engine.state().objects[id].tapped);
         assert!(hall_tapped);
+        // The log did show the activation, and the watch took it for the
+        // mana ability it was.
+        let logged = engine.state().log.iter().filter(|e| matches!(e, Event::Activated { def, .. } if engine.state().pool.get(*def).name == hall)).count();
+        assert_eq!(logged, 1);
+        assert!(watch.mana.is_empty());
         assert!(!watch.acts.iter().any(|a| a.verb == Verb::Activate), "{}", told(&watch.acts, p.seat));
         // Making it a creature afterwards is still seen.
         let StepResult::Decision(d) = engine.current() else { panic!("the game goes on") };

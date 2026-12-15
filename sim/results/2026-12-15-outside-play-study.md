@@ -19,7 +19,7 @@ Three best-of-three matches of the 2026-12-14 lists with the default sideboard p
 | --- | --- | --- |
 | A land is played before a warp or a crew that should come first | True. With a land play on offer in a main phase, the lookahead only compares lands (`search.rs`, `priority` and `land`). The rule that puts a landfall permanent before the land (`policy.rs`, `priority`) knows a plain cast, not a warp cast and not a crew. | A real miss. Both positions fail on every seed, and each is a kill it does not find. |
 | The rule policy never uses a land's ability, a crew or Sapling Nursery's protection | True (`policy.rs`, `ability_score`: every land ability but a fetch is refused). | Not a miss of the default pilot: its lookahead tries these plays. It concerns `skilled-fast` and the turns played inside a lookahead, where both players follow the rules. That second effect is not measured. |
-| The evaluation counts spells the lands can't pay for | True. `best_use` reads no colours, the strategic model's "mana usable next turn" input is that number, and the check for "counter unless they pay" counts untapped lands. | Shown on one built position (Stock Up). In 120 traced games it did not stop a single Day of Judgment. |
+| The evaluation counts spells the lands can't pay for | True. `best_use` reads no colours, the strategic model's "mana usable next turn" input is that number, and the check for "counter unless they pay" counts untapped lands. | Shown on one built position (Stock Up). The tax count has its own position (No More Lies), which the default pilot passes and `skilled-fast` fails. In 120 traced games no held Day of Judgment was short of a second white source by the names of Control's lands, a count that cannot see a card choice made without colours. |
 | A game of a best-of-three can't be replayed with `trace` | True. A match gives each pilot a seed from the match seed, the game number and the seat; `trace` uses the seeds of a game-one study. | By design: `trace` prints game ones. The match layer already records a best-of-three game with checkpoints and replays it (the study's native test does this, below). What is missing is an option to write the records and a trace that reads one. |
 
 ## The positions on our engine
@@ -54,11 +54,11 @@ With the new file the whole set is 71 positions, and the default pilot passes 86
 120 game ones of the two lists were traced with the default pilot in both seats (seeds 1 to 120, Mono-Green named first). Mono-Green won 87. The counts below come from the text of the traces, read by a throwaway script; where they depend on the mana open at the start of a turn they are approximate.
 
 - Mightform Harmonizer was cast on 69 turns, 5 of them by warp. The land came after it on 48 and there was no land on 11. On 10 the land came first, and on 9 of those three or more mana was open before the land.
-- Lumbering Worldwagon was crewed on 47 turns, after a land on 33. That order only costs something with Harmonizer in play, which was so on 7.
-- 15 of the 120 games had at least one such turn.
-- The default pilot does use the abilities the rule policy refuses: Great Hall became a creature 36 times, Worldwagon was crewed 57 times, Sapling Nursery's ability was used 31 times and Ba Sing Se's 116.
-- Control held Day of Judgment with at least three lands before its land drop and a board worth sweeping (two creatures or four power) on 71 turns, and cast it on 48. Of the other 23, three were short of a fourth land and none was short of white mana, going by the names of its lands.
-- Control aimed Inevitable Defeat at Sapling Nursery 27 times. Eight times the Nursery exiled itself in response, so the 3 life each way did not happen. This is the study's second "instructive mistake", and our Control pilot makes it too. The cost is small: the Nursery leaves play either way.
+- Lumbering Worldwagon was crewed on 47 of Mono-Green's own turns, after a land on 33. That order costs something with Harmonizer in play, which was so on 7, or with an Earthbender Ascension that has its four counters, which was not counted.
+- 15 of the 120 games had at least one such turn. That counts turns where the order could have mattered, not wrong plays: a land before a Harmonizer cast in full is often right, since a warped one is exiled at the end of the turn.
+- The default pilot does use the abilities the rule policy refuses: Great Hall became a creature 36 times, Worldwagon was crewed 57 times (on either player's turn), Sapling Nursery's ability was used 31 times and Ba Sing Se's 116.
+- Control held Day of Judgment with at least three lands before its land drop and a board worth sweeping (two creatures or four power) on 71 turns, and cast it on 48. Of the other 23, three were short of a fourth land and none was short of a second white source, going by the names of its lands (which do not say whether one was tapped). Why the other 20 were not cast was not looked into, and the count only sees turns with Day already in hand.
+- Control aimed Inevitable Defeat at Sapling Nursery 27 times. Eight times the Nursery exiled itself in response, so the 3 life each way did not happen. This is the study's second "instructive mistake", and our Control pilot makes it too. The Nursery leaves play either way; what Control loses is the 6-point swing in life and the choice of another target, which in the study's game was the Worldwagon that killed it. None of the eight positions asks this of Control: "Deny Defeat the life swing" tests Mono-Green's answer.
 
 ## The study's native test
 
@@ -74,7 +74,7 @@ Its Rust test plays three best-of-three matches with the default pilot and the d
 
 - **A warp or a crew before the land.** It is the correct play and it is cheap to add, either as two more cases of the rule in `policy.rs` or by letting the lookahead compare "this first" with "the land first" when such a play is on offer. It makes Mono-Green and Selesnya Landfall a little stronger, and the creature decks already win too often against the spell decks. It is the first thing to do when pilot work resumes, measured by side on the development decks as before.
 - **Land abilities, crew and protection in the rule policy.** They would change every pilot's games through the turns played inside a lookahead, in a direction nobody has measured.
-- **Colours in the strategic model's inputs.** It needs a refit, and colours did not cost Control a sweeper in the traced games.
+- **Colours in the strategic model's inputs.** It needs a refit, and the traced games gave no sign that colours kept a held sweeper from being cast. The Stock Up position stays as the failing test for it.
 - **Writing and tracing best-of-three records.** Useful the next time someone needs to read a post-sideboard game. Nothing needs it today.
 
 ## Commands
