@@ -63,9 +63,6 @@ export async function raceSecondClick(
   await page.mouse.move(x, y);
   await page.mouse.down({ clickCount: 1 });
   await page.mouse.up({ clickCount: 1 });
-  if (shown) {
-    await page.waitForFunction(() => (window as unknown as { __race: { shownAt: number | null } }).__race.shownAt !== null, null, { polling: "raf", timeout: 5_000 });
-  }
   while (!(await answered())) {
     if (Date.now() - start > 5_000) throw new Error("the first click had no effect");
     await new Promise((r) => setTimeout(r, 5));
@@ -80,13 +77,14 @@ export async function raceSecondClick(
   await page.mouse.down({ clickCount });
   await page.mouse.up({ clickCount });
   if (shown) {
-    const race = await page.evaluate(() => ({ ...(window as unknown as { __race: { shownAt: number | null; presses: number[] } }).__race, now: performance.now() }));
+    const race = await page.evaluate(() => (window as unknown as { __race: { shownAt: number | null; presses: number[] } }).__race);
     if (race.shownAt === null) throw new Error(`${shown} never showed`);
-    // Without a recorded release, now is a later bound: the skip below errs toward skipping.
-    const gap = Math.round((race.presses[1] ?? race.now) - race.shownAt);
+    if (race.presses.length < 2) throw new Error("the second press was not seen by the page");
+    const gap = Math.round(race.presses[1] - race.shownAt);
     console.log(`${test.info().title}: second click ${gap} ms after the new prompt showed`);
     // A few ms of slack: the table stamps the prompt's arrival in the same commit the observer sees.
-    test.skip(!(gap < PROMPT_SETTLE_MS - 10), `the second click came ${gap} ms after the new prompt, too late to be carried over`);
+    // A double-click's second press is dropped however late it comes, so only a quick click can be too late.
+    test.skip(second === "quick click" && gap >= PROMPT_SETTLE_MS - 10, `the second click came ${gap} ms after the new prompt, too late to be carried over`);
   }
 }
 
