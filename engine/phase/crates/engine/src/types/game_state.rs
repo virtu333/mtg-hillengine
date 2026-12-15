@@ -11682,6 +11682,10 @@ pub struct DigSecondKeepPrompt {
     /// player when chosen, like the first keep's (`DigChoice::reveal_kept`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reveal_kept: bool,
+    /// CR 608.2c: offered only when the first keep selected nothing
+    /// (`DigSecondKeep::only_if_first_declined`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_first_declined: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -17664,6 +17668,11 @@ pub struct OutsideGameCardUse {
     pub player: PlayerId,
     pub sideboard_index: usize,
     pub count: u32,
+    /// CR 400.11b: copies brought in by "you may play a card you own from
+    /// outside the game this turn" (Wish). They wait in hand and go back
+    /// outside the game at this turn's cleanup if still there.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub playable_this_turn: Vec<crate::types::identifiers::ObjectIncarnationRef>,
 }
 
 /// CR 400.11 + CR 406.3: A discriminated source for one outside-game selection.
@@ -27341,6 +27350,11 @@ pub enum WaitingFor {
         /// card comes into the game. `None` for an ordinary outside-game choice.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pick_step: Option<OutsideGamePickStep>,
+        /// CR 400.11b: "You may play a card you own from outside the game this
+        /// turn" (Wish): a chosen sideboard card goes to hand only for this
+        /// turn (`OutsideGameCardUse::playable_this_turn`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        play_this_turn: bool,
     },
     /// CR 608.2d: Player selects card(s) from a tracked set (e.g., exiled cards).
     /// Chosen/unchosen cards flow into sub-abilities via pending_continuation,

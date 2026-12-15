@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "Wish (CR 400.11b): OutsideGameCardUse gains the additive playable_this_turn list and WaitingFor::OutsideGameChoice gains play_this_turn; an older peer drops them and would leave a wished card in hand after cleanup."
+}

@@ -1191,6 +1191,14 @@ fn is_replacement_compound_pattern(lower: &str) -> bool {
     if scan_contains(lower, "tapped for mana") && scan_contains(lower, "instead") {
         return true;
     }
+    // CR 106.12b: "If a land is tapped for two or more mana, it produces {C}
+    // instead ..." (Damping Sphere).
+    if scan_contains(lower, "is tapped for")
+        && scan_contains(lower, "or more mana, it produces")
+        && scan_contains(lower, "instead")
+    {
+        return true;
+    }
     if scan_contains(lower, "you tap")
         && scan_contains(lower, "for mana")
         && scan_contains(lower, "instead")

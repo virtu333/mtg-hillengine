@@ -3952,6 +3952,9 @@ fn effect_details(effect: &Effect) -> Vec<(String, String)> {
                         format!("{:?}", second.enter_with_counters),
                     ));
                 }
+                if second.only_if_first_declined {
+                    d.push(("second_only_if_first_declined".into(), "true".into()));
+                }
             }
         }
         Effect::Bounce {
@@ -21251,6 +21254,7 @@ mod tests {
             enter_tapped: false,
             enters_attacking: false,
             enter_with_counters: vec![],
+            only_if_first_declined: false,
         };
         let signature = |second: Option<DigSecondKeep>| {
             effect_details(&Effect::Dig {
@@ -21437,6 +21441,7 @@ mod tests {
             enter_tapped: true,
             enters_attacking: false,
             enter_with_counters: vec![],
+            only_if_first_declined: false,
         };
         let rows = signature(choco);
         // Reach-guard: `second_to` proves the block fired.
@@ -21480,6 +21485,7 @@ mod tests {
             enter_tapped: false,
             enters_attacking: true,
             enter_with_counters: vec![(CounterType::Plus1Plus1, QuantityExpr::Fixed { value: 1 })],
+            only_if_first_declined: false,
         };
         let rows = signature(attacker);
         assert!(
@@ -21518,6 +21524,7 @@ mod tests {
             enter_tapped: false,
             enters_attacking: false,
             enter_with_counters: vec![],
+            only_if_first_declined: false,
         };
         let rows = signature(uncounted);
         assert!(

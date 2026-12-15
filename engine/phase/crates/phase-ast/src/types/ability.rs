@@ -24903,6 +24903,11 @@ pub struct DigSecondKeep {
     /// `Effect::ChangeZone.enter_with_counters`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub enter_with_counters: Vec<(CounterType, QuantityExpr)>,
+    /// CR 608.2c: "If you don't, put a card from among them into your hand"
+    /// (Planar Genesis) — the second keep is offered only when the first keep
+    /// selected nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_first_declined: bool,
 }
 
 /// CR 608.2d + CR 608.2e: what a player other than the controller is asked to
@@ -45148,6 +45153,10 @@ pub enum ReplacementCondition {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         active_player_req: Option<ControllerRef>,
     },
+    /// CR 106.12b + CR 614.1a: "If a land is tapped for two or more mana"
+    /// (Damping Sphere) — the replaced production is at least `amount` mana,
+    /// counted over the whole mana ability, not one unit.
+    ProducedManaAtLeast { amount: u32 },
     /// CR 702.178a + CR 702.179e: "Max speed — [replacement]" applies only
     /// while the replacement source's controller has max speed.
     HasMaxSpeed,
@@ -45409,6 +45418,7 @@ impl ReplacementCondition {
             | Self::UnlessQuantity { .. }
             | Self::OnlyIfQuantity { .. }
             | Self::HasMaxSpeed
+            | Self::ProducedManaAtLeast { .. }
             | Self::CastViaEscape
             | Self::CastVariantPaid { .. }
             | Self::TurnUpCostSourcePaid { .. }
@@ -47685,6 +47695,10 @@ pub enum ManaModification {
     /// CR 106.12b + CR 614.1a: Multiply the amount of mana produced while
     /// preserving its type and restrictions.
     Multiply { factor: u32 },
+    /// CR 106.12b + CR 614.1a: "it produces {C} instead of any other type and
+    /// amount" (Damping Sphere): the whole production becomes one mana of
+    /// `mana_type`.
+    ReplaceWithOne { mana_type: ManaType },
 }
 
 /// CR 106.12b + CR 614.1a: Event scope for mana-production replacements.
