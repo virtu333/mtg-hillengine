@@ -6408,7 +6408,16 @@ impl GraveyardPermissionSource<'_> {
     /// the alternative cost's keyword, see `CastingVariant::cast_keyword`) be
     /// authorized by this permission? A permission that requires a method
     /// authorizes only that method.
+    ///
+    /// CR 702.185a + CR 702.102a: a method limited to the hand (warp, fuse; see
+    /// `KeywordKind::casts_only_from_hand`) needs a permission that names it
+    /// ("You may cast this card from your graveyard using its warp ability."
+    /// — Timeline Culler). A permission that leaves the method open (Muldrotha,
+    /// Lurrus) authorizes only methods that work from any zone.
     fn admits_cast_method(&self, method: Option<KeywordKind>) -> bool {
+        if method.is_some_and(KeywordKind::casts_only_from_hand) {
+            return self.required_cast_keyword == method;
+        }
         self.required_cast_keyword
             .is_none_or(|required| Some(required) == method)
     }
@@ -19484,6 +19493,36 @@ pub fn handle_warp_cost_choice_with_payment_mode(
         AlternativeCastDecision::Normal => true,
         AlternativeCastDecision::Alternative => false,
     };
+    // CR 702.185a + CR 601.2a: from the graveyard ("using its warp ability"),
+    // the warp cast is announced under the permission that admits it, as Blitz
+    // is; the printed-cost choice takes the ordinary graveyard route. This
+    // comes before the hand route below, which strips the Warp keyword and
+    // restores it only to a card still in the hand.
+    if state
+        .objects
+        .get(&object_id)
+        .is_some_and(|obj| obj.zone == Zone::Graveyard)
+    {
+        if normal_path {
+            return continue_graveyard_cast_with_slot_choice(
+                state,
+                player,
+                object_id,
+                _card_id,
+                payment_mode,
+                events,
+            );
+        }
+        let mut prepared = prepare_spell_cast_with_variant_override(
+            state,
+            player,
+            object_id,
+            Some(CastingVariant::Warp),
+        )?;
+        prepared.payment_mode = payment_mode;
+        return continue_with_prepared(state, player, prepared, events);
+    }
+
     if normal_path {
         // Temporarily remove Warp keyword so prepare_spell_cast picks Normal.
         // Restore immediately after preparation to preserve the keyword for
@@ -19512,34 +19551,6 @@ pub fn handle_warp_cost_choice_with_payment_mode(
         }
 
         return result;
-    }
-
-    // CR 702.185a + CR 601.2a: from the graveyard ("using its warp ability"),
-    // the warp cast is announced under the permission that admits it, as Blitz
-    // is; the printed-cost choice takes the ordinary graveyard route.
-    if state
-        .objects
-        .get(&object_id)
-        .is_some_and(|obj| obj.zone == Zone::Graveyard)
-    {
-        if normal_path {
-            return continue_graveyard_cast_with_slot_choice(
-                state,
-                player,
-                object_id,
-                _card_id,
-                payment_mode,
-                events,
-            );
-        }
-        let mut prepared = prepare_spell_cast_with_variant_override(
-            state,
-            player,
-            object_id,
-            Some(CastingVariant::Warp),
-        )?;
-        prepared.payment_mode = payment_mode;
-        return continue_with_prepared(state, player, prepared, events);
     }
 
     // Alternative (Warp): prepare_spell_cast naturally picks CastingVariant::Warp
