@@ -116,6 +116,16 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   const names = useMultiplayerStore((s) => s.playerNames);
   const viewer = usePerspectivePlayerId();
 
+  // An aim lasts only while its attacker stays in: taken out any way (its own
+  // click, Clear attackers, Phase's controls), it goes back to attacking the
+  // player when picked again.
+  useEffect(() => {
+    const table = useTableStore.getState();
+    const dropped = [...table.attackAims.keys()].filter((id) => !selectedAttackers.includes(id));
+    for (const id of dropped) table.aimAttacker(id, null);
+    if (table.aimingAttacker != null && !selectedAttackers.includes(table.aimingAttacker)) table.setAimingAttacker(null);
+  }, [selectedAttackers]);
+
   // A new blockers prompt drops a half-made pick from the last one.
   const blockerPrompt = waitingFor?.type === "DeclareBlockers" ? waitingFor : null;
   useEffect(() => {

@@ -9,6 +9,7 @@ import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { ActionCorner, BUTTON_SETTLE_MS } from "../ActionCorner.tsx";
 import { aimAtPlayer, clickWhileDeclaringAttackers, declaredAttacks } from "../attackAim.ts";
+import { useTableCombat } from "../Combat.tsx";
 import { keywordHelp } from "../CardDetail.tsx";
 import { Hand } from "../Hand.tsx";
 import { STEP_WALK_MS, useWalkingIndex } from "../StepStrip.tsx";
@@ -232,6 +233,29 @@ describe("attacking by clicking", () => {
     expect(useTableStore.getState().aimingAttacker).toBe(SIREN);
     expect(aimAtPlayer(1)).toBe(true);
     expect(attacks()).toEqual([[SIREN, ana]]);
+  });
+
+  // Outside review 2026-12-15: Clear attackers left the Siren aimed at
+  // Vivien, so picking it again and confirming still attacked Vivien.
+  it("forgets where an attacker was aimed once Clear attackers takes it out", () => {
+    declare([ana, vivien]);
+    const { result } = renderHook(() => useTableCombat());
+    act(() => {
+      clickWhileDeclaringAttackers(SIREN);
+      clickWhileDeclaringAttackers(VIVIEN);
+    });
+    expect(attacks()).toEqual([[SIREN, vivien]]);
+
+    const menuItem = (text: string) => result.current.prompt!.menu.find((m) => m.text === text)!;
+    act(() => menuItem("Clear attackers").onClick());
+    act(() => {
+      clickWhileDeclaringAttackers(SIREN);
+    });
+    expect(attacks()).toEqual([[SIREN, ana]]);
+
+    act(() => menuItem("Clear attackers").onClick());
+    act(() => menuItem("Attack with everything").onClick());
+    expect(attacks()).toEqual([[CURIOSITY, ana], [SIREN, ana]]);
   });
 
   it("toggles attackers with one click each when the player is the only target", () => {

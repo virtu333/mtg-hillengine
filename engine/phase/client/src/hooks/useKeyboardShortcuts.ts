@@ -20,6 +20,7 @@ import {
 } from "../services/gameStateExport";
 import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
 import { PROMPT_SETTLE_MS } from "../components/teamtable/promptClick.ts";
+import { priorityWindowKey } from "../components/teamtable/tableStore.ts";
 import { togglePriorityHold } from "../game/priorityHold.ts";
 
 function isActivationKey(key: string): boolean {
@@ -146,13 +147,12 @@ export function useKeyboardShortcuts({
     // mtg-hillengine fork: when the current priority window opened. On the
     // team table a Space press this soon after a new window (a new spell on
     // the stack, a new step) was meant for the window before it: two quick
-    // presses under one Resolve must not also pass on the next spell. A
-    // window is its prompt plus the stack, so unrelated state updates that
-    // repeat the same prompt don't restart the wait.
-    const windowKey = (s: ReturnType<typeof useGameStore.getState>): string => {
-      const stack = s.gameState?.stack ?? [];
-      return `${JSON.stringify(s.waitingFor)}|${stack.length}|${stack[stack.length - 1]?.id ?? ""}`;
-    };
+    // presses under one Resolve must not also pass on the next spell, and two
+    // quick presses in main 1 must not also pass main 2. A window is its
+    // prompt plus where the game is (game, turn, step, stack), so unrelated
+    // state updates that repeat the same prompt don't restart the wait.
+    const windowKey = (s: ReturnType<typeof useGameStore.getState>): string =>
+      `${JSON.stringify(s.waitingFor)}|${priorityWindowKey(s.gameState)}`;
     let seenWindow = windowKey(useGameStore.getState());
     let windowOpenedAt = Number.NEGATIVE_INFINITY;
     const unsubscribeWindow = useGameStore.subscribe((s) => {

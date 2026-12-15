@@ -4,12 +4,14 @@ import type { AttackTarget, GameState, ObjectId } from "../../adapter/types.ts";
 
 /**
  * Which priority window the table shows: a new spell on the stack, the next
- * step or the next turn is a different decision. Mana abilities don't change
- * it, so a land tapped by hand keeps a picked-up card in the air.
+ * step, the next turn or the next game is a different decision, even when the
+ * prompt reads the same (main 1 to main 2 with an empty stack). Mana
+ * abilities don't change it, so a land tapped by hand keeps a picked-up card
+ * in the air.
  */
 export function priorityWindowKey(g: GameState | null | undefined): string {
   if (!g) return "";
-  return `${g.turn_number}:${g.phase}:${g.stack.length}:${g.stack[g.stack.length - 1]?.id ?? ""}`;
+  return `${g.game_number ?? 1}:${g.turn_number}:${g.phase}:${g.stack.length}:${g.stack[g.stack.length - 1]?.id ?? ""}`;
 }
 
 /** Presentation-only state of the team table: what is hovered and highlighted. */
