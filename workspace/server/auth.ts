@@ -292,7 +292,8 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   // ---------- sign in / up / out ----------
   app.get('/api/auth/me', (c) => {
     const p = c.get('player');
-    if (p) return c.json(view(p));
+    // The game client reads `workspace` to send a player back here when they leave a game.
+    if (p) return c.json({ ...view(p), ...(opts.publicUrl ? { workspace: opts.publicUrl.replace(/\/$/, '') } : {}) });
     if (c.get('legacy')) return c.json({ legacy: true, admin: true });
     if (c.get('service')) return c.json({ service: true, admin: false });
     return c.json({ error: 'Sign in required.' }, 401);

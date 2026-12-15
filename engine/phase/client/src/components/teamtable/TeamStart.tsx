@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
-import type { LobbyGame, MatchType } from "../../adapter/types.ts";
+import { persistedGameStateView, type LobbyGame, type MatchType } from "../../adapter/types.ts";
 import { assistFromQuery, assistQueryValue } from "../../config/assist.ts";
 import { TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
 import { captureLaunchDeck, submitParsedDeck } from "../../services/deckSubmission.ts";
-import { clearWsSession } from "../../services/multiplayerSession.ts";
-import { saveActiveGame, useGameStore } from "../../stores/gameStore.ts";
+import { clearWsSession, loadWsSession } from "../../services/multiplayerSession.ts";
+import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
@@ -123,6 +123,75 @@ function waited(createdAt: number): string {
   return `${minutes} min`;
 }
 
+/** A game this browser can go back to: a team server game or an unfinished bot game. */
+interface Unfinished {
+  meta: ActiveGameMeta;
+  against: string;
+}
+
+/** The saved game this browser can still rejoin, if any. A finished bot game doesn't count. */
+export async function findUnfinishedGame(): Promise<Unfinished | null> {
+  const meta = loadActiveGame();
+  if (!meta) return null;
+  if (meta.mode === "online") {
+    const session = loadWsSession();
+    return session && !session.terminalOnly ? { meta, against: "Against a teammate" } : null;
+  }
+  if (meta.mode !== "ai" || meta.nativeSession) return null;
+  const saved = await loadGame(meta.id).catch(() => null);
+  if (!saved) return null;
+  const state = persistedGameStateView(saved);
+  if (state.waiting_for?.type === "GameOver") return null;
+  const who = meta.difficulty === GOLDFISH_DIFFICULTY ? "Goldfish" : "Against the bot";
+  return { meta, against: `${who} · turn ${state.turn_number}` };
+}
+
+/** The game page for a saved game, as Phase's own Resume Game opens it. */
+function resumeRoute(meta: ActiveGameMeta): string {
+  return meta.mode === "online"
+    ? `/game/${meta.id}?mode=host`
+    : `/game/${meta.id}?mode=ai&difficulty=${encodeURIComponent(meta.difficulty)}`;
+}
+
+/**
+ * Team builds: where the workspace's Play button lands. A player who closed a
+ * game's tab and pressed Play again is asked first whether to go back to it,
+ * since a new game replaces it here and an abandoned teammate game is forfeited.
+ */
+export function TeamStart() {
+  const navigate = useNavigate();
+  const [unfinished, setUnfinished] = useState<Unfinished | null | undefined>(undefined);
+  const [startNew, setStartNew] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void findUnfinishedGame().then((found) => live && setUnfinished(found), () => live && setUnfinished(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (unfinished === undefined) return <main className="tt tt-start" />;
+  if (!unfinished || startNew) return <TeamStartFlow />;
+  const back = () => {
+    useGameStore.setState({ gameId: unfinished.meta.id });
+    navigate(resumeRoute(unfinished.meta), { replace: true });
+  };
+  return (
+    <main className="tt tt-start">
+      <div className="tt-start-box">
+        <h1>You have a game in progress</h1>
+        <p className="tt-start-sub">
+          {unfinished.against}. {unfinished.meta.mode === "online" ? "Starting a new game leaves it." : "Starting a new game replaces it."}
+        </p>
+        <div className="tt-start-foot">
+          <button type="button" className="tt-btn tt-go" onClick={back}>Go back to it</button>
+          <button type="button" className="tt-btn tt-quiet" onClick={() => setStartNew(true)}>Start the new game</button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 /**
  * Team builds: where the workspace's Play button lands. The deck, best-of and
  * opponent are already chosen there, so this page only connects: against the
@@ -130,7 +199,7 @@ function waited(createdAt: number): string {
  * teammate's open game or opens one and waits. Phase's own setup page stays
  * at /setup for anything else.
  */
-export function TeamStart() {
+function TeamStartFlow() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   // applyDeckQueryParam has already moved ?deck= into the active deck.
