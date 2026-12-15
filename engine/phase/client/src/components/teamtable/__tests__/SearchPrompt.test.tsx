@@ -60,10 +60,37 @@ describe("team table library search", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "SelectCards", data: { cards: [1, 2] } });
   });
 
-  it("offers Find nothing when the search may come up empty", () => {
+  // New-teammate review S3: "Find nothing" was the gold main button while you
+  // picked by clicking cards, so a stray click on it failed to find.
+  it("keeps the gold button for Done and offers Find nothing as a quiet button", () => {
+    show({ type: "SearchChoice", data: { player: 0, cards: [1, 2, 3], count: 1, up_to: true } });
+    render(<SearchPrompt />);
+    const done = screen.getByRole("button", { name: "Done" });
+    expect(done).toBeDisabled();
+    fireEvent.click(done);
+    expect(dispatchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Find nothing" })).not.toHaveClass("tt-go");
+
+    fireEvent.click(screen.getByRole("button", { name: "Island" }));
+    expect(screen.queryByRole("button", { name: "Find nothing" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "SelectCards", data: { cards: [3] } });
+  });
+
+  it("finds nothing from the quiet button", () => {
     show({ type: "SearchChoice", data: { player: 0, cards: [1, 2], count: 1, up_to: true } });
     render(<SearchPrompt />);
     fireEvent.click(screen.getByRole("button", { name: "Find nothing" }));
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "SelectCards", data: { cards: [] } });
+  });
+
+  it("makes Find nothing the main button when nothing matches", () => {
+    show({ type: "SearchChoice", data: { player: 0, cards: [], count: 1, up_to: true } });
+    render(<SearchPrompt />);
+    const only = screen.getByRole("button", { name: "Find nothing" });
+    expect(only).toHaveClass("tt-go");
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    fireEvent.click(only);
     expect(dispatchMock).toHaveBeenCalledWith({ type: "SelectCards", data: { cards: [] } });
   });
 });

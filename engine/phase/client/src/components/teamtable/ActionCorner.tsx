@@ -76,6 +76,7 @@ function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean
     <button
       type="button"
       className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
+      data-main-button=""
       onClick={() => {
         if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
         onClick?.();
