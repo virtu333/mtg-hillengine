@@ -6,6 +6,7 @@ import { useGameStore } from "../../stores/gameStore.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { collectObjectActions, resolveSingleActionDispatch } from "../../viewmodel/cardActionChoice.ts";
 import { motionIntent } from "./motion/motionDirector.ts";
+import { NO_IDS, useTableStore } from "./tableStore.ts";
 
 type PlayPlan =
   | { kind: "dispatch"; action: GameAction }
@@ -35,6 +36,19 @@ function planPlay(objectId: ObjectId): PlayPlan | null {
 
 export function canPlayFromHand(objectId: ObjectId): boolean {
   return planPlay(objectId) != null;
+}
+
+/**
+ * What the main button says for a picked-up card: "Play Watery Grave",
+ * "Cast Spyglass Siren". A card with several ways to play (an adventure, a
+ * modal land, cycling) says "Play"; the chooser asks which.
+ */
+export function playLabel(objectId: ObjectId): string | null {
+  const plan = planPlay(objectId);
+  const name = useGameStore.getState().gameState?.objects[objectId]?.name;
+  if (!plan || !name) return null;
+  const verb = plan.kind === "dispatch" && plan.action.type === "CastSpell" ? "Cast" : "Play";
+  return `${verb} ${name}`;
 }
 
 /** Plays a hand card. Returns false when it has no legal play right now. */
@@ -67,4 +81,13 @@ export async function previewPayment(objectId: ObjectId): Promise<ObjectId[] | n
   } catch {
     return null;
   }
+}
+
+/** Plays a picked-up or dropped card, and puts the hand back at rest. */
+export function playLiftedCard(id: ObjectId): boolean {
+  if (!playFromHand(id)) return false;
+  const table = useTableStore.getState();
+  table.lift(null);
+  table.setPayIds(NO_IDS);
+  return true;
 }

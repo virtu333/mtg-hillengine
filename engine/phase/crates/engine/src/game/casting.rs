@@ -58,10 +58,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use super::ability_utils::{
     ability_target_legality_needs_chosen_x, additional_cost_instead_spell_has_legal_targets,
     assign_selected_slots_in_chain, assign_targets_in_chain, auto_select_targets,
-    auto_select_targets_for_ability, begin_target_selection, begin_target_selection_for_ability,
+    auto_select_targets_for_play, begin_target_selection, begin_target_selection_for_ability,
     build_resolved_from_def, build_target_assignments_for_ability_with_limit, build_target_slots,
     build_target_slots_for_announcement, compute_unavailable_modes, declared_targets_in_chain,
-    has_legal_target_assignment_for_ability, modal_choice_for_player,
+    has_legal_target_assignment_for_ability, modal_choice_for_player, play_asks_for_lone_target,
     simple_legal_target_assignment_exists_for_ability, target_constraints_from_modal,
     unresolved_x_target_construction_error, TargetSlotBuildOutcome,
 };
@@ -24224,7 +24224,10 @@ fn continue_with_prepared(
                 ));
             }
             let target_slots = vec![slot];
-            if let Some(targets) = auto_select_targets(&target_slots, &[])? {
+            // CR 601.2c: with fixed stops the caster picks even a lone target.
+            if let Some(targets) = auto_select_targets(&target_slots, &[])?
+                .filter(|targets| !play_asks_for_lone_target(state, targets))
+            {
                 let mut resolved = resolved;
                 assign_targets_in_chain(state, &mut resolved, &targets)?;
                 let event_start = events.len();
@@ -24284,7 +24287,10 @@ fn continue_with_prepared(
                 ));
             }
             let target_slots = vec![slot];
-            if let Some(targets) = auto_select_targets(&target_slots, &[])? {
+            // CR 601.2c: with fixed stops the caster picks even a lone target.
+            if let Some(targets) = auto_select_targets(&target_slots, &[])?
+                .filter(|targets| !play_asks_for_lone_target(state, targets))
+            {
                 let mut resolved = resolved;
                 assign_targets_in_chain(state, &mut resolved, &targets)?;
                 let event_start = events.len();
@@ -24732,7 +24738,7 @@ fn continue_with_prepared(
         }
 
         if let Some(targets) =
-            auto_select_targets_for_ability(state, &resolved, &target_slots, &target_constraints)?
+            auto_select_targets_for_play(state, &resolved, &target_slots, &target_constraints)?
         {
             let mut resolved = resolved;
             assign_selected_slots_in_chain(state, &mut resolved, &targets)?;
@@ -37782,7 +37788,7 @@ fn activate_with_cost_carrier(
     let target_slots = build_target_slots(state, &resolved)?;
     if !target_slots.is_empty() {
         if let Some(targets) =
-            auto_select_targets_for_ability(state, &resolved, &target_slots, &target_constraints)?
+            auto_select_targets_for_play(state, &resolved, &target_slots, &target_constraints)?
         {
             let mut resolved = resolved;
             assign_selected_slots_in_chain(state, &mut resolved, &targets)?;

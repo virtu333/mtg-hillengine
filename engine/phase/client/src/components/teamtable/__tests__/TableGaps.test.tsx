@@ -271,8 +271,8 @@ describe("team table: player state and full control", () => {
     expect(own).toBe("SkipLowUseWindows");
     setFullControl(true);
     expect(usePreferencesStore.getState().priorityPassingMode).toBe("FullControl");
-    // Nothing kept in the module: a reload would find the mode in session storage.
-    expect(sessionStorage.getItem("hill-table-mode-before-full-control")).toBe("SkipLowUseWindows");
+    // Nothing kept in the module: a reload or a new tab finds the mode in local storage.
+    expect(JSON.parse(localStorage.getItem("hill-table-mode-before-full-control") ?? "{}").mode).toBe("SkipLowUseWindows");
     setFullControl(false);
     expect(usePreferencesStore.getState().priorityPassingMode).toBe(own);
   });

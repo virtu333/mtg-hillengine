@@ -354,7 +354,9 @@ function TeamStartFlow() {
 
   const playBot = useCallback(() => {
     const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
-    const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
+    // Bot and goldfish games stop where team matches do (MTGO-style fixed
+    // stops), so practice feels like the real thing.
+    const formatConfig = { ...FORMAT_DEFAULTS[TEAM_FORMAT], fixed_stops: true };
     const gameId = crypto.randomUUID();
     const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot")) : null;
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });

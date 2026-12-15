@@ -137,7 +137,7 @@ describe("team table review fixes", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "PassPriority" });
     dispatchMock.mockClear();
 
-    const combat = { prompt: "Choose blockers", preview: null, button: { text: "No blocks", onClick: vi.fn() }, menu: [] };
+    const combat = { kind: "blockers" as const, prompt: "Choose blockers", preview: null, button: { text: "No blocks", onClick: vi.fn() }, menu: [] };
     rerender(<ActionCorner opponentName="Ana" combat={combat} />);
     now += 60;
     fireEvent.click(screen.getByRole("button", { name: "No blocks" }));
@@ -169,6 +169,50 @@ describe("team table review fixes", () => {
     now += BUTTON_SETTLE_MS;
     fireEvent.click(screen.getByRole("button", { name: label }));
     expect(dispatchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("names what each menace attacker attacks while blocks are chosen", () => {
+    const rogue = (id: number) => buildGameObject({ id, card_id: id, zone: "Battlefield", name: "Rogue", controller: 1, owner: 1 });
+    const kaito = buildGameObject({ id: 8, card_id: 8, zone: "Battlefield", name: "Kaito", controller: 0, owner: 0 });
+    show(
+      {
+        type: "DeclareBlockers",
+        data: {
+          player: 0,
+          valid_blocker_ids: [3],
+          valid_block_targets: { 3: [5, 6] },
+          block_requirements: { 5: { count: 2 }, 6: { count: 2 } },
+        },
+      } as unknown as WaitingFor,
+      {
+        objects: { 5: rogue(5), 6: rogue(6), 8: kaito },
+        combat: {
+          attackers: [
+            { object_id: 5, defending_player: 0, attack_target: { type: "Player", data: 0 }, blocked: false },
+            { object_id: 6, defending_player: 0, attack_target: { type: "Object", data: 8 }, blocked: false },
+          ],
+          blocker_assignments: {},
+          blocker_to_attacker: {},
+        },
+      } as unknown as Partial<GameState>,
+    );
+    useUiStore.setState({ combatMode: "blockers" });
+    const { result } = renderHook(() => useCombatMarks());
+    expect(result.current(5, false).chip).toBe("#1 → you · Needs 2 blockers");
+    expect(result.current(6, false).chip).toBe("#2 → Kaito · Needs 2 blockers");
+    useUiStore.setState({ combatMode: null });
+  });
+
+  it("does not send a block kept from an earlier prompt", () => {
+    // Creature 1 was assigned to attacker 5; the fresh prompt lets only creature 2 block.
+    useUiStore.setState({ blockerAssignments: new Map([[1, new Set([5])]]) });
+    show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [2], valid_block_targets: { 2: [5] } } } as unknown as WaitingFor);
+    const { result } = renderHook(() => useTableCombat());
+    expect(result.current.prompt?.button.text).toBe("No blocks");
+    now += EMPTY_DECLARATION_SETTLE_MS + 1;
+    act(() => result.current.prompt!.button.onClick());
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [] } });
+    expect(dispatchMock).not.toHaveBeenCalledWith({ type: "DeclareBlockers", data: { assignments: [[1, 5]] } });
   });
 
   it("keeps an attacker blocked after its blocker leaves", () => {
