@@ -89,15 +89,15 @@ import { MenuSelect } from "../ui/MenuSelect";
 import { TextPromptDialog } from "../ui/TextPromptDialog";
 import { useBracketEstimate } from "../../hooks/useBracketEstimate";
 import { isCommanderFamilyFormat, type CommanderBracket } from "../../types/bracket";
-import { isTeamMode, TEAM_DECKS_FEED_ID } from "../../config/teamMode";
+import { isTeamDecksFeed, isTeamMode } from "../../config/teamMode";
 
-/** Saved deck names; the team build lists the player's own decks and the team feed's, no other feeds. */
+/** Saved deck names; the team build lists the player's own decks and the team feeds', no other feeds. */
 function listSavedDeckNames(): string[] {
   const names = listAllSavedDeckNames();
   if (!isTeamMode()) return names;
   return names.filter((name) => {
     const origin = getDeckFeedOrigin(name);
-    return origin == null || origin === TEAM_DECKS_FEED_ID;
+    return origin == null || isTeamDecksFeed(origin);
   });
 }
 const PRECON_PREFIX = "[Pre-built] ";
