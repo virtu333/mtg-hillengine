@@ -217,6 +217,12 @@ vi.mock("../../services/quickDraftPersistence", () => ({ loadDraftRun: vi.fn() }
 
 vi.mock("../../services/serverDetection", () => ({ detectServerUrl }));
 
+const teamMode = vi.hoisted(() => ({ on: false }));
+vi.mock("../../config/teamMode", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../config/teamMode")>(),
+  isTeamMode: () => teamMode.on,
+}));
+
 import { GameProvider, type GameProviderProps } from "../GameProvider";
 
 function renderJoin(props: Pick<GameProviderProps, "serverUrl" | "joinCode" | "launchDeck">) {
@@ -352,6 +358,35 @@ describe("GameProvider join origin", () => {
     await expect(openedServerUrl()).resolves.toBe("wss://origin.example/ws");
     expect(adapters[0].mode).toBe("join");
     expect(tryReconnect).not.toHaveBeenCalled();
+  });
+
+  it("team build: doesn't reconnect a game with the seat a newer game saved", async () => {
+    // Match A (g1) was hosted as AAA111; match B, started later, now holds the browser's seat.
+    teamMode.on = true;
+    localStorage.setItem("team-game-address", JSON.stringify([{ id: "g1", search: "?mode=host", code: "AAA111" }]));
+    loadWsSession.mockReturnValue({
+      gameCode: "BBB222",
+      playerToken: "tok-b",
+      fullKey: { game_code: "BBB222", generation: 1 },
+      serverUrl: "wss://session.example/ws",
+      timestamp: Date.now(),
+    });
+    const onWsEvent = vi.fn();
+    try {
+      render(
+        <GameProvider gameId="g1" mode="online" onWsEvent={onWsEvent}>
+          <div />
+        </GameProvider>,
+      );
+      await waitFor(() => {
+        expect(onWsEvent).toHaveBeenCalledWith({ type: "reconnectFailed" });
+      });
+      expect(tryReconnect).not.toHaveBeenCalled();
+      expect(adapters).toHaveLength(0);
+    } finally {
+      teamMode.on = false;
+      localStorage.removeItem("team-game-address");
+    }
   });
 
   it("opens no socket for an online route with neither a join code nor a saved session", async () => {

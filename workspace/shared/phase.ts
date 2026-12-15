@@ -55,7 +55,7 @@ export function phaseStartUrl(
   deck: Pick<Deck, 'name' | 'kind'> | string,
   pick: {
     format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; style?: PlayStyle; read?: PlayRead; lists?: PlayLists;
-    host?: { lobbyId: string; code: string }; join?: string;
+    host?: { lobbyId: string; code: string }; join?: string; claim?: string;
   },
 ): string {
   const q = new URLSearchParams({ deck: typeof deck === 'string' ? deck : phaseDeckName(deck) });
@@ -70,5 +70,7 @@ export function phaseStartUrl(
   if (pick.opponent === 'bot' && pick.lists === 'closed') q.set('lists', 'closed');
   if (pick.opponent === 'teammate' && pick.host) { q.set('lobby', pick.host.lobbyId); q.set('code', pick.host.code); }
   if (pick.opponent === 'teammate' && pick.join) q.set('join', pick.join);
+  // The joiner's claim on the seat: the game page names it when it gives the seat up.
+  if (pick.opponent === 'teammate' && pick.join && pick.claim) q.set('claim', pick.claim);
   return `${gameUrl.replace(/\/+$/, '')}/start?${q}`;
 }

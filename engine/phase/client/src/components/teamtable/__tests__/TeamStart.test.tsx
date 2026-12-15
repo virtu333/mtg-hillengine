@@ -156,7 +156,7 @@ describe("team start page", () => {
       expect(screen.getByText("Ana joined")).toBeInTheDocument();
       expect(document.title).toBe("Ana joined");
       await act(async () => { useMultiplayerStore.setState({ hostingStatus: "idle", pendingGameRoute: "/game/x?mode=host" }); });
-      expect(calls.at(-1)?.body).toEqual({ id: "L1", status: "started" });
+      expect(calls.at(-1)?.body).toEqual({ id: "L1", status: "started", joiner: "Ana" });
     });
 
     it("gives up an older hosted room instead of announcing it as this game", async () => {
@@ -242,10 +242,10 @@ describe("team start page with a game in progress", () => {
       calls.push({ url, body: String(init?.body ?? "") });
       return new Response("{}", { headers: { "content-type": "application/json" } });
     }));
-    show("vs=teammate&match=bo3&join=XYZ789");
+    show("vs=teammate&match=bo3&join=XYZ789&claim=c-2");
     fireEvent.click(await screen.findByRole("button", { name: "Go back to it" }));
     expect((await screen.findByTestId("where")).textContent).toBe("/game/g-1?mode=join&code=ABC123&assist=off");
-    expect(calls).toEqual([{ url: "/api/auth/lobby/leave", body: JSON.stringify({ code: "XYZ789" }) }]);
+    expect(calls).toEqual([{ url: "/api/auth/lobby/leave", body: JSON.stringify({ code: "XYZ789", claim: "c-2" }) }]);
     vi.unstubAllGlobals();
     localStorage.removeItem("team-game-address");
   });
@@ -297,6 +297,22 @@ describe("team start page from the workspace's Rejoin link", () => {
     cleanup();
     show("resume=abc123");
     expect((await screen.findByTestId("where")).textContent).toBe("/game/g-2?mode=host");
+  });
+
+  it("doesn't send a Rejoin to another game's address when the saved seat is a newer game's", async () => {
+    // The pointer and its address are match A (joined by AAA111); the seat token is match B's.
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-a", mode: "online", difficulty: "" }));
+    rememberGameAddress("g-a", "?mode=join&code=AAA111");
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "BBB222",
+      playerToken: "t",
+      fullKey: { game_code: "BBB222", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    show("resume=BBB222");
+    expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
+    localStorage.removeItem("team-game-address");
   });
 
   it("says so when this browser has no game", async () => {

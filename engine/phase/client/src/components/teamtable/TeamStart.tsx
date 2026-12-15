@@ -12,7 +12,7 @@ import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGame
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
-import { gameAddress } from "./gameAddress.ts";
+import { gameAddress, seatBelongsTo } from "./gameAddress.ts";
 import "./teamTable.css";
 import "./teamStart.css";
 
@@ -30,13 +30,14 @@ const LOBBY_CODE = /^[A-Z0-9]{6}$/;
 interface LobbyCheckIn { status?: "open" | "started" | "closed"; joiner?: string; invite?: string }
 
 /** Tell the workspace's lobby how a hosted game stands (team sign-in only; quietly does nothing elsewhere). */
-async function lobbyCheckIn(id: string, status: "waiting" | "started" | "closed", keepalive = false): Promise<LobbyCheckIn | null> {
+async function lobbyCheckIn(id: string, status: "waiting" | "started" | "closed", keepalive = false, joiner?: string): Promise<LobbyCheckIn | null> {
   try {
     const res = await fetch("/api/auth/lobby", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      // At the start: who actually took the seat, which may not be who the workspace last saw claim it.
+      body: JSON.stringify(joiner ? { id, status, joiner } : { id, status }),
       keepalive,
     });
     return res.ok ? ((await res.json()) as LobbyCheckIn) : null;
@@ -45,14 +46,17 @@ async function lobbyCheckIn(id: string, status: "waiting" | "started" | "closed"
   }
 }
 
-/** Give up the seat this player was joining in a workspace lobby game (team sign-in only). */
-async function lobbyLeave(code: string): Promise<void> {
+/**
+ * Give up the seat this player was joining in a workspace lobby game (team sign-in only). `claim`
+ * names this page's own claim, so a late request can't give up a newer one.
+ */
+async function lobbyLeave(code: string, claim: string | null): Promise<void> {
   try {
     await fetch("/api/auth/lobby/leave", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify(claim ? { code, claim } : { code }),
       keepalive: true,
     });
   } catch {
@@ -151,7 +155,8 @@ export async function findUnfinishedGame(): Promise<Unfinished | null> {
   if (!meta) return null;
   if (meta.mode === "online") {
     const session = loadWsSession();
-    return session && !session.terminalOnly ? { meta, against: "Against a teammate" } : null;
+    // The saved seat must be this game's: a newer game may have taken it.
+    return session && !session.terminalOnly && seatBelongsTo(meta.id, session.gameCode) ? { meta, against: "Against a teammate" } : null;
   }
   if (meta.mode !== "ai" || meta.nativeSession) return null;
   const saved = await loadGame(meta.id).catch(() => null);
@@ -207,7 +212,7 @@ export function TeamStart() {
     const lobbyId = params.get("lobby");
     const joinCode = params.get("join");
     if (lobbyId) void lobbyCheckIn(lobbyId, "closed", true);
-    if (joinCode && LOBBY_CODE.test(joinCode)) void lobbyLeave(joinCode);
+    if (joinCode && LOBBY_CODE.test(joinCode)) void lobbyLeave(joinCode, params.get("claim"));
     useGameStore.setState({ gameId: meta.id });
     navigate(resumeRoute(meta), { replace: true });
   }, [navigate, params]);
@@ -473,7 +478,7 @@ function TeamStartFlow() {
         joinChime();
       }
       if (prev.hostingStatus === "waiting" && state.hostingStatus === "idle" && state.pendingGameRoute) {
-        void lobbyCheckIn(lobbyId, "started", true);
+        void lobbyCheckIn(lobbyId, "started", true, (seated ?? was)?.name ?? undefined);
         window.setTimeout(() => { document.title = before; }, 4000);
       }
     });
