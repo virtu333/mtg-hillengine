@@ -36,3 +36,27 @@ describe('starting a sideboard guide', () => {
     expect((await api('GET', `/api/decks/${d2.deck.id}`)).json.guides.map((x: any) => x.id)).toEqual([g2.id]);
   });
 });
+
+describe('a guide emptied later', () => {
+  it('stays listed, so its history can bring it back', async () => {
+    const api = call(createApp({ store: new Store(':memory:'), cards }));
+    const d = (await api('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
+    const g = (await api('POST', '/api/guides', { deckVersionId: d.version.id })).json;
+    const unknown = g.branches[0];
+    const noted = { ...unknown, note: 'Keep cheap spells' };
+    await api('PATCH', `/api/guides/${g.id}`, { branch: noted, base: unknown });
+    // The note is taken out again: nothing written, but it was written once.
+    await api('PATCH', `/api/guides/${g.id}`, { branch: unknown, base: noted });
+    expect((await api('GET', `/api/decks/${d.deck.id}`)).json.guides.map((x: any) => x.id)).toEqual([g.id]);
+    // Starting a guide doesn't add a second one next to it.
+    expect((await api('GET', '/api/guides')).json.map((x: any) => x.id)).toEqual([g.id]);
+  });
+
+  it('stays listed while frozen, so it can be unfrozen', async () => {
+    const api = call(createApp({ store: new Store(':memory:'), cards }));
+    const d = (await api('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
+    const g = (await api('POST', '/api/guides', { deckVersionId: d.version.id })).json;
+    expect((await api('PATCH', `/api/guides/${g.id}`, { frozen: true })).status).toBe(200);
+    expect((await api('GET', `/api/decks/${d.deck.id}`)).json.guides.map((x: any) => x.id)).toEqual([g.id]);
+  });
+});
