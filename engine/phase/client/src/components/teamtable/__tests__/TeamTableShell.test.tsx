@@ -63,20 +63,33 @@ describe("team table shell", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("closes the stops sheet from its own pill and from any other button", () => {
+  it("closes the stops sheet from its own pill and from any other button", async () => {
     table();
     const pill = screen.getByRole("button", { name: "Stops" });
+    const settle = () => act(() => new Promise((done) => setTimeout(done, 0)));
     fireEvent.click(pill);
+    await settle();
     expect(useTableStore.getState().openPanel).toBe("stops");
+    // A browser can redraw the table between the page's own listeners and the
+    // pill's, so the sheet has to read as open still when the pill gets the click.
+    let atPill: unknown;
+    pill.addEventListener("click", () => {
+      atPill = useTableStore.getState().openPanel;
+    });
     fireEvent.pointerDown(pill);
     fireEvent.click(pill);
+    await settle();
+    expect(atPill).toBe("stops");
     expect(useTableStore.getState().openPanel).toBeNull();
 
     fireEvent.click(pill);
+    await settle();
+    expect(useTableStore.getState().openPanel).toBe("stops");
     const log = screen.getAllByRole("button").find((b) => b !== pill && !b.closest(".tt-sheet") && !b.hasAttribute("aria-expanded"))!;
     fireEvent.pointerDown(log);
     expect(useTableStore.getState().openPanel).toBe("stops");
     fireEvent.click(log);
+    await settle();
     expect(useTableStore.getState().openPanel).toBeNull();
   });
 

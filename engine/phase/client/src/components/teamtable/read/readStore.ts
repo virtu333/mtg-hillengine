@@ -113,10 +113,18 @@ function pruneStored(inUse: string): void {
       }
       reads.push({ key, at });
     }
-    const now = Date.now();
-    for (const { key, value } of undated) localStorage.setItem(key, JSON.stringify({ ...value, at: now }));
     reads.sort((a, b) => b.at - a.at);
     for (const { key } of reads.slice(KEPT_READS - 1)) localStorage.removeItem(key);
+    // Stamped after the removals, each on its own: a stamp makes the read a
+    // little longer, which full storage refuses.
+    const now = Date.now();
+    for (const { key, value } of undated) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ ...value, at: now }));
+      } catch {
+        // Full: it stays undated and is kept again next time.
+      }
+    }
   } catch {
     // Storage blocked: nothing to prune.
   }

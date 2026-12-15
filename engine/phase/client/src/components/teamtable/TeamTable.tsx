@@ -150,19 +150,25 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
 
   // A press anywhere outside the open panel closes it, on cards and rows too.
   // A panel's own toggle button opens and closes it itself. On a button the
-  // panel closes at the click instead: a toggle without aria-expanded (the
-  // Stops pill) would otherwise see the panel already closed and reopen it.
+  // panel closes after the button's own click: a toggle without aria-expanded
+  // (the Stops pill) has to find its panel still open, or it reopens it, and
+  // a button that opened another panel keeps that one.
   useEffect(() => {
     if (!openPanel) return;
     const outside = (e: Event) => {
       const target = e.target as Element | null;
       return !target?.closest(".tt-menu, .tt-sheet, [aria-expanded]");
     };
+    const onButton = (e: Event) => (e.target as Element | null)?.closest("button") != null;
     const onDown = (e: PointerEvent) => {
-      if (outside(e) && !(e.target as Element | null)?.closest("button")) setOpenPanel(null);
+      if (outside(e) && !onButton(e)) setOpenPanel(null);
     };
     const onClick = (e: MouseEvent) => {
-      if (outside(e)) setOpenPanel(null);
+      if (!outside(e) || !onButton(e)) return;
+      const panel = useTableStore.getState().openPanel;
+      window.setTimeout(() => {
+        if (useTableStore.getState().openPanel === panel) setOpenPanel(null);
+      }, 0);
     };
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("click", onClick, true);

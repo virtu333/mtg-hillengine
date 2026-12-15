@@ -67,6 +67,24 @@ describe("team table game start", () => {
     expect(dispatchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("takes a Keep right after the opponent answers their own hand", async () => {
+    const both = (opponentDone: boolean): WaitingFor => ({
+      type: "MulliganDecision",
+      data: {
+        pending: [
+          { player: 0, mulligan_count: 0, phase: { type: "Declare" } },
+          ...(opponentDone ? [] : [{ player: 1, mulligan_count: 0, phase: { type: "Declare" } } as const]),
+        ],
+        free_first_mulligan: false,
+      },
+    });
+    show(both(false));
+    render(<OpeningPrompt {...props} />);
+    await act(async () => show(both(true)));
+    fireEvent.click(screen.getByRole("button", { name: "Keep" }), { detail: 1 });
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
+  });
+
   it("puts the chosen card on the bottom", () => {
     show({
       type: "MulliganDecision",

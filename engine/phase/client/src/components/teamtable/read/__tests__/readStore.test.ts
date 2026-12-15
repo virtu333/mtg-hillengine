@@ -39,4 +39,28 @@ describe("stored hand reads", () => {
     expect(reads()).toHaveLength(KEPT_READS);
     expect(reads().every((k) => k.startsWith("phase-team-read:new-"))).toBe(true);
   });
+
+  it("still drops old reads when storage is too full to date an undated one", () => {
+    vi.useFakeTimers();
+    for (let match = 0; match < KEPT_READS + 5; match++) {
+      vi.setSystemTime(1_000_000 + match * 1000);
+      useReadStore.getState().load(`match-${match}:0`, 1);
+    }
+    localStorage.setItem("phase-team-read:undated", JSON.stringify({ open: false, game: 1, games: {} }));
+    const setItem = localStorage.setItem.bind(localStorage);
+    const full = vi.spyOn(localStorage, "setItem").mockImplementation((key: string, value: string) => {
+      if (key === "phase-team-read:undated") throw new DOMException("full", "QuotaExceededError");
+      setItem(key, value);
+    });
+    try {
+      vi.setSystemTime(2_000_000);
+      useReadStore.getState().load("match-new:0", 1);
+    } finally {
+      full.mockRestore();
+    }
+    // The oldest dated read left before this load goes; the undated one stays.
+    expect(localStorage.getItem("phase-team-read:match-5:0")).toBeNull();
+    expect(localStorage.getItem("phase-team-read:undated")).not.toBeNull();
+    expect(reads()).toHaveLength(KEPT_READS + 1);
+  });
 });

@@ -71,10 +71,22 @@ function Waiting({ text }: { text: string }) {
   );
 }
 
+/**
+ * Mulligans and bottom cards are answered by both players at once: only our
+ * own part of the prompt restarts the click wait, not the opponent's answer.
+ */
+function useOwnPromptKey(): string | undefined {
+  const waitingFor = useGameStore((s) => s.waitingFor);
+  const me = usePlayerId();
+  if (waitingFor?.type !== "MulliganDecision" && waitingFor?.type !== "OpeningHandBottomCards") return undefined;
+  const pending: { player: PlayerId }[] = waitingFor.data.pending;
+  return `${waitingFor.type}:${JSON.stringify(pending.find((e) => e.player === me) ?? null)}`;
+}
+
 function Send({ action, className, children }: { action: GameAction; className: string; children: React.ReactNode }) {
   const [sent, setSent] = useState(false);
   // The second click of a double-click on Mulligan would land on the next hand.
-  const fresh = usePromptClickGuard();
+  const fresh = usePromptClickGuard(useOwnPromptKey());
   return (
     <button
       type="button"
@@ -157,7 +169,7 @@ function BottomCards({ count, excluded, oppLine }: { count: number; excluded?: O
   const objects = useGameStore((s) => s.gameState?.objects);
   const [bottom, setBottom] = useState<ObjectId[]>([]);
   const [sent, setSent] = useState(false);
-  const fresh = usePromptClickGuard();
+  const fresh = usePromptClickGuard(useOwnPromptKey());
   const handKey = hand?.join(",") ?? "";
   useEffect(() => {
     setBottom([]);
