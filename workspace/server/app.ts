@@ -1358,6 +1358,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       // The match is already in when the note is written after the last game.
       const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
       if (m) {
+        // A reason the player took back comes off the game, unless someone has since set another.
+        const g = m.games.find((x) => x.number === b.game);
+        if (g && existing?.lossReason && !n.lossReason && g.lossReason === existing.lossReason) delete g.lossReason;
         applyGameNotes(m);
         store.put('matches', m);
       }
