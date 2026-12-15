@@ -1,9 +1,26 @@
+import { isTeamMode } from "../config/teamMode";
 import { isAuthorityRemote, useGameStore } from "../stores/gameStore";
 import { isMultiplayerDraftPodLive, useMultiplayerDraftStore } from "../stores/multiplayerDraftStore";
 
 function isRemoteGameLive(): boolean {
   const { gameMode, gameState, adapter } = useGameStore.getState();
   return isAuthorityRemote(gameMode) && adapter !== null && gameState?.waiting_for?.type !== "GameOver";
+}
+
+/**
+ * A team deployment also holds updates for a game against a bot or a
+ * goldfish in this tab. That game resumes after a reload, but the table goes
+ * blank while it does, in the middle of a practice game, every time the site
+ * is redeployed.
+ */
+function isLocalTeamGameLive(): boolean {
+  if (!isTeamMode()) return false;
+  const { gameMode, gameState, adapter } = useGameStore.getState();
+  return gameMode !== null
+    && !isAuthorityRemote(gameMode)
+    && adapter !== null
+    && gameState != null
+    && gameState.waiting_for?.type !== "GameOver";
 }
 
 function isDraftPodLive(): boolean {
@@ -23,7 +40,7 @@ function isDraftPodLive(): boolean {
  * (desktop) to defer activation/relaunch until the game ends.
  */
 export function isMultiplayerGameLive(): boolean {
-  return isRemoteGameLive() || isDraftPodLive();
+  return isRemoteGameLive() || isLocalTeamGameLive() || isDraftPodLive();
 }
 
 export type DeferredMultiplayerActionKind = "activation" | "reload" | "install" | "observer";

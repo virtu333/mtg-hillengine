@@ -55,8 +55,9 @@ export function placeGhostSlots(
     if (typeof entry === "number") {
       if (liveIds.has(entry)) next.push(entry);
       else if (!onBattlefield.has(entry)) {
+        // A token that leaves stops existing (CR 111.7): no outline for it.
         const last = m.seen.get(entry);
-        if (last) next.push({ ghost: last });
+        if (last && !last.is_token) next.push({ ghost: last });
       }
     } else if (liveIds.has(entry.ghost.id)) {
       // Back on the battlefield this turn: into its own spot.
@@ -111,6 +112,44 @@ export function orderLandPiles<T extends { name: string; tapped: boolean }>(pile
       || (Number(a.p.tapped) - Number(b.p.tapped))
       || (a.i - b.i))
     .map(({ p }) => p);
+}
+
+/**
+ * Tokens that are only resources (Map, Treasure, Clue, Food): noncreature
+ * tokens that aren't attached to anything. They sit in piles at the end of
+ * the lands row, out of the way of the creatures, one pile per kind.
+ */
+export function isPiledToken(obj: GameObject): boolean {
+  const types = obj.card_types.core_types;
+  return obj.is_token === true
+    && obj.attached_to == null
+    && !types.includes("Creature")
+    && !types.includes("Land")
+    && !types.includes("Planeswalker")
+    && !types.includes("Battle");
+}
+
+/**
+ * Piles of identical resource tokens. Two tokens share a pile when they read
+ * the same, are both tapped or both untapped, show the same counters and the
+ * same lasting marks; a different printing of the same token doesn't split it.
+ */
+export function tokenPiles(
+  tokens: readonly GameObject[],
+  counterRows: (id: ObjectId) => string,
+  markSignature: (id: ObjectId) => string,
+): { obj: GameObject; memberIds: ObjectId[]; sig: string }[] {
+  const piles = new Map<string, GameObject[]>();
+  for (const token of tokens) {
+    const sig = `${token.token_rules_text ?? ""}|${counterRows(token.id)}|${markSignature(token.id)}`;
+    const key = `${token.name}|${token.tapped ? 1 : 0}|${sig}`;
+    piles.set(key, [...(piles.get(key) ?? []), token]);
+  }
+  return [...piles.values()].map((members) => ({
+    obj: members[0],
+    memberIds: members.map((m) => m.id),
+    sig: `${members[0].token_rules_text ?? ""}|${counterRows(members[0].id)}|${markSignature(members[0].id)}`,
+  }));
 }
 
 /** What a click on a slot aims at: one card, or a pile by name and tapped state. */
@@ -248,7 +287,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
     return gameState.battlefield
       .filter((id) => ids.has(id))
       .map((id) => gameState.objects[id])
-      .filter((o): o is GameObject => o != null && o.attached_to == null);
+      .filter((o): o is GameObject => o != null && o.attached_to == null && !isPiledToken(o));
   }, [gameState, view]);
 
   const turnKey = `${gameState?.game_number ?? 1}:${gameState?.turn_number ?? 0}`;
@@ -276,8 +315,21 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
         }));
       })
       .map((slot) => ({ slot, name: slot.obj.name, tapped: slot.obj.tapped }));
-    return orderLandPiles(piles).map(({ slot }) => slot);
-  }, [gameState, view, objectMarks]);
+    // Map, Treasure, Clue and the like: piled after the lands, ×N.
+    const tokens = gameState.battlefield
+      .map((id) => gameState.objects[id])
+      .filter((o): o is GameObject => o != null && o.controller === playerId && isPiledToken(o));
+    const counterRows = (id: ObjectId) =>
+      (gameState.derived?.counter_display?.[String(id)]?.pills ?? [])
+        .map((r) => `${r.counter}:${r.count}`)
+        .join(",");
+    const tokenSlots = tokenPiles(tokens, counterRows, (id) => marksSignature(objectMarks(id))).map((pile) => ({
+      slot: { kind: "card" as const, obj: pile.obj, count: pile.memberIds.length, memberIds: pile.memberIds, sig: pile.sig },
+      name: pile.obj.name,
+      tapped: pile.obj.tapped,
+    }));
+    return [...orderLandPiles(piles), ...orderLandPiles(tokenSlots)].map(({ slot }) => slot);
+  }, [gameState, view, objectMarks, playerId]);
 
   const board = useMemo(
     () => buildBoardInteractionState(gameState, waitingFor, legalActionsByObject, canAct, true),
