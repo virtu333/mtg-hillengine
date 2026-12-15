@@ -13,7 +13,7 @@ import { clearWsSession, loadWsSession } from "../../services/multiplayerSession
 import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
-import { deckNameTakenLocally, pickedDeckLoaded } from "./teamDeck.ts";
+import { botDeckLoaded, deckNameTakenLocally, feedEntryAt, pickedDeckLoaded } from "./teamDeck.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
 import { gameAddress, gameIdForCode, seatBelongsTo } from "./gameAddress.ts";
 import "./teamTable.css";
@@ -127,13 +127,14 @@ export function teamBotDifficulty(read: string | null, lists: string | null = nu
 /**
  * The bot's deck from `?bot=` (its name in the format's team feed), as an AI deck
  * catalog id, or null for a random deck. Team decks are mirrored as saved
- * decks under their feed names; a feed entry not mirrored yet is still in the
- * catalog under its feed id.
+ * decks under their feed names; the mirror plays when it is the feed's copy at
+ * the picked `?botVersion=`. Otherwise the feed entry plays, never a deck of
+ * the player's own that has the same name.
  */
-export function teamBotDeckId(name: string | null, format: string | null = null): string | null {
+export function teamBotDeckId(name: string | null, format: string | null = null, version: string | null = null): string | null {
   const trimmed = name?.trim();
   if (!trimmed) return null;
-  return loadSavedDeck(trimmed) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(teamDecksFeedId(format), trimmed);
+  return botDeckLoaded(trimmed, version, format) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(teamDecksFeedId(format), trimmed);
 }
 
 function readMatch(value: string | null): MatchType {
@@ -350,20 +351,27 @@ function TeamStartFlow() {
   }, [deckName, deckReady, version, format]);
 
   // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
-  // Wait for it like the player's deck, then go anyway: the feed entry (or a random deck) plays.
+  // Wait for it like the player's deck. Then the feed entry plays if it is the picked version
+  // (or the link names none); an older one doesn't start.
   const botName = opponent === "bot" ? params.get("bot")?.trim() || null : null;
-  const [botReady, setBotReady] = useState(() => botName == null || loadSavedDeck(botName) != null);
+  const botVersion = botName ? params.get("botVersion") : null;
+  const [botReady, setBotReady] = useState(() => botName == null || botDeckLoaded(botName, botVersion, format));
+  const [botMissing, setBotMissing] = useState(false);
   useEffect(() => {
     if (botReady || botName == null) return;
     const started = Date.now();
     const timer = window.setInterval(() => {
-      if (loadSavedDeck(botName) || Date.now() - started > BOT_DECK_WAIT_MS) {
+      if (botDeckLoaded(botName, botVersion, format)) {
         setBotReady(true);
+        window.clearInterval(timer);
+      } else if (Date.now() - started > BOT_DECK_WAIT_MS) {
+        if (!botVersion || feedEntryAt(botName, botVersion, format)) setBotReady(true);
+        else setBotMissing(true);
         window.clearInterval(timer);
       }
     }, 400);
     return () => window.clearInterval(timer);
-  }, [botName, botReady]);
+  }, [botName, botVersion, botReady, format]);
 
   const playBot = useCallback(() => {
     // Closed lists mean "one of the team's decks", which only Standard has.
@@ -373,7 +381,7 @@ function TeamStartFlow() {
     // stops), so practice feels like the real thing.
     const formatConfig = { ...FORMAT_DEFAULTS[format], fixed_stops: true };
     const gameId = crypto.randomUUID();
-    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot"), format) : null;
+    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot"), format, params.get("botVersion")) : null;
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
@@ -597,6 +605,7 @@ function TeamStartFlow() {
   else if (deckMissing && loadSavedDeck(deckName)) status = `This is an older list of ${deckName} than the one you picked. Reload the page to get it.`;
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
+  else if (botMissing) status = `This browser has an older list of ${botName} than the one you picked for the bot. Reload the page to get it.`;
   else if (!botReady) status = "Getting the bot's deck…";
   else if (opponent !== "teammate") status = "Starting…";
   else if (joinCode) status = error ? "Couldn't join" : "Joining…";

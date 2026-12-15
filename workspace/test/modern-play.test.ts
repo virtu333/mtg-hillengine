@@ -82,6 +82,19 @@ describe('Modern games behind an admin setting', () => {
     expect((await call('GET', '/api/decks')).json.some((d: any) => d.id === mod.deck.id)).toBe(true);
   });
 
+  it('plays Modern with open lists even when the request asks for closed ones', async () => {
+    // Closed lists mean "one of the team's decks", which only Standard has; the Play sheet may still hold "closed" from a Standard game.
+    await setModern(true);
+    const mod = await deck('Sam Prowess', 'modern', modernList);
+    const bot = await call('POST', '/api/play', { versionId: mod.version.id, opponent: 'bot', lists: 'closed' });
+    expect(new URL(bot.json.url).searchParams.get('lists')).toBeNull();
+    const hosted = await call('POST', '/api/play', { versionId: mod.version.id, opponent: 'teammate', host: true, lists: 'closed' });
+    expect(hosted.json.game.lists).toBe('open');
+    const std = await deck('Sam Izzet', 'standard', izzet);
+    const closed = await call('POST', '/api/play', { versionId: std.version.id, opponent: 'bot', lists: 'closed' });
+    expect(new URL(closed.json.url).searchParams.get('lists')).toBe('closed');
+  });
+
   it('lets only admins change formats, and never Standard', async () => {
     expect((await as('ana', () => setModern(true))).status).toBe(403);
     expect((await call('PUT', '/api/admin/play-formats', { format: 'standard', on: false })).status).toBe(400);
