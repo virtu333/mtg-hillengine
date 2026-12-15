@@ -73,7 +73,7 @@ use engine::types::interaction::{
     InteractionPreviewRequest, InteractionSessionId, InteractionSubmission,
 };
 use engine::types::mana::ManaCost;
-use engine::types::match_config::{MatchConfig, MatchType};
+use engine::types::match_config::{MatchConfig, MatchForfeitCause, MatchType};
 use engine::types::{
     ActionRejection, ActionRejectionCode, GameAction, GameState, PlayerId, ReplayHeader, ReplayLog,
 };
@@ -3389,6 +3389,117 @@ fn submit_action_inner(actor: PlayerId, action: GameAction) -> Result<SubmittedA
             takeback,
         }
     })
+}
+
+/// mtg-hillengine fork: "Concede entire match" in a local best-of-three
+/// against the bot. Online, the server applies the same forfeit for the seat
+/// bound to the connection (server-core `handle_match_concede_outcome`). A
+/// local game has no transport, so, as for [`submit_action`], the caller passes
+/// the local human's seat. Returns `submit_action`'s outcome shape: a forfeit
+/// the engine refuses (not a best-of-three, already over) and any call in a
+/// multiplayer session, where the transport owns match concedes, come back as
+/// a rejection. An error string means only that no game is installed.
+#[wasm_bindgen]
+pub fn concede_local_match(actor: u8) -> JsValue {
+    match concede_local_match_inner(PlayerId(actor)) {
+        Ok(submitted) => to_js(&submitted),
+        Err(error) => JsValue::from_str(&error),
+    }
+}
+
+fn concede_local_match_inner(actor: PlayerId) -> Result<SubmittedAction, String> {
+    let refused = || SubmittedAction::Rejected {
+        rejection: ActionRejection::new(ActionRejectionCode::ActionNotAllowed),
+    };
+    if is_multiplayer_mode() {
+        return Ok(refused());
+    }
+    let applied = with_installed_state_mut(|state| {
+        engine::game::match_flow::apply_trusted_match_forfeit(
+            state,
+            actor,
+            MatchForfeitCause::MatchConcede,
+        )
+        .map(|events| ActionResult::applied(events, state.waiting_for.clone()))
+    })?;
+    let Ok(result) = applied else {
+        return Ok(refused());
+    };
+    invalidate_ai_proposals();
+    // The replay log is kept, and ends at the position before the forfeit: the
+    // forfeit is not a `GameAction`, so it has no replay entry of its own.
+    Ok(SubmittedAction::Applied {
+        result: Box::new(result),
+        takeback: None,
+    })
+}
+
+#[cfg(test)]
+mod concede_local_match_tests {
+    use super::*;
+    use engine::types::match_config::MatchPhase;
+
+    fn install(match_type: MatchType) {
+        clear_game_state();
+        set_multiplayer_mode(false);
+        let mut state = GameState::new_two_player(7);
+        state.match_config.match_type = match_type;
+        let _ = start_game(&mut state);
+        bind_interaction_session(&mut state);
+        install_game_state(Some(state));
+    }
+
+    #[test]
+    fn a_local_best_of_three_ends_as_a_match_the_conceder_lost() {
+        install(MatchType::Bo3);
+        let open_slots = with_installed_state(|state| state.active_interaction_slots.len())
+            .expect("a game is installed");
+        assert!(open_slots > 0, "reach guard: the opening prompt holds a slot");
+        let submitted = concede_local_match_inner(PlayerId(0)).expect("a game is installed");
+        let SubmittedAction::Applied { result, .. } = submitted else {
+            panic!("the forfeit applies");
+        };
+        assert!(matches!(
+            result.waiting_for,
+            WaitingFor::GameOver {
+                winner: Some(PlayerId(1))
+            }
+        ));
+        let live = with_installed_state(GameState::clone).expect("a game is installed");
+        assert_eq!(live.match_phase, MatchPhase::Completed);
+        let forfeit = live
+            .match_forfeit_result
+            .expect("the result names the forfeit");
+        assert_eq!(forfeit.forfeiting_player, PlayerId(0));
+        assert_eq!(forfeit.winner, PlayerId(1));
+        assert_eq!(live.match_score.p1_wins, 2);
+        assert!(
+            live.active_interaction_slots.is_empty(),
+            "the abandoned prompt's slot outlived the match"
+        );
+        // Nothing is left to concede.
+        assert!(matches!(
+            concede_local_match_inner(PlayerId(0)),
+            Ok(SubmittedAction::Rejected { .. })
+        ));
+    }
+
+    #[test]
+    fn refused_outside_a_best_of_three_and_in_multiplayer_sessions() {
+        install(MatchType::Bo1);
+        assert!(matches!(
+            concede_local_match_inner(PlayerId(0)),
+            Ok(SubmittedAction::Rejected { .. })
+        ));
+
+        install(MatchType::Bo3);
+        set_multiplayer_mode(true);
+        let refused = concede_local_match_inner(PlayerId(0));
+        set_multiplayer_mode(false);
+        assert!(matches!(refused, Ok(SubmittedAction::Rejected { .. })));
+        let live = with_installed_state(GameState::clone).expect("a game is installed");
+        assert_eq!(live.match_phase, MatchPhase::InGame);
+    }
 }
 
 thread_local! {

@@ -77,3 +77,4 @@ jobs:
           pnpm exec vitest run --config vitest.integration.config.ts --pool=forks --isolate
           --coverage.enabled=false --reporter=verbose
           src/components/hand/__tests__/PlayerHand.teamPriority.integration.test.tsx
+          src/game/__tests__/localMatchConcede.integration.test.ts

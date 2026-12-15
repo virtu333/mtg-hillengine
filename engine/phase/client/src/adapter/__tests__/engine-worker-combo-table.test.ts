@@ -61,6 +61,7 @@ vi.mock("@wasm/engine", () => {
     "get_card_face_data",
     "get_card_parse_details",
     "get_card_rulings",
+    "concede_local_match",
   ];
   return {
     ...Object.fromEntries(unusedNames.map((name) => [name, unusedExport])),
