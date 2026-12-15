@@ -1,0 +1,110 @@
+# Mana and tempo: spend the mana a turn gives, at the time it does most.
+
+position "both spells when the lands pay for both" {
+  principle mana and tempo
+  source Reid Duke, Level One (the mana curve; tempo)
+  why Four lands pay for the three-drop and the one-drop together. Mana not spent this turn is gone.
+  battlefield A: 4 "Forest"
+  hand A: "Centaur Courser", "Llanowar Elves"
+  library A: 20 "Forest", 20 "Grizzly Bears"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Hill Giant"
+  library B: 20 "Mountain", 20 "Hill Giant"
+  start turn 7 A precombat_main
+  want cast "Centaur Courser"
+  want cast "Llanowar Elves"
+}
+
+position "the tapped land on the turn with nothing to cast" {
+  principle mana and tempo
+  source Reid Duke, Level One (the mana curve)
+  why The hand has no one-drop, so turn one is the free turn for the land that enters tapped. Played later it costs a turn of mana.
+  hand A: "Thornwood Falls", "Forest", "Island", "Grizzly Bears", "Wind Drake", "Centaur Courser", "Divination"
+  library A: 12 "Forest", 12 "Island", 16 "Grizzly Bears"
+  hand B: 3 "Mountain", 4 "Hill Giant"
+  library B: 20 "Mountain", 20 "Hill Giant"
+  start turn 1 A precombat_main
+  want play "Thornwood Falls"
+}
+
+position "the untapped land on the turn the mana is needed" {
+  principle mana and tempo
+  source Reid Duke, Level One (the mana curve)
+  why Two lands cast the Bears this turn only if the second one enters untapped.
+  battlefield A: "Forest"
+  hand A: "Thornwood Falls", "Forest", "Grizzly Bears", "Wind Drake", "Centaur Courser"
+  library A: 12 "Forest", 12 "Island", 16 "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: 2 "Mountain", 4 "Hill Giant"
+  library B: 20 "Mountain", 20 "Hill Giant"
+  start turn 3 A precombat_main
+  want cast "Grizzly Bears"
+  avoid play "Thornwood Falls"
+}
+
+position "draw at their end step, not in the main phase" {
+  principle mana and tempo
+  source Reid Duke, Level One (when to cast your spells)
+  why With a counterspell in hand and an instant that draws, passing with the mana open keeps both: counter what matters, or draw at the end of their turn if nothing does.
+  battlefield A: 4 "Island"
+  hand A: "Cancel", "Inspiration"
+  library A: 20 "Island", 10 "Cancel", 10 "Inspiration"
+  battlefield B: 6 "Forest"
+  hand B: "Colossal Dreadmaw", "Forest"
+  library B: 20 "Forest", 12 "Colossal Dreadmaw", 8 "Craw Wurm"
+  start turn 9 A precombat_main
+  until turn 10
+  foe pass
+  avoid cast "Inspiration" during A
+  want cast "Inspiration" during B in end
+}
+
+position "counter the threat with the mana that was kept" {
+  principle mana and tempo
+  source Reid Duke, Level One (when to cast your spells)
+  why The same hand as the position before, and this time they cast the Dreadmaw. Inspiration in the main phase would have left no Cancel.
+  battlefield A: 4 "Island"
+  hand A: "Cancel", "Inspiration"
+  library A: 20 "Island", 10 "Cancel", 10 "Inspiration"
+  battlefield B: 6 "Forest"
+  hand B: "Colossal Dreadmaw", "Forest"
+  library B: 20 "Forest", 12 "Colossal Dreadmaw", 8 "Craw Wurm"
+  start turn 9 A precombat_main
+  until turn 10
+  foe cast "Colossal Dreadmaw"
+  avoid cast "Inspiration" during A
+  want cast "Cancel" at "Colossal Dreadmaw"
+}
+
+position "a two-drop now and the counterspell still up" {
+  principle mana and tempo
+  source outside review of PR 69 (holding mana is all or nothing); Reid Duke, Level One (tempo)
+  why Four lands pay for one Storm Crow and leave Counterspell open. Two Crows leave the Dreadmaw unanswered; holding everything wastes two mana.
+  battlefield A: 4 "Island"
+  hand A: "Counterspell", 2 "Storm Crow"
+  library A: 20 "Island", 10 "Counterspell", 10 "Storm Crow"
+  battlefield B: 6 "Forest"
+  hand B: "Colossal Dreadmaw"
+  library B: 20 "Forest", 12 "Colossal Dreadmaw", 8 "Craw Wurm"
+  start turn 9 A precombat_main
+  until turn 10
+  foe cast "Colossal Dreadmaw"
+  want cast "Storm Crow"
+  avoid cast "Storm Crow" times 2
+  want cast "Counterspell" at "Colossal Dreadmaw"
+}
+
+position "shoot the mana creature on turn one" {
+  principle mana and tempo
+  source the old rule "bolt the bird"; Reid Duke, Level One (tempo)
+  why Shock has no better use this turn, and the Elves put them a turn ahead for the rest of the game. Left alone they cast a three-drop on their second turn.
+  hand A: 3 "Mountain", "Shock", 2 "Hill Giant", "Goblin Piker"
+  library A: 20 "Mountain", 10 "Hill Giant", 10 "Shock"
+  battlefield B: "Forest", "Llanowar Elves"
+  hand B: 3 "Forest", "Centaur Courser", 2 "Grizzly Bears"
+  library B: 20 "Forest", 20 "Centaur Courser"
+  start turn 2 A precombat_main
+  until turn 3
+  want cast "Shock" at "Llanowar Elves"
+  want count B "Centaur Courser" <= 0
+}

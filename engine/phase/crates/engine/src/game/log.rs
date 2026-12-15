@@ -74,7 +74,7 @@ pub fn resolve_log_entries(
                     phase: cursor.phase,
                     category: categorize(event),
                     segments,
-                    presentation: presentation(event),
+                    presentation: presentation_after(event, after),
                 })
             })?
         })
@@ -366,6 +366,56 @@ impl LogCursor {
             _ => {}
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LibraryEnd {
+    Top,
+    Bottom,
+}
+
+/// CR 400.2 + CR 401.2: where in its library a card sits when every player
+/// knows it there (a public placement on top or on the bottom); `None` for a
+/// card any player doesn't know, or one between the two ends.
+fn public_library_position(state: &GameState, object_id: ObjectId) -> Option<LibraryEnd> {
+    let card = state.objects.get(&object_id)?;
+    if card.zone != Zone::Library
+        || !state
+            .players
+            .iter()
+            .all(|player| state.viewer_knows_card_identity(player.id, object_id))
+    {
+        return None;
+    }
+    let library = state.library_of(card.owner);
+    if library.front() == Some(&object_id) {
+        Some(LibraryEnd::Top)
+    } else if library.back() == Some(&object_id) {
+        Some(LibraryEnd::Bottom)
+    } else {
+        None
+    }
+}
+
+/// The presentation of an entry, raised to Context for a public library
+/// placement: where the card went is the outcome of the effect, so the
+/// Timeline shows it rather than leaving it among the Details.
+fn presentation_after(event: &GameEvent, after: &GameState) -> LogPresentation {
+    let mut presentation = presentation(event);
+    if let GameEvent::ZoneChanged {
+        object_id,
+        from: Some(from),
+        to: Zone::Library,
+        ..
+    } = event
+    {
+        if from.is_public() && public_library_position(after, *object_id).is_some() {
+            if presentation.importance == LogImportance::Detail {
+                presentation.importance = LogImportance::Context;
+            }
+        }
+    }
+    presentation
 }
 
 fn presentation(event: &GameEvent) -> LogPresentation {
@@ -1424,6 +1474,24 @@ fn format_segments(event: &GameEvent, state: &GameState) -> Vec<LogSegment> {
         // zone). Render without a source zone to avoid "moves from None to
         // Battlefield" — the `TokenCreated` event carries the created-token
         // name/controller for richer logging.
+        // CR 400.2 + CR 401.2: a face-up card every player watched go to the
+        // top or the bottom of a library (Subtlety's spell) names the position.
+        GameEvent::ZoneChanged {
+            object_id,
+            from: Some(from),
+            to: Zone::Library,
+            ..
+        } if from.is_public() && public_library_position(state, *object_id).is_some() => {
+            let on_top = public_library_position(state, *object_id) == Some(LibraryEnd::Top);
+            vec![
+                card_seg(state, *object_id),
+                text(if on_top {
+                    " goes on top of its owner's library"
+                } else {
+                    " goes to the bottom of its owner's library"
+                }),
+            ]
+        }
         GameEvent::ZoneChanged {
             object_id,
             from: Some(from),

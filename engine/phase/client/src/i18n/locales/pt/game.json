@@ -1605,6 +1605,8 @@
       "titleSplit": "Dividir as Cartas Restantes",
       "subtitleSplit_one": "Organize as cartas: {{count}} vai para o topo de seu grimório; as outras {{remaining}} vão para o fundo",
       "subtitleSplit_other": "Organize as cartas: {{count}} vão para o topo de seu grimório; as outras {{remaining}} vão para o fundo",
+      "subtitleBottomOrder_one": "Coloque {{count}} card no fundo do seu grimório",
+      "subtitleBottomOrder_other": "Coloque {{count}} cards no fundo do seu grimório em qualquer ordem",
       "badgeTop": "Topo {{order}}",
       "badgeBottom": "Fundo",
       "hintSplit": "Arraste para reordenar · as verdes vão para o topo (a primeira no topo), as cinzas para o fundo",

@@ -128,13 +128,20 @@ fn drive_to_choice(runner: &mut GameRunner) {
 }
 
 /// Finish the spell after the keep decision: pass priority until the stack is
-/// empty and the caster holds priority again.
+/// empty and the caster holds priority again. "The rest on the bottom of your
+/// library in any order" is answered with the order the cards were offered in.
 fn finish_resolution(runner: &mut GameRunner) {
     for _ in 0..8 {
         if matches!(runner.state().waiting_for, WaitingFor::Priority { .. })
             && runner.state().stack.is_empty()
         {
             return;
+        }
+        if let WaitingFor::DigRestSplitChoice { cards, .. } = runner.state().waiting_for.clone() {
+            runner
+                .act(GameAction::SelectCards { cards })
+                .expect("order the rest on the bottom");
+            continue;
         }
         runner
             .act(GameAction::PassPriority)

@@ -14,7 +14,6 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
-use std::time::Instant;
 
 use antikythera_agents::Agent;
 use antikythera_agents::seat::Controller;
@@ -164,14 +163,19 @@ fn digest_of(ms: &[(u64, Result<MatchRecord, String>)]) -> String {
     hex::encode(h.finalize())
 }
 
-fn play_pairs(pool: &Arc<CardPool>, a: &Side, b: &Side, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u64) -> Vec<(u64, Result<MatchRecord, String>)> {
-    (0..pairs)
+/// Every match of `pairs` pairs, in order (each seed twice, seat 0 and then
+/// seat 1 on the play in game 1), and the core-seconds they took. One match
+/// per task, on the rayon pool beside whatever else is queued there.
+fn play_pairs(pool: &Arc<CardPool>, a: &Side, b: &Side, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u64) -> (Vec<(u64, Result<MatchRecord, String>)>, f64) {
+    let timed: Vec<((u64, Result<MatchRecord, String>), f64)> = (0..2 * pairs)
         .into_par_iter()
-        .flat_map_iter(|i| {
-            let seed = base_seed + i;
-            [Some(0), Some(1)].map(|p| (seed, one(pool, a, b, plans, &config(seed, p))))
+        .map(|k| {
+            let seed = base_seed + k / 2;
+            crate::study::timed(|| (seed, one(pool, a, b, plans, &config(seed, Some((k % 2) as usize)))))
         })
-        .collect()
+        .collect();
+    let seconds = timed.iter().map(|(_, t)| t).sum();
+    (timed.into_iter().map(|(m, _)| m).collect(), seconds)
 }
 
 /// Post-board games each seat played with its play and its draw
@@ -198,17 +202,13 @@ fn board_counts(ms: &[(u64, Result<MatchRecord, String>)]) -> ([[u32; 2]; 2], u3
 /// plans against the other; `None` for no sideboarding.
 #[allow(clippy::too_many_arguments)]
 pub fn run_matchup(pool: &Arc<CardPool>, a: &Side, b: &Side, mode: Mode, plans: [Option<&Plan>; 2], base_seed: u64, pairs: u32, trust: &Trust) -> Study {
-    let start = Instant::now();
-    let ms = play_pairs(pool, a, b, plans, base_seed, u64::from(pairs));
-    let seconds = start.elapsed().as_secs_f64();
-
-    let k = (pairs as usize / 10).clamp(1, REPLAY_PAIRS).min(pairs as usize);
-    let again = play_pairs(pool, a, b, plans, base_seed, k as u64);
-    let replay_check = if digest_of(&again) == digest_of(&ms[..2 * k]) {
-        format!("ok: first {k} pairs replayed identically")
-    } else {
-        format!("FAILED: first {k} pairs differ on replay")
-    };
+    // The study and the replay check of its first pairs, played at once.
+    let k = crate::study::replay_pairs(pairs, REPLAY_PAIRS);
+    let ((ms, seconds), (again, _)) = rayon::join(
+        || play_pairs(pool, a, b, plans, base_seed, u64::from(pairs)),
+        || play_pairs(pool, a, b, plans, base_seed, k as u64),
+    );
+    let replay_check = crate::study::replay_verdict(k, digest_of(&again) == digest_of(&ms[..2 * k]));
 
     let mut matches = Record3::default();
     let (mut games, mut game1, mut post) = (Record3::default(), Record3::default(), Record3::default());

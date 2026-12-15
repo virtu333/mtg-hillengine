@@ -3,7 +3,7 @@ import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
 import { FORMATS } from '../../shared/legality.ts';
 import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
-import { Explainer, fmtDate, go, Modal, today, useApi, useToast } from '../ui.tsx';
+import { Explainer, fmtDate, go, Hint, Modal, Term, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
 import { useMe } from '../auth.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
@@ -47,12 +47,12 @@ function SessionList() {
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
           <table className="t stack lead2">
-            <thead><tr><th style={{ width: '14%' }}>Date</th><th>Session</th><th style={{ width: '22%' }}>Mode</th><th style={{ width: '12%' }}>Matches</th></tr></thead>
+            <thead><tr><th style={{ width: '14%' }}>Date</th><th><Term tip="A group of matches: a test night, a league, a rehearsal.">Session</Term></th><th style={{ width: '22%' }}>Mode</th><th style={{ width: '12%' }}>Matches</th></tr></thead>
             <tbody>
               {data.map((s) => (
                 <tr key={s.id} className="click" onClick={() => go('sessions', s.id)}>
                   <td>{fmtDate(s.date)}</td><td><a href={`#/sessions/${s.id}`} onClick={(e) => e.stopPropagation()} style={{ color: 'inherit', textDecoration: 'none' }}>{s.title}</a></td>
-                  <td className={MODE_INFO[s.mode].isData ? '' : 'muted'}>{MODE_INFO[s.mode].label}</td><td>{s.completeCount}</td>
+                  <td className={MODE_INFO[s.mode].isData ? '' : 'muted'}><Term tip={MODE_INFO[s.mode].tip}>{MODE_INFO[s.mode].label}</Term></td><td>{s.completeCount}</td>
                 </tr>
               ))}
             </tbody>
@@ -81,7 +81,7 @@ function NewSession({ onClose, onDone }: { onClose: () => void; onDone: (id: str
       <label className="field">Title<input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Izzet vs Golgari" autoFocus /></label>
       <div className="bar">
         <label className="field"><span>Date</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label className="field grow">Mode<select className="select" value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>{MODE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="field grow">Mode<Hint tip={MODE_INFO[mode].tip}><select className="select" value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>{MODE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Hint></label>
       </div>
       {!!qs.data?.filter((q) => q.status === 'open' || q.status === 'testing').length && (
         <label className="field">Question<select className="select" value={questionId} onChange={(e) => setQuestionId(e.target.value)}><option value="">None</option>{qs.data.filter((q) => q.status === 'open' || q.status === 'testing').map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}</select></label>
@@ -112,9 +112,9 @@ function SessionView({ id }: { id: string }) {
     <>
       <div className="bar">
         <h1>{fmtDate(s.data.date)} · {s.data.title}</h1>
-        <select className="select" aria-label="Mode" value={s.data.mode} onChange={(e) => setMode(e.target.value as SessionMode)} style={{ border: 'none', background: 'transparent', width: 'auto', padding: 0, color: MODE_INFO[s.data.mode].isData ? 'var(--good)' : 'var(--muted)' }}>
+        <Hint tip={MODE_INFO[s.data.mode].tip}><select className="select" aria-label="Mode" value={s.data.mode} onChange={(e) => setMode(e.target.value as SessionMode)} style={{ border: 'none', background: 'transparent', width: 'auto', padding: 0, color: MODE_INFO[s.data.mode].isData ? 'var(--good)' : 'var(--muted)' }}>
           {MODE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        </select></Hint>
         <div className="grow" />
         <button className="btn primary" onClick={() => setAdding('new')}>Add result</button>
       </div>
@@ -143,7 +143,7 @@ function SessionView({ id }: { id: string }) {
                     <td><strong className={r === 'a' ? 'good' : r === 'b' ? 'warn' : ''}>{a}–{b}</strong>{!m.complete && <div className="small muted">playing</div>}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button className="link small" onClick={() => setAdding(m)}>Edit</button>{' · '}
-                      <button className="link small" onClick={() => exclude(m)}>{m.modeOverride ? 'Count' : "Don't count"}</button>{' · '}
+                      <Hint tip={m.modeOverride ? 'Put this match back into win rates.' : 'Keep this match, but leave it out of win rates.'}><button className="link small" onClick={() => exclude(m)}>{m.modeOverride ? 'Count' : "Don't count"}</button></Hint>{' · '}
                       <button className="link small" style={{ color: 'var(--bad)' }} onClick={() => remove(m)}>Delete</button>
                     </td>
                   </tr>
@@ -171,7 +171,8 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
   const decks = useApi<DeckSummary[]>('/decks');
   const meta = useMeta();
   const me = useMe();
-  const ours = versions.filter((v) => v.kind === 'ours').sort((x, y) => Number(y.latest) - Number(x.latest) || x.deckName.localeCompare(y.deckName) || y.number - x.number);
+  // Any deck can be ours in a match; focus decks and newest lists first.
+  const ours = [...versions].sort((x, y) => Number(y.focus) - Number(x.focus) || Number(y.latest) - Number(x.latest) || x.deckName.localeCompare(y.deckName) || y.number - x.number);
   const [a, setA] = useState(match?.aVersionId ?? last?.aVersionId ?? ours[0]?.id ?? '');
   const [aPlayer, setAPlayer] = useState(match?.aPlayer ?? (match ? '' : last?.aPlayer ?? me?.name ?? localStorage.getItem(PILOT_KEY) ?? ''));
   const [bDeck, setBDeck] = useState('');

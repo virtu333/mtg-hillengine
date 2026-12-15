@@ -1,12 +1,13 @@
-# Type-checks the team workspace app and runs its tests.
+# Builds the team workspace app (type check and Vite build) and runs its tests,
+# including the seam tests against fixtures/seam/.
 name: Workspace checks
 
 on:
   pull_request:
-    paths: ['workspace/**', '.github/workflows/workspace-checks.yml']
+    paths: ['workspace/**', 'fixtures/seam/**', '.github/workflows/workspace-checks.yml']
   push:
     branches: [main]
-    paths: ['workspace/**', '.github/workflows/workspace-checks.yml']
+    paths: ['workspace/**', 'fixtures/seam/**', '.github/workflows/workspace-checks.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,5 +32,5 @@ jobs:
           cache: npm
           cache-dependency-path: workspace/package-lock.json
       - run: npm ci
-      - run: npm run typecheck
+      - run: npm run build
       - run: npm test

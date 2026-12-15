@@ -1646,6 +1646,8 @@
       "titleSplit": "残りのカードを分ける",
       "subtitleSplit_one": "{{count}}枚をライブラリーの一番上に置く順に並べ、残りの{{remaining}}枚を一番下に置く",
       "subtitleSplit_other": "{{count}}枚をライブラリーの一番上に置く順に並べ、残りの{{remaining}}枚を一番下に置く",
+      "subtitleBottomOrder_one": "カード{{count}}枚をあなたのライブラリーの一番下に置く",
+      "subtitleBottomOrder_other": "カード{{count}}枚を好きな順番であなたのライブラリーの一番下に置く",
       "badgeTop": "上から{{order}}番目",
       "badgeBottom": "一番下",
       "hintSplit": "ドラッグして並べ替え · 緑のカードは一番上（左端が最上）、灰色のカードは一番下に置く",

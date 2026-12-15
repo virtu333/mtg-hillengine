@@ -54,7 +54,7 @@ fn names(state: &GameState, ids: &[ObjId]) -> String {
     m.iter().map(|(n, k)| if *k > 1 { format!("{k} {n}") } else { (*n).to_string() }).collect::<Vec<_>>().join(", ")
 }
 
-fn board(state: &GameState, labels: [&str; 2]) {
+pub(crate) fn board(state: &GameState, labels: [&str; 2]) {
     for p in [PlayerId(0), PlayerId(1)] {
         let ps = state.player(p);
         let (lands, others): (Vec<ObjId>, Vec<ObjId>) =
@@ -84,7 +84,7 @@ fn shown(kind: DecisionKind) -> bool {
 /// Play one game 1 with logging and print it.
 ///
 /// `second` prints the second game of the study pair with this seed: the
-/// decks swap seats and each keeps its pilot's seed, as in `study::pair_rows`.
+/// decks swap seats and each keeps its pilot's seed, as in `study::game_row`.
 pub fn trace(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], seed: u64, second: bool, on_play: Option<usize>, verbose: bool) {
     let mut agent_seeds = [seed.wrapping_mul(31).wrapping_add(1), seed.wrapping_mul(31).wrapping_add(2)];
     let (decks, pilots) = if second {

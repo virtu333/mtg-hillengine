@@ -4534,6 +4534,18 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     for (_, object) in filtered.objects.iter_mut() {
         object.display_visible_to_viewer = object.name != HIDDEN_CARD_NAME;
     }
+    // Fork (team table): CR 400.2 + CR 401.2, a hidden-zone card every seat
+    // learned (a public placement on top of a library) is marked, so the
+    // viewer can tell a shared fact from a private look.
+    for (id, object) in filtered.objects.iter_mut() {
+        object.display_known_to_every_seat = object.display_visible_to_viewer
+            && matches!(object.zone, Zone::Library | Zone::Hand)
+            && !state.players.is_empty()
+            && state
+                .players
+                .iter()
+                .all(|player| state.viewer_knows_card_identity(player.id, *id));
+    }
 
     filtered.card_back_seats = DisplayOnly::new(project_card_back_seats(&filtered));
     filtered

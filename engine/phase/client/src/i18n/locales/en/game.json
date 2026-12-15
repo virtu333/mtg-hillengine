@@ -1654,6 +1654,8 @@
       "titleSplit": "Split the Remaining Cards",
       "subtitleSplit_one": "Arrange {{count}} card for the top of your library; the other {{remaining}} go on the bottom",
       "subtitleSplit_other": "Arrange these cards: {{count}} go on top of your library, the other {{remaining}} go on the bottom",
+      "subtitleBottomOrder_one": "Put {{count}} card on the bottom of your library",
+      "subtitleBottomOrder_other": "Put {{count}} cards on the bottom of your library, in any order",
       "badgeTop": "Top {{order}}",
       "badgeBottom": "Bottom",
       "hintSplit": "Drag to reorder · green cards go on top (leftmost is topmost), grey cards go on the bottom",

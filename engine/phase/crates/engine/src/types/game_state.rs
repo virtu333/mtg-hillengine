@@ -11828,7 +11828,14 @@ pub enum BatchCompletion {
     },
     /// CR 614.1 + CR 616.1: A PutOnTopOrBottom object's Library delivery has settled, so
     /// its chained resolution tail may run exactly once.
-    TopOrBottomComplete { player: PlayerId },
+    TopOrBottomComplete {
+        player: PlayerId,
+        /// CR 400.2: the one card this placement moved out of a public zone
+        /// (Subtlety's spell). Every player watched it go to that position, so
+        /// once it lands each of them knows it there.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        public_card: Option<ObjectId>,
+    },
     /// CR 401.4 + CR 614.1 + CR 616.1 + CR 608.2c: The selected non-Library
     /// cards have settled through their replaceable Library deliveries. Reorder
     /// the cards that began in their libraries and then run the one resolution

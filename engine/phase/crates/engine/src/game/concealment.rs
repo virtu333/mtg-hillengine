@@ -313,6 +313,7 @@ fn slot_placeholder(slot: ObjectId, concealed: &GameObject) -> GameObject {
     placeholder.in_attraction_deck = concealed.in_attraction_deck;
     placeholder.in_contraption_deck = concealed.in_contraption_deck;
     placeholder.display_visible_to_viewer = false;
+    placeholder.display_known_to_every_seat = false;
     placeholder
 }
 

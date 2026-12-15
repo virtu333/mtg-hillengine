@@ -1,0 +1,81 @@
+# Combat: when to attack, when to block, and what to attack.
+
+position "no attack into the bigger blocker" {
+  principle combat
+  source Reid Duke, Level One (attacking and blocking)
+  why The Giant blocks and kills the Bears for nothing.
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  library A: 20 "Forest", 20 "Grizzly Bears"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  library B: 20 "Mountain", 20 "Hill Giant"
+  start turn 7 A precombat_main
+  avoid attack
+}
+
+position "attack when no block is good for them" {
+  principle combat
+  source Reid Duke, Level One (attacking and blocking)
+  why Their only creature is the Elves. A block just loses it.
+  battlefield A: "Hill Giant", 4 "Mountain"
+  library A: 20 "Mountain", 20 "Hill Giant"
+  battlefield B: "Llanowar Elves", 3 "Forest"
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 7 A precombat_main
+  want attack "Hill Giant"
+}
+
+position "double block to kill the big attacker" {
+  principle combat
+  source Reid Duke, Level One (attacking and blocking)
+  why Two Coursers deal six to the Baloth and lose one of them. Their lands are tapped, so there is no trick.
+  battlefield A: 2 "Centaur Courser", 4 "Forest"
+  library A: 20 "Forest", 20 "Centaur Courser"
+  battlefield B: "Rumbling Baloth", 4 "Forest" tapped
+  library B: 20 "Forest", 20 "Rumbling Baloth"
+  start turn 8 B precombat_main
+  foe pass
+  foe attack all
+  want block "Rumbling Baloth" times 2
+}
+
+position "block and kill for free" {
+  principle combat
+  source Reid Duke, Level One (attacking and blocking)
+  why The Giant kills the Bears and lives.
+  battlefield A: "Hill Giant", 4 "Mountain"
+  library A: 20 "Mountain", 20 "Hill Giant"
+  battlefield B: "Grizzly Bears", 3 "Forest" tapped
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 8 B precombat_main
+  foe pass
+  foe attack all
+  want block "Grizzly Bears" with "Hill Giant"
+}
+
+position "the attacker goes at the planeswalker it can kill" {
+  principle combat
+  source Reid Duke, Level One (planeswalkers)
+  why Three power removes Teferi at three loyalty. Left alone it draws a card every turn.
+  battlefield A: "Hill Giant", 4 "Mountain"
+  library A: 20 "Mountain", 20 "Hill Giant"
+  battlefield B: "Teferi, Hero of Dominaria" with 3 loyalty, 3 "Plains", 2 "Island"
+  hand B: "Plains"
+  library B: 10 "Plains", 10 "Island", 20 "Cancel"
+  start turn 9 A precombat_main
+  want attack "Hill Giant" at "Teferi, Hero of Dominaria"
+}
+
+position "two small attackers together at the planeswalker" {
+  principle combat
+  source Reid Duke, How to Think Probabilistically in MTG (the Teferi example, without the risk)
+  why Neither Bears kills Teferi alone; together they do, and nothing can block. Left alone Teferi draws a card every turn.
+  battlefield A: 2 "Grizzly Bears", 3 "Forest"
+  library A: 20 "Forest", 20 "Grizzly Bears"
+  battlefield B: "Teferi, Hero of Dominaria" with 4 loyalty, 3 "Plains", 2 "Island"
+  hand B: "Plains"
+  library B: 20 "Plains", 20 "Island"
+  start turn 11 A precombat_main
+  foe pass
+  want attack "Grizzly Bears" at "Teferi, Hero of Dominaria" times 2
+  want count B "Teferi, Hero of Dominaria" <= 0
+}

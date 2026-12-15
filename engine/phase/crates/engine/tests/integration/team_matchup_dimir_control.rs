@@ -426,6 +426,11 @@ fn drive_inner(runner: &mut GameRunner, mut answers: Answers, pass: bool) -> (Tr
                 answers.picks.retain(|c| !chosen.contains(c));
                 runner.act(GameAction::SelectCards { cards: chosen })
             }
+            // "The rest on the bottom of your library in any order" (Stock
+            // Up): keep the order the cards were offered in.
+            WaitingFor::DigRestSplitChoice { cards, .. } => runner.act(GameAction::SelectCards {
+                cards: cards.clone(),
+            }),
             WaitingFor::SearchChoice { cards, count, .. } => {
                 // Library searches: the listed picks, else the first legal cards.
                 let mut chosen: Vec<ObjectId> = answers

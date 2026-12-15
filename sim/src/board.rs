@@ -10,6 +10,13 @@
 //!    unknown-opponent branch. Branches with a condition ("saw Glissa")
 //!    are skipped: the simulator can't tell, and the guide compiler
 //!    guarantees a plain fallback.
+//!
+//! Whenever `--board guides` ends up with something other than the guide
+//! as written (no guide file, no workspace version with this exact 75, no
+//! frozen guide, an unusable guide, a side with no branch, conditional
+//! branches skipped), the plan carries a note saying so. The note is part
+//! of the plan's one-line summary, so it reaches stdout, the report JSON
+//! (`note` and `summary`) and the workspace's Simulated grid.
 //! 2. Otherwise a default plan (`default-v2`): each card is given a role
 //!    from its Oracle text (creature removal, sweeper, counterspell scaled
 //!    by what it can counter, discard, artifact and enchantment removal,
@@ -179,6 +186,44 @@ fn counts_of_cards(cards: &[CardRef], pool: &CardPool) -> Counts {
 }
 
 impl Library {
+    pub fn is_empty(&self) -> bool {
+        self.decks.is_empty()
+    }
+
+    /// The registered version closest to this 75, for a note when none
+    /// matches exactly: its name and the cards that differ.
+    fn nearest(&self, deck: &DeckIn, pool: &CardPool) -> Option<(&GuideDeck, u32, String)> {
+        let main = counts_of_cards(&deck.md.main, pool);
+        let side = counts_of_cards(&deck.md.sideboard, pool);
+        let diff = |ours: &Counts, theirs: &Counts| -> (u32, Vec<String>) {
+            let mut n = 0;
+            let mut parts = Vec::new();
+            for k in ours.keys().chain(theirs.keys().filter(|k| !ours.contains_key(*k))) {
+                let (a, b) = (ours.get(k).copied().unwrap_or(0), theirs.get(k).copied().unwrap_or(0));
+                if a != b {
+                    n += a.abs_diff(b);
+                    parts.push(format!("{}{} {k}", if a > b { "+" } else { "-" }, a.abs_diff(b)));
+                }
+            }
+            (n, parts)
+        };
+        self.decks
+            .iter()
+            .map(|d| {
+                let (nm, pm) = diff(&main, &counts_of_entries(&d.main));
+                let (ns, ps) = diff(&side, &counts_of_entries(&d.side));
+                let mut text = Vec::new();
+                if !pm.is_empty() {
+                    text.push(format!("main {}", pm.join(", ")));
+                }
+                if !ps.is_empty() {
+                    text.push(format!("sideboard {}", ps.join(", ")));
+                }
+                (d, nm + ns, text.join("; "))
+            })
+            .min_by_key(|(_, n, _)| *n)
+    }
+
     pub fn load(paths: &[std::path::PathBuf]) -> Result<Library, String> {
         let mut decks = Vec::new();
         for p in paths {
@@ -256,7 +301,8 @@ pub struct Plan {
     pub opponent: String,
     pub play: Config,
     pub draw: Config,
-    /// Why a guide wasn't used, when one existed.
+    /// Where the plan differs from the team's guide as written, with
+    /// `--board guides`: why no guide was used, or what of it was skipped.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
     /// Hash of the source and both configurations; part of the study id.
@@ -267,8 +313,16 @@ impl Plan {
     pub fn for_side(&self, on_play: bool) -> &Config {
         if on_play { &self.play } else { &self.draw }
     }
-    /// One line for people: what this deck does after game 1.
+    /// One line for people: what this deck does after game 1, and the
+    /// note when the plan isn't the guide as written.
     pub fn summary(&self) -> String {
+        match &self.note {
+            Some(n) => format!("{} (note: {n})", self.plan_line()),
+            None => self.plan_line(),
+        }
+    }
+
+    fn plan_line(&self) -> String {
         let swaps = |c: &Config| c.ins.iter().map(|(_, n)| n).sum::<u32>();
         match self.source {
             "none" => "no sideboarding".into(),
@@ -364,6 +418,32 @@ fn pick_branch<'g>(g: &'g GuideIn, opp_names: &[String], on_play: bool) -> Optio
     for_opp(opp_names).or_else(|| for_opp(&["unknown".to_string()]))
 }
 
+/// A registered version as people name it: "Dimir Midrange v3 (Duress)".
+fn version_name(d: &GuideDeck) -> String {
+    let v = d.version.map_or(String::new(), |v| format!(" v{v}"));
+    let var = d.variant.as_ref().map_or(String::new(), |x| format!(" ({x})"));
+    format!("{}{v}{var}", d.deck)
+}
+
+/// Versions further than this from a list aren't named as the closest.
+const NEAREST_MAX: u32 = 10;
+
+/// Conditional branches that would otherwise apply to this opponent: the
+/// simulator can't tell whether the condition held, so they are skipped.
+/// Unknown-opponent ones count only when no plain branch names the
+/// opponent.
+fn skipped_conditions(g: &GuideIn, opp_names: &[String]) -> Vec<String> {
+    let conditional = |b: &Branch| b.condition.as_deref().is_some_and(|c| !c.trim().is_empty());
+    let named = |b: &Branch| opp_names.contains(&norm_name(&b.opponent));
+    let unknown_applies = !g.branches.iter().any(|b| !conditional(b) && named(b));
+    g.branches
+        .iter()
+        .filter(|b| conditional(b))
+        .filter(|b| named(b) || (unknown_applies && norm_name(&b.opponent) == "unknown"))
+        .map(|b| format!("{} if {}", branch_label(b), b.condition.as_deref().unwrap_or("").trim()))
+        .collect()
+}
+
 /// Plan for `me` against `opp`. With `Mode::Guides`, an opponent name
 /// that matches branches under both its file name and its workspace deck
 /// name uses the file name's.
@@ -372,47 +452,71 @@ pub fn plan(pool: &CardPool, lib: &Library, mode: Mode, core_outs: usize, me: &D
     let reg = &me.md;
     let opp_ws = lib.find(opp, pool);
     let opponent = opp_ws.map_or_else(|| opp.name.clone(), |d| d.deck.clone());
-    let finish = |source: &'static str, guide: Option<GuideRef>, play: Config, draw: Config, note: Option<String>| {
+    let finish = |source: &'static str, guide: Option<GuideRef>, play: Config, draw: Config, notes: Vec<String>| {
         let key = |c: &Config| {
             let mut m = counts_of_cards(&c.deck.main, pool).into_iter().map(|(k, n)| format!("{n} {k}")).collect::<Vec<_>>();
             m.sort();
             format!("{}|{}", c.branch, m.join(";"))
         };
         let hash = sha_hex(&format!("{source} {} play {} draw {}", guide.as_ref().map_or("", |g| g.id.as_str()), key(&play), key(&draw)))[..12].to_string();
+        let note = (!notes.is_empty()).then(|| notes.join("; "));
         Plan { source, guide, opponent: opponent.clone(), play, draw, note, hash }
     };
     if mode == Mode::None || reg.sideboard.is_empty() {
         let c = main_config(reg, "main deck");
-        let note = (mode != Mode::None).then(|| "no sideboard".to_string());
-        return finish("none", None, c.clone(), c, note);
+        let notes = if mode != Mode::None { vec!["the list has no sideboard".to_string()] } else { vec![] };
+        return finish("none", None, c.clone(), c, notes);
     }
-    let mut note = None;
-    if mode == Mode::Guides
-        && let Some(ws) = lib.find(me, pool)
-        && let Some(g) = ws.guide.as_ref().filter(|g| g.frozen)
-    {
-        let mut names = vec![norm_name(&opp.name)];
-        if let Some(d) = opp_ws {
-            names.push(norm_name(&d.deck));
-        }
-        let build = |on_play: bool| -> Result<Config, String> {
-            match pick_branch(g, &names, on_play) {
-                Some(b) => materialize(reg, pool, &entries(&b.ins), &entries(&b.outs), branch_label(b), Some(b.id.clone()), true),
-                None => Ok(main_config(reg, "main deck (the guide has no branch for this side)")),
-            }
-        };
-        match (build(true), build(false)) {
-            (Ok(play), Ok(draw)) => {
-                let gr = GuideRef { deck: ws.deck.clone(), version: ws.version, variant: ws.variant.clone(), id: g.id.clone(), updated_at: g.updated_at.clone() };
-                return finish("guide", Some(gr), play, draw, None);
-            }
-            (Err(e), _) | (_, Err(e)) => note = Some(format!("guide {} not usable: {e}", g.id)),
+    let mut notes = Vec::new();
+    if mode == Mode::Guides {
+        match lib.find(me, pool) {
+            None if lib.is_empty() => notes.push("no guide file given (--guides), so the default plan".to_string()),
+            None => notes.push(match lib.nearest(me, pool) {
+                Some((d, n, diff)) if n <= NEAREST_MAX => {
+                    format!("no workspace version has this exact 75, so the default plan; closest is {}, {n} card{} off ({diff})", version_name(d), if n == 1 { "" } else { "s" })
+                }
+                _ => "no workspace version has this exact 75, so the default plan".to_string(),
+            }),
+            Some(ws) => match ws.guide.as_ref().filter(|g| g.frozen) {
+                None => notes.push(format!("{} has no frozen guide, so the default plan", version_name(ws))),
+                Some(g) => {
+                    let mut names = vec![norm_name(&opp.name)];
+                    if let Some(d) = opp_ws {
+                        names.push(norm_name(&d.deck));
+                    }
+                    let skipped = skipped_conditions(g, &names);
+                    let build = |on_play: bool| -> Result<Config, String> {
+                        match pick_branch(g, &names, on_play) {
+                            Some(b) => materialize(reg, pool, &entries(&b.ins), &entries(&b.outs), branch_label(b), Some(b.id.clone()), true),
+                            None => Ok(main_config(reg, NO_BRANCH)),
+                        }
+                    };
+                    match (build(true), build(false)) {
+                        (Ok(play), Ok(draw)) => {
+                            for (side, c) in [("play", &play), ("draw", &draw)] {
+                                if c.branch == NO_BRANCH {
+                                    notes.push(format!("the guide has no plain branch for this opponent on the {side}, so the main deck"));
+                                }
+                            }
+                            if !skipped.is_empty() {
+                                notes.push(format!("conditional branches skipped: {}", skipped.join(", ")));
+                            }
+                            let gr = GuideRef { deck: ws.deck.clone(), version: ws.version, variant: ws.variant.clone(), id: g.id.clone(), updated_at: g.updated_at.clone() };
+                            return finish("guide", Some(gr), play, draw, notes);
+                        }
+                        (Err(e), _) | (_, Err(e)) => notes.push(format!("guide {} not usable ({e}), so the default plan", g.id)),
+                    }
+                }
+            },
         }
     }
     let play = default_config(pool, reg, &opp.md, true, core_outs);
     let draw = default_config(pool, reg, &opp.md, false, core_outs);
-    finish("default", None, play, draw, note)
+    finish("default", None, play, draw, notes)
 }
+
+/// The label of a side a guide has no branch for.
+const NO_BRANCH: &str = "main deck (the guide has no branch for this side)";
 
 // ---------- the default plan ----------
 
@@ -728,9 +832,6 @@ pub fn describe(p: &Plan, me: &str) -> String {
         let f = |v: &[(String, u32)]| v.iter().map(|(n, q)| format!("{q} {n}")).collect::<Vec<_>>().join(", ");
         s.push_str(&format!("\n  on the {label}: in {}; out {}", f(&c.ins), f(&c.outs)));
     }
-    if let Some(n) = &p.note {
-        s.push_str(&format!("\n  note: {n}"));
-    }
     s
 }
 
@@ -798,11 +899,95 @@ pub(crate) mod tests {
         assert_eq!(plan(&pool, &lib, Mode::Default, DEFAULT_CORE_OUTS, &dm, &ac).source, "default");
         let none = plan(&pool, &lib, Mode::None, DEFAULT_CORE_OUTS, &dm, &ac);
         assert_eq!((none.source, none.play.ins.len()), ("none", 0));
-        // A deck the library doesn't have gets the default plan.
-        assert_eq!(plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &ac, &dm).source, "default");
+        // A deck without a frozen guide gets the default plan, and says so.
+        let r = plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &ac, &dm);
+        assert_eq!(r.source, "default");
+        assert!(r.note.as_deref().unwrap().contains("Azorius Control v1 has no frozen guide"), "{:?}", r.note);
         // The plan hash names the configurations.
         assert_ne!(p.hash, q.hash);
         assert_eq!(p.hash, plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &dm, &ac).hash);
+    }
+
+    /// A guide file from raw deck entries.
+    fn library_of(file: serde_json::Value) -> Library {
+        let path = std::env::temp_dir().join(format!("hillsim-guides-{}-{}.json", std::process::id(), sha_hex(&file.to_string())));
+        std::fs::write(&path, file.to_string()).unwrap();
+        let lib = Library::load(std::slice::from_ref(&path)).unwrap();
+        let _ = std::fs::remove_file(path);
+        lib
+    }
+
+    #[test]
+    fn every_fallback_from_a_guide_is_noted() {
+        let pool = antikythera_dsl::builtin_pool();
+        let (dm, ac, red) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"), meta(&pool, "mono-red-aggro"));
+        let notes = |lib: &Library, me: &DeckIn, opp: &DeckIn| {
+            let p = plan(&pool, lib, Mode::Guides, DEFAULT_CORE_OUTS, me, opp);
+            // Whatever the note says is in the one-line summary too.
+            if let Some(n) = &p.note {
+                assert!(p.summary().contains(n.as_str()), "{}", p.summary());
+            }
+            (p.source, p.note.unwrap_or_default())
+        };
+
+        // No guide file at all.
+        let (src, n) = notes(&Library::default(), &dm, &ac);
+        assert_eq!(src, "default");
+        assert!(n.contains("no guide file"), "{n}");
+
+        // The guide was used, but a conditional branch for this opponent was skipped.
+        let lib = library(&pool, &dm, &ac, serde_json::json!([]));
+        let (src, n) = notes(&lib, &dm, &ac);
+        assert_eq!(src, "guide");
+        assert!(n.contains("conditional branches skipped: vs Azorius Control if saw Wan Shi Tong"), "{n}");
+        // Against an opponent the conditional branch doesn't name, nothing to say.
+        assert_eq!(notes(&lib, &dm, &red), ("guide", String::new()));
+
+        // An unknown-opponent conditional is skipped only where the unknown branch is what applies.
+        let lib = library(&pool, &dm, &ac, serde_json::json!([
+            { "id": "uc", "opponent": "unknown", "side": "either", "condition": "they have flyers", "ins": [], "outs": [] }
+        ]));
+        assert!(notes(&lib, &dm, &red).1.contains("Unknown opponent if they have flyers"));
+        assert!(!notes(&lib, &dm, &ac).1.contains("flyers"));
+
+        // A side with no branch plays the main deck, and says so.
+        let lib = library_of(serde_json::json!({ "schema": 1, "decks": [
+            { "deck": "Dimir Midrange", "version": 3, "main": entries_of(&dm.md.main, &pool), "side": entries_of(&dm.md.sideboard, &pool),
+              "guide": { "id": "g2", "frozen": true, "branches": [
+                { "id": "p", "opponent": "Azorius Control", "side": "play", "ins": [{ "name": "Duress", "qty": 1 }], "outs": [{ "name": "Requiting Hex", "qty": 1 }] }
+              ] } }
+        ]}));
+        let (src, n) = notes(&lib, &dm, &ac);
+        assert_eq!(src, "guide");
+        assert!(n.contains("no plain branch for this opponent on the draw"), "{n}");
+
+        // The registered version's guide isn't frozen.
+        let lib = library_of(serde_json::json!({ "schema": 1, "decks": [
+            { "deck": "Dimir Midrange", "version": 3, "main": entries_of(&dm.md.main, &pool), "side": entries_of(&dm.md.sideboard, &pool),
+              "guide": { "id": "g3", "frozen": false, "branches": [] } }
+        ]}));
+        let (src, n) = notes(&lib, &dm, &ac);
+        assert_eq!(src, "default");
+        assert!(n.contains("Dimir Midrange v3 has no frozen guide"), "{n}");
+
+        // The list is one card off the registered 75: the note names the closest version and the card.
+        let mut main = entries_of(&dm.md.main, &pool);
+        let first = main.as_array_mut().unwrap().iter_mut().find(|e| e["qty"].as_u64().unwrap() > 1 && e["name"] != "Island").unwrap();
+        let cut = first["name"].as_str().unwrap().to_string();
+        first["qty"] = serde_json::json!(first["qty"].as_u64().unwrap() - 1);
+        main.as_array_mut().unwrap().push(serde_json::json!({ "name": "Island", "qty": 1 }));
+        let lib = library_of(serde_json::json!({ "schema": 1, "decks": [
+            { "deck": "Dimir Midrange", "version": 4, "main": main, "side": entries_of(&dm.md.sideboard, &pool),
+              "guide": { "id": "g4", "frozen": true, "branches": [{ "id": "u", "opponent": "unknown", "side": "either", "ins": [], "outs": [] }] } }
+        ]}));
+        let (src, n) = notes(&lib, &dm, &ac);
+        assert_eq!(src, "default");
+        assert!(n.contains("closest is Dimir Midrange v4, 2 cards off"), "{n}");
+        assert!(n.contains(&format!("+1 {}", norm_card(&cut))), "{n}");
+
+        // Default and none modes chose not to use guides: nothing to note.
+        assert_eq!(plan(&pool, &Library::default(), Mode::Default, DEFAULT_CORE_OUTS, &dm, &ac).note, None);
+        assert_eq!(plan(&pool, &Library::default(), Mode::None, DEFAULT_CORE_OUTS, &dm, &ac).note, None);
     }
 
     #[test]

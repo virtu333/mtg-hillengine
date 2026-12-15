@@ -2650,6 +2650,25 @@ pub(crate) fn route_rest_split_then(
     )
 }
 
+/// CR 401.2 + CR 401.4 + CR 608.2d: how many cards of a library-bound dig
+/// remainder the player puts on top when they arrange it, or `None` when the
+/// pile goes to its destination as it is. A Telling Time-class split names its
+/// top count; "the rest on the bottom of your library in any order" (Stock
+/// Up) is the same arrangement with no card on top, so the player orders the
+/// bottom pile — when `order_bottom` allows a pause there. Gated on a Library
+/// destination because the arrangement names positions within one library.
+fn rest_pile_split_top_count(
+    rest_destination: Zone,
+    rest_order: DigRestOrder,
+    rest_split_top_count: Option<usize>,
+    order_bottom: bool,
+) -> Option<usize> {
+    if rest_destination != Zone::Library {
+        return None;
+    }
+    rest_split_top_count.or((order_bottom && rest_order == DigRestOrder::PlayerChoice).then_some(0))
+}
+
 /// CR 401.2 + CR 701.20e + CR 608.2c: Hand a Telling Time-class remainder pile
 /// to the player who looked at it, to split between the top and the bottom of
 /// the library it came from. `top_count` is already resolved (CR 608.2c fixes
@@ -3758,47 +3777,48 @@ pub(super) fn handle_resolution_choice(
                 .filter(|id| !top_cards.contains(id))
                 .copied()
                 .collect();
-            let holder = state.zone_storage_seat(Zone::Library, player);
-            let player_state = state
-                .players
-                .iter_mut()
-                .find(|candidate| candidate.id == holder)
-                .expect("player exists");
-            // allow-raw-zone: scry reorder never leaves the library (CR 701.22a).
-            player_state.library.retain(|id| !all_cards.contains(id));
-            for (index, &card_id) in top_cards.iter().enumerate() {
-                // allow-raw-zone: scry reorder never leaves the library (CR 701.22a).
-                player_state.library.insert(index, card_id);
+            settle_scry(state, player, &all_cards, &top_cards, &bottom_cards, events);
+            ResolutionChoiceOutcome::WaitingFor(finish_with_continuation(state, player, events))
+        }
+        // CR 701.22a: "put any number of them on the bottom of your library and
+        // the rest on top in any order" — both piles are in any order, so the
+        // scrying player may name the bottom pile's order too. `bottom` is
+        // listed top to bottom: its last card ends up at the very bottom.
+        (
+            WaitingFor::ScryChoice { player, cards },
+            GameAction::ArrangeLibraryTop { arrangements },
+        ) => {
+            let [arrangement] = arrangements.as_slice() else {
+                return Err(EngineError::InvalidAction(
+                    "a scry arranges exactly one library".to_string(),
+                ));
+            };
+            if arrangement.holder != player
+                && arrangement.holder != state.zone_storage_seat(Zone::Library, player)
+            {
+                return Err(EngineError::InvalidAction(
+                    "a scry arranges the scrying player's library".to_string(),
+                ));
             }
-            for &card_id in &bottom_cards {
-                // allow-raw-zone: scry reorder never leaves the library (CR 701.22a).
-                player_state.library.push_back(card_id);
+            let ordered: Vec<_> = arrangement
+                .top
+                .iter()
+                .chain(&arrangement.bottom)
+                .copied()
+                .collect();
+            if ordered.len() != cards.len() {
+                return Err(EngineError::InvalidAction(
+                    "a scry arrangement must place every looked-at card".to_string(),
+                ));
             }
-            state.advance_library_knowledge_epoch(player);
-            // CR 701.22a + CR 701.22d: a scry event occurs only after the
-            // controller has completed its top/bottom choices. Keep both the
-            // clamped look count and an explicit `Some(0)` bottom count on the
-            // event that observers preserve into their eventual trigger.
-            events.push(GameEvent::PlayerPerformedAction {
-                player_id: player,
-                action: crate::types::events::PlayerActionKind::Scry,
-                look_count: Some(all_cards.len() as u32),
-                scry_bottom_count: Some(bottom_cards.len() as u32),
-                scry_top_count: Some(all_cards.len() as u32 - bottom_cards.len() as u32),
-            });
-            // CR 701.22a + CR 701.22d: the scry is complete only once the choice is
-            // made; it is published here, outside any chain window, so record it here.
-            crate::game::effects::record_player_action_this_turn(
+            validate_keep_on_top_selection(&ordered, &cards)?;
+            settle_scry(
                 state,
                 player,
-                crate::types::events::PlayerActionKind::Scry,
-            );
-            // CR 401.5 + CR 611.3a: Scry reorders the library top directly (not
-            // through the zone-move seam), so a continuous `TopOfLibraryMatches`
-            // static must be re-evaluated — self-gated so it's a no-op otherwise.
-            crate::game::layers::mark_layers_full_if_dimension_read_live(
-                state,
-                crate::game::layers::LayerInvalidationDimension::TopOfLibrary,
+                &cards,
+                &arrangement.top,
+                &arrangement.bottom,
+                events,
             );
             ResolutionChoiceOutcome::WaitingFor(finish_with_continuation(state, player, events))
         }
@@ -5130,6 +5150,19 @@ pub(super) fn handle_resolution_choice(
             } else {
                 LibraryPosition::Bottom
             };
+            // CR 400.2: a card leaving a public zone face up is seen by every
+            // player, and so is the position it is put in.
+            let public_card = state
+                .objects
+                .get(&object_id)
+                .is_some_and(|obj| {
+                    !obj.face_down
+                        && matches!(
+                            obj.zone,
+                            Zone::Stack | Zone::Battlefield | Zone::Graveyard | Zone::Exile
+                        )
+                })
+                .then_some(object_id);
             crate::game::zone_pipeline::move_objects_simultaneously_then(
                 state,
                 vec![crate::game::zone_pipeline::ZoneMoveRequest::effect(
@@ -5138,7 +5171,12 @@ pub(super) fn handle_resolution_choice(
                     object_id,
                 )
                 .at_library_position(position)],
-                Some(crate::types::game_state::BatchCompletion::TopOrBottomComplete { player }),
+                Some(
+                    crate::types::game_state::BatchCompletion::TopOrBottomComplete {
+                        player,
+                        public_card,
+                    },
+                ),
                 events,
             );
             ResolutionChoiceOutcome::WaitingFor(state.waiting_for.clone())
@@ -6831,9 +6869,12 @@ pub(super) fn handle_resolution_choice(
                 // form whose kept cards never move (`kept_destination: None`)
                 // and so has no kept batch to ride. Same gate, same helper,
                 // same tail.
-                if let Some(top_count) =
-                    rest_split_top_count.filter(|_| rest_destination == Zone::Library)
-                {
+                if let Some(top_count) = rest_pile_split_top_count(
+                    rest_destination,
+                    rest_order,
+                    rest_split_top_count,
+                    false,
+                ) {
                     return Ok(ResolutionChoiceOutcome::WaitingFor(
                         match split_rest_pile_or_park(
                             state,
@@ -12177,7 +12218,12 @@ pub(crate) fn abort_resolution_cast(
                     state,
                     &all_to_bottom,
                     source_id,
-                    Some(crate::types::game_state::BatchCompletion::TopOrBottomComplete { player }),
+                    Some(
+                        crate::types::game_state::BatchCompletion::TopOrBottomComplete {
+                            player,
+                            public_card: None,
+                        },
+                    ),
                     events,
                 );
                 Ok(state.waiting_for.clone())
@@ -13122,7 +13168,13 @@ pub(crate) fn run_batch_completion(
             });
             crate::game::zone_pipeline::BatchMoveResult::Done
         }
-        BatchCompletion::TopOrBottomComplete { player } => {
+        BatchCompletion::TopOrBottomComplete {
+            player,
+            public_card,
+        } => {
+            if let Some(card) = public_card {
+                remember_public_library_placement(state, card);
+            }
             finish_with_continuation(state, player, events);
             crate::game::zone_pipeline::BatchMoveResult::Done
         }
@@ -13281,6 +13333,13 @@ pub(crate) fn run_batch_completion(
             // typed carrier, then advance it to the rest stage before routing
             // the unkept cards so replacement re-parks retain the full tail.
             if delivery_stage == crate::types::game_state::DigDeliveryStage::Kept && routes_rest {
+                // CR 401.4: the player orders a bottom pile only where pausing
+                // here shows nothing the effect hasn't finished: the kept
+                // cards went to their hand, or nothing was kept. A kept card
+                // the rest of the effect still changes (Dragon-Kami's face-down
+                // exile) must not sit in a public zone while they decide.
+                let order_bottom = kept_delivery.destination == Some(Zone::Hand)
+                    || kept_delivery.completed_ids().is_empty();
                 let mut ordered_rest_cards = rest_cards.clone();
                 if rest_destination == Zone::Library && rest_order == DigRestOrder::Random {
                     ordered_rest_cards.shuffle(state.rng.draw(RandomDraw::Placement));
@@ -13327,9 +13386,12 @@ pub(crate) fn run_batch_completion(
                 // deserialized state that violates that pairing on the
                 // unchanged uniform route rather than silently relocating the
                 // pile into a library it was not sent to.
-                if let Some(top_count) =
-                    rest_split_top_count.filter(|_| rest_destination == Zone::Library)
-                {
+                if let Some(top_count) = rest_pile_split_top_count(
+                    rest_destination,
+                    rest_order,
+                    rest_split_top_count,
+                    order_bottom,
+                ) {
                     return split_rest_pile_or_park(
                         state,
                         player,
@@ -13963,12 +14025,93 @@ pub(crate) fn settle_pending_library_search_delivery(
 /// the chosen order (`top_cards[0]` becomes the topmost card). Shared by the
 /// synchronous surveil handler and the deferred batch completion so the ordering
 /// is identical on both paths.
+/// CR 701.22a + CR 701.22d: Put a scry's looked-at cards back — `top_cards` on
+/// top in the order given, `bottom_cards` on the bottom in the order given (the
+/// last one lowest) — and publish the completed scry.
+fn settle_scry(
+    state: &mut GameState,
+    player: crate::types::player::PlayerId,
+    all_cards: &[ObjectId],
+    top_cards: &[ObjectId],
+    bottom_cards: &[ObjectId],
+    events: &mut Vec<GameEvent>,
+) {
+    let holder = state.zone_storage_seat(Zone::Library, player);
+    let player_state = state
+        .players
+        .iter_mut()
+        .find(|candidate| candidate.id == holder)
+        .expect("player exists");
+    // allow-raw-zone: scry reorder never leaves the library (CR 701.22a).
+    player_state.library.retain(|id| !all_cards.contains(id));
+    for (index, &card_id) in top_cards.iter().enumerate() {
+        // allow-raw-zone: scry reorder never leaves the library (CR 701.22a).
+        player_state.library.insert(index, card_id);
+    }
+    for &card_id in bottom_cards {
+        // allow-raw-zone: scry reorder never leaves the library (CR 701.22a).
+        player_state.library.push_back(card_id);
+    }
+    state.advance_library_knowledge_epoch(player);
+    // CR 701.22a: the scrying player looked at these cards and chose where each
+    // went, so they still know them in their new places. The reorder above
+    // dropped every earlier library fact; record theirs again for this one.
+    let audience = super::turn_control::decision_audience_for_player(state, player);
+    state.remember_card_identities(audience, all_cards);
+    // CR 701.22a + CR 701.22d: a scry event occurs only after the
+    // controller has completed its top/bottom choices. Keep both the
+    // clamped look count and an explicit `Some(0)` bottom count on the
+    // event that observers preserve into their eventual trigger.
+    events.push(GameEvent::PlayerPerformedAction {
+        player_id: player,
+        action: crate::types::events::PlayerActionKind::Scry,
+        look_count: Some(all_cards.len() as u32),
+        scry_bottom_count: Some(bottom_cards.len() as u32),
+        scry_top_count: Some(all_cards.len() as u32 - bottom_cards.len() as u32),
+    });
+    // CR 701.22a + CR 701.22d: the scry is complete only once the choice is
+    // made; it is published here, outside any chain window, so record it here.
+    crate::game::effects::record_player_action_this_turn(
+        state,
+        player,
+        crate::types::events::PlayerActionKind::Scry,
+    );
+    // CR 401.5 + CR 611.3a: Scry reorders the library top directly (not
+    // through the zone-move seam), so a continuous `TopOfLibraryMatches`
+    // static must be re-evaluated — self-gated so it's a no-op otherwise.
+    crate::game::layers::mark_layers_full_if_dimension_read_live(
+        state,
+        crate::game::layers::LayerInvalidationDimension::TopOfLibrary,
+    );
+}
+
+/// CR 400.2 + CR 401.2: a face-up card that every player watched go into a
+/// library at a named position (Subtlety's spell on top or on the bottom) stays
+/// known to all of them there until the library is reordered or the card moves.
+/// Only for a single card: when several cards go to one position, CR 401.4
+/// lets their owner arrange them without showing the order.
+fn remember_public_library_placement(state: &mut GameState, card: ObjectId) {
+    if !state
+        .objects
+        .get(&card)
+        .is_some_and(|obj| obj.zone == Zone::Library)
+    {
+        return;
+    }
+    let everyone: Vec<_> = state.players.iter().map(|player| player.id).collect();
+    state.remember_card_identities(everyone, &[card]);
+}
+
 fn surveil_keep_on_top(
     state: &mut GameState,
     player: crate::types::player::PlayerId,
     top_cards: &[ObjectId],
 ) {
     zones::reorder_within_library(state, player, top_cards, Some(0));
+    // CR 701.25a: the surveilling player chose the order of the cards kept on
+    // top, so they still know them there after the reorder's knowledge reset.
+    let audience = super::turn_control::decision_audience_for_player(state, player);
+    state.remember_card_identities(audience, top_cards);
 }
 
 fn resume_with_error_propagation(

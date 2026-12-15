@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { GameObject, ObjectId } from "../../adapter/types.ts";
+import type { GameAction, GameObject, ObjectId } from "../../adapter/types.ts";
 import { tableOwnsPrompt } from "../../config/teamTable.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
@@ -10,12 +10,22 @@ import { TableCard } from "./TableCard.tsx";
 
 const POSITION = ["Top", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"];
 
+const FROM_BOTTOM = ["Bottom", "2nd from bottom", "3rd from bottom"];
+
+/** Where a card in a scry's bottom pile ends up: the last one is the bottom card. */
+function bottomLabel(index: number, count: number): string {
+  const fromBottom = count - 1 - index;
+  return FROM_BOTTOM[fromBottom] ?? `${fromBottom + 1}th from bottom`;
+}
+
 /**
  * Scry and surveil, in the middle of the table: the cards large, each with a
  * two-way switch (top of library, or bottom / graveyard), and Done. Cards you
  * keep go back in the order shown, left first on top; the arrows on a kept
- * card move it. The engine takes the kept cards in order (`SelectCards`) and
- * puts the rest where the effect says.
+ * card move it. A scry's bottom pile is ordered the same way once it holds two
+ * cards (left higher, the last one at the very bottom), and goes to the engine
+ * as an arrangement (`ArrangeLibraryTop`); otherwise the engine takes the kept
+ * cards in order (`SelectCards`) and puts the rest where the effect says.
  */
 export function LibraryPrompt() {
   const waitingFor = useGameStore((s) => s.waitingFor);
@@ -48,6 +58,9 @@ export function LibraryPrompt() {
   const awayLabel = surveil ? "Graveyard" : "Bottom";
   const keepLabel = surveil ? "Library" : "Top";
   const kept = order.filter((id) => !away.has(id));
+  const bottom = order.filter((id) => away.has(id));
+  // Surveil's other pile is the graveyard, which has no order to choose.
+  const orderBottom = !surveil && bottom.length > 1;
   const verb = `${surveil ? "Surveil" : "Scry"} ${cards.length}`;
   const title = sourceName ? `${sourceName}: ${verb.toLowerCase()}` : verb;
 
@@ -57,18 +70,26 @@ export function LibraryPrompt() {
     else next.delete(id);
     setAway(next);
   };
+  // Swap a card with its neighbour in the same pile; the two trade places on
+  // screen, so the rest of the row stays put.
   const move = (id: ObjectId, delta: -1 | 1) => {
-    const keptIds = order.filter((c) => !away.has(c));
-    const i = keptIds.indexOf(id);
+    const pile = away.has(id) ? bottom : kept;
+    const i = pile.indexOf(id);
     const j = i + delta;
-    if (i < 0 || j < 0 || j >= keptIds.length) return;
-    [keptIds[i], keptIds[j]] = [keptIds[j], keptIds[i]];
-    setOrder([...keptIds, ...order.filter((c) => away.has(c))]);
+    if (i < 0 || j < 0 || j >= pile.length) return;
+    const next = [...order];
+    const a = next.indexOf(pile[i]);
+    const b = next.indexOf(pile[j]);
+    [next[a], next[b]] = [next[b], next[a]];
+    setOrder(next);
   };
   const done = () => {
     if (sent) return;
     setSent(true);
-    void dispatchAction({ type: "SelectCards", data: { cards: kept } }).finally(() => setSent(false));
+    const action: GameAction = orderBottom
+      ? { type: "ArrangeLibraryTop", data: { arrangements: [{ holder: prompt.data.player, top: kept, bottom }] } }
+      : { type: "SelectCards", data: { cards: kept } };
+    void dispatchAction(action).finally(() => setSent(false));
   };
 
   const size = cards.length > 3 ? "lg" : "xl";
@@ -86,7 +107,17 @@ export function LibraryPrompt() {
             if (!obj) return null;
             const isAway = away.has(id);
             const keptIndex = kept.indexOf(id);
-            const label = isAway ? awayLabel : kept.length > 1 ? POSITION[keptIndex] ?? `${keptIndex + 1}th` : "Top";
+            const bottomIndex = bottom.indexOf(id);
+            const label = isAway
+              ? orderBottom
+                ? bottomLabel(bottomIndex, bottom.length)
+                : awayLabel
+              : kept.length > 1
+                ? POSITION[keptIndex] ?? `${keptIndex + 1}th`
+                : "Top";
+            const pile = isAway ? bottom : kept;
+            const pileIndex = isAway ? bottomIndex : keptIndex;
+            const movable = isAway ? orderBottom : kept.length > 1;
             return (
               <div key={id} className="tt-dig-card">
                 <span className="tt-dig-pos">{label}</span>
@@ -99,12 +130,12 @@ export function LibraryPrompt() {
                     {awayLabel}
                   </button>
                 </div>
-                {!isAway && kept.length > 1 && (
+                {movable && (
                   <div className="tt-dig-move">
-                    <button type="button" aria-label={`Move ${obj.name} up`} disabled={keptIndex === 0} onClick={() => move(id, -1)}>
+                    <button type="button" aria-label={`Move ${obj.name} up`} disabled={pileIndex === 0} onClick={() => move(id, -1)}>
                       ←
                     </button>
-                    <button type="button" aria-label={`Move ${obj.name} down`} disabled={keptIndex === kept.length - 1} onClick={() => move(id, 1)}>
+                    <button type="button" aria-label={`Move ${obj.name} down`} disabled={pileIndex === pile.length - 1} onClick={() => move(id, 1)}>
                       →
                     </button>
                   </div>

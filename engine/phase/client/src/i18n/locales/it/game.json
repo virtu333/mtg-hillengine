@@ -1605,6 +1605,8 @@
       "titleSplit": "Dividi le carte rimanenti",
       "subtitleSplit_one": "Disponi le carte: {{count}} va in cima al tuo grimorio, le altre {{remaining}} vanno in fondo",
       "subtitleSplit_other": "Disponi le carte: {{count}} vanno in cima al tuo grimorio, le altre {{remaining}} vanno in fondo",
+      "subtitleBottomOrder_one": "Metti {{count}} carta in fondo al tuo grimorio",
+      "subtitleBottomOrder_other": "Metti {{count}} carte in fondo al tuo grimorio in qualsiasi ordine",
       "badgeTop": "Cima {{order}}",
       "badgeBottom": "Fondo",
       "hintSplit": "Trascina per riordinare · le verdi vanno in cima (la prima è la più alta), le grigie in fondo",

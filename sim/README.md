@@ -4,12 +4,16 @@ Plays the team's decks against each other in best-of-three matches on the team's
 
 ## Run
 
+Build with `cargo build --release`: `Cargo.toml` sets thin LTO and one codegen unit (Cargo doesn't take the engine's release settings from a path dependency) and mimalloc as the allocator. None of them changes a game.
+
 ```
-cd workspace && npm run sim:guides -- ../sim/guides.json https://mtg-hillengine-production.up.railway.app
+cd workspace && npm run sim:guides -- ../sim/guides.json http://localhost:8787
 cd ../sim && cargo build --release
-./target/release/hillsim run ../harness/decks/azorius-momo-a.txt ../harness/decks/jund-sacrifice.txt ../harness/decks/mono-green-landfall.txt --guides guides.json --trust ../harness/card-trust/standard.tsv --out report.json
+./target/release/hillsim run ../harness/decks/meta-2026-12-14/izzet-prowess.txt ../harness/decks/meta-2026-12-14/selesnya-aggro.txt ../harness/decks/meta-2026-12-14/mono-green-landfall.txt --guides guides.json --trust ../harness/card-trust/standard.tsv --out report.json
 cd ../workspace && npm run sim:push -- ../sim/report.json http://localhost:8787
 ```
+
+The 17 Standard lists the workspace seeds are in `harness/decks/meta-2026-12-14/` (the same files as `workspace/seed/decks/`). Run against a local workspace (`workspace/README.md`); to read guides from or push to the team's deployed workspace, give its URL instead and export `TEAM_PASSWORD` first. Six of the lists are held out for calibration (see Calibration): don't use them for tuning.
 
 `hillsim board DECK... --guides guides.json` prints each deck's sideboard plan against each other deck without playing.
 
@@ -23,6 +27,7 @@ cd ../workspace && npm run sim:push -- ../sim/report.json http://localhost:8787
 | `--pilot P` | `skilled` | Pilot for every deck: `skilled` and its variants, `pilot`, `pilot-aggro`, `greedy`, `random`, `mcts:N` (see Pilots). |
 | `--pilot-for NAME=P` | | Pilot for one deck (NAME is the file name without `.txt`). |
 | `--controls N` | 400 | Matches (or games) in each identical-list control. 0 skips them. |
+| `--replay-pairs N` | | At most N pairs a study in the replay check (by default a tenth of the pairs, up to 50 for single games and 20 in best of three). 0 skips it, for exploratory runs; the digest still lets a rerun check. The check costs about a tenth of a run's games. |
 | `--trust FILE` | | Card trust file, `harness/card-trust/standard.tsv`: tab-separated `name`, `status`, `note`. `verified` and `fixed-in-fork` count as trusted. |
 | `--board M` | `guides` | Sideboarding in games 2 and 3: `guides` (a frozen guide where one fits, else the default plan), `default` (the default plan for every deck) or `none`. |
 | `--guides FILE` | | Guide file from `npm run sim:guides`. Repeatable. Without one, `guides` means the default plan everywhere. |
@@ -32,7 +37,7 @@ cd ../workspace && npm run sim:push -- ../sim/report.json http://localhost:8787
 
 With the team password set on the server, `export TEAM_PASSWORD=...` before `sim:guides` and `sim:push`.
 
-The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. On a 4-core cloud box, four decks at the defaults (six pairings of 400 matches and four 400-match controls) take about 15 minutes. All 17 meta decks as single games at 50 pairs with 400-game controls took 40 minutes (13,600 games and 6,800 control games; control decks against themselves are the slowest), and as best-of-three matches at 30 pairs without controls 47 minutes (8,160 matches). The 11 development decks alone, as single games at 50 pairs without controls, take 7 to 8 minutes (5,500 games). The one-step `pilot` plays the same four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
+The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. Every pairing, control and replay check of a run shares one pool of threads, one game or match a task, so cores don't wait at the end of one study for its slowest game. On a 4-core cloud box, the 11 development decks as single games at 50 pairs without controls take about 5.3 minutes (5,500 games; 7.2 before the speed-up of 2026-12-15), and as best-of-three matches at 30 pairs about 8.5 minutes (3,300 matches; 12.2 before). All 17 meta decks took 40 minutes as single games at 50 pairs with 400-game controls and 47 as best-of-three matches at 30 pairs before that speed-up; they were not rerun, since six of them are held out for calibration (expect roughly 30 to 35). Control decks against themselves are the slowest games. The one-step `pilot` plays four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
 
 ## Comparing lists of one deck
 
@@ -43,6 +48,8 @@ The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second
 ```
 ./target/release/hillsim compare base.txt with-card-x.txt with-card-y.txt --vs ../harness/decks/meta-2026-12-14/mono-green-landfall.txt ../harness/decks/meta-2026-12-14/izzet-prowess.txt --pairs 400
 ```
+
+`--vs` takes every path after it up to the next option, so give the lists first and `--vs` after them.
 
 The first list is the base and the others are variants of it, with the same number of main-deck cards. Every list plays every opponent over the same seed pairs, and each variant is reported as its difference from the base with a 95% range taken over the differences seed by seed.
 
@@ -60,6 +67,7 @@ Three cautions. A difference is the card in this pilot's hands: a card the pilot
 - **Best of three** (`antikythera-match`). Each seed is played as two matches, one with each deck on the play in game 1. After that the loser of a game chooses, and the pilots always play first. The pair is the sampling unit: the interval is a normal interval over pair scores. Match points (3 a win, 1 a draw) are the spec's primary endpoint.
 - **Sideboarding** (`src/board.rs`). Before each game after the first, each deck switches to its configuration for the side it will be on. Since the pilots always play, the loser of the last game is on the play (after a drawn game, whoever chose last chooses again), so the side is known before the choice; the report counts any game where that was wrong (there should be none).
   - A deck uses the newest frozen guide in the guide file whose version has exactly its 75. The branch is the one for the opponent (matched by the opponent's workspace deck name or file name, ignoring case and punctuation) on that side, or for either side, else the unknown-opponent branch. Branches with a condition are skipped, since the simulator can't tell whether it holds; the guide compiler guarantees a plain fallback.
+  - **Notes.** With `--board guides`, a plan that isn't the guide as written carries a note: no guide file, no workspace version with exactly this 75 (naming the closest version and the cards that differ), a version without a frozen guide, a guide that doesn't apply, a side without a plain branch (main deck), or conditional branches skipped for this opponent. The note is in the plan's one-line summary, so it shows in the run's output, in the report (`board.note` and `board.summary` per side), in `hillsim board` and `compare`, and on the workspace's Simulated grid (the cell is marked and the detail says what differs). `--board default` and `--board none` are chosen on purpose and carry no notes.
   - Without a frozen guide, the **default plan** (`default-v3`): each card gets a role from its Oracle text (creature removal, sweeper, counterspell, discard, artifact and enchantment removal, graveyard hate, lifegain spells) and a score against the opponent's registered main deck (its creature count, instants and sorceries, artifacts and enchantments, graveyard use, curve). A counterspell is scaled by the share of the opponent's spells its words let it counter (Flashfreeze against a deck with no red or green cards is worth nothing). Targets of the card's own side ("target creature you control") and additional costs don't count. The best sideboard cards replace the weakest situational main-deck cards one for one while the score gain is at least 0.5, eight swaps at most. Situational means an instant or sorcery with a role, or a noncreature permanent all of whose abilities have one. Threats and engines (creatures, planeswalkers, The Ooze, a Case) can go out too, but only for a gain of at least 0.6 and at most four copies (`--core-outs N`; 0 keeps them all). Threats are scored for the matchup: expensive ones lose value against aggro, planeswalkers and bigger creatures gain against control; among equals the more expensive card goes first. About one pairing in seven still makes no swap. It sees the opponent's whole main deck, which a player who has seen one game doesn't. It's a guess: check it with `hillsim board`, and freeze a guide in the workspace where it matters.
   - Each configuration is checked like a registered deck: the same 75, at least 60 in the main deck, and for guides at most 15 in the sideboard. A guide that doesn't apply falls back to the default plan, with a note in the report.
   - Guide card names are compared like the workspace compares them (accents, curly apostrophes, split-card spacing), front face only. If the same 75 is registered more than once, the version with the most recently frozen guide is used.
@@ -70,7 +78,7 @@ Three cautions. A difference is the card in this pilot's hands: a card the pilot
 - **Seeds.** Each pairing has its own seeds, derived from `--seed` and the two deck names, the same whatever else is in the run and in whichever order the decks are named. (Before, every pairing used the same seeds, so a deck drew the same hands against every opponent and its results across pairings moved together. No cell was biased, but a deck's average over its opponents was about 1.8 times less certain than its cells suggested.) A change of pilot on the same pairing still plays the same seeds. A changed list does not draw the same hands from them: use `compare` for that.
 - **Identical-list control.** Each deck plays itself with seats fixed. Seat 0 should win half. A failed control points to a pipeline, engine or pilot bug. With a 95% interval, about one control in twenty fails by chance, so rerun a failure on fresh seeds (`--seed`) with more matches before hunting a bug.
 - **Accounting.** Every match or game ends with a result or as unresolved: a game that hit 50,000 decisions (the match crate counts it as a drawn game; hillsim counts the match as unresolved, never as a draw) or an engine or pilot fault. Seeds and messages are kept to reproduce. Pairs with one unresolved member are left out of the interval, and the report gives the range the win rate could take if every unresolved one went one way.
-- **Replay check.** The first tenth of the pairs (at most 20 in best of three, 50 for single games) are played again and must match game for game. Each study also has a digest over every game, which a rerun must reproduce on any thread count.
+- **Replay check.** The first tenth of the pairs (at most 20 in best of three, 50 for single games, fewer with `--replay-pairs`) are played again and must match game for game. Each study also has a digest over every game, which a rerun must reproduce on any thread count.
 - **Study id.** A hash of the deck lists, the order their cards are named in, pilots, unit, seeds, game cap, hillsim sources, engine commit and card database hash, and in best of three the sideboard mode, both plans and the order of the cards in each plan's decks. The order counts because the shuffle is by position: the same 75 written in another order draws other hands from the same seeds (its `hash` in the report stays the same; the study id does not).
 - **Card trust.** Each side lists its main-deck cards not marked verified. Without a trust file every card counts as unchecked.
 
@@ -128,6 +136,10 @@ The thresholds were set before any tuning. The way r and the slope are computed 
 The decks were split once, before any tuning. Six are held out: `azorius-control`, `dimir-control`, `izzet-mission`, `jund-sacrifice`, `4c-sacrifice`, `mono-red-aggro`. A cell is held out if either deck is. Pilot work looks only at the other eleven: no traces, card usage or matchup numbers of the held-out decks. The held-out cells are scored once a round, as summary numbers. Whoever tunes on a held-out result has to say so, and from then on those cells are development cells.
 
 Results so far are in `results/2026-12-14-skilled-pilot.md`. No pilot passes.
+
+## Test positions
+
+`hillsim positions positions` plays the pilot from set boards and says whether it made the play a strong player makes there: 63 positions on tempo, card advantage, roles, threats and answers, sequencing, combat, instant speed, mulligans and card selection, from strategy articles and from our worst matchup. It answers a different question from calibration: which plays the pilot gets wrong, not how often it wins. `--pilot NAME` tests another pilot, `--only TEXT --verbose` shows what it did in one position, `--show` prints the boards, and `--check` (also run by `cargo test`) makes sure every position can be passed. The format is in `positions/README.md` and the first results in `results/2026-12-15-test-positions.md`.
 
 ## Diagnostics
 

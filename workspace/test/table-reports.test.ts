@@ -75,3 +75,27 @@ describe('game table hang reports', () => {
     expect(list.json[1].recordId).toBeUndefined();
   });
 });
+
+describe('workspace feedback', () => {
+  it('takes a note with its page and lists it with the table reports', async () => {
+    const app = createApp({ store: new Store(':memory:'), cards, teamPassword: 'team-secret' });
+    const dave = browser(app);
+    const ana = browser(app);
+    const nobody = browser(app);
+    await dave('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    await ana('POST', '/api/auth/signup', { name: 'Ana', password: 'long enough', invite: 'team-secret' });
+
+    const fb = { kind: 'player', table: 'workspace', note: 'Matchups grid is hard to read', page: '#/matchups' };
+    expect((await nobody('POST', '/api/auth/table-reports', fb)).status).toBe(401);
+    expect((await ana('POST', '/api/auth/table-reports', { ...fb, note: ' ' })).status).toBe(400);
+    expect((await ana('POST', '/api/auth/table-reports', { ...fb, page: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await ana('POST', '/api/auth/table-reports', { table: 'workspace', prompt: 'X', waited: 3 })).status).toBe(400);
+    const sent = await ana('POST', '/api/auth/table-reports', fb);
+    expect(sent.status).toBe(201);
+    expect(sent.json).toMatchObject({ kind: 'player', table: 'workspace', player: 'Ana', page: '#/matchups' });
+
+    const list = await dave('GET', '/api/table-reports');
+    expect(list.json).toHaveLength(1);
+    expect(list.json[0]).toMatchObject({ table: 'workspace', note: 'Matchups grid is hard to read', page: '#/matchups' });
+  });
+});

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { OutsideCell, OutsideMatrix, PickRow, Range3 } from '../../shared/outside.ts';
-import { fmtDate, pct, useApi } from '../ui.tsx';
+import { fmtDate, pct, Term, useApi } from '../ui.tsx';
+import { COVERAGE_TIP, FIELD_WIN_TIP } from '../terms.ts';
 
 /** Outside matchup data (MTGDecks and the like). Its own grid, never merged with our matches or the simulator's. */
 export function OutsideGrid({ format = 'standard' }: { format?: string }) {
@@ -27,13 +28,13 @@ export function OutsideGrid({ format = 'standard' }: { format?: string }) {
       </div>
       <div className="card scroll" style={{ padding: '8px 16px' }}>
         <table className="t" style={{ minWidth: 120 * (data.columns.length + 3) }}>
-          <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}<th>Field</th><th>All</th></tr></thead>
+          <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}<th><Term tip={FIELD_WIN_TIP}>Field</Term></th><th><Term tip="Win rate against every opponent in this data, not only the gauntlet.">All</Term></th></tr></thead>
           <tbody>
             {data.rows.map((r) => (
               <tr key={r.deck.id}>
                 <th scope="row" style={{ fontWeight: 600 }}>{r.deck.name}</th>
                 {data.columns.map((c) => <Cell key={c.id} c={r.cells[c.id]} on={sel?.row === r.deck.id && sel.col === c.id} pick={() => setSel({ row: r.deck.id, col: c.id })} />)}
-                <td>{r.field ? <strong>{pct(r.field.winRate)}</strong> : <span className="muted">—</span>}{r.field && r.field.coverage < 0.999 && <div className="small muted">{pct(r.field.coverage)} of field</div>}</td>
+                <td>{r.field ? <strong>{pct(r.field.winRate)}</strong> : <span className="muted">—</span>}{r.field && r.field.coverage < 0.999 && <div className="small muted"><Term tip={COVERAGE_TIP}>{pct(r.field.coverage)} of field</Term></div>}</td>
                 <Cell c={r.overall} on={false} pick={() => {}} />
               </tr>
             ))}
@@ -82,7 +83,13 @@ function Pick({ pick }: { pick: NonNullable<NonNullable<OutsideMatrix['study']>[
         {pick.scenarios.length > 1 && <select className="select" aria-label="Scenario" value={k} onChange={(e) => setK(Number(e.target.value))}>{pick.scenarios.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}</select>}
       </div>
       <table className="t">
-        <thead><tr><th /><th>Vs room</th><th>Vs day two</th><th>Day two</th><th>11 wins+</th><th>Best</th></tr></thead>
+        <thead><tr><th />
+          <th><Term tip="Match win rate against the field we expect on day one.">Vs room</Term></th>
+          <th><Term tip="Match win rate against the field we expect on day two.">Vs day two</Term></th>
+          <th><Term tip="Chance of 6 or more wins in the 9 day-one rounds.">Day two</Term></th>
+          <th><Term tip="Chance of 11 or more wins in 15 rounds.">11 wins+</Term></th>
+          <th><Term tip="Share of sampled fields in which this deck had the best chance of 11 wins.">Best</Term></th>
+        </tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.deck}>

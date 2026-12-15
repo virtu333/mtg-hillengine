@@ -204,6 +204,10 @@ fn run(
                 GameAction::OrderTriggers { order }
             }
             WaitingFor::DigChoice { .. } => GameAction::SelectCards { cards: vec![card] },
+            // The rest goes to the bottom in any order: keep the offered order.
+            WaitingFor::DigRestSplitChoice { cards, .. } => GameAction::SelectCards {
+                cards: cards.clone(),
+            },
             WaitingFor::TriggerTargetSelection { .. } => {
                 target_prompted = true;
                 GameAction::SelectTargets {

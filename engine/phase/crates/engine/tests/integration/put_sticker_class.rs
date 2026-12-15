@@ -272,6 +272,8 @@ fn drive(
                     cards: selectable_cards.into_iter().take(keep_count).collect(),
                 }
             }
+            // The rest goes to the bottom in any order: keep the offered order.
+            WaitingFor::DigRestSplitChoice { cards, .. } => GameAction::SelectCards { cards },
             WaitingFor::TriggerTargetSelection {
                 target_slots,
                 selection,

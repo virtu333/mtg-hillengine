@@ -22,6 +22,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
 
+use rayon::prelude::*;
+
 use antikythera_core::card::{CardPool, CardRef};
 use antikythera_core::engine::{Engine, GameConfig};
 use antikythera_core::ids::PlayerId;
@@ -508,15 +510,15 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
             let mut theirs: Vec<Plan> = canon.iter().map(|l| board::plan(pool, o.library, o.mode, o.core_outs, &opp_laid, l)).collect();
             align_plans(pool, &mut ours);
             align_plans(pool, &mut theirs);
-            laid.iter()
-                .zip(ours.iter().zip(&theirs))
+            laid.par_iter()
+                .zip(ours.par_iter().zip(&theirs))
                 .map(|(d, (p, q))| {
                     let (a, b) = (Side { deck: d, pilot: o.pilot }, Side { deck: &opp_laid, pilot: o.vs_pilot });
                     crate::matches::run_matchup(pool, &a, &b, o.mode, [Some(p), Some(q)], first, o.pairs, o.trust)
                 })
                 .collect()
         } else {
-            laid.iter()
+            laid.par_iter()
                 .map(|d| {
                     let (a, b) = (Side { deck: d, pilot: o.pilot }, Side { deck: &opp_laid, pilot: o.vs_pilot });
                     study::run_matchup(pool, &a, &b, first, o.pairs, o.trust)
@@ -546,6 +548,17 @@ pub fn run(pool: &Arc<CardPool>, lists: &[DeckIn], opponents: &[DeckIn], o: &Opt
             })
             .collect();
         let mut notes = notes(&studies, &names);
+        // Where a plan isn't the team's guide as written, say so.
+        for (s, n) in studies.iter().zip(&names) {
+            for (who, d) in [(*n, &s.a), (opp.name.as_str(), &s.b)] {
+                if let Some(note) = d.board.as_ref().and_then(|b| b.plan.note.as_ref()) {
+                    let line = format!("{who}'s sideboard plan: {note}");
+                    if !notes.contains(&line) {
+                        notes.push(line);
+                    }
+                }
+            }
+        }
         // A variant's difference from the base is the cards only when both
         // sides of the table board the same way against both.
         let kind = |s: &Study| s.a.board.as_ref().map_or("none", |b| b.plan.source);

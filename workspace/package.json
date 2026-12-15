@@ -20,6 +20,7 @@
     "formats": "tsx scripts/formats.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@hono/node-server": "^2.1.11",
     "hono": "^5.0.2",
     "mana-font": "^1.18.0",
