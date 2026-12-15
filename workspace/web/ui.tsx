@@ -1,6 +1,6 @@
 import { cloneElement, createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { api } from './api.ts';
+import { api, isTransient } from './api.ts';
 
 /** Hash router: "#/decks/abc" -> ["decks", "abc"]. */
 export function useRoute(): string[] {
@@ -15,20 +15,76 @@ export function useRoute(): string[] {
 }
 export const go = (...parts: string[]) => { window.location.hash = '/' + parts.map(encodeURIComponent).join('/'); };
 
-/** Fetch on mount and when `deps` change. Returns data, error, and a reload function. */
+/**
+ * Loads that failed for a reason a retry may fix (a deploy, a dropped connection) and are waiting
+ * to try again. While any are, the page shows one line saying so, with a Retry.
+ */
+const retrying = new Map<number, () => void>();
+const retryListeners = new Set<() => void>();
+const setRetrying = (key: number, retry: (() => void) | null) => {
+  if (retry) retrying.set(key, retry); else if (!retrying.delete(key)) return;
+  retryListeners.forEach((l) => l());
+};
+let lastKey = 0;
+/** Waits between automatic retries: 2 s, 4 s, 8 s, then every 15 s. */
+const retryWait = (attempt: number) => Math.min(15_000, 2_000 * 2 ** attempt);
+
+/**
+ * Fetch on mount and when `deps` change. Returns data, error, and a reload function.
+ * While it reloads, `data` keeps the last answer. A failure a retry may fix (5xx, no answer)
+ * leaves `error` unset, keeps the last data, and tries again after a wait that starts only
+ * once the failed reply is in, so requests never pile up; <ConnectionLine> tells the user.
+ */
 export function useApi<T>(path: string | null, deps: unknown[] = []) {
-  const [data, setData] = useState<T | undefined>();
-  const [error, setError] = useState<string | undefined>();
+  // The data and which request it answers. A reload of the same request keeps showing it; a
+  // different request (another session, another deck) shows nothing until its own answer is in,
+  // so the page never offers controls for one thing while its id is already another's.
+  const id = [path, ...deps.map(String)].join('\u0000');
+  const [loaded, setLoaded] = useState<{ id: string; data: T | undefined }>({ id, data: undefined });
+  const data = loaded.id === id ? loaded.data : undefined;
+  const setData = useCallback((d: T | undefined | ((prev: T | undefined) => T | undefined)) => setLoaded((l) => ({ id: l.id, data: typeof d === 'function' ? (d as (prev: T | undefined) => T | undefined)(l.data) : d })), []);
+  const [failed, setFailed] = useState<{ id: string; error: string } | null>(null);
+  const error = failed?.id === id ? failed.error : undefined;
   const [n, setN] = useState(0);
+  const [key] = useState(() => ++lastKey);
+  const attempt = useRef(0);
   useEffect(() => {
-    if (!path) { setData(undefined); return; }
+    if (!path) { setLoaded({ id, data: undefined }); setRetrying(key, null); return; }
     let live = true;
-    api<T>(path).then((d) => { if (live) { setData(d); setError(undefined); } }).catch((e) => live && setError(e.message));
-    return () => { live = false; };
+    let timer: number | undefined;
+    api<T>(path).then((d) => {
+      if (!live) return;
+      attempt.current = 0;
+      setLoaded({ id, data: d }); setFailed(null); setRetrying(key, null);
+    }).catch((e) => {
+      if (!live) return;
+      if (!isTransient(e)) { attempt.current = 0; setFailed({ id, error: e.message }); setRetrying(key, null); return; }
+      const again = () => { window.clearTimeout(timer); setN((x) => x + 1); };
+      timer = window.setTimeout(again, retryWait(attempt.current++));
+      setRetrying(key, again);
+    });
+    return () => { live = false; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, n, ...deps]);
+  useEffect(() => () => setRetrying(key, null), [key]);
   const reload = useCallback(() => setN((x) => x + 1), []);
   return { data, error, reload, setData };
+}
+
+/** One line while loads are failing and being retried. */
+export function ConnectionLine() {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump((x) => x + 1);
+    retryListeners.add(on);
+    return () => { retryListeners.delete(on); };
+  }, []);
+  if (!retrying.size) return null;
+  return (
+    <div className="card conn-line" role="status">
+      Couldn't reach the workshop. Trying again… <button className="link" onClick={() => [...retrying.values()].forEach((r) => r())}>Retry now</button>
+    </div>
+  );
 }
 
 const ToastCtx = createContext<(msg: string) => void>(() => {});

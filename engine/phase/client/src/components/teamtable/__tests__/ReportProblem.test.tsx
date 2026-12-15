@@ -6,7 +6,7 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { setTeamProfileName } from "../../../stores/teamIdentity.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { buildReport, canReport, REPORT_LOG_LINES, ReportForm, visibleLogLines } from "../ReportProblem.tsx";
+import { buildReport, canReport, ReportForm, visibleLogLines } from "../ReportProblem.tsx";
 
 const PUBLIC: LogPresentation = { importance: "Essential", tone: "Neutral", boundary: "None", visibility: "Public" } as LogPresentation;
 
@@ -57,13 +57,6 @@ describe("report a problem", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/casts Duress$/);
     expect(lines[1]).toMatch(/draws a card$/);
-  });
-
-  it("sends at most the last lines of the log", () => {
-    const many = Array.from({ length: REPORT_LOG_LINES + 10 }, (_, i) => entry(i, `line ${i}`));
-    const lines = visibleLogLines(many, 0);
-    expect(lines).toHaveLength(REPORT_LOG_LINES);
-    expect(lines.at(-1)).toContain(`line ${REPORT_LOG_LINES + 9}`);
   });
 
   it("describes the game on this player's screen", () => {

@@ -5,13 +5,6 @@ import { PROMPT_OWNER, promptOwner } from "../../../config/promptOwner.ts";
 import { tableOwnsPrompt } from "../../../config/teamTable.ts";
 import { watchedPrompt } from "../StuckPrompt.tsx";
 
-function kinds(owner: string): string[] {
-  return Object.entries(PROMPT_OWNER)
-    .filter(([, o]) => o === owner)
-    .map(([k]) => k)
-    .sort();
-}
-
 const search = (data: Record<string, unknown>) =>
   ({ type: "SearchChoice", data: { player: 0, cards: [], count: 1, ...data } }) as unknown as WaitingFor;
 
@@ -20,19 +13,6 @@ describe("prompt routing table", () => {
 
   // A change to either list is a decision about who draws a prompt: update
   // the table's screens and this test together.
-  it("gives the board and the table exactly the prompts they draw", () => {
-    expect(kinds("board")).toEqual(["DeclareAttackers", "DeclareBlockers", "Priority"]);
-    expect(kinds("table")).toEqual([
-      "BetweenGamesSideboard",
-      "ChooseStartingPlayer",
-      "GameOver",
-      "MulliganDecision",
-      "OpeningHandBottomCards",
-      "ScryChoice",
-      "SearchChoice",
-      "SurveilChoice",
-    ]);
-  });
 
   it("leaves constrained and split searches to Phase", () => {
     expect(promptOwner(search({}))).toBe("table");

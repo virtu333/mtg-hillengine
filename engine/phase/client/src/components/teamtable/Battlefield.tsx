@@ -224,7 +224,7 @@ interface RowProps {
   width: number;
   left: number;
   align: "flex-start" | "flex-end";
-  marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null };
+  marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null; paying: number };
   /** Lasting marks; a pile's members share them (piles split where they differ). */
   objectMarks: (id: ObjectId) => ObjectMarks;
   /** Auras and Equipment tuck behind their host, peeking out on the side away from the centre. */
@@ -233,9 +233,11 @@ interface RowProps {
 }
 
 const ATTACH_PEEK = 18;
+/** Highest z-index a crowded row gives a card: under the hover preview (30) and the hovered card (33). */
+const CROWDED_LAYER_CAP = 29;
 
 function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown }: RowProps) {
-  const widths = slots.map((s) => cardLayoutWidth(size, s.obj.tapped && s.kind === "card"));
+  const widths = slots.map((s) => (s.kind === "card" ? cardLayoutWidth(size, s.obj.tapped, s.count) : cardLayoutWidth(size, false)));
   const gap = fittedGap(widths, width);
   const placed: Placed[] = [];
   let x = 0;
@@ -245,13 +247,16 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
   });
   const movedAt = useMovedAt(placed);
   // Overlapping cards stack left over right, so each card's right edge (P/T,
-  // counters) shows from under its neighbour.
-  const layer = (i: number): React.CSSProperties | undefined => (gap < 0 ? { zIndex: slots.length - i } : undefined);
+  // counters) shows from under its neighbour. Capped below the hover preview
+  // (.tt-peek, 30) and the hovered card (33), which stays under prompts
+  // (.tt-scrim, 34).
+  const layer = (i: number): React.CSSProperties | undefined =>
+    (gap < 0 ? { zIndex: Math.min(slots.length - i, CROWDED_LAYER_CAP) } : undefined);
   return (
     <div className={gap < 0 ? "tt-row tt-crowd" : "tt-row"} style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
       {slots.map((slot, i) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} size={size} />;
-        const { marks, chip } = marksFor(slot.memberIds);
+        const { marks, chip, paying } = marksFor(slot.memberIds);
         const lasting = objectMarks(slot.memberIds[0]);
         const attached = slot.count === 1 ? attachmentsOf(slot.obj) : [];
         const host = (
@@ -264,6 +269,8 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
             marks={marks}
             chip={chip}
             tags={lasting.tags}
+            look={lasting.look}
+            paying={paying}
             note={lasting.notes}
             movedAt={movedAt.get(aimKey(slot))}
             style={attached.length === 0 ? layer(i) : undefined}
@@ -299,6 +306,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
                   marks={m.marks}
                   chip={m.chip}
                   tags={attLasting.tags}
+                  look={attLasting.look}
                   note={attLasting.notes}
                   movedAt={movedAt.get(aimKey(slot))}
                   style={{ position: "absolute", left: 0, top: peekDown ? offset : -offset, zIndex: 0 }}
@@ -355,7 +363,12 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
   }, [gameState, view]);
 
   const gameId = useGameStore((s) => s.gameId);
-  const gameKey = `${gameId ?? ""}:${gameState?.game_number ?? 1}`;
+  // The game whose board this is. Between games the engine already counts the
+  // next game while the last one's permanents are still on the board, so a
+  // key from game_number alone filed them under the new game, and the new
+  // game's empty board left an outline for each.
+  const gameOnBoard = (gameState?.game_number ?? 1) - (gameState?.match_phase === "BetweenGames" ? 1 : 0);
+  const gameKey = `${gameId ?? ""}:${gameOnBoard}`;
   const turnKey = `${gameKey}:${gameState?.turn_number ?? 0}`;
   const battlefieldIds = useMemo(() => new Set<ObjectId>(gameState?.battlefield ?? []), [gameState?.battlefield]);
   const nonlandSlots = useGhostSlots(nonlands, battlefieldIds, turnKey, gameKey);
@@ -380,6 +393,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
 
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];
+    const pileSignature = (id: ObjectId) => marksSignature(objectMarks(id));
     const piles = view.lands
       .flatMap((group) => {
         const members = group.ids.map((id) => gameState.objects[id]).filter((o): o is GameObject => o != null && o.attached_to == null);
@@ -387,7 +401,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
         // trigger) are not the same card: each mark gets its own pile.
         const bySignature = new Map<string, GameObject[]>();
         for (const member of members) {
-          const signature = marksSignature(objectMarks(member.id));
+          const signature = pileSignature(member.id);
           bySignature.set(signature, [...(bySignature.get(signature) ?? []), member]);
         }
         return [...bySignature.entries()].map(([sig, pile]) => ({
@@ -403,7 +417,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
     const tokens = gameState.battlefield
       .map((id) => gameState.objects[id])
       .filter((o): o is GameObject => o != null && o.controller === playerId && isPiledToken(o));
-    const tokenSlots = tokenPiles(tokens, (id) => marksSignature(objectMarks(id))).map((pile) => ({
+    const tokenSlots = tokenPiles(tokens, pileSignature).map((pile) => ({
       slot: { kind: "card" as const, obj: pile.obj, count: pile.memberIds.length, memberIds: pile.memberIds, sig: pile.sig },
       name: pile.obj.name,
       tapped: pile.obj.tapped,
@@ -423,7 +437,10 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
       for (const m of c.marks) if (!(targeted && (m === "can" || m === "tgt")) && !marks.includes(m)) marks.push(m);
       chip = chip ?? c.chip;
     }
-    if (any(payIds)) marks.push("pay");
+    // A payment lifts the cards it will tap. When it taps only some of a
+    // pile, those copies lift out of the pile; the pile keeps its place.
+    const paying = ids.filter((id) => payIds.has(id)).length;
+    if (paying > 0 && paying === ids.length) marks.push("pay");
     for (const id of ids) {
       const s = stackMarks.get(id);
       if (s) {
@@ -431,7 +448,7 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
         chip = chip ?? s.chip;
       }
     }
-    return { marks, chip };
+    return { marks, chip, paying: paying < ids.length ? paying : 0 };
   };
 
   const attachmentsOf = (obj: GameObject): GameObject[] =>

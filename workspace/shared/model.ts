@@ -79,9 +79,9 @@ export interface DeckVersion extends DeckLists {
 export type AssistMode = 'rehearsal' | 'practice' | 'review';
 export const ASSIST_MODES: readonly AssistMode[] = ['rehearsal', 'practice', 'review'];
 export const ASSIST_INFO: Record<AssistMode, { label: string; line: string }> = {
-  rehearsal: { label: 'Rehearsal', line: 'Like a tournament: only what the rules show, no takebacks.' },
-  practice: { label: 'Practice', line: 'Takebacks and table aids allowed.' },
-  review: { label: 'Review', line: 'For trying other lines. Not counted in win rates.' },
+  rehearsal: { label: 'Off', line: 'Like a tournament: only what the rules show, no takebacks.' },
+  practice: { label: 'On', line: 'Takebacks and table aids allowed.' },
+  review: { label: 'Study', line: 'For trying other lines. Not counted in win rates.' },
 };
 
 export interface PlayIntent {
@@ -127,7 +127,28 @@ export interface OpenGame {
   joiner?: string;
   joinerVersionId?: Id;
   joinedAt?: string;
+  /** The current claim's id: a joiner's page gives the seat up by it, so a late request can't free a newer claim. */
+  claimId?: Id;
+  /** Every claim on the seat, oldest first: the match is checked against the list its actual joiner claimed with. */
+  claims?: { id: Id; player: string; versionId: Id; at: string; left?: true }[];
+  /** The match record filed for this game. A later game under the same code (a rematch) isn't this one. */
+  filedRecordId?: string;
+  /** When the game began, and when its result was filed. A started game with no result yet can be rejoined. */
+  startedAt?: string;
+  filedAt?: string;
   createdAt: string;
+}
+
+/** A started teammate game of this player's that has no result yet: it can be picked up again. */
+export interface GameInProgress {
+  id: string;
+  /** The game's code on the game site; the Rejoin link names it. */
+  code: string;
+  opponent: string;
+  match: 'bo1' | 'bo3';
+  mode: PlayIntent['mode'];
+  assist: AssistMode;
+  startedAt: string;
 }
 
 /** A lobby row as the workspace shows it. The host's deck is left out under closed lists. */
@@ -153,16 +174,20 @@ export type SessionMode = 'exploration' | 'counted' | 'controlled' | 'rehearsal'
 
 /** `tip` is the one line a new teammate sees on hover. */
 export const MODE_INFO: Record<SessionMode, { label: string; allows: string; counts: string; isData: boolean; tip: string }> = {
-  exploration: { label: 'Practice', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false, tip: 'Takebacks and coaching allowed. Kept, but not in win rates.' },
+  exploration: { label: 'Not counted', allows: 'Open hands, coaching, takebacks, forced draws', counts: 'Ideas and drills. Never a win-rate sample.', isData: false, tip: 'Takebacks and coaching allowed. Kept, but not in win rates.' },
   counted: { label: 'Counted', allows: 'Normal play, no coaching or takebacks', counts: 'Team games that count toward win rates without a set question', isData: true, tip: 'Normal play between teammates. Counts toward win rates.' },
-  controlled: { label: 'Controlled test', allows: 'Frozen lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true, tip: 'Played to answer a question, with lists and guides frozen. Counts.' },
-  rehearsal: { label: 'Tournament rehearsal', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true, tip: 'Tournament conditions: event clock, no help. Counts.' },
-  ladder: { label: 'Leagues and ladder', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true, tip: 'Our decks against real opponents on MTGO or Arena. Counts.' },
+  controlled: { label: 'Question test', allows: 'Locked lists and guides, normal information, no coaching, every assigned match counted', counts: 'Human comparative evidence', isData: true, tip: 'Played to answer a question, with lists and guides locked. Counts.' },
+  rehearsal: { label: 'Mock tournament', allows: 'Event clock, paper procedure, no assistance', counts: 'Readiness: pace and execution', isData: true, tip: 'Tournament conditions: event clock, no help. Counts.' },
+  ladder: { label: 'MTGO / Arena', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true, tip: 'Real opponents on MTGO or Arena. Counts.' },
   tournament: { label: 'Tournament', allows: 'Rounds at a real event', counts: 'Field evidence: real opponents at an event', isData: true, tip: 'Rounds played at a real event. Counts.' },
 };
 
 /** Loss reasons the team already uses in its sheets. Free text is allowed too. */
 export const LOSS_REASONS = ['Matchup', 'Correct lines', 'Sideboarding', 'Op deck familiarity', 'Mana utilization', 'Mulligans and draws'] as const;
+
+/** What players see for a stored loss reason. Stored values stay as they are so old tags still add up. */
+export const LOSS_REASON_LABELS: Record<string, string> = { 'Correct lines': 'Play mistakes', 'Op deck familiarity': "Didn't know their deck", 'Mana utilization': 'Mana use' };
+export const lossReasonLabel = (reason: string): string => LOSS_REASON_LABELS[reason] ?? reason;
 
 export interface Session {
   id: Id;
@@ -232,6 +257,8 @@ export interface Match {
   /** Match-level loss reasons, e.g. "Sideboarding". See LOSS_REASONS. */
   lossReasons?: string[];
   tags: string[];
+  /** The profile that logged it by hand. Engine matches have none; their players own them. */
+  createdBy?: string;
   createdAt: string;
 }
 

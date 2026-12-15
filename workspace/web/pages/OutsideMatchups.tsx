@@ -28,7 +28,7 @@ export function OutsideGrid({ format = 'standard' }: { format?: string }) {
       </div>
       <div className="card scroll" style={{ padding: '8px 16px' }}>
         <table className="t" style={{ minWidth: 120 * (data.columns.length + 3) }}>
-          <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}<th><Term tip={FIELD_WIN_TIP}>Field</Term></th><th><Term tip="Win rate against every opponent in this data, not only the gauntlet.">All</Term></th></tr></thead>
+          <thead><tr><th style={{ width: 200 }} />{data.columns.map((c) => <th key={c.id}>{c.name}</th>)}<th><Term tip={FIELD_WIN_TIP}>Field</Term></th><th><Term tip="Win rate against every opponent in this data, not only the decks shown.">All</Term></th></tr></thead>
           <tbody>
             {data.rows.map((r) => (
               <tr key={r.deck.id}>
@@ -84,9 +84,9 @@ function Pick({ pick }: { pick: NonNullable<NonNullable<OutsideMatrix['study']>[
       </div>
       <table className="t">
         <thead><tr><th />
-          <th><Term tip="Match win rate against the field we expect on day one.">Vs room</Term></th>
-          <th><Term tip="Match win rate against the field we expect on day two.">Vs day two</Term></th>
-          <th><Term tip="Chance of 6 or more wins in the 9 day-one rounds.">Day two</Term></th>
+          <th><Term tip="Match win rate against the field we expect on day one.">Vs day 1</Term></th>
+          <th><Term tip="Match win rate against the field we expect on day two.">Vs day 2</Term></th>
+          <th><Term tip="Chance of 6 or more wins in the 9 day-one rounds.">Makes day 2</Term></th>
           <th><Term tip="Chance of 11 or more wins in 15 rounds.">11 wins+</Term></th>
           <th><Term tip="Share of sampled fields in which this deck had the best chance of 11 wins.">Best</Term></th>
         </tr></thead>

@@ -375,6 +375,10 @@ pub fn apply_trusted_match_forfeit(
     // CR 104.1 + CR 723.1: a match forfeit does not go through
     // `elimination::end_game`, so it ends player control itself.
     crate::game::turn_control::end_all_player_control(state);
+    // The wait changed outside `apply()`, so the interaction slots it would have rebound
+    // must be rebound here: a terminal wait has none, and a slot left from the abandoned
+    // prompt (or both seats' sideboard prompts) would still be published to clients.
+    crate::game::interaction::ensure_interaction_authority(state);
     // A trusted match forfeit changes the delivered rules state outside the action boundary
     // (no `apply` wraps it), and the revision is the clients' staleness key, so the forfeit
     // advances it itself.
@@ -1070,6 +1074,33 @@ mod tests {
         assert_no_control_survives(
             &state,
             "the teardown's call in `apply_trusted_match_forfeit`",
+        );
+    }
+
+    #[test]
+    fn a_trusted_match_forfeit_retires_the_open_interaction_slots() {
+        let mut state = GameState::new_two_player(7);
+        state.match_config.match_type = MatchType::Bo3;
+        state.match_phase = MatchPhase::InGame;
+        state.waiting_for = WaitingFor::Priority {
+            player: PlayerId(0),
+        };
+        crate::game::interaction::bind_interaction_authority(
+            &mut state,
+            crate::types::interaction::InteractionSessionId("forfeit-test".to_string()),
+        )
+        .expect("a fresh session binds");
+        assert!(
+            !state.active_interaction_slots.is_empty(),
+            "reach guard: the open priority prompt holds a slot before the forfeit"
+        );
+
+        apply_trusted_match_forfeit(&mut state, PlayerId(0), MatchForfeitCause::MatchConcede)
+            .expect("two-seat Bo3 match concede is trusted");
+
+        assert!(
+            state.active_interaction_slots.is_empty(),
+            "the abandoned prompt's slot outlived the match"
         );
     }
 

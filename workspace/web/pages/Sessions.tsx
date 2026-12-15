@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
 import { FORMATS } from '../../shared/legality.ts';
-import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
+import { LOSS_REASONS, lossReasonLabel, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { Explainer, fmtDate, go, Hint, Modal, Term, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
 import { useMe } from '../auth.tsx';
@@ -11,9 +11,9 @@ import { useFormat } from '../format.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
 type SessionRow = Session & { matchCount: number; completeCount: number; formats?: string[] };
-const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['tournament', 'Tournament'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
+const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Question test'], ['ladder', 'MTGO / Arena'], ['tournament', 'Tournament'], ['rehearsal', 'Mock tournament'], ['exploration', 'Not counted']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
-type MatchRow = Match & { aDeckName: string; bDeckName: string };
+type MatchRow = Match & { aDeckName: string; bDeckName: string; canChange?: boolean };
 
 export function SessionsPage({ id, sub }: { id?: string; sub?: string }) {
   if (id === 'event' && sub) return <SessionList eventId={sub} />;
@@ -55,13 +55,13 @@ function SessionList({ eventId }: { eventId?: string }) {
       )}
       {data && !data.length && !eventId && (
         <Explainer title="Every match the team plays.">
-          Games started from Play land here on their own. Log the ones you play on Arena, MTGO or paper. Matches are grouped into sessions: a test night, a league, a rehearsal. Practice sessions are kept but don't count toward win rates.
+          Games started from Play land here on their own. Log the ones you play on Arena, MTGO or paper. Matches are grouped into sessions: a test night, a league, a mock tournament. Sessions marked Not counted are kept but left out of win rates.
         </Explainer>
       )}
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 900 }}>
           <table className="t stack lead2">
-            <thead><tr><th style={{ width: '14%' }}>Date</th><th><Term tip="A group of matches: a test night, a league, a rehearsal.">Session</Term></th><th style={{ width: '22%' }}>Mode</th><th style={{ width: '12%' }}>Matches</th></tr></thead>
+            <thead><tr><th style={{ width: '14%' }}>Date</th><th><Term tip="A group of matches: a test night, a league, a mock tournament.">Session</Term></th><th style={{ width: '22%' }}>Mode</th><th style={{ width: '12%' }}>Matches</th></tr></thead>
             <tbody>
               {data.map((s) => (
                 <tr key={s.id} className="click" onClick={() => go('sessions', s.id)}>
@@ -147,19 +147,19 @@ function SessionView({ id }: { id: string }) {
                     <td>
                       <div>{m.aPlayer ?? 'Us'} vs {m.bPlayer ?? 'Them'}</div>
                       <div className="small muted">{m.aDeckName} vs {m.bDeckName}{m.venue ? ` · ${m.venue}` : ''}{excluded ? ' · not counted' : ''}</div>
-                      {!!m.lossReasons?.length && <div className="small warn">{m.lossReasons.join(', ')}</div>}
+                      {!!m.lossReasons?.length && <div className="small warn">{m.lossReasons.map(lossReasonLabel).join(', ')}</div>}
                       {notes.map((n, i) => <div key={i} className="small" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{n}</div>)}
                     </td>
                     {Array.from({ length: maxGames }, (_, i) => {
                       const g = m.games[i];
-                      return <td key={i}>{g ? <>{g.winner === 'a' ? 'W' : g.winner === 'b' ? 'L' : 'D'} <span className="muted small">{g.aOnPlay ? 'play' : 'draw'}</span>{g.lossReason && <div className="small muted">{g.lossReason}</div>}</> : ''}</td>;
+                      return <td key={i}>{g ? <>{g.winner === 'a' ? 'W' : g.winner === 'b' ? 'L' : 'D'} <span className="muted small">{g.aOnPlay ? 'play' : 'draw'}</span>{g.lossReason && <div className="small muted">{lossReasonLabel(g.lossReason)}</div>}</> : ''}</td>;
                     })}
                     <td><strong className={r === 'a' ? 'good' : r === 'b' ? 'warn' : ''}>{a}–{b}</strong>{!m.complete && <div className="small muted">playing</div>}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{m.canChange !== false && <>
                       <button className="link small" onClick={() => setAdding(m)}>Edit</button>{' · '}
                       <Hint tip={m.modeOverride ? 'Put this match back into win rates.' : 'Keep this match, but leave it out of win rates.'}><button className="link small" onClick={() => exclude(m)}>{m.modeOverride ? 'Count' : "Don't count"}</button></Hint>{' · '}
                       <button className="link small" style={{ color: 'var(--bad)' }} onClick={() => remove(m)}>Delete</button>
-                    </td>
+                    </>}</td>
                   </tr>
                 );
               })}

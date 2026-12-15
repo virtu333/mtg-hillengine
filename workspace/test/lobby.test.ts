@@ -138,6 +138,22 @@ describe('lobby', () => {
     expect((await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id })).json.error).toMatch(/has started/);
   });
 
+  it('a joiner who goes back to another game gives the seat up at once', async () => {
+    const h = await host(sam);
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    const joined = await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    const claim = new URL(joined.json.url).searchParams.get('claim');
+    expect((await call(bo, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id })).json.error).toMatch(/Ana is already joining/);
+    // Only the joiner can give it up.
+    await call(bo, 'POST', '/api/auth/lobby/leave', { code, claim });
+    expect((await lobby(sam))[0].state).toBe('joining');
+    expect((await call(ana, 'POST', '/api/auth/lobby/leave', { code, claim })).status).toBe(200);
+    expect((await lobby(sam))[0].state).toBe('waiting');
+    expect((await call(bo, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id })).status).toBe(200);
+  });
+
   it('joining closes the joiner own open game', async () => {
     const mine = await host(ana);
     await checkIn(ana, mine.json.game.id);
@@ -164,6 +180,141 @@ describe('lobby', () => {
     const s = store.get<any>('sessions', r.json.sessionId);
     expect(s.mode).toBe('counted');
     expect(store.get<any>('openGames', h.json.game.id).status).toBe('started');
+  });
+
+  it('lists a started game without a result for both players until it is filed or the game server has given it up', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+    const inProgress = async (jar: Jar) => (await call(jar, 'GET', '/api/lobby/in-progress')).json as any[];
+    const h = await host(sam, { match: 'bo3', mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    expect(await inProgress(sam)).toEqual([]);
+    await checkIn(sam, id, 'started');
+    expect(await inProgress(sam)).toEqual([{ id, code, opponent: 'Ana', match: 'bo3', mode: 'counted', assist: 'practice', startedAt: '2026-12-15T10:00:00.000Z' }]);
+    expect((await inProgress(ana)).map((g) => g.opponent)).toEqual(['Sam']);
+    expect(await inProgress(bo)).toEqual([]);
+    // A day after a player left, the game server has given the seat up, so it no longer shows.
+    vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
+    expect(await inProgress(sam)).toHaveLength(1);
+    vi.setSystemTime(new Date('2026-12-17T10:01:00Z'));
+    expect(await inProgress(sam)).toEqual([]);
+    // Filed: gone too.
+    vi.setSystemTime(new Date('2026-12-15T11:00:00Z'));
+    expect(await inProgress(ana)).toHaveLength(1);
+    expect((await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team)).status).toBe(201);
+    expect(await inProgress(ana)).toEqual([]);
+  });
+
+  it('files an overnight match by the host pick, on the day it began, and stops offering Rejoin', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T22:00:00Z'));
+    const h = await host(sam, { match: 'bo3', mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    await checkIn(sam, id, 'started');
+    // They left mid-match and finished it the next morning.
+    vi.setSystemTime(new Date('2026-12-16T11:00:00Z'));
+    expect(await call(sam, 'GET', '/api/lobby/in-progress').then((r) => r.json)).toHaveLength(1);
+    const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team);
+    expect(store.get<any>('sessions', r.json.sessionId)).toMatchObject({ mode: 'counted', date: '2026-12-15' });
+    expect((await call(sam, 'GET', '/api/lobby/in-progress')).json).toEqual([]);
+  });
+
+  it('a cancelled lobby game does not decide how another game is filed', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    await checkIn(sam, h.json.game.id);
+    expect((await call(sam, 'DELETE', `/api/lobby/${h.json.game.id}`)).status).toBe(200);
+    // Sam plays the same deck against Bo in a game the lobby never listed.
+    const r = await call(null, 'POST', '/api/ingest/match', record('QQQ777', [['Sam', izzet], ['Bo', other]]), team);
+    expect(r.status).toBe(201);
+    expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('exploration');
+  });
+
+  it('files and lists the joiner who actually sat down when a lapsed claim was taken by someone else', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+    const h = await host(sam, { mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    vi.setSystemTime(new Date('2026-12-15T10:02:30Z'));
+    await checkIn(sam, id);
+    expect((await call(bo, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id })).status).toBe(200);
+    // Ana's first connection reached the table first.
+    await call(sam, 'POST', '/api/auth/lobby', { id, status: 'started', joiner: 'Ana' });
+    const inProgress = async (jar: Jar) => (await call(jar, 'GET', '/api/lobby/in-progress')).json as any[];
+    expect((await inProgress(sam)).map((g) => g.opponent)).toEqual(['Ana']);
+    expect(await inProgress(ana)).toHaveLength(1);
+    expect(await inProgress(bo)).toEqual([]);
+    // Ana played the list she claimed with: it counts.
+    const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team);
+    expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('counted');
+  });
+
+  it('a joiner who played a list she never claimed with, or gave up, does not count', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    const first = await call(ana, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id });
+    await call(ana, 'POST', '/api/auth/lobby/leave', { code, claim: new URL(first.json.url).searchParams.get('claim') });
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    await call(sam, 'POST', '/api/auth/lobby', { id, status: 'started', joiner: 'Ana' });
+    const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', third]]), team);
+    expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('exploration');
+    expect(store.get<any>('matches', r.json.matchId).tags).toContain('not-the-picked-list');
+  });
+
+  it('a late leave from an earlier try does not give up a newer claim', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    const first = await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    const second = await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    const claimOf = (r: any) => new URL(r.json.url).searchParams.get('claim');
+    expect(claimOf(first)).not.toBe(claimOf(second));
+    await call(ana, 'POST', '/api/auth/lobby/leave', { code, claim: claimOf(first) });
+    expect(store.get<any>('openGames', id).joiner).toBe('Ana');
+    expect((await call(bo, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id })).status).toBe(400);
+    await call(ana, 'POST', '/api/auth/lobby/leave', { code, claim: claimOf(second) });
+    expect(store.get<any>('openGames', id).joiner).toBeUndefined();
+  });
+
+  it('counts a joiner who launched twice with either list they claimed with', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    await call(ana, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id });
+    // The first launch is the one that played.
+    const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team);
+    expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('counted');
+  });
+
+  it('only the first match filed under a lobby code takes its pick, and only one its host played', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    await checkIn(sam, id, 'started');
+    // Someone else's game under the same code doesn't file as Sam's or end his Rejoin.
+    const stray = await call(null, 'POST', '/api/ingest/match', record(code, [['Bo', third], ['Ana', other]]), team);
+    expect(store.get<any>('sessions', stray.json.sessionId).mode).toBe('exploration');
+    expect((await call(sam, 'GET', '/api/lobby/in-progress')).json).toHaveLength(1);
+    const first = await call(null, 'POST', '/api/ingest/match', { ...record(code, [['Sam', izzet], ['Ana', other]]), recordId: `${code}-1-aa` }, team);
+    expect(store.get<any>('sessions', first.json.sessionId).mode).toBe('counted');
+    // A second game in that room (generation 2) is a different match.
+    const second = await call(null, 'POST', '/api/ingest/match', { ...record(code, [['Sam', izzet], ['Bo', other]]), recordId: `${code}-2-bb` }, team);
+    expect(store.get<any>('sessions', second.json.sessionId).mode).toBe('exploration');
   });
 
   it('files a lobby match under the host question, and as practice when a seat played another list', async () => {

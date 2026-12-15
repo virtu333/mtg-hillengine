@@ -59,23 +59,30 @@ export function useFullControlPerTurn(): void {
   }, [turn]);
 }
 
-/** A click this soon after the main button changed what it says is dropped. */
+/** A click this soon after the main button changed what it says, or what it answers, is dropped. */
 export const BUTTON_SETTLE_MS = 400;
 
 /**
  * The one big button. Its meaning changes in place (Pass becomes No blocks
  * when both players pass), so a click that lands just after the change is
- * dropped rather than sent as the new action.
+ * dropped rather than sent as the new action. The same goes for a new prompt
+ * under an unchanged label: Resolve on one spell becomes Resolve on the next
+ * one when the opponent passes straight back, and a quick second click must
+ * not pass on that one too. The prompt is the store's `waitingFor` object,
+ * which every engine commit replaces, so two identical priority windows in a
+ * row still count as two.
  */
 function MainButton({ text, go, onClick, disabled }: { text: string; go: boolean; onClick?: () => void; disabled: boolean }) {
+  const prompt = useGameStore((s) => s.waitingFor);
   const changedAt = useRef(0);
   useEffect(() => {
     changedAt.current = performance.now();
-  }, [text]);
+  }, [text, prompt]);
   return (
     <button
       type="button"
       className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
+      data-main-button=""
       onClick={() => {
         if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
         onClick?.();

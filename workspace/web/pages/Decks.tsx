@@ -202,7 +202,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const makeMain = async () => {
     if (errors.length && !confirmMain) { setConfirmMain(true); return; }
     setConfirmMain(false);
-    try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Main is now v${nv.number}`); setSel(nv.id); refresh(); }
+    try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Current is now v${nv.number}`); setSel(nv.id); refresh(); }
     catch (e: any) { toast(e.message); }
   };
   const pin = async () => {
@@ -225,8 +225,8 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
         <h2>{data.deck.name}</h2>
         <ColorPips colors={data.colors} size={15} />
         <div className="grow" />
-        <Hint tip={focus ? 'A focus deck. Unpin it when the team moves on.' : 'Pin as a focus deck: top of the list, and a row on Matchups.'}>
-          <button className={`btn small ${focus ? 'seg-on' : ''}`} onClick={pin} aria-pressed={focus}>{focus ? 'Pinned' : 'Pin'}</button>
+        <Hint tip={focus ? 'A focus deck. Turn it off when the team moves on.' : 'Make it a focus deck: top of the list, and a row on Matchups.'}>
+          <button className={`btn small ${focus ? 'seg-on' : ''}`} onClick={pin} aria-pressed={focus}>Focus</button>
         </Hint>
         {playable && <button className="btn small primary" onClick={() => play({ deckId: data.deck.id, versionId: tip.id })}>Play</button>}
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
@@ -252,18 +252,18 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
                 ))}
               </div>
             )}
-            {v.notes && <div className="small muted">{v.notes}</div>}
+            {v.notes && <div className="small muted deck-notes">{v.notes}</div>}
             {vFinals.map((f) => <div key={f.id} className="small">Final for {f.eventId ? <a href={`#/events/${f.eventId}`}>{f.event}</a> : f.event} · {f.pilot} · <a href={`#/packets/${f.id}`}>Print</a></div>)}
             {v.variant && v.id === tip.id && (
               <div className="bar" style={{ gap: 10 }}>
-                <Hint tip="Make this variant the deck's main list."><button className="btn small" onClick={makeMain}>{confirmMain ? 'Make main anyway' : 'Make main'}</button></Hint>
+                <Hint tip="Make this variant the deck's default list."><button className="btn small" onClick={makeMain}>{confirmMain ? 'Make current anyway' : 'Make current'}</button></Hint>
                 {confirmMain && <span className="small bad">This list isn't legal.</span>}
               </div>
             )}
           </div>
         </div>
       )}
-      {data.versions.length === 1 && v.notes && <div className="muted">{v.notes}</div>}
+      {data.versions.length === 1 && v.notes && <div className="muted deck-notes">{v.notes}</div>}
       {next && (
         <div className="deck-event small">
           <a href={`#/events/${next.id}`}>{next.name}</a>, {eventDates(next)}
@@ -297,7 +297,9 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
 function GuideTab({ data, v, onChange }: { data: DeckDetail; v: VersionView; onChange: () => void }) {
   const toast = useToast();
   const newest = (vid: string) => data.guides.filter((g) => g.deckVersionId === vid).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  const guide = newest(v.id);
+  // A guide just started stays out of the deck's guides until something is written in it.
+  const [started, setStarted] = useState<{ versionId: string; id: string } | null>(null);
+  const guide = newest(v.id) ?? (started?.versionId === v.id ? { id: started.id } : undefined);
   if (guide) return <GuideEditor key={guide.id} id={guide.id} onChanged={onChange} />;
   // Nearest ancestor with a guide.
   const byId = new Map(data.versions.map((x) => [x.id, x]));
@@ -305,7 +307,7 @@ function GuideTab({ data, v, onChange }: { data: DeckDetail; v: VersionView; onC
   while (p && !newest(p.id)) p = p.parentId ? byId.get(p.parentId) : undefined;
   const from = p && newest(p.id);
   const start = async () => {
-    try { await api('/guides', { body: { deckVersionId: v.id, copyFrom: from?.id } }); onChange(); }
+    try { const g = await api<{ id: string }>('/guides', { body: { deckVersionId: v.id, copyFrom: from?.id } }); setStarted({ versionId: v.id, id: g.id }); onChange(); }
     catch (e: any) { toast(e.message); }
   };
   return (

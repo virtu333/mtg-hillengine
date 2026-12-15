@@ -30,6 +30,8 @@ The positions say what the right play is. Most come from strategy articles, turn
 | `selection.pos` | card selection |
 | `4c-green.pos` | 4c Control against Mono-Green Landfall with the real lists |
 | `4c-green-boards.pos` | 4c Control against Mono-Green Landfall on small boards, from an outside play study (`../results/2026-12-15-outside-play-study.md`) |
+| `4c-control-seat.pos` | 4c Control's own plays against Mono-Green Landfall, reduced from traced games by a second outside study (`../results/2026-12-15-control-seat-study.md`) |
+| `control-role.pos` | The plays a control deck's role adds to the rule policy, and where they stop (`../results/2026-12-15-control-role.md`) |
 
 Positions that use real lists use development decks only, never a held-out deck (`../README.md`, "Calibration").
 
@@ -87,9 +89,12 @@ choose "Text"                    a card or permanent picked for an effect (text 
 mode "Text"                      a mode of a modal spell
 bottom "Name"                    scry to the bottom, or a mulligan's bottom card
 mill "Name"                      surveil into the graveyard
+accept ["Name"]                  the optional thing that card offers ("you may pay 2 life")
 ```
 
 `activate` is never a mana ability: tapping Great Hall of the Biblioplex for mana does not meet `want activate "Great Hall of the Biblioplex"`, and making it a creature does.
+
+`accept` names the card that makes the offer: `avoid accept "Sacred Foundry"` is broken by a pilot that pays 2 life for the Foundry to enter untapped. A land asks as it is played, so the `accept` is recorded before its `play`.
 
 Each of these takes, in any order after the names:
 

@@ -24,6 +24,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { MotionGlobalConfig } from "framer-motion";
 
 import { GamePage } from "../GamePage";
+import { isTeamTableEnabled, setTeamTableChoice } from "../../config/teamTable";
 import type { FormatConfig, TakebackEvent, TakebackResolution } from "../../adapter/types";
 import type { WsAdapterEvent } from "../../adapter/ws-adapter";
 import type { P2PAdapterEvent } from "../../adapter/p2p-adapter";
@@ -31,6 +32,8 @@ import { P2PGuestAdapter, P2PHostAdapter } from "../../adapter/p2p-adapter";
 import i18n from "../../i18n";
 import type { TransportConnection, TransportPeer } from "../../network/transport";
 import { WebSocketAdapter } from "../../adapter/ws-adapter";
+import { dispatchLocalMatchConcede } from "../../game/dispatch.ts";
+import { clearGame } from "../../stores/gameStore";
 import { usePreferencesStore } from "../../stores/preferencesStore";
 import { useUiStore } from "../../stores/uiStore";
 import { gameObjectFactory } from "../../test/factories/gameObjectFactory";
@@ -54,12 +57,15 @@ let capturedGameId: string | undefined;
 const {
   mockCanActForWaitingState,
   mockClearPromptOverlayState,
+  mockGameDispatch,
   mockIsMobile,
   mockSetGameState,
   storeOverrides,
 } = vi.hoisted(() => ({
   mockCanActForWaitingState: vi.fn(() => true),
   mockClearPromptOverlayState: vi.fn(),
+  // The page's dispatch and the store's: both reach the engine.
+  mockGameDispatch: vi.fn(() => Promise.resolve()),
   mockIsMobile: vi.fn(() => false),
   mockSetGameState: vi.fn(),
   // Mutable slice of the mocked game store. Defaults match the previous
@@ -153,7 +159,7 @@ vi.mock("../../game/sessionCleanup.ts", () => ({
 // useGameDispatch moved out of GameProvider into its own hook module; mock it
 // at the real location.
 vi.mock("../../hooks/useGameDispatch.ts", () => ({
-  useGameDispatch: () => vi.fn(),
+  useGameDispatch: () => mockGameDispatch,
 }));
 
 // game/dispatch.ts runs a module-level `captureSnapshot()` (dispatch.ts:44)
@@ -164,6 +170,9 @@ vi.mock("../../hooks/useGameDispatch.ts", () => ({
 // the bracket-violation modal, not action dispatch.
 vi.mock("../../game/dispatch.ts", () => ({
   dispatchAction: vi.fn(),
+  dispatchLocalMatchConcede: vi.fn(() => Promise.resolve({ status: "applied" })),
+  // Stub: only "applied" counts here; the superseded cases are dispatch's own.
+  reachedEngine: (outcome: { status: string }) => outcome.status === "applied",
   dispatchResolveAll: vi.fn(),
   processRemoteUpdate: vi.fn(),
   restoreGameState: vi.fn(),
@@ -197,7 +206,7 @@ vi.mock("../../stores/gameStore", async () => {
       vi.fn((selector: (s: Record<string, unknown>) => unknown) => selector(snapshot())),
       // The real `useKeyboardShortcuts` listener reads the store imperatively.
       {
-        getState: () => ({ ...snapshot(), gameSessionGeneration: 0 }),
+        getState: () => ({ ...snapshot(), gameSessionGeneration: 0, dispatch: mockGameDispatch }),
         setState: mockSetGameState,
         // Snapshot-only fixture: no store publications, but subscriptions can be released.
         // The shared priority clock observes store transitions.
@@ -560,6 +569,123 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     } finally {
       mockMultiplayerState.activePlayerId = null;
     }
+  });
+
+  // CR 104.3a: conceding loses the game. A best-of-three against a bot goes
+  // on to sideboarding, so Concede asks which one is meant and a conceded
+  // game keeps the player at the table.
+  it("keeps a bot best-of-three going after a conceded game", async () => {
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    expect(capturedGameMenuProps?.concedeAsks).toBe(true);
+
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    const asked = capturedConcedeDialogProps as {
+      isOpen: boolean;
+      gameAction: { onConfirm: () => void };
+      matchAction?: { onConfirm: () => void };
+    };
+    expect(asked.isOpen).toBe(true);
+    expect(asked.matchAction).toBeDefined();
+    act(() => asked.gameAction.onConfirm());
+    expect(mockGameDispatch).toHaveBeenCalledWith({ type: "Concede", data: { player_id: 0 } });
+    await act(async () => {});
+    expect(screen.queryByText("Home")).toBeNull();
+
+    // Launch check 2026-12-15: "Concede entire match" in game 2 went to the
+    // home page. The engine records the forfeit instead, and the match ends on
+    // its result screen.
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    vi.mocked(clearGame).mockClear();
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    expect(dispatchLocalMatchConcede).toHaveBeenCalledWith(0);
+    await act(async () => {});
+    expect(screen.queryByText("Home")).toBeNull();
+    // Review: the engine can take the forfeit before the board shows it, so
+    // the finished match's saved position goes by the engine's answer, and
+    // Play again keeps its pointer.
+    expect(clearGame).toHaveBeenCalledWith("test-game-123", { keepActivePointer: true });
+  });
+
+  it("keeps the saved match when the engine refuses the match concede", async () => {
+    vi.mocked(dispatchLocalMatchConcede).mockResolvedValueOnce({
+      status: "refused",
+      error: new Error("Action not allowed"),
+    });
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    vi.mocked(clearGame).mockClear();
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    await act(async () => {});
+    expect(dispatchLocalMatchConcede).toHaveBeenCalledWith(0);
+    expect(clearGame).not.toHaveBeenCalled();
+  });
+
+  // Review: desktop solo games reach this page as mode=ai on the native
+  // engine, whose transport applies the match forfeit.
+  it("concedes a desktop bot match through the native engine's transport", () => {
+    vi.mocked(dispatchLocalMatchConcede).mockClear();
+    const adapter = new FakeWebSocketAdapter();
+    const send = vi.spyOn(adapter, "sendMatchConcede").mockImplementation(() => {});
+    storeOverrides.adapter = adapter;
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never });
+    renderGamePage("/game/test-game-123?mode=ai");
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    act(() => (capturedConcedeDialogProps?.matchAction as { onConfirm: () => void }).onConfirm());
+    expect(send).toHaveBeenCalledOnce();
+    expect(dispatchLocalMatchConcede).not.toHaveBeenCalled();
+  });
+
+  it("offers no match concede once the match is over", () => {
+    storeOverrides.gameState = gameStateFactory
+      .withPlayers(0, 1)
+      .priority(0)
+      .build({ match_config: { match_type: "Bo3" } as never, match_phase: "Completed" } as never);
+    renderGamePage("/game/test-game-123?mode=ai");
+    act(() => (capturedGameMenuProps?.onConcede as () => void)());
+    expect(capturedConcedeDialogProps?.matchAction).toBeUndefined();
+  });
+
+  it("leaves a single bot game at once from Phase's table", () => {
+    storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+    renderGamePage("/game/test-game-123?mode=ai");
+    expect(capturedGameMenuProps?.concedeAsks).toBe(false);
+  });
+
+  // "Use Phase's table" on the team table's menu has to have a way back.
+  it("offers the team table again from Phase's menu in a team build", () => {
+    const config = window as unknown as { __PHASE_CONFIG__?: Record<string, string> };
+    config.__PHASE_CONFIG__ = { teamMode: "1" };
+    setTeamTableChoice("phase");
+    try {
+      storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+      renderGamePage("/game/test-game-123?mode=ai");
+      const back = capturedGameMenuProps?.onUseTeamTable as (() => void) | undefined;
+      expect(back).toBeDefined();
+      back!();
+      expect(isTeamTableEnabled()).toBe(true);
+      expect(localStorage.getItem("phase-team-table")).toBe("new");
+    } finally {
+      cleanup();
+      delete config.__PHASE_CONFIG__;
+      localStorage.removeItem("phase-team-table");
+    }
+  });
+
+  it("keeps Phase's menu as it is outside a team build", () => {
+    storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+    renderGamePage("/game/test-game-123?mode=ai");
+    expect(capturedGameMenuProps?.onUseTeamTable).toBeUndefined();
   });
 
   it("renders the connection-lost banner when a native engine error arrives before close", () => {

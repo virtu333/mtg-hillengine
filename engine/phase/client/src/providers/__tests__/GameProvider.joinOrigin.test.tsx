@@ -13,6 +13,7 @@ import { gameStateFactory } from "../../test/factories/gameStateFactory";
  */
 const {
   adapters,
+  adapterHandlers,
   acknowledgeFullTerminalDelivery,
   bootstrapFullTerminalDelivery,
   clearWsSession,
@@ -29,10 +30,14 @@ const {
   WebSocketAdapter,
 } = vi.hoisted(() => {
   const adapters: { serverUrl: string; mode: string; deck: unknown }[] = [];
+  const adapterHandlers: ((event: { type: string; session?: unknown }) => void)[] = [];
   const tryReconnect = vi.fn(() => true);
   class WebSocketAdapter {
     dispose = vi.fn();
-    onEvent = vi.fn(() => () => {});
+    onEvent = vi.fn((handler: (event: { type: string; session?: unknown }) => void) => {
+      adapterHandlers.push(handler);
+      return () => {};
+    });
     initialize = vi.fn(async () => {});
     tryReconnect = tryReconnect;
 
@@ -76,6 +81,7 @@ const {
   };
   return {
     adapters,
+    adapterHandlers,
     acknowledgeFullTerminalDelivery: vi.fn(async () => true),
     bootstrapFullTerminalDelivery: vi.fn(async (): Promise<FullTerminalDelivery | null> => null),
     clearWsSession: vi.fn(),
@@ -217,6 +223,12 @@ vi.mock("../../services/quickDraftPersistence", () => ({ loadDraftRun: vi.fn() }
 
 vi.mock("../../services/serverDetection", () => ({ detectServerUrl }));
 
+const teamMode = vi.hoisted(() => ({ on: false }));
+vi.mock("../../config/teamMode", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../config/teamMode")>(),
+  isTeamMode: () => teamMode.on,
+}));
+
 import { GameProvider, type GameProviderProps } from "../GameProvider";
 
 function renderJoin(props: Pick<GameProviderProps, "serverUrl" | "joinCode" | "launchDeck">) {
@@ -238,6 +250,7 @@ describe("GameProvider join origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     adapters.splice(0);
+    adapterHandlers.splice(0);
     loadWsSession.mockReturnValue(null);
     loadFullTerminalDelivery.mockResolvedValue(null);
     bootstrapFullTerminalDelivery.mockResolvedValue(null);
@@ -352,6 +365,50 @@ describe("GameProvider join origin", () => {
     await expect(openedServerUrl()).resolves.toBe("wss://origin.example/ws");
     expect(adapters[0].mode).toBe("join");
     expect(tryReconnect).not.toHaveBeenCalled();
+  });
+
+  it("team build: doesn't reconnect a game with the seat a newer game saved", async () => {
+    // Match A (g1) was hosted as AAA111; match B, started later, now holds the browser's seat.
+    teamMode.on = true;
+    localStorage.setItem("team-game-address", JSON.stringify([{ id: "g1", search: "?mode=host", code: "AAA111" }]));
+    loadWsSession.mockReturnValue({
+      gameCode: "BBB222",
+      playerToken: "tok-b",
+      fullKey: { game_code: "BBB222", generation: 1 },
+      serverUrl: "wss://session.example/ws",
+      timestamp: Date.now(),
+    });
+    const onWsEvent = vi.fn();
+    try {
+      render(
+        <GameProvider gameId="g1" mode="online" onWsEvent={onWsEvent}>
+          <div />
+        </GameProvider>,
+      );
+      await waitFor(() => {
+        expect(onWsEvent).toHaveBeenCalledWith({ type: "reconnectFailed" });
+      });
+      expect(tryReconnect).not.toHaveBeenCalled();
+      expect(adapters).toHaveLength(0);
+    } finally {
+      teamMode.on = false;
+      localStorage.removeItem("team-game-address");
+    }
+  });
+
+  it("team build: remembers which server game a game page's seat is in", async () => {
+    teamMode.on = true;
+    try {
+      renderJoin({ joinCode: "ABC123", serverUrl: "wss://origin.example/ws" });
+      await openedServerUrl();
+      await waitFor(() => expect(adapterHandlers.length).toBeGreaterThan(0));
+      const session = { gameCode: "ABC123", playerToken: "tok", fullKey: { game_code: "ABC123", generation: 1 }, serverUrl: "wss://origin.example/ws", timestamp: Date.now() };
+      for (const handler of adapterHandlers) handler({ type: "sessionChanged", session });
+      expect(JSON.parse(localStorage.getItem("team-game-address") ?? "[]")).toEqual([{ id: "g1", search: "", code: "ABC123" }]);
+    } finally {
+      teamMode.on = false;
+      localStorage.removeItem("team-game-address");
+    }
   });
 
   it("opens no socket for an online route with neither a join code nor a saved session", async () => {

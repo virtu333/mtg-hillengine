@@ -1,0 +1,229 @@
+{
+  "pilot": "skilled-noO",
+  "foe": "skilled",
+  "seeds": 100,
+  "seed": 1,
+  "positions": 9,
+  "always": 0,
+  "sometimes": 0,
+  "never": 9,
+  "score": 0.0,
+  "by_principle": [
+    [
+      "sequencing",
+      2,
+      0.0
+    ],
+    [
+      "life as a resource",
+      1,
+      0.0
+    ],
+    [
+      "mana and tempo",
+      1,
+      0.0
+    ],
+    [
+      "card advantage",
+      1,
+      0.0
+    ],
+    [
+      "threats and answers",
+      2,
+      0.0
+    ],
+    [
+      "card selection",
+      2,
+      0.0
+    ]
+  ],
+  "rows": [
+    {
+      "name": "Stock Up before the land it might replace",
+      "file": "4c-control-seat.pos",
+      "principle": "sequencing",
+      "source": "Second outside study, seed 160535307878501 seat 1, turn 7, reduced",
+      "why": "The three lands and the Tablet in play pay for Stock Up. Cast first, it shows five cards before the land drop is spent, and one of them is an Island that enters untapped at no life. The land first learns nothing and here costs 2 life. Which two cards to take is left open.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Stock Up\" before play"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Stock Up\" before play"
+      ],
+      "did": "accept Sacred Foundry; play Sacred Foundry; cast Stock Up; choose target Inevitable Defeat; choose target No More Lies",
+      "error": null
+    },
+    {
+      "name": "Tablet of Discovery before the land, for the land it mills",
+      "file": "4c-control-seat.pos",
+      "principle": "sequencing",
+      "source": "Second outside study, seed 160535307878466 seat 0, turn 7, reduced",
+      "why": "The three lands in play pay for Tablet. It mills a card that can be played this turn: here Sundown Pass, which becomes the land drop while the Monastery stays in hand. With the land played first the milled land is lost.",
+      "judgement": false,
+      "wants": [
+        "want cast \"Tablet of Discovery\" before play \"Sundown Pass\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Tablet of Discovery\" before play \"Sundown Pass\""
+      ],
+      "did": "play Cori Mountain Monastery; cast Tablet of Discovery",
+      "error": null
+    },
+    {
+      "name": "No life for an untapped land with nothing to cast",
+      "file": "4c-control-seat.pos",
+      "principle": "life as a resource",
+      "source": "Second outside study, seed 160535307878519 seat 1, turn 1",
+      "why": "Flashback is the only one-mana spell in hand and the graveyard is empty, so it has no target. The Foundry enters tapped and the 2 life stay.",
+      "judgement": false,
+      "wants": [
+        "want play \"Sacred Foundry\"",
+        "avoid accept \"Sacred Foundry\"",
+        "want life A >= 20"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid accept \"Sacred Foundry\"",
+        "want life A >= 20"
+      ],
+      "did": "accept Sacred Foundry; play Sacred Foundry",
+      "error": null
+    },
+    {
+      "name": "Cori Mountain Monastery with mana that would go unused",
+      "file": "4c-control-seat.pos",
+      "principle": "mana and tempo",
+      "source": "Second outside study, seed 160535307878592 seat 1, turn 10, reduced",
+      "why": "Green has passed in its end step and nothing is left to answer. The five lands untap next turn either way, and the Monastery turns them into a card that can be played through that turn.",
+      "judgement": false,
+      "wants": [
+        "want activate \"Cori Mountain Monastery\" during B in end"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want activate \"Cori Mountain Monastery\" during B in end"
+      ],
+      "did": "nothing",
+      "error": null
+    },
+    {
+      "name": "Day of Judgment kept from a lone earthbent land",
+      "file": "4c-control-seat.pos",
+      "principle": "card advantage",
+      "source": "Second outside study, seed 160535307878430 seat 0, turn 7, reduced",
+      "why": "At 19 life, the only creature is a 2/2 land that comes back tapped when it dies and counts for Ascension again. Day would trade a sweeper for nothing.",
+      "judgement": true,
+      "wants": [
+        "avoid cast \"Day of Judgment\"",
+        "want open 1"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "avoid cast \"Day of Judgment\"",
+        "want open 1"
+      ],
+      "did": "play Mistrise Village; cast Day of Judgment",
+      "error": null
+    },
+    {
+      "name": "Spell Snare on the Cultivator, Defeat kept, Consult at their end step",
+      "file": "4c-control-seat.pos",
+      "principle": "threats and answers",
+      "source": "Second outside study, seed 160535307878461 seat 1, turn 15, reduced",
+      "why": "Cultivator is the only two-drop in their main deck. Spell Snare answers it for one mana, Inevitable Defeat stays for something bigger, and the mana left over looks at cards in their end step.",
+      "judgement": true,
+      "wants": [
+        "want cast \"Spell Snare\" at \"Carnivorous Cultivator\"",
+        "avoid cast \"Inevitable Defeat\" at \"Carnivorous Cultivator\"",
+        "want cast \"Consult the Star Charts\" during B in end"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Spell Snare\" at \"Carnivorous Cultivator\"",
+        "avoid cast \"Inevitable Defeat\" at \"Carnivorous Cultivator\"",
+        "want cast \"Consult the Star Charts\" during B in end"
+      ],
+      "did": "cast Inevitable Defeat at Carnivorous Cultivator (their declare_attackers)",
+      "error": null
+    },
+    {
+      "name": "Spell Snare while it has a target, Sear kept",
+      "file": "4c-control-seat.pos",
+      "principle": "threats and answers",
+      "source": "Second outside study, seed 160535307878510 seat 0, turn 4, reduced",
+      "why": "At 18 life, one life buys blue from Great Hall for Spell Snare on the Cultivator. Sear stays for a creature Spell Snare can't stop.",
+      "judgement": true,
+      "wants": [
+        "want cast \"Spell Snare\" at \"Carnivorous Cultivator\"",
+        "avoid cast \"Sear\""
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want cast \"Spell Snare\" at \"Carnivorous Cultivator\"",
+        "avoid cast \"Sear\""
+      ],
+      "did": "cast Sear at Carnivorous Cultivator (their end)",
+      "error": null
+    },
+    {
+      "name": "Stock Up takes the Sear that Tablet's mana still casts",
+      "file": "4c-control-seat.pos",
+      "principle": "card selection",
+      "source": "Second outside study, seed 160535307878579 seat 0, turn 7, reduced",
+      "why": "After Stock Up the Tablet still makes two red for an instant. Sear kills one of two Cultivators before it attacks again; another Tablet or a second No More Lies does nothing this turn.",
+      "judgement": true,
+      "wants": [
+        "want cast \"Stock Up\"",
+        "want choose \"Sear\"",
+        "want cast \"Sear\" at \"Carnivorous Cultivator\"",
+        "want count B \"Carnivorous Cultivator\" <= 1"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Sear\"",
+        "want cast \"Sear\" at \"Carnivorous Cultivator\"",
+        "want count B \"Carnivorous Cultivator\" <= 1"
+      ],
+      "did": "cast Stock Up; choose target Tablet of Discovery; choose target No More Lies",
+      "error": null
+    },
+    {
+      "name": "Stock Up digs again when neither Defeat can be cast",
+      "file": "4c-control-seat.pos",
+      "principle": "card selection",
+      "source": "Second outside study, seed 160535307878505 seat 1, turn 7, reduced",
+      "why": "No land in play or in the five makes black, so two Inevitable Defeats are two cards that do nothing. Island and Consult the Star Charts are a land drop and four more cards looked at this turn, paid by the Island and the Tablet.",
+      "judgement": true,
+      "wants": [
+        "want choose \"Consult the Star Charts\"",
+        "want choose \"Island\"",
+        "want play \"Island\" before cast \"Consult the Star Charts\"",
+        "avoid choose \"Inevitable Defeat\" times 2"
+      ],
+      "passes": 0,
+      "runs": 100,
+      "broken": [
+        "want choose \"Consult the Star Charts\"",
+        "want choose \"Island\"",
+        "want play \"Island\" before cast \"Consult the Star Charts\"",
+        "avoid choose \"Inevitable Defeat\" times 2"
+      ],
+      "did": "cast Stock Up; choose target Inevitable Defeat; choose target Inevitable Defeat",
+      "error": null
+    }
+  ]
+}

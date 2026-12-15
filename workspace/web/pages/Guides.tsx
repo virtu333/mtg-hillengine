@@ -16,15 +16,16 @@ const swapText = (ins: Entry[], outs: Entry[]) => (ins.length || outs.length ? [
 export function GuidesPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
   const guides = useApi<GuideView[]>('/guides');
+  const [started, setStarted] = useState<{ versionId: string; id: string } | null>(null);
   const ours = (decks.data ?? []).filter((d) => !d.archived && d.latest).sort((a, b) => Number(isFocus(b)) - Number(isFocus(a)) || a.name.localeCompare(b.name));
   const deck = ours.find((d) => d.id === id) ?? ours[0];
   if (decks.data && !ours.length) return <><h1>Sideboarding</h1><div className="card empty">Import a deck first.</div></>;
   if (!deck || !guides.data) return <h1>Sideboarding</h1>;
   const forDeck = guides.data.filter((g) => g.deck?.id === deck.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const current = forDeck.find((g) => g.deckVersionId === deck.latest?.id);
+  const current = forDeck.find((g) => g.deckVersionId === deck.latest?.id) ?? (started && started.versionId === deck.latest?.id ? { id: started.id } : undefined);
   const older = forDeck.find((g) => g.deckVersionId !== deck.latest?.id);
 
-  const start = async (copyFrom?: string) => { await api('/guides', { body: { deckVersionId: deck.latest!.id, copyFrom } }); guides.reload(); };
+  const start = async (copyFrom?: string) => { const g = await api<{ id: string }>('/guides', { body: { deckVersionId: deck.latest!.id, copyFrom } }); setStarted({ versionId: deck.latest!.id, id: g.id }); guides.reload(); };
 
   return (
     <>
@@ -130,6 +131,9 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   const result = data.compiled;
   const br = b && result?.branches.find((r) => r.branchId === b.id);
   const ro = data.frozen;
+  // Just started and nothing written yet: nothing to lock or look back on. A guide that was
+  // emptied later keeps History (to restore it) and Freeze/Unfreeze.
+  const blank = !data.frozen && data.updatedAt === data.createdAt && data.branches.every((x) => !x.ins.length && !x.outs.length && !x.note?.trim() && !x.condition?.trim() && x.opponent === 'unknown');
 
   /** Show the change now; send the changed matchup after a short pause in typing. */
   const save = (next: GuideBranch[], changed: GuideBranch | null, bid: string) => {
@@ -143,7 +147,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   const remove = () => { save(branches.filter((x) => x.id !== b.id), null, b.id); setSel(null); };
   const freeze = async (on: boolean) => {
     await flush.current();
-    try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Frozen' : 'Unfrozen'); }
+    try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Locked' : 'Unlocked'); }
     catch (e: any) { toast(e.message); }
   };
 
@@ -161,9 +165,9 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
           {problems.map((p, i) => <div key={i} className={p.level === 'error' ? 'bad' : 'warn'}>{p.where ? `${p.where}: ` : ''}{p.message}</div>)}
         </div>
         <div className="grow" />
-        <button className="btn" onClick={() => (history ? setHistory(null) : void openHistory())}>History</button>
+        {!blank && <button className="btn" onClick={() => (history ? setHistory(null) : void openHistory())}>History</button>}
         {!ro && <button className="btn" onClick={add}>Add matchup</button>}
-        <Hint tip={ro ? 'Allow edits again. Packets keep the copy they were made with.' : 'Lock the guide so it can go in an event packet.'}><button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unfreeze' : 'Freeze'}</button></Hint>
+        {!blank && <Hint tip={ro ? 'Allow edits again. Final lists keep the copy they were made with.' : 'Stop edits, so the guide can go with a final list.'}><button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unlock' : 'Lock'}</button></Hint>}
       </div>
       {clash && (
         <div className="card bar" role="alert" style={{ gap: 12 }}>

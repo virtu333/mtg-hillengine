@@ -70,6 +70,7 @@ import { DiceRollOverlay } from "../components/animation/DiceRollOverlay.tsx";
 import { UnActionsHost } from "../components/unactions/UnActionsHost.tsx";
 import { ScryOutcomeOverlay } from "../components/animation/ScryOutcomeOverlay.tsx";
 import { flashStartingPlayerContest } from "../game/diceContest.ts";
+import { dispatchLocalMatchConcede, reachedEngine } from "../game/dispatch.ts";
 import { loopDetectionModeFromQuery } from "../game/loopDetectionMode.ts";
 import { BattlefieldBackground } from "../components/board/BattlefieldBackground.tsx";
 import { BoardContextMenu } from "../components/board/BoardContextMenu.tsx";
@@ -253,7 +254,8 @@ import {
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
-import { isTeamTableEnabled, subscribeTeamTable } from "../config/teamTable.ts";
+import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
+import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
 
@@ -434,6 +436,7 @@ export function GamePage() {
   const [hostGameCode, setHostGameCode] = useState<string | null>(null);
   const [waitingForOpponent, setWaitingForOpponent] = useState(false);
   const [opponentDisconnected, setOpponentDisconnected] = useState(false);
+  const [opponentGraceSeconds, setOpponentGraceSeconds] = useState<number | null>(null);
   const [reconnectState, setReconnectState] = useState<
     | { status: "idle" }
     | { status: "reconnecting"; attempt: number; maxAttempts: number }
@@ -517,11 +520,13 @@ export function GamePage() {
         break;
       case "opponentDisconnected": {
         setOpponentDisconnected(true);
+        setOpponentGraceSeconds(event.graceSeconds ?? null);
         // 2-player: mark the single opponent as disconnected
         const myId = useMultiplayerStore.getState().activePlayerId ?? 0;
         const oppId = myId === 0 ? 1 : 0;
         useMultiplayerStore.getState().setPlayerDisconnected(oppId);
-        useMultiplayerStore.getState().showToast(
+        // Team builds wait a day for the seat; the table's own notice says so (OpponentAway).
+        if (!isTeamMode()) useMultiplayerStore.getState().showToast(
           t("gamePage.toasts.playerDisconnected", { name: getOpponentDisplayName(oppId) }),
           {
             countdownSeconds: event.graceSeconds,
@@ -959,6 +964,7 @@ export function GamePage() {
         hostGameCode={hostGameCode}
         waitingForOpponent={waitingForOpponent}
         opponentDisconnected={opponentDisconnected}
+        opponentGraceSeconds={opponentGraceSeconds}
         reconnectState={reconnectState}
         showCardDataMissing={showCardDataMissing}
         onDismissCardDataMissing={() => setShowCardDataMissing(false)}
@@ -998,6 +1004,7 @@ interface GamePageContentProps {
   hostGameCode: string | null;
   waitingForOpponent: boolean;
   opponentDisconnected: boolean;
+  opponentGraceSeconds: number | null;
   reconnectState:
     | { status: "idle" }
     | { status: "reconnecting"; attempt: number; maxAttempts: number }
@@ -1038,6 +1045,7 @@ function GamePageContent({
   hostGameCode,
   waitingForOpponent: _waitingForOpponent,
   opponentDisconnected,
+  opponentGraceSeconds,
   reconnectState,
   showCardDataMissing,
   onDismissCardDataMissing,
@@ -1365,6 +1373,44 @@ function GamePageContent({
     }
     onHideConcedeDialog();
   }, [adapter, onHideConcedeDialog]);
+
+  // mtg-hillengine fork. CR 104.3a: conceding loses the game, not the match.
+  // Against a bot, a best-of-three goes on to sideboarding after a conceded
+  // game, so Concede asks which one is meant, as it does online. The team
+  // table asks for every bot game: its result screen follows a conceded game.
+  const [concedeSearchParams] = useSearchParams();
+  const isDraftGame = concedeSearchParams.get("source") === "draft" || mode === "draft-match";
+  const botConcedeAsks = mode === "ai" && !isDraftGame && (isBestOfThree || teamTable);
+  const matchComplete = useGameStore((s) => s.gameState?.match_phase === "Completed");
+  const concedeAsks = isOnlineMode || botConcedeAsks;
+  const handleBotGameConcede = useCallback(() => {
+    onHideConcedeDialog();
+    void dispatch({ type: "Concede", data: { player_id: playerId } }).catch((err) => {
+      console.error("[GamePage] concede dispatch failed:", err);
+    });
+  }, [dispatch, onHideConcedeDialog, playerId]);
+  // The engine records a match forfeit, as the server does online, so the
+  // match ends on its result screen ("You conceded · Games a–b").
+  const handleBotMatchConcede = useCallback(() => {
+    onHideConcedeDialog();
+    // Desktop solo games run on the native engine, whose transport applies it.
+    if (supportsMatchConcede(adapter)) {
+      adapter.sendMatchConcede();
+      return;
+    }
+    void dispatchLocalMatchConcede(playerId)
+      .then((outcome) => {
+        // A finished game is never saved, so its last saved position would
+        // still be offered for Resume. The engine can take the forfeit before
+        // the board shows it, so this goes by the engine's answer.
+        if (gameId && reachedEngine(outcome)) {
+          void clearGame(gameId, { keepActivePointer: true });
+        }
+      })
+      .catch((err) => {
+        console.error("[GamePage] match concede failed:", err);
+      });
+  }, [adapter, gameId, onHideConcedeDialog, playerId]);
 
   const handleSendEmote = useCallback(
     (emote: string) => {
@@ -1903,11 +1949,12 @@ function GamePageContent({
       {teamTable ? (
         <>
         {sessionBanners}
-        {/* While the connection is down the table shows the last state; nothing on it may be clicked. */}
-        <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} data-table-frozen={isReconnecting || undefined}>
+        {/* While the connection is down the table shows the last state; nothing on it may be clicked
+            or focused. `inert` also covers parts that set their own pointer-events. */}
+        <div style={{ display: "contents", pointerEvents: isReconnecting ? "none" : undefined }} inert={isReconnecting} data-table-frozen={isReconnecting || undefined}>
         <TeamTable
           onViewZone={handleViewZone}
-          onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
+          onConcede={concedeAsks ? onShowConcedeDialog : undefined}
           onRequestTakeback={
             supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver && assistFeatures.takebacks
               ? handleRequestTakeback
@@ -2254,6 +2301,7 @@ function GamePageContent({
         gameId={gameId}
         isAiMode={mode === "ai" && supportsDebugHandReveal(adapter)}
         isOnlineMode={isOnlineMode}
+        concedeAsks={concedeAsks}
         showAiHand={showAiHand}
         onToggleAiHand={() => setShowAiHand((v) => !v)}
         logPanelOpen={logPanelOpen}
@@ -2274,6 +2322,7 @@ function GamePageContent({
         onSettingsClick={() => openPreferences()}
         menuTriggerRef={gameMenuTriggerRef}
         onHelpClick={() => setHelpSheetOpen(true)}
+        onUseTeamTable={isTeamMode() && !teamTable && !isSpectatorMode ? () => setTeamTableChoice("new") : undefined}
         onConcede={onShowConcedeDialog}
         // CR 104.1 + CR 104.3a: conceding makes a player leave and lose the
         // game, and once the game has ended there is no game left to leave; the
@@ -2327,7 +2376,10 @@ function GamePageContent({
             of the game screen. P2P games use `DisconnectChoiceDialog` +
             `PausedBanner` instead (see adapter §4).
           */}
-          {opponentDisconnected && !pauseReason && (
+          {opponentDisconnected && !pauseReason && !gameOver && isTeamMode() && (
+            <OpponentAway name={getOpponentDisplayName(playerId === 0 ? 1 : 0)} graceSeconds={opponentGraceSeconds} />
+          )}
+          {opponentDisconnected && !pauseReason && !gameOver && !isTeamMode() && (
             <div className="fixed inset-0 z-50 flex items-center justify-center">
               <div className="absolute inset-0 bg-black/60" />
               <div className="relative z-10 w-full max-w-sm rounded-[12px] border border-yellow-400/30 bg-[#0b1020] p-6 text-center shadow-[0_18px_48px_rgba(0,0,0,0.48)]">
@@ -2847,6 +2899,19 @@ function GamePageContent({
             onDecline={() => handleRespondTakeback(false)}
             onCancel={handleCancelTakeback}
           />
+          {botConcedeAsks && !isOnlineMode && (
+            <ConcedeDialog
+              isOpen={showConcedeDialog}
+              gameAction={{
+                kind: "game",
+                consequence: isBestOfThree ? "best-of-three-game" : "ordinary-game",
+                onConfirm: handleBotGameConcede,
+              }}
+              matchAction={isBestOfThree && !matchComplete ? { kind: "match", onConfirm: handleBotMatchConcede } : undefined}
+              onCancel={onHideConcedeDialog}
+              returnFocusRef={gameMenuTriggerRef}
+            />
+          )}
           {isOnlineMode && (
             <>
               <ConcedeDialog
