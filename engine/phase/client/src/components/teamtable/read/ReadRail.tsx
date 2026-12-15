@@ -12,14 +12,13 @@ import { useTableStore } from "../tableStore.ts";
 import { NameCard } from "./NameCard.tsx";
 import {
   cardKey,
-  chanceInHand,
   deckRows,
   hiddenKnown,
+  oddsLines,
   publicCards,
   rankDecks,
   verdictText,
   type DeckRow,
-  type HiddenKnown,
   type Mark,
   type RowGroup,
   type Verdict,
@@ -34,6 +33,8 @@ const VERDICT_TONE: Record<Verdict, string> = {
   right: "tt-read-v-right",
   had: "tt-read-v-had",
   has_now: "tt-read-v-quiet",
+  had_later: "tt-read-v-quiet",
+  unclear: "tt-read-v-quiet",
   called: "tt-read-v-called",
   missed: "tt-read-v-quiet",
 };
@@ -65,18 +66,6 @@ function teamDecks(): FeedDeck[] {
     names.add(deck.name);
     return true;
   });
-}
-
-function oddsLines(row: DeckRow, seen: number, knownCount: number, known: HiddenKnown, pool: number): string[] {
-  if (row.group === "Sideboard") return ["In their sideboard. They may have brought it in."];
-  if (known.handSize === 0) return ["Their hand is empty."];
-  if (known.unknownInHand === 0) {
-    return (known.hand.get(row.key) ?? 0) > 0 ? ["In their hand. You've seen it."] : ["Not in their hand: every card there is known."];
-  }
-  const left = Math.max(0, row.count - seen - knownCount);
-  if (left === 0) return ["Every copy is accounted for."];
-  const chance = Math.round(100 * chanceInHand(left, pool, known.unknownInHand));
-  return [`By count alone, ${chance}% they hold one.`, `${left} of ${row.count} not seen yet.`];
 }
 
 function Chevron({ up }: { up: boolean }) {
@@ -155,7 +144,7 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
   }
 
   const markAt = (row: DeckRow, mark: Mark | null) => {
-    setMark(row.key, row.name, mark, { turn, draws: read.draws, seen: shown.get(row.key)?.count ?? 0 });
+    setMark(row.key, row.name, mark, { turn, draws: read.draws });
     if (mark === "out") {
       setWhyFor(row.key);
       setWhyText("");
@@ -322,7 +311,7 @@ export function ReadRail({ opponent, me, oppName, height }: { opponent: PlayerId
                 !inHand && accounted ? "dim" : "",
               ].filter(Boolean).join(" ");
               const cost = info.get(row.key)?.cost;
-              const odds = oddsLines(row, seen, knownCount, known, pool);
+              const odds = oddsLines(row, seen, known, pool);
               return (
                 <div key={row.key}>
                   <div

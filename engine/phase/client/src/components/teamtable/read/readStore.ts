@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { CheckLine, Mark, ReadMark } from "./readModel.ts";
+import type { CheckLine, HandMoves, Mark, ReadMark } from "./readModel.ts";
 
 /**
  * Team table (mtg-hillengine fork): the read panel's own state, the player's
@@ -47,11 +47,12 @@ interface ReadState extends StoredRead {
   key: string | null;
   load: (key: string, game: number) => void;
   setOpen: (open: boolean) => void;
-  setMark: (cardKey: string, name: string, mark: Mark | null, at: Omit<ReadMark, "mark" | "why">) => void;
+  setMark: (cardKey: string, name: string, mark: Mark | null, at: Pick<ReadMark, "turn" | "draws">) => void;
   setWhy: (cardKey: string, why: string) => void;
   addNote: (note: ReadNote) => void;
   setDeck: (deck: string | null) => void;
-  addDraws: (count: number) => void;
+  /** Their hand changed: count unseen arrivals as draws, and note on each mark when a card left. */
+  noteHandMoves: (moves: HandMoves) => void;
   /** Their whole hand was seen: record the check, note it, clear the marks, start stamping new cards. */
   applyCheck: (check: ReadCheck, note: ReadNote | null) => void;
   setSlots: (slots: number[] | null) => void;
@@ -117,7 +118,7 @@ export const useReadStore = create<ReadState>((set, get) => {
       update((read) => {
         const marks = { ...read.marks };
         if (mark == null) delete marks[cardKey];
-        else marks[cardKey] = { ...at, mark, name, why: marks[cardKey]?.mark === mark ? marks[cardKey].why : "" };
+        else marks[cardKey] = { turn: at.turn, draws: at.draws, mark, name, why: marks[cardKey]?.mark === mark ? marks[cardKey].why : "" };
         return { ...read, marks };
       }),
     setWhy: (cardKey, why) =>
@@ -128,7 +129,18 @@ export const useReadStore = create<ReadState>((set, get) => {
       }),
     addNote: (note) => update((read) => ({ ...read, notes: [...read.notes, note] })),
     setDeck: (deck) => update((read) => ({ ...read, deck })),
-    addDraws: (count) => update((read) => ({ ...read, draws: read.draws + count })),
+    noteHandMoves: (moves) =>
+      update((read) => {
+        const marks = { ...read.marks };
+        for (const move of moves.left) {
+          const mark = marks[move.key];
+          if (mark && mark.left == null) marks[move.key] = { ...mark, left: read.draws + move.after };
+        }
+        if (moves.unseenLeft > 0) {
+          for (const [key, mark] of Object.entries(marks)) marks[key] = { ...mark, unseen: true };
+        }
+        return { ...read, marks, draws: read.draws + moves.draws };
+      }),
     applyCheck: (check, note) =>
       update((read) => ({
         ...read,
