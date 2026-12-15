@@ -14,15 +14,16 @@ const SOURCES: [string, string, string][] = [
   ['counted', 'Team games', MODE_INFO.counted.tip],
   ['controlled', 'Question tests', MODE_INFO.controlled.tip],
   ['ladder', 'MTGO / Arena', MODE_INFO.ladder.tip],
+  ['tournament', 'Tournaments', MODE_INFO.tournament.tip],
   ['rehearsal', 'Mock tournaments', MODE_INFO.rehearsal.tip],
-  ['counted,controlled,ladder,rehearsal', 'All counted', 'Team games, question tests, MTGO / Arena and mock tournaments. Games not counted are left out.'],
+  ['counted,controlled,ladder,tournament,rehearsal', 'All counted', 'Team games, question tests, MTGO / Arena, tournaments and mock tournaments. Games not counted are left out.'],
   ['sim', 'Simulated', 'Computer against computer, from our simulator.'],
   ['outside', 'Outside data', 'Published win rates from outside the team.'],
 ];
 
 
 export function MatchupsPage() {
-  const [modes, setModes] = useState('counted,controlled,ladder,rehearsal');
+  const [modes, setModes] = useState('counted,controlled,ladder,tournament,rehearsal');
   const [allVersions, setAllVersions] = useState(false);
   // Which table help the games were played with. '' means any, including games logged by hand.
   const [assist, setAssist] = useState('');
