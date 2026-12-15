@@ -31,6 +31,7 @@ pub mod reconnect;
 pub mod review;
 pub mod seat_mutation_wire_guard;
 pub mod session;
+pub mod simultaneous;
 pub mod spectator_wire_guard;
 pub mod starter_decks;
 pub mod takeback;

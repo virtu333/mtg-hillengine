@@ -1,0 +1,197 @@
+//! Older answers in simultaneous decisions (mtg-hillengine fork).
+//!
+//! Mulligans, opening-hand bottoms and sideboarding are decided by both
+//! players at once. The other player's answer advances the game's revision
+//! without touching this player's decision, so the stale-action guard would
+//! refuse an answer made against exactly what is still in front of them.
+//!
+//! An answer made against an older revision is let through only when the
+//! answering player's own decision at that revision is the one they face now.
+//! A delayed second "Mulligan" meant for the previous hand is still refused,
+//! because the new hand and the higher mulligan count make a different
+//! decision. Anything not recorded here (a restart, a revision this history
+//! never saw) falls back to the strict guard.
+
+use std::collections::hash_map::DefaultHasher;
+use std::collections::VecDeque;
+use std::hash::{Hash, Hasher};
+
+use engine::types::game_state::{GameState, WaitingFor};
+use engine::types::player::PlayerId;
+
+/// How many recent revisions are remembered. A window rarely sees more than
+/// a handful of answers; older answers than this fall back to the strict guard.
+const KEPT: usize = 32;
+
+/// What `player` is deciding in a simultaneous window, as a hash: the window
+/// and game, their pending entry (mulligan count and phase, bottom count,
+/// sideboard bounds), their hand, and for sideboarding whether they are ready,
+/// their submitted lists and, for the chooser, the play/draw choice. `None`
+/// outside these windows.
+pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> {
+    let mut h = DefaultHasher::new();
+    state.game_number.hash(&mut h);
+    let hand = state
+        .players
+        .iter()
+        .find(|p| p.id == player)
+        .map(|p| format!("{:?}", p.hand));
+    match &state.waiting_for {
+        WaitingFor::MulliganDecision {
+            pending, declared, ..
+        } => {
+            0u8.hash(&mut h);
+            format!("{:?}", pending.iter().find(|e| e.player == player)).hash(&mut h);
+            // Shared-library formats carry declared mulligans out together,
+            // which changes every declared hand at once.
+            format!("{declared:?}").hash(&mut h);
+            hand.hash(&mut h);
+        }
+        WaitingFor::OpeningHandBottomCards { pending, .. } => {
+            1u8.hash(&mut h);
+            format!("{:?}", pending.iter().find(|e| e.player == player)).hash(&mut h);
+            hand.hash(&mut h);
+        }
+        WaitingFor::BetweenGamesSideboard {
+            pending,
+            game_number,
+            play_draw_chooser,
+            ..
+        } => {
+            2u8.hash(&mut h);
+            game_number.hash(&mut h);
+            format!("{:?}", pending.iter().find(|e| e.player == player)).hash(&mut h);
+            state.sideboard_submitted.contains(&player).hash(&mut h);
+            format!(
+                "{:?}",
+                state.deck_pools.iter().find(|pool| pool.player == player)
+            )
+            .hash(&mut h);
+            if *play_draw_chooser == Some(player) {
+                state.next_game_play_first.hash(&mut h);
+            }
+        }
+        _ => return None,
+    }
+    Some(h.finish())
+}
+
+/// Each player's decision at recent revisions while the game is in a
+/// simultaneous window. Runtime bookkeeping, never persisted.
+#[derive(Debug, Default, Clone)]
+pub struct DecisionHistory {
+    seen: VecDeque<(u64, Vec<(PlayerId, u64)>)>,
+}
+
+impl DecisionHistory {
+    /// Records each player's decision at `revision`. Call with the state as it
+    /// stands at that revision: before checking a submission, and after each
+    /// applied transition. Outside simultaneous windows the history empties.
+    pub fn observe(&mut self, state: &GameState, revision: u64) {
+        let marks: Vec<(PlayerId, u64)> = state
+            .players
+            .iter()
+            .filter_map(|p| decision_fingerprint(state, p.id).map(|f| (p.id, f)))
+            .collect();
+        if marks.is_empty() {
+            self.seen.clear();
+            return;
+        }
+        if self.seen.iter().any(|(r, _)| *r == revision) {
+            return;
+        }
+        self.seen.push_back((revision, marks));
+        while self.seen.len() > KEPT {
+            self.seen.pop_front();
+        }
+    }
+
+    /// Whether an answer from `player` made against revision `expected` may
+    /// apply to `state`: only when their decision then is the one they face now.
+    pub fn unchanged_since(&self, state: &GameState, player: PlayerId, expected: u64) -> bool {
+        let Some(now) = decision_fingerprint(state, player) else {
+            return false;
+        };
+        self.seen
+            .iter()
+            .find(|(r, _)| *r == expected)
+            .and_then(|(_, marks)| marks.iter().find(|(p, _)| *p == player))
+            .is_some_and(|(_, then)| *then == now)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::types::game_state::{MulliganDecisionEntry, MulliganDecisionPhase};
+    use engine::types::identifiers::ObjectId;
+
+    fn mulligans(state: &mut GameState, entries: &[(PlayerId, u8)]) {
+        state.waiting_for = WaitingFor::MulliganDecision {
+            pending: entries
+                .iter()
+                .map(|&(player, mulligan_count)| MulliganDecisionEntry {
+                    free_reveals_taken: 0,
+                    player,
+                    mulligan_count,
+                    phase: MulliganDecisionPhase::Declare,
+                })
+                .collect(),
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+    }
+
+    fn deal(state: &mut GameState, player: PlayerId, first: u64) {
+        let hand = (first..first + 7).map(ObjectId).collect();
+        state.players[player.0 as usize].hand = hand;
+    }
+
+    #[test]
+    fn the_other_players_keep_does_not_make_an_answer_stale() {
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let mut state = GameState::new_two_player(7);
+        deal(&mut state, p0, 100);
+        deal(&mut state, p1, 200);
+        mulligans(&mut state, &[(p0, 0), (p1, 0)]);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+
+        // Player 0 keeps: revision 6, player 1's decision is untouched.
+        mulligans(&mut state, &[(p1, 0)]);
+        history.observe(&state, 6);
+        assert!(history.unchanged_since(&state, p1, 5));
+    }
+
+    #[test]
+    fn a_delayed_mulligan_for_the_previous_hand_is_stale() {
+        let p0 = PlayerId(0);
+        let mut state = GameState::new_two_player(7);
+        deal(&mut state, p0, 100);
+        mulligans(&mut state, &[(p0, 0)]);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+
+        // Player 0 mulligans: a fresh seven and one more mulligan taken.
+        deal(&mut state, p0, 300);
+        mulligans(&mut state, &[(p0, 1)]);
+        history.observe(&state, 6);
+        assert!(!history.unchanged_since(&state, p0, 5));
+        assert!(history.unchanged_since(&state, p0, 6));
+    }
+
+    #[test]
+    fn unrecorded_revisions_and_other_prompts_stay_strict() {
+        let p0 = PlayerId(0);
+        let mut state = GameState::new_two_player(7);
+        deal(&mut state, p0, 100);
+        mulligans(&mut state, &[(p0, 0)]);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+        assert!(!history.unchanged_since(&state, p0, 4));
+
+        state.waiting_for = WaitingFor::Priority { player: p0 };
+        history.observe(&state, 6);
+        assert!(!history.unchanged_since(&state, p0, 5));
+    }
+}

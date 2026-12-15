@@ -563,6 +563,10 @@ pub struct GameSession {
     /// When the current opposing priority window opened, for the hidden pass
     /// hold (`pass_hold`). Runtime only, like `decision_cursor`.
     pub pass_window: crate::pass_hold::PassWindow,
+    /// Each player's decision at recent revisions of a simultaneous window,
+    /// for the stale-action guard (`simultaneous`). Runtime only, like
+    /// `pass_window`.
+    pub simultaneous: crate::simultaneous::DecisionHistory,
     /// Server-issued durable identity for a Full session lifetime. This is
     /// stamped by phase-server after persistence binds the newly-created
     /// session; it is not trusted from the serialized game blob.
@@ -688,6 +692,20 @@ impl GameSession {
     /// hidden pass hold (`pass_hold`). Call after every applied transition.
     pub fn observe_pass_window(&mut self, now: std::time::Instant) {
         self.pass_window.observe(&self.state, now);
+    }
+
+    /// Records each player's decision at the current revision while the game
+    /// is in a simultaneous window (`simultaneous`). Call before checking a
+    /// submission's revision and after every applied transition.
+    pub fn observe_simultaneous_decisions(&mut self) {
+        self.simultaneous.observe(&self.state, self.state_revision);
+    }
+
+    /// Whether an answer from `player` made against revision `expected` faces
+    /// the same decision now (`simultaneous`).
+    pub fn decision_unchanged_since(&self, player: PlayerId, expected: u64) -> bool {
+        self.simultaneous
+            .unchanged_since(&self.state, player, expected)
     }
 
     pub fn ai_driver_fault(&self) -> Option<&AiDriverFault> {
@@ -1815,6 +1833,7 @@ impl GameSession {
             decisions: Arc::default(),
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
+            simultaneous: crate::simultaneous::DecisionHistory::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
             // `SessionManager::restore_session`. Between here and that stamp
@@ -2938,6 +2957,7 @@ impl SessionManager {
             decisions: Arc::clone(&self.decisions),
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
+            simultaneous: crate::simultaneous::DecisionHistory::default(),
             player_count,
             ai_seats: HashSet::new(),
             ai_configs: HashMap::new(),
@@ -8691,6 +8711,7 @@ mod tests {
             decisions: Arc::default(),
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
+            simultaneous: crate::simultaneous::DecisionHistory::default(),
             full_runtime: None,
             state_revision: 0,
             ai_driver_fault: None,

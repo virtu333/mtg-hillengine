@@ -11895,23 +11895,12 @@ async fn handle_full_concession(
 const STALE_ACTION_REJECTION: &str =
     "The game moved on before that click arrived. Nothing was done.";
 
-/// mtg-hillengine fork: in windows where both players decide at once
-/// (mulligans, opening-hand bottoms, sideboarding), the other player's answer
-/// advances the revision without changing this player's decision, so an
-/// answer made against the revision before it is not stale. The engine still
-/// checks the answer against the current prompt.
-fn is_simultaneous_decision(
-    waiting_for: &engine::types::game_state::WaitingFor,
-    submission: &GameSubmission,
-) -> bool {
-    use engine::types::game_state::WaitingFor;
-    let window = matches!(
-        waiting_for,
-        WaitingFor::MulliganDecision { .. }
-            | WaitingFor::OpeningHandBottomCards { .. }
-            | WaitingFor::BetweenGamesSideboard { .. }
-    );
-    let answer = matches!(
+/// mtg-hillengine fork: the answers to simultaneous decisions (mulligans,
+/// opening-hand bottoms, sideboarding). One made against an older revision
+/// still applies when the player's own decision has not changed since
+/// (`server_core::simultaneous`); the engine checks it against the prompt.
+fn is_simultaneous_answer(submission: &GameSubmission) -> bool {
+    matches!(
         submission,
         GameSubmission::Action(
             GameAction::MulliganDecision { .. }
@@ -11920,8 +11909,7 @@ fn is_simultaneous_decision(
                 | GameAction::WithdrawSideboard
                 | GameAction::ChoosePlayDraw { .. }
         )
-    );
-    window && answer
+    )
 }
 
 /// The hidden pass hold's floor, set once at startup from `PHASE_PASS_FLOOR_MS`.
@@ -12045,9 +12033,11 @@ async fn handle_full_game_submission(
             // mtg-hillengine fork: an action made against an older revision
             // than the game's is refused, never applied to a state the
             // player didn't see. The client gets the newer state anyway.
+            session.observe_simultaneous_decisions();
             if let Some(expected) = expected_revision {
                 if expected != session.state_revision
-                    && !is_simultaneous_decision(&session.state.waiting_for, &submission)
+                    && !(is_simultaneous_answer(&submission)
+                        && session.decision_unchanged_since(seat, expected))
                 {
                     return Err(SessionActionError::Operational(
                         STALE_ACTION_REJECTION.to_string(),
@@ -12072,6 +12062,7 @@ async fn handle_full_game_submission(
             }
             let revision = session.advance_state_revision();
             session.observe_pass_window(Instant::now());
+            session.observe_simultaneous_decisions();
             let ai = session.begin_ai_run();
             let mut publisher = publisher.expect("a non-noop submission captures its routes");
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, seat);
@@ -25793,35 +25784,91 @@ mod game_submission_tests {
         }
     }
 
-    /// mtg-hillengine fork: both players keep at once. The other player's
-    /// keep must not make this player's keep stale; outside the simultaneous
-    /// windows the revision guard still applies.
-    #[test]
-    fn simultaneous_decisions_pass_the_revision_guard() {
+    /// mtg-hillengine fork: an answer to a simultaneous decision made against
+    /// an older revision is refused once the player's own decision changed. A
+    /// delayed second Mulligan meant for the first hand must not take another
+    /// mulligan on the new one; the answer made against the new hand applies.
+    #[tokio::test]
+    async fn a_delayed_mulligan_for_the_previous_hand_is_refused() {
         use engine::types::actions::MulliganChoice;
-        use engine::types::game_state::{MulliganDecisionEntry, MulliganDecisionPhase, WaitingFor};
+        use engine::types::format::FormatConfig;
+        use engine::types::game_state::WaitingFor;
 
-        let mulligans = WaitingFor::MulliganDecision {
-            pending: vec![MulliganDecisionEntry {
-                free_reveals_taken: 0,
-                player: PlayerId(1),
-                mulligan_count: 0,
-                phase: MulliganDecisionPhase::Declare,
-            }],
-            free_first_mulligan: false,
-            declared: Vec::new(),
-        };
-        let keep = GameSubmission::Action(GameAction::MulliganDecision {
-            choice: MulliganChoice::Keep,
-        });
-        let pass = GameSubmission::Action(GameAction::PassPriority);
-        assert!(is_simultaneous_decision(&mulligans, &keep));
-        assert!(!is_simultaneous_decision(&mulligans, &pass));
-        let priority = WaitingFor::Priority {
-            player: PlayerId(1),
-        };
-        assert!(!is_simultaneous_decision(&priority, &keep));
-        assert!(!is_simultaneous_decision(&priority, &pass));
+        let db = basic_land_test_database();
+        let (url, server, _temp_dir, app) = spawn_full_mode_server_with_db(db).await;
+        let result = tokio::time::timeout(Duration::from_secs(5), async {
+            let mut socket = connect_and_hello(url).await;
+            let deck = DeckData {
+                main_deck: vec!["Network Test Land".to_string(); 60],
+                ..Default::default()
+            };
+            let (code, _, _) =
+                create_started_ai_game(&mut socket, None, deck, Some(FormatConfig::freeform()))
+                    .await;
+            let session_view = |app: &AppState| {
+                let sessions = app.sessions.clone();
+                let code = code.clone();
+                async move {
+                    let session = lock_session(&sessions, &code).await.unwrap();
+                    let count = match &session.state.waiting_for {
+                        WaitingFor::MulliganDecision { pending, .. } => pending
+                            .iter()
+                            .find(|e| e.player == PlayerId(0))
+                            .map(|e| e.mulligan_count),
+                        _ => None,
+                    };
+                    (session.state_revision, count)
+                }
+            };
+            let (first, count) = session_view(&app).await;
+            assert_eq!(count, Some(0), "the host decides on an opening hand");
+            let send = |choice: MulliganChoice, expected: u64, command: u64| {
+                let mut frame = serde_json::to_value(ClientMessage::Action {
+                    action: GameAction::MulliganDecision { choice },
+                })
+                .unwrap();
+                frame["command_id"] = serde_json::json!(command);
+                frame["expected_revision"] = serde_json::json!(expected);
+                WsMessage::Text(frame.to_string().into())
+            };
+
+            socket
+                .send(send(MulliganChoice::Mulligan, first, 1))
+                .await
+                .unwrap();
+            let applied = next_action_reply(&mut socket).await;
+            assert!(
+                matches!(applied, ServerMessage::StateUpdate { .. }),
+                "the first mulligan applies, got {applied:?}"
+            );
+            let (second, count) = session_view(&app).await;
+            assert_eq!(count, Some(1));
+
+            socket
+                .send(send(MulliganChoice::Mulligan, first, 2))
+                .await
+                .unwrap();
+            let stale = next_action_reply(&mut socket).await;
+            assert!(
+                matches!(&stale, ServerMessage::ActionFailed { message } if message == STALE_ACTION_REJECTION),
+                "the delayed mulligan must be refused, got {stale:?}"
+            );
+            assert_eq!(session_view(&app).await, (second, Some(1)));
+
+            socket
+                .send(send(MulliganChoice::Mulligan, second, 3))
+                .await
+                .unwrap();
+            let current = next_action_reply(&mut socket).await;
+            assert!(
+                matches!(current, ServerMessage::StateUpdate { .. }),
+                "a mulligan made against the new hand applies, got {current:?}"
+            );
+            assert_eq!(session_view(&app).await.1, Some(2));
+        })
+        .await;
+        server.abort();
+        result.expect("delayed mulligan test timed out");
     }
 
     /// mtg-hillengine fork: a plain action that names an older revision than
