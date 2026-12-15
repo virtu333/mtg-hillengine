@@ -17,6 +17,12 @@ describe("teamBotDifficulty", () => {
     expect(teamBotDifficulty("perfect")).toBe("Medium");
   });
 
+  it("keeps your list from the bot when asked", () => {
+    expect(teamBotDifficulty(null, "closed")).toBe("Medium+read=standard+lists=closed");
+    expect(teamBotDifficulty("full", "open")).toBe("Medium+read=full");
+    expect(teamBotDifficulty("perfect", "closed")).toBe("Medium");
+  });
+
   it("survives the game URL", () => {
     const url = new URL(`https://x/game/1?difficulty=${encodeURIComponent(teamBotDifficulty(null))}`);
     expect(url.searchParams.get("difficulty")).toBe("Medium+read=standard");

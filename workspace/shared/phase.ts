@@ -36,6 +36,8 @@ export type PlayMatch = 'bo1' | 'bo3';
 /** How much a bot opponent reads the player's hand (the game client's `?read=`). */
 export type PlayRead = 'counts' | 'standard' | 'full' | 'perfect';
 export const PLAY_READS: readonly PlayRead[] = ['counts', 'standard', 'full', 'perfect'];
+/** Whether a bot opponent knows the player's list (`open`) or only that it is one of the team's decks (`closed`; the game client's `?lists=`). */
+export type PlayLists = 'open' | 'closed';
 
 /**
  * The game client's team start page: the deck, best-of and opponent are chosen in the
@@ -44,7 +46,7 @@ export const PLAY_READS: readonly PlayRead[] = ['counts', 'standard', 'full', 'p
 export function phaseStartUrl(
   gameUrl: string,
   deck: Pick<Deck, 'name' | 'kind'> | string,
-  pick: { format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; read?: PlayRead },
+  pick: { format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; read?: PlayRead; lists?: PlayLists },
 ): string {
   const q = new URLSearchParams({ deck: typeof deck === 'string' ? deck : phaseDeckName(deck) });
   q.set('format', PHASE_FORMATS[pick.format] ?? pick.format);
@@ -54,5 +56,6 @@ export function phaseStartUrl(
   // Practice is the game client's default, so only the other modes are spelled out.
   if (pick.assist && pick.assist !== 'practice') q.set('assist', pick.assist);
   if (pick.opponent === 'bot' && pick.read) q.set('read', pick.read);
+  if (pick.opponent === 'bot' && pick.lists === 'closed') q.set('lists', 'closed');
   return `${gameUrl.replace(/\/+$/, '')}/start?${q}`;
 }

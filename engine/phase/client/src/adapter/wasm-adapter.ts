@@ -1,4 +1,5 @@
 import type { AcceptedLimitedRegistrations } from "./engine-worker-client";
+import { closedDecklists, wantsClosedDecklists, type AiHandRead } from "./aiHandReading";
 import { PLAYER_ID } from "../constants/game";
 import { boundedDiagnosticProbe, recordDiagnostic, registerEngineDiagnostics } from "../services/troubleshooting";
 import type { EngineDiagnosticSnapshot } from "../services/troubleshooting";
@@ -726,6 +727,38 @@ export class WasmAdapter
     }
   }
 
+  /**
+   * Fork: install the closed-decklist candidates (adapter/aiHandReading.ts) in
+   * the engine once per engine instance, before a bot that asks for them
+   * decides. A failure leaves the bot on open decklists.
+   */
+  private closedDecklistsFor: object | null = null;
+
+  private async ensureClosedDecklists(difficulty: string): Promise<void> {
+    if (!wantsClosedDecklists(difficulty)) return;
+    const target = this.engine ?? this.fallback;
+    if (!target || this.closedDecklistsFor === target) return;
+    try {
+      const listsJson = JSON.stringify(closedDecklists());
+      if (this.engine) await this.engine.setAiClosedDecklists(listsJson);
+      else await this.fallback!.setAiClosedDecklists(listsJson);
+      this.closedDecklistsFor = target;
+    } catch (error) {
+      console.warn("Closed decklists unavailable; the bot reads with open decklists", error);
+    }
+  }
+
+  /** Fork: what the hand-reading bot thought its opponents held, this match. */
+  async getAiHandReads(): Promise<AiHandRead[]> {
+    this.assertInitialized("getAiHandReads");
+    try {
+      if (this.engine) return await this.engine.getAiHandReads();
+      return await this.fallback!.getAiHandReads();
+    } catch (err) {
+      throw await classifyEngineErrorAsync(err, this.takePanic);
+    }
+  }
+
   async getFilteredState(viewerId: number): Promise<GameState> {
     this.assertInitialized("getFilteredState");
     try {
@@ -816,6 +849,7 @@ export class WasmAdapter
     playerId: number,
   ): Promise<AiActionProposal | null> {
     this.assertInitialized("getAiActionProposal");
+    await this.ensureClosedDecklists(difficulty);
     try {
       const captureEpoch = this.aiDecisionDiagnosticsEpoch;
       const capture = this.aiDecisionDiagnosticsEnabled;
@@ -899,6 +933,7 @@ export class WasmAdapter
     playerId: number,
   ): Promise<AiActionProposal | null> {
     this.assertInitialized("getAiTacticalActionProposal");
+    await this.ensureClosedDecklists(difficulty);
     try {
       if (this.engine) return await this.engine.getAiTacticalActionProposal(difficulty, playerId);
       return await this.fallback!.getAiTacticalActionProposal(difficulty, playerId);
@@ -1989,6 +2024,8 @@ interface MainThreadFallback {
   ): Promise<InteractionPreview>;
   getState(): Promise<GameState>;
   setDebugHandReveal(enabled: boolean): Promise<void>;
+  setAiClosedDecklists(listsJson: string): Promise<number>;
+  getAiHandReads(): Promise<AiHandRead[]>;
   getFilteredState(viewerId: number): Promise<GameState>;
   getLegalActions(viewerId: number): Promise<LegalActionsResult>;
   getSnapshot(viewerId: number): Promise<LocalSnapshotPair>;
@@ -2237,6 +2274,12 @@ async function createMainThreadFallback(): Promise<MainThreadFallback> {
       enqueue(() => {
         wasm.set_debug_hand_reveal(enabled);
       }),
+
+    setAiClosedDecklists: (listsJson: string) =>
+      enqueue(() => wasm.set_ai_closed_decklists(listsJson)),
+
+    getAiHandReads: () =>
+      enqueue(() => (wasm.get_ai_hand_reads() ?? []) as AiHandRead[]),
 
     getFilteredState: (viewerId: number) =>
       enqueue(() => {
