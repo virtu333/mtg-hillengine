@@ -92,7 +92,9 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
         const g = await api<GuideView>(`/guides/${id}`, { method: 'PATCH', body });
         if (branch) bases.current.set(bid, branch);
         else bases.current.delete(bid);
-        if (mine === seq.current) setData((d) => d && { ...d, compiled: g.compiled });
+        // Any save makes the guide no longer "just started": keep updatedAt current so History and
+        // Freeze stay shown if every matchup is removed later.
+        setData((d) => d && { ...d, updatedAt: g.updatedAt > d.updatedAt ? g.updatedAt : d.updatedAt, ...(mine === seq.current ? { compiled: g.compiled } : {}) });
       } catch (e: any) {
         const body = e instanceof ApiError ? (e.body as { conflict?: boolean; branch?: GuideBranch | null } | undefined) : undefined;
         if (body?.conflict) setClash({ id: bid, message: e.message, mine: branch, theirs: body.branch ?? null });
