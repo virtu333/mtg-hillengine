@@ -76,6 +76,17 @@ data:
           add_header Cache-Control "public, max-age=31536000, immutable" always;
         }
 
+        # Card data. Builds ask for card-data-<hash>.json; builds from before
+        # that ask for plain /card-data.json. A browser whose service worker
+        # still runs a build older than the files the image keeps would
+        # otherwise get index.html here and fail to load the card database.
+        # Give it the current card data instead, never HTML. Same block as
+        # client/deploy/phase-web/nginx.conf (tests/assert-web-image-defaults.sh).
+        location ~ ^/card-data(-[0-9a-f]+)?\.json$ {
+          try_files $uri /card-data.json =404;
+          add_header Cache-Control "public, max-age=0, must-revalidate" always;
+        }
+
         # Entry points that decide which bundle the user lands on. A stale copy
         # strands them on an old build until a manual hard refresh.
         location ~ ^/(index\.html|registerSW\.js|manifest\.webmanifest|workbox-[^/]+\.js)$ {

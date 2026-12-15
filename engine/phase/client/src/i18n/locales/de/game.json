@@ -235,6 +235,7 @@
     "blockWithNoneConfirm": "Erneut tippen: Mit keinem blocken",
     "selectAttackerForBlocker": "Wähle den Angreifer, gegen den dieser Blocker verteidigen soll",
     "companionToHand": "Gefährte auf die Hand",
+    "playFromOutsideGame": "Play from Sideboard",
     "endContinuousEffect": "Effekt von {{source}} beenden —",
     "resolve": "Auflösen",
     "resolveTooltip": "Gib die Priorität ab, damit das oberste Stapelobjekt aufgelöst werden kann, wenn alle Spieler ebenfalls abgeben. Tastenkürzel: Leertaste.",
@@ -1699,7 +1700,9 @@
       "revealTitle": "Aus dem Sideboard offenlegen",
       "revealSubtitle": "Lege {{count}} mit verschiedenen Namen offen",
       "opponentPickTitle": "Wähle die Karte, die sie bekommen",
-      "opponentPickSubtitle": "Die andere Karte bleibt in ihrem Sideboard"
+      "opponentPickSubtitle": "Die andere Karte bleibt in ihrem Sideboard",
+      "playTitle": "Play From Sideboard",
+      "playSubtitle": "Pick the card to play now. If you do anything else first, it goes back."
     },
     "chooseFromZone": {
       "title": "Karten wählen",

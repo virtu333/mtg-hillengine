@@ -20,7 +20,12 @@ expect 1 "profiles with a malformed workspace URL stops" TEAM_SIGN_IN=profiles P
 expect 1 "unknown TEAM_SIGN_IN stops" TEAM_SIGN_IN=profile PHASE_WORKSPACE_URL=http://ws:8080
 expect 0 "profiles with a workspace URL starts" TEAM_SIGN_IN=profiles PHASE_WORKSPACE_URL=http://ws:8080
 grep -q 'auth_request /_cw/check;' "$conf" || { echo "FAIL: profiles config has no auth_request"; fails=$((fails + 1)); }
+for f in team.json:standard team-modern.json:modern team-pioneer.json:pioneer; do
+  grep -q "location = /feeds/${f%%:*} {" "$conf" && grep -q "/api/phase/feed?format=${f#*:}\";" "$conf" \
+    || { echo "FAIL: no ${f%%:*} feed route to format=${f#*:}"; fails=$((fails + 1)); }
+done
 expect 0 "basic auth starts" TEAM_PASSWORD=secret
 grep -q 'auth_basic "Phase";' "$conf" || { echo "FAIL: basic auth config missing"; fails=$((fails + 1)); }
 expect 0 "nothing set starts open, as documented" 
+grep -q 'location = /feeds/team-modern.json { return 404; }' "$conf" || { echo "FAIL: without a workspace the Modern feed should 404"; fails=$((fails + 1)); }
 [ "$fails" = 0 ] && echo "all passed" || exit 1

@@ -18,14 +18,15 @@ function KeyboardHarness() {
 
 const priority = { type: "Priority", data: { player: 0 } } as unknown as WaitingFor;
 
-/** Priority for seat 0 with `spells` on the stack (newest last). */
-function seed(spells: number[]) {
+/** Priority for seat 0 with `spells` on the stack (newest last), in `phase`. */
+function seed(spells: number[], phase = "PreCombatMain") {
   act(() => {
     useGameStore.setState({
       gameMode: "online",
       gameState: buildGameState({
         players: buildPlayers([0, 1]),
         waiting_for: priority,
+        phase,
         stack: spells.map((id) => ({ id, source_id: id, controller: 1, kind: { type: "Spell", data: { card_id: id } } })),
       } as never),
       waitingFor: { ...priority } as WaitingFor,
@@ -64,6 +65,24 @@ describe("Space on the team table answers one priority window", () => {
     expect(dispatchActionMock).toHaveBeenCalledTimes(1);
 
     seed([7, 8]);
+    now += 120;
+    space();
+    expect(dispatchActionMock).toHaveBeenCalledTimes(1);
+
+    now += PROMPT_SETTLE_MS;
+    space();
+    expect(dispatchActionMock).toHaveBeenCalledTimes(2);
+  });
+
+  // Outside review 2026-12-15: main 1 to main 2 with an empty stack shows the
+  // same prompt and stack; two Space presses 120 ms apart passed both mains.
+  it("ignores a press that lands just after the next step opened with the same prompt", () => {
+    seed([]);
+    render(<KeyboardHarness />);
+    space();
+    expect(dispatchActionMock).toHaveBeenCalledTimes(1);
+
+    seed([], "PostCombatMain");
     now += 120;
     space();
     expect(dispatchActionMock).toHaveBeenCalledTimes(1);

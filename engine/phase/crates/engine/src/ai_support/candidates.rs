@@ -1689,6 +1689,7 @@ pub fn candidate_actions_broad_with_probe(
             choices,
             count,
             up_to,
+            play_this_turn,
             ..
         } => {
             // CR 400.11 + CR 406.3: Expand each offered choice into one
@@ -1724,11 +1725,10 @@ pub fn candidate_actions_broad_with_probe(
                     }
                 }
             }
-            let sizes = if *up_to {
-                (0..=*count).collect()
-            } else {
-                vec![*count]
-            };
+            // CR 400.11b: a Wish pick that picks nothing changes nothing, so a
+            // bot never offers it (it would press the button again forever).
+            let smallest = if *up_to && !*play_this_turn { 0 } else { *count };
+            let sizes: Vec<usize> = (smallest..=*count).collect();
             bounded_combinations_generic(&pool, sizes, SELECTION_POOL_CAP, SELECTION_CANDIDATE_CAP)
                 .into_iter()
                 .map(|selections| {
@@ -5488,6 +5488,15 @@ pub(crate) fn priority_actions_with_probe(
         actions.push(candidate(
             GameAction::CompanionToHand,
             TacticalClass::Ability,
+            Some(player),
+        ));
+    }
+
+    // CR 400.11b: use a Wish permission — pick a sideboard card to play now.
+    if crate::game::effects::search_outside_game::can_play_from_outside_game(state, player) {
+        actions.push(candidate(
+            GameAction::PlayFromOutsideGame,
+            TacticalClass::Utility,
             Some(player),
         ));
     }

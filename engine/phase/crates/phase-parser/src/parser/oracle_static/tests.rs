@@ -26015,6 +26015,37 @@ fn cant_cast_passive_voice_creature_spells() {
     }
 }
 
+/// Sanctum Prelate: the ban reads the chosen number. Before, an unparsed
+/// mana value clause was dropped and every noncreature spell was banned.
+#[test]
+fn cant_cast_passive_voice_mana_value_equal_to_chosen_number() {
+    let def = parse_static_line(
+        "Noncreature spells with mana value equal to the chosen number can't be cast.",
+    )
+    .unwrap();
+    let Some(TargetFilter::Typed(tf)) = &def.affected else {
+        panic!("{:?}", def.affected);
+    };
+    assert!(
+        tf.properties.contains(&FilterProp::Cmc {
+            comparator: Comparator::EQ,
+            value: QuantityExpr::Ref {
+                qty: QuantityRef::ChosenNumber,
+            },
+        }),
+        "{tf:?}"
+    );
+}
+
+/// An unparsed mana value clause no longer bans the whole type.
+#[test]
+fn cant_cast_passive_voice_unparsed_mana_value_clause_is_not_broadened() {
+    assert!(parse_passive_cant_be_cast_spell_filter(
+        "noncreature spells with mana value equal to the number of zebras you dream of"
+    )
+    .is_none());
+}
+
 #[test]
 fn cant_cast_spells_with_mana_value_or_less() {
     // Brisela: "Your opponents can't cast spells with mana value 3 or less."

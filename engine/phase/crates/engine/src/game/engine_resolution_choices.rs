@@ -7343,6 +7343,7 @@ pub(super) fn handle_resolution_choice(
                 destination,
                 distinct_names,
                 pick_step,
+                play_this_turn,
             },
             GameAction::ChooseOutsideGameCards { selections },
         ) => {
@@ -7502,6 +7503,7 @@ pub(super) fn handle_resolution_choice(
                     destination,
                     distinct_names: false,
                     pick_step: Some(OutsideGamePickStep::OpponentPicks { recipient: player }),
+                    play_this_turn,
                 };
                 return Ok(ResolutionChoiceOutcome::WaitingFor(state.waiting_for.clone()));
             }
@@ -7524,6 +7526,17 @@ pub(super) fn handle_resolution_choice(
                                 destination,
                             )
                             .map_err(|error| EngineError::InvalidAction(format!("{error:?}")))?;
+                        // CR 400.11b: the card picked to play now under a
+                        // Wish permission waits in hand for the next action.
+                        if play_this_turn {
+                            effects::search_outside_game::record_outside_game_pick(
+                                state,
+                                player,
+                                source_id,
+                                sideboard_index,
+                                object_id,
+                            );
+                        }
                         chosen_ids.push(object_id);
                     }
                     // CR 400.11b: the pack's card is not in any zone, so it is
@@ -13308,6 +13321,12 @@ pub(crate) fn run_batch_completion(
             // kept-delivery readers see the written-order-LAST selection,
             // while the tracked set publishes the UNION of both keeps.
             if delivery_stage == crate::types::game_state::DigDeliveryStage::Kept {
+                // CR 118.12: an "If you don't" second keep (Planar Genesis)
+                // checks whether the player chose to keep a card, regardless
+                // of what a replacement did with it.
+                let second_keep = second_keep.filter(|pending| {
+                    !(pending.only_if_first_declined && !pending.prior_kept.is_empty())
+                });
                 if let Some(pending) = second_keep {
                     return raise_second_dig_keep_choice(
                         state,

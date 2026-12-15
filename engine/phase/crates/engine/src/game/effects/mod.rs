@@ -14309,6 +14309,7 @@ fn replacement_condition_reads_filter_population(
         | ReplacementCondition::UnlessMultipleOpponents
         | ReplacementCondition::UnlessYourTurn
         | ReplacementCondition::HasMaxSpeed
+        | ReplacementCondition::ProducedManaAtLeast { .. }
         | ReplacementCondition::CastViaEscape
         | ReplacementCondition::CastVariantPaid { .. }
         | ReplacementCondition::TurnUpCostSourcePaid { .. }

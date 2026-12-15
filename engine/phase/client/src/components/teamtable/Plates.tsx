@@ -13,6 +13,7 @@ import { groupManaPoolUnits, manaGroupTooltip } from "../../viewmodel/manaPoolGr
 import { ManaSymbol } from "../mana/ManaSymbol.tsx";
 import { descriptionOf } from "../zone/CommandZone.tsx";
 import { CardFace } from "./CardFace.tsx";
+import { aimAtPlayer, canAimAtPlayer } from "./attackAim.ts";
 import { clickObject } from "./objectClick.ts";
 import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
@@ -54,7 +55,10 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
   ];
   const waitingFor = useGameStore((s) => s.waitingFor);
   const canAct = useCanActForWaitingState();
-  const targetable = canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId);
+  // While declaring attackers, a picked attacker can be sent at this player.
+  const aiming = useTableStore((s) => s.aimingAttacker);
+  const aimable = canAct && waitingFor?.type === "DeclareAttackers" && canAimAtPlayer(useGameStore.getState().gameState, aiming, playerId);
+  const targetable = (canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId)) || aimable;
   const targeted = useStackHighlights().players.get(playerId);
   const fresh = usePromptClickGuard();
   const ring = targetable || targeted ? "tt-tgt" : hasPriority ? "tt-ring" : "";
@@ -67,7 +71,9 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
         style={{ background: near ? "#1e2c4a" : "#3a2a1c", cursor: targetable ? "pointer" : "default" }}
         aria-label={targetable ? `Target ${name}` : `${name}: ${life} life`}
         onClick={(event) => {
-          if (targetable && fresh(event)) void dispatchAction({ type: "ChooseTarget", data: { target: { Player: playerId } } });
+          if (!fresh(event)) return;
+          if (aimable) aimAtPlayer(playerId);
+          else if (targetable) void dispatchAction({ type: "ChooseTarget", data: { target: { Player: playerId } } });
         }}
       >
         {life}

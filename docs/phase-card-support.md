@@ -352,6 +352,112 @@ Every item from the review is now fixed.
   Ral leaves the battlefield (a known gap shared with Urza and Rowan).
 - Card data regenerated: only these two cards changed support (both gained).
 
+## Damping Sphere (Dec 15)
+
+"If a land is tapped for two or more mana, it produces {C} instead of any
+other type and amount." (CR 106.12b, 614.1a). Phase adds mana one unit at a
+time, so a replacement can't see the amount. The change:
+
+- New `ReplacementCondition::ProducedManaAtLeast` and
+  `ManaModification::ReplaceWithOne`, parsed from the Oracle line.
+- `replacement::whole_mana_production_replacement` reads a `{T}` mana
+  ability's whole production and turns it into one {C} before the units are
+  deposited (`mana_payment::produce_whole_mana_production`, used by mana
+  abilities and both mana-effect paths). The Sphere is then marked applied on
+  the deposited unit (CR 614.5), so Mana Reflection or Nyxbloom Ancient still
+  double or triple the one {C} and the Sphere doesn't apply again.
+- Automatic payment and castability use the same check
+  (`mana_sources::damped_tap_production`): auto-tap rows, live output
+  projection, capacity (`largest_sizing_resolution`) and mana profiles see Tron
+  lands, bounce lands, Lotus Field, filter lands and Nykthos as one {C}.
+- Tests: `damping_sphere_land_mana.rs` (13), including the outside review's
+  cases (mana doublers, Lotus Field, filter land, City of Brass with Tron).
+- Known gaps: the Sphere always applies before other mana replacements, where
+  CR 616.1 lets the land's controller choose the order (Contamination gives {B}
+  here, {C} if the player picked the other order). CR 106.7 "could produce"
+  checks (Reflecting Pool, Exotic Orchard) still see a bounce land's colors.
+- Card data regenerated: only Damping Sphere changed (gained). Also refreshed
+  `workspace/seed/card-gaps.json`, which still listed Tamiyo and Ral.
+
+## Wish (Dec 15)
+
+"You may play a card you own from outside the game this turn." The ruling says
+the card is chosen when you play it, not when Wish resolves (Ruby Storm: Wish,
+Manamorphose, then pick), so resolving Wish now only grants a one-use
+permission for the turn (`GameState::outside_game_play_permissions`).
+
+- At priority the player gets a "Play from Sideboard" button
+  (`GameAction::PlayFromOutsideGame`). It opens the sideboard; the picked card
+  goes to hand and must be played with the player's next action (cast, or
+  played as a land with the land drop). Mana abilities don't count as that
+  action, and neither do preferences such as reordering the hand. Anything
+  else, including a teammate's action or an auto-pass, puts the card back
+  outside the game and leaves the permission unused. So does the card leaving
+  hand without being played (a mana ability's discard cost). A cancelled cast
+  keeps the pick. Picking nothing changes nothing.
+- The permission keeps the effect's card filter, so a "cast an instant card
+  you own from outside the game this turn" wording offers only instants.
+- The permission ends at cleanup (CR 514.2); a pick still in hand leaves the
+  game first, before the hand-size check.
+- Only sideboard cards are offered (not a revealed companion).
+- The opponent's view doesn't carry the permission.
+- Wish is told apart by its parsed "this turn" duration (only Wish and
+  Playtest Wish carry one on this effect). Burning Wish and the other "put it
+  into your hand" wishes still choose at resolution.
+- Tests: `wish_play_this_turn.rs` (13), table E2E `e2e-team/wish.spec.ts`.
+- Known gaps: in Two-Headed Giant, a teammate who is not the window's holder
+  can't start a pick from the priority preflight, and after a pick priority
+  goes to the picker. Bots may pick a card they can't cast yet; it goes back
+  when they pass.
+- Removed its `confirmed-misparses.toml` row.
+
+## Surgical Extraction, Sanctum Prelate, The Wandering Minstrel (Dec 15)
+
+- "other than a basic land card" now excludes basic lands (CR 205.4c), both
+  after the zone clause (Surgical Extraction, Extirpate) and before it
+  (Kotose). Snow basics are excluded too. "a basic land card name" is left to
+  the name-choice parser. Not covered yet: Haunting Echoes ("other than basic
+  land cards") and the hand-reveal choice of Lobotomy and Double Cross.
+- Sanctum Prelate: "Noncreature spells with mana value equal to the chosen
+  number can't be cast" now reads the chosen number. A mana-value clause the
+  parser can't fully read is refused instead of banning every noncreature
+  spell.
+- The Wandering Minstrel: "Lands you control enter untapped" already parsed;
+  its stale census row was removed and tests added.
+- Tests: `surgical_extraction_basic_land.rs` (2),
+  `wandering_minstrel_lands_enter_untapped.rs` (4),
+  `sanctum_prelate_chosen_number.rs` (3), parser unit tests.
+- Card data regenerated: Surgical Extraction, Extirpate, Sanctum Prelate and
+  The Wandering Minstrel gained; Kotose's target changed; nothing lost.
+
+## Atraxa, Planar Genesis (Dec 15)
+
+- Atraxa, Grand Unifier already worked upstream (one pick per card type from
+  the ten revealed cards, an artifact creature covers one of its types, the
+  rest go to the bottom); its census row was stale. Behavior tests added:
+  `atraxa_grand_unifier_picks.rs` (4).
+- Planar Genesis: "If you don't, put a card from among them into your hand"
+  is now the Dig's second keep with `only_if_first_declined`. It is offered
+  only when the player chose no land (CR 118.12: the check is the choice, so
+  a Dryad Arbor exiled by Containment Priest still counts as "did"). Other
+  gated second keeps still parse as unimplemented. Tests:
+  `planar_genesis_if_you_dont.rs` (4); the old fence tests were updated.
+- Protocol change records added under `engine/phase/protocol/changes/` for the
+  new serialized fields of Damping Sphere, Wish and Planar Genesis.
+- Card data regenerated: Atraxa and Planar Genesis gained, nothing lost.
+
+## Modern cards on rules changed for Standard (Dec 15)
+
+Per the bring-up rule, Modern gauntlet cards that run through rules we changed
+for Standard and had no test now have behavior tests in
+`modern_rule_touchpoints.rs` (7): Pinnacle Emissary (warp exile and later cast
+permission), Teferi, Hero of Dominaria (+1 delayed end-step untap of two
+lands), Voice of Victory (mobilize tokens sacrificed at end step; opponents
+can't cast on your turn), Moonshadow (one -1/-1 counter removed per event),
+The Filigree Sylex (exactly ten oil counters from among permanents) and
+Monumental Henge (historic keep, rest to the bottom). All pass with no engine
+change.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
@@ -366,4 +472,8 @@ cd PHASE_DIR && ./scripts/gen-card-data.sh        # ~25 min, release build
 python3 -I harness/phase/coverage.py PHASE_DIR harness/data/standard-names-2026-12-01.txt TRK workspace/seed/decks/*.txt
 python3 -I harness/card-trust/build_phase.py PHASE_DIR
 python3 -I harness/card-trust/build_phase.py --check
+python3 -I harness/card-trust/build_gaps.py PHASE_DIR   # workspace/seed/card-gaps.json; no CI check, so rerun after card fixes
 ```
+
+A new serialized field or enum variant in game state or card data also needs a
+record in `engine/phase/protocol/changes/<uuid4>.json` (surfaces `full`, `wire`).
