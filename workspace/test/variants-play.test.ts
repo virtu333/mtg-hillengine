@@ -91,6 +91,18 @@ describe('Play sheet', () => {
     expect(r.counts).toBe(false);
   });
 
+  it('sends the bot deck the player picked, and refuses one the client does not offer', async () => {
+    const d = await newDeck();
+    const p = await call('POST', '/api/play', { versionId: d.version.id, opponent: 'bot', match: 'bo1', botVersionId: d.version.id });
+    expect(new URL(p.json.url).searchParams.get('bot')).toBe('Izzet (team)');
+    expect(p.json.botDeckName).toBe('Izzet (team)');
+    const random = await call('POST', '/api/play', { versionId: d.version.id, opponent: 'bot', match: 'bo1' });
+    expect(new URL(random.json.url).searchParams.get('bot')).toBeNull();
+    const mate = await call('POST', '/api/play', { versionId: d.version.id, mode: 'practice', botVersionId: d.version.id });
+    expect(new URL(mate.json.url).searchParams.get('bot')).toBeNull();
+    expect((await call('POST', '/api/play', { versionId: d.version.id, opponent: 'bot', botVersionId: 'nope' })).status).toBe(400);
+  });
+
   it('refuses lists the client does not offer', async () => {
     const d = await newDeck();
     await call('POST', `/api/decks/${d.deck.id}/versions`, { text: negate });

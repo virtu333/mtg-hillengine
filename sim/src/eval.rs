@@ -359,18 +359,17 @@ fn unblocked(attackers: &[Fighter], blockers: &[Fighter], tapped_block: bool) ->
     through
 }
 
-/// Damage `me` threatens with one attack into the opponent's untapped
-/// blockers, and damage the opponent threatens back once everything of
-/// theirs has untapped.
-pub fn threats(state: &GameState, me: PlayerId) -> (i32, i32) {
-    let a = side(state, me);
-    let b = side(state, state.opponent(me));
-    (unblocked(&a.fighters, &b.fighters, false), unblocked(&b.fighters, &a.fighters, true))
-}
-
 /// The position from `me`'s side. Meant for the start of `me`'s turn (the
 /// lookahead's horizon), where `me` attacks next.
 pub fn evaluate(state: &GameState, me: PlayerId) -> f64 {
+    evaluate_with_threats(state, me).0
+}
+
+/// `evaluate`, and with it the damage `me` threatens with one attack into
+/// the opponent's untapped blockers and the damage the opponent threatens
+/// back once everything of theirs has untapped. The models read all
+/// three, and the two sides are costly to read twice.
+pub fn evaluate_with_threats(state: &GameState, me: PlayerId) -> (f64, (i32, i32)) {
     let opp = state.opponent(me);
     let a = side(state, me);
     let b = side(state, opp);
@@ -386,7 +385,7 @@ pub fn evaluate(state: &GameState, me: PlayerId) -> f64 {
     let pressure = |dmg: i32, life: i32| (f64::from(dmg) / f64::from(life.max(1))).min(1.0);
     v += 3.0 * pressure(mine, b.life) - 3.0 * pressure(theirs, a.life);
     // A game still going is never as good as a win or as bad as a loss.
-    v.clamp(-0.9 * WIN, 0.9 * WIN)
+    (v.clamp(-0.9 * WIN, 0.9 * WIN), (mine, theirs))
 }
 
 #[cfg(test)]
