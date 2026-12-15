@@ -37,6 +37,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
   const objects = useGameStore((s) => s.gameState?.objects);
   const groups = useGameStore((s) => s.gameState?.derived?.stack_display_groups);
   const details = useGameStore((s) => s.gameState?.derived?.stack_entry_details);
+  const revealedByEntry = useGameStore((s) => s.gameState?.derived?.stack_revealed_cards);
   const setStackFocus = useTableStore((s) => s.setStackFocus);
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
@@ -73,9 +74,15 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
         const description = detail?.ability_description
           ? renderDescription(detail.ability_description, detail.source_name ?? face?.name ?? "it")
           : null;
+        // CR 701.20a: names the engine keeps revealed with this entry (a card
+        // revealed to cast it), so they stay readable while it waits.
+        const revealed = revealedByEntry?.[String(entry.id)] ?? [];
+        const targetText = targets.length ? ` · targets ${targets.join(", ")}` : "";
+        const revealedText = revealed.length ? ` · revealed ${revealed.join(", ")}` : "";
+        // An ability's targets lead, so the shortening only ever cuts its rules text.
         const line = isSpell
-          ? `${who}${targets.length ? ` · targets ${targets.join(", ")}` : ""}`
-          : shorten(`${who} · ${description ?? detail?.kind_label ?? "Ability"}`);
+          ? `${who}${targetText}${revealedText}`
+          : shorten(`${who}${targetText}${revealedText} · ${description ?? detail?.kind_label ?? "Ability"}`, 110);
         const isTop = index === 0;
         // A grouped entry answers for its first legal member, as Phase's stack does.
         const choiceId = members.find((id) => choices.has(id)) ?? (choices.has(entry.id) ? entry.id : null);

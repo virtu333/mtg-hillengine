@@ -108,6 +108,24 @@ describe("OptionalEffectModalContent", () => {
     },
   );
 
+  it("previews the card the player is looking at (Delver of Secrets' top card)", () => {
+    const delver = gameObjectFactory.creature(1, 1).named("Delver of Secrets").withId(100).build();
+    const top = gameObjectFactory.creature(0, 0).named("Island").withId(55).build();
+    const waitingFor = optionalEffectChoiceWaitingForFactory.withData({ source_id: delver.id }).build();
+    const dispatch = vi.fn<(action: GameAction) => void>();
+    render(
+      <OptionalEffectModalContent
+        waitingFor={waitingFor}
+        objects={{ [delver.id]: delver, [top.id]: top }}
+        dispatch={dispatch}
+        lookedAtId={top.id}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "Island" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Delver of Secrets" })).not.toBeInTheDocument();
+  });
+
   it("hides remember control for unkeyed prompts and dispatches the existing action", () => {
     const dispatch = renderModal(optionalWaitingFor());
 

@@ -19238,6 +19238,7 @@ mod tests {
             decline_runs_continuation: false,
             cardinality: engine::types::ability::ObjectSelectionCardinality::SINGLE,
             pending_mana_ability: None,
+            hand_choice: None,
         });
         push("SearchChoice", &|state| WaitingFor::SearchChoice {
             player: PlayerId(0),

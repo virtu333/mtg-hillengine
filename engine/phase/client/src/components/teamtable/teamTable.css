@@ -214,6 +214,29 @@
   flex: none;
 }
 
+/* A card you know in the opponent's hand (revealed, looked at): the top of its
+   face shows below the edge with its name; hover drops the whole card into view. */
+.tt-back.tt-known { position: relative; overflow: hidden; background: #111; border: 2px solid var(--tt-gold); z-index: 1; }
+.tt-back.tt-known .tt-face { position: absolute; inset: 0; transform: translateY(62px); }
+.tt-back.tt-known > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: rgba(10, 14, 12, 0.82);
+  color: var(--tt-text);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tt-back.tt-known:hover { transform: translateY(62px); z-index: 25; }
+.tt-back.tt-known:hover .tt-face { transform: none; }
+.tt-back.tt-known:hover > span { display: none; }
+
 /* ── Rows ──────────────────────────────────────────────── */
 .tt-row {
   position: absolute;
@@ -275,6 +298,20 @@
   justify-content: center;
   font-size: 14px;
   font-weight: 600;
+}
+/* A known library top lies face up; the count sits on it. Dashed gold: only you see it. */
+.tt-lib.tt-lib-top { position: relative; padding: 0; overflow: hidden; background: #111; border: 2px solid var(--tt-line-2); }
+.tt-lib.tt-lib-top.tt-private { border: 2px dashed var(--tt-gold); }
+.tt-lib.tt-lib-top .tt-face { position: absolute; inset: 0; }
+.tt-lib.tt-lib-top > span {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(10, 14, 12, 0.82);
+  font-size: 12px;
+  font-weight: 700;
 }
 .tt-gy {
   position: relative;

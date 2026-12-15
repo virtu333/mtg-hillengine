@@ -4433,10 +4433,25 @@ function OptionalEffectModal() {
   const dispatch = useGameDispatch();
   const waitingFor = useGameStore((s) => s.waitingFor);
   const objects = useGameStore((s) => s.gameState?.objects);
+  const viewer = usePlayerId();
+  // CR 701.20e: the card this player is privately looking at while deciding
+  // (Delver of Secrets: "look at the top card … you may reveal that card").
+  const lookedAtId = useGameStore((s) =>
+    s.gameState?.private_look_player === viewer && s.gameState.private_look_ids?.length === 1
+      ? s.gameState.private_look_ids[0]
+      : null,
+  );
 
   if (waitingFor?.type !== "OptionalEffectChoice" && waitingFor?.type !== "OpponentMayChoice") return null;
 
-  return <OptionalEffectModalContent waitingFor={waitingFor} objects={objects} dispatch={dispatch} />;
+  return (
+    <OptionalEffectModalContent
+      waitingFor={waitingFor}
+      objects={objects}
+      dispatch={dispatch}
+      lookedAtId={waitingFor.data.player === viewer ? lookedAtId : null}
+    />
+  );
 }
 
 function ResolutionOptionalPaymentModal() {
