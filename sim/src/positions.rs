@@ -53,6 +53,8 @@ pub enum Verb {
     Mode,
     Keep,
     Mulligan,
+    /// Doing the optional thing a card offers ("you may pay 2 life").
+    Accept,
 }
 
 impl Verb {
@@ -70,6 +72,7 @@ impl Verb {
             "mode" => Verb::Mode,
             "keep" => Verb::Keep,
             "mulligan" => Verb::Mulligan,
+            "accept" => Verb::Accept,
             _ => return None,
         })
     }
@@ -88,6 +91,7 @@ impl Verb {
             Verb::Mode => "mode",
             Verb::Keep => "keep",
             Verb::Mulligan => "mulligan",
+            Verb::Accept => "accept",
         }
     }
 
@@ -757,6 +761,7 @@ impl Watch {
                     self.push(Verb::Mill, state.name_of(*id).to_string(), Vec::new());
                 }
             }
+            (DecisionKind::YouMay { def }, Choice::Accept) => self.push(Verb::Accept, state.pool.get(def).name.clone(), Vec::new()),
             (DecisionKind::ChooseMode { .. }, _) => self.push(Verb::Mode, d.describe_option(c, state), Vec::new()),
             _ if picks(state, d, c) => self.push(Verb::Choose, d.describe_option(c, state), Vec::new()),
             _ => {}
@@ -821,6 +826,7 @@ fn option_names(p: &Pattern, state: &GameState, d: &Decision, i: usize) -> bool 
         Verb::Bottom => matches!(d.options[i], Choice::Bottom(_)) && named("put ", &[" on the bottom"]),
         Verb::Choose => picks(state, d, i) && p.name.as_ref().is_none_or(|n| desc.contains(n.as_str())),
         Verb::Mode => matches!(d.kind, DecisionKind::ChooseMode { .. }) && p.name.as_ref().is_none_or(|n| desc.contains(n.as_str())),
+        Verb::Accept => matches!(d.kind, DecisionKind::YouMay { def } if p.name.as_ref().is_none_or(|n| *n == state.pool.get(def).name)) && d.options[i] == Choice::Accept,
         Verb::Keep => d.options[i] == Choice::Keep,
         Verb::Mulligan => d.options[i] == Choice::Mulligan,
         Verb::Attack | Verb::Block | Verb::Mill => false,
@@ -1523,6 +1529,65 @@ mod tests {
         }
         watch.events(engine.state());
         assert_eq!(watch.acts.iter().filter(|a| a.verb == Verb::Activate && a.name == hall).count(), 1, "{}", told(&watch.acts, p.seat));
+    }
+
+    /// `accept` is the optional thing a card offers as it is played, here
+    /// the 2 life of an untapped Sacred Foundry with a one-mana spell in
+    /// hand. The rule policy pays. The reference player pays too unless a
+    /// line refuses that card's offer, and a seat that pays is seen to.
+    #[test]
+    fn an_optional_payment_can_be_refused() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let foundry = "Sacred Foundry";
+        let with = |lines: &str| {
+            let text = format!(
+                "position \"shock\" {{\n  principle life as a resource\n  hand A: \"{foundry}\", \"Burst Lightning\"\n  library A: 10 \"Mountain\"\n  library B: 10 \"Forest\"\n  start turn 1 A precombat_main\n  want play \"{foundry}\"\n{lines}}}\n"
+            );
+            parse(&text, Path::new("x.pos")).expect("parses").remove(0)
+        };
+        let paid = |o: &Outcome| o.acts.iter().filter(|a| a.verb == Verb::Accept && a.name == foundry).count();
+        let refuse = format!("  avoid accept \"{foundry}\"\n  want life A >= 20\n");
+        for seed in 1..=4 {
+            // Refused by name, or whatever the card: the land enters
+            // tapped and no life is paid.
+            for lines in [refuse.as_str(), "  avoid accept\n  want life A >= 20\n"] {
+                let p = with(lines);
+                let o = play(&pool, &p, &Seat::Guide, "skilled-fast", seed).expect("plays");
+                assert!(broken(&p, &o).is_empty(), "{:?} {}", broken(&p, &o), told(&o.acts, p.seat));
+                assert_eq!((paid(&o), o.life[0]), (0, 20), "{}", told(&o.acts, p.seat));
+            }
+            // Another card's offer refused, or this one wanted: it pays.
+            for lines in ["  avoid accept \"Steam Vents\"\n  want life A <= 18\n".to_string(), format!("  want accept \"{foundry}\"\n  want life A <= 18\n")] {
+                let p = with(&lines);
+                let o = play(&pool, &p, &Seat::Guide, "skilled-fast", seed).expect("plays");
+                assert!(broken(&p, &o).is_empty(), "{:?} {}", broken(&p, &o), told(&o.acts, p.seat));
+                assert_eq!((paid(&o), o.life[0]), (1, 18), "{}", told(&o.acts, p.seat));
+            }
+            // A pilot that pays breaks the line that refuses it.
+            let p = with(&refuse);
+            let o = play(&pool, &p, &Seat::Pilot("skilled-fast"), "skilled-fast", seed).expect("plays");
+            assert_eq!((paid(&o), o.life[0]), (1, 18), "{}", told(&o.acts, p.seat));
+            assert_eq!(broken(&p, &o), vec![format!("avoid accept \"{foundry}\""), "want life A >= 20".to_string()]);
+        }
+    }
+
+    /// The default pilot makes a play before its land where the play
+    /// gains from it: Tablet of Discovery, whose milled land is then the
+    /// land drop; a warp or a crew that the land's trigger then sees.
+    /// Without the order rule (`-noO`) it plays the land first in each.
+    #[test]
+    fn the_default_pilot_puts_these_plays_before_its_land() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        for name in ["Tablet of Discovery before the land, for the land it mills", "Warp before the first Passage trigger", "Crew before the land that doubles Worldwagon"] {
+            let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+            for seed in 1..=3 {
+                let o = play(&pool, p, &Seat::Pilot("skilled"), "skilled", seed).expect("plays");
+                assert!(broken(p, &o).is_empty(), "{name}, seed {seed}: {:?} {}", broken(p, &o), told(&o.acts, p.seat));
+                let o = play(&pool, p, &Seat::Pilot("skilled-noO"), "skilled", seed).expect("plays");
+                assert!(!broken(p, &o).is_empty(), "{name}, seed {seed}, land first: {}", told(&o.acts, p.seat));
+            }
+        }
     }
 
     /// Every shipped position can be passed: the guide makes the wanted
