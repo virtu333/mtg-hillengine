@@ -3,12 +3,13 @@
 //! check, and Ral, Leyline Prodigy's [+1] cost reduction was unimplemented.
 
 use engine::ai_support::legal_actions;
-use engine::game::scenario::{GameRunner, GameScenario, P0};
+use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
 use engine::types::ability::{AbilityCost, TargetRef};
 use engine::types::actions::GameAction;
 use engine::types::counter::CounterType;
-use engine::types::game_state::{CastPaymentMode, ManaChoice, WaitingFor};
+use engine::types::game_state::{CastPaymentMode, GameState, ManaChoice, WaitingFor};
+use engine::types::statics::StaticMode;
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaType, ManaUnit};
 use engine::types::phase::Phase;
@@ -115,6 +116,7 @@ fn ral_board() -> (GameRunner, ObjectId, ObjectId, ObjectId) {
     let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Hand, db);
     for _ in 0..4 {
         scenario.add_real_card(P0, "Island", Zone::Library, db);
+        scenario.add_real_card(P1, "Island", Zone::Library, db);
     }
     let mut runner = scenario.build();
     set_loyalty(&mut runner, ral, 3);
@@ -150,4 +152,56 @@ fn ral_plus_one_leaves_creature_spells_alone() {
     let plus_one = loyalty_index(&runner, ral, 1);
     activate_and_resolve(&mut runner, ral, plus_one, None);
     assert!(!is_castable(&runner, bears));
+}
+
+/// Pass priority (no attacks, no blocks) until `stop` holds.
+fn drive_until(runner: &mut GameRunner, stop: impl Fn(&GameState) -> bool) {
+    for _ in 0..200 {
+        if stop(runner.state()) {
+            return;
+        }
+        let action = match &runner.state().waiting_for {
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::DeclareAttackers { .. } => GameAction::DeclareAttackers {
+                attacks: vec![],
+                bands: vec![],
+            },
+            WaitingFor::DeclareBlockers { .. } => GameAction::DeclareBlockers {
+                assignments: Vec::new(),
+            },
+            other => panic!("unexpected prompt while driving: {other:?}"),
+        };
+        runner.act(action).expect("driver action accepted");
+    }
+    panic!("never reached the stop");
+}
+
+fn ral_reduces_costs(runner: &GameRunner, ral: ObjectId) -> bool {
+    runner.state().objects[&ral]
+        .static_definitions
+        .as_slice()
+        .iter()
+        .any(|definition| matches!(definition.mode, StaticMode::ModifyCost { .. }))
+}
+
+/// CR 611.2a: the [+1]'s reduction lasts through the opponent's turn and ends
+/// as the controller's next turn begins.
+#[test]
+fn ral_plus_one_lasts_until_your_next_turn() {
+    let (mut runner, ral, _, _) = ral_board();
+    assert!(!ral_reduces_costs(&runner, ral));
+    let plus_one = loyalty_index(&runner, ral, 1);
+    activate_and_resolve(&mut runner, ral, plus_one, None);
+    assert!(ral_reduces_costs(&runner, ral));
+    let turn = runner.state().turn_number;
+    drive_until(&mut runner, |state| {
+        state.turn_number == turn + 1 && state.phase == Phase::PreCombatMain
+    });
+    assert_eq!(runner.state().active_player, P1);
+    assert!(ral_reduces_costs(&runner, ral), "still on during the opponent's turn");
+    drive_until(&mut runner, |state| {
+        state.turn_number == turn + 2 && state.phase == Phase::PreCombatMain
+    });
+    assert_eq!(runner.state().active_player, P0);
+    assert!(!ral_reduces_costs(&runner, ral), "gone on your next turn");
 }

@@ -258,21 +258,32 @@ class PhaseData:
                 self.why[n] = "; ".join(g["handler"] for g in c.get("gap_details", []))
         # every face of a card, keyed by any face name, and legality by face.
         # Transform, MDFC and adventure faces are separate records sharing
-        # scryfall_oracle_id, so a card's faces are its oracle-id group.
+        # scryfall_oracle_id, so a card's faces include its oracle-id group.
+        # Some face records are keyed "name [oracle id]" and reuse a real
+        # card's name (a "Lightning Bolt" face of Emeritus of Conflict): a
+        # name that is another oracle id's own key never joins a group, and a
+        # record's own key always wins over another record's face name.
         cards = json.loads(self.card_bytes)
+        oracle_of_key = {fold(key): card.get("scryfall_oracle_id") for key, card in cards.items()}
         by_oracle = collections.defaultdict(list)
         for card in cards.values():
             if card.get("scryfall_oracle_id"):
                 by_oracle[card["scryfall_oracle_id"]].append(fold(card["name"]))
-        self.faces, self.legal = {}, {}
+        entries = []
         for key, card in cards.items():
+            oracle = card.get("scryfall_oracle_id")
             names = [fold(f["name"]) for f in card.get("faces", [])] or [fold(card["name"])]
-            for n in by_oracle.get(card.get("scryfall_oracle_id"), []):
-                if n not in names:
+            for n in by_oracle.get(oracle, []) if oracle else []:
+                if n not in names and oracle_of_key.get(n, oracle) == oracle:
                     names.append(n)
-            for n in names + [fold(key)]:
+            entries.append((fold(key), names, card.get("legalities", {})))
+        self.faces, self.legal = {}, {}
+        for key, names, legal in entries:
+            self.faces[key], self.legal[key] = names, legal
+        for key, names, legal in entries:
+            for n in names:
                 self.faces.setdefault(n, names)
-                self.legal.setdefault(n, card.get("legalities", {}))
+                self.legal.setdefault(n, legal)
         self.census = {fold(k): v for k, v in census(phase).items()}
 
     def look(self, name):
