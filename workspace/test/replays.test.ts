@@ -43,7 +43,7 @@ const okPhase = (async (url: string) => {
   calls.push(url);
   const seat = Number(new URL(url).searchParams.get('seat'));
   const hands = new URL(url).searchParams.get('hands');
-  return Response.json({ v: 1, build: 'abc', seat, hands, steps: [{ kind: 'start', game: 1, turn: 0, label: 'Game 1 begins', quiet: false, verified: true, takenBack: false, life: [20, 20] }], frames: [{ turn_number: 0 }], end: null });
+  return Response.json({ v: 1, build: 'abc', seat, hands, steps: [{ kind: 'start', game: 1, turn: 0, label: 'Game 1 begins', quiet: false, verified: true, takenBack: false, life: [20, 20] }], frames: [{ turn_number: 0 }] });
 }) as unknown as typeof fetch;
 
 /** A workspace with one finished Phase match between Sam and Ana, not yet recorded. */
@@ -92,13 +92,13 @@ describe('replays', () => {
     expect((await upload()).status).toBe(201);
     const row = (await kim.req('GET', '/api/sessions/s1')).json.matches[0];
     expect(row.replayUrl).toBe(`https://game.test/replay/team/${RECORD}`);
-    expect(row.canSetReplayHands).toBe(false);
-    expect((await sam.req('GET', '/api/sessions/s1')).json.matches[0].canSetReplayHands).toBe(true);
+    expect(row.canSetReplayAccess).toBe(false);
+    expect((await sam.req('GET', '/api/sessions/s1')).json.matches[0].canSetReplayAccess).toBe(true);
 
     const both = await kim.req('GET', `/api/auth/replay?record=${RECORD}&view=both`, undefined, { 'accept-encoding': 'gzip' });
     expect(both.status).toBe(200);
     expect(both.headers.get('content-encoding')).toBe('gzip');
-    expect(both.json.meta).toMatchObject({ recordId: RECORD, matchId: 'm1', players: ['Sam', 'Ana'], view: 'both', canSeeBoth: true, hands: 'team', games: [{ number: 1, winner: 'a' }] });
+    expect(both.json.meta).toMatchObject({ recordId: RECORD, matchId: 'm1', players: ['Sam', 'Ana'], view: 'both', access: 'team', games: [{ number: 1, winner: 'a' }] });
     expect(both.json.replay).toMatchObject({ seat: 0, hands: 'both', steps: [{ label: 'Game 1 begins' }] });
     expect(calls).toEqual(['http://phase.internal:9374/review/replay?seat=0&hands=both']);
 
@@ -130,7 +130,7 @@ describe('replays', () => {
     expect(readdirSync(path.join(dir, 'replays'))).toEqual([]);
   });
 
-  it('keeps both hands to the players when a player says so', async () => {
+  it('keeps the replay to the two players when a player says so', async () => {
     const dave = await signup('Dave'); // admin
     const sam = await signup('Sam');
     const ana = await signup('Ana');
@@ -138,30 +138,32 @@ describe('replays', () => {
     expect((await upload()).status).toBe(201);
 
     // Only the two players and admins choose.
-    expect((await kim.req('PUT', '/api/matches/m1/replay-hands', { hands: 'players' })).status).toBe(403);
-    expect((await sam.req('PUT', '/api/matches/m1/replay-hands', { hands: 'nobody' })).status).toBe(400);
-    expect((await sam.req('PUT', '/api/matches/m1/replay-hands', { hands: 'players' })).json).toEqual({ hands: 'players' });
+    expect((await kim.req('PUT', '/api/matches/m1/replay-access', { access: 'players' })).status).toBe(403);
+    expect((await sam.req('PUT', '/api/matches/m1/replay-access', { access: 'nobody' })).status).toBe(400);
+    expect((await sam.req('PUT', '/api/matches/m1/replay-access', { access: 'players' })).json).toEqual({ access: 'players' });
 
-    const refused = await kim.req('GET', `/api/auth/replay?record=${RECORD}&view=both`);
-    expect(refused.status).toBe(403);
+    // A teammate can't open any view, and the match page shows them no Watch link.
+    for (const view of ['both', '0', '1']) expect((await kim.req('GET', `/api/auth/replay?record=${RECORD}&view=${view}`)).status).toBe(403);
     expect(calls).toHaveLength(0);
-    // A teammate can still watch one seat at a time, and is told both hands are closed.
-    const seat = await kim.req('GET', `/api/auth/replay?record=${RECORD}&view=0`);
-    expect(seat.status).toBe(200);
-    expect(seat.json.meta).toMatchObject({ canSeeBoth: false, hands: 'players' });
-    // Both players and admins still see both hands.
-    for (const who of [sam, ana, dave]) expect((await who.req('GET', `/api/auth/replay?record=${RECORD}&view=both`)).json.meta.canSeeBoth).toBe(true);
+    expect((await kim.req('GET', '/api/sessions/s1')).json.matches[0].replayUrl).toBeUndefined();
+    // Both players and admins still watch, in any view.
+    for (const who of [sam, ana, dave]) {
+      const r = await who.req('GET', `/api/auth/replay?record=${RECORD}&view=both`);
+      expect(r.status).toBe(200);
+      expect(r.json.meta.access).toBe('players');
+      expect((await who.req('GET', '/api/sessions/s1')).json.matches[0].replayUrl).toBeDefined();
+    }
 
     // Either player can open it back up.
-    expect((await ana.req('PUT', '/api/matches/m1/replay-hands', { hands: 'team' })).status).toBe(200);
-    expect((await kim.req('GET', `/api/auth/replay?record=${RECORD}&view=both`)).status).toBe(200);
+    expect((await ana.req('PUT', '/api/matches/m1/replay-access', { access: 'team' })).status).toBe(200);
+    expect((await kim.req('GET', `/api/auth/replay?record=${RECORD}&view=1`)).status).toBe(200);
   });
 
   it('lets a game-site session watch, and reports a game server failure without caching it', async () => {
     let fail = true;
     build((async (url: string) => {
       calls.push(url);
-      return fail ? Response.json({ error: 'Replay failed' }, { status: 422 }) : Response.json({ v: 1, steps: [], frames: [], end: null });
+      return fail ? Response.json({ error: 'Replay failed' }, { status: 422 }) : Response.json({ v: 1, steps: [], frames: [] });
     }) as unknown as typeof fetch);
     await signup('Dave');
     expect((await upload()).status).toBe(201);
@@ -196,11 +198,11 @@ describe('replays', () => {
     expect((await ingest(record('FILED-1-aa', true))).status).toBeLessThan(300);
     expect((await send('FILED-1-aa')).status).toBe(201);
     const filed = store.all<Match>('matches').find((m) => m.engine?.recordId === 'FILED-1-aa')!;
-    expect((await sam.req('PUT', `/api/matches/${filed.id}/replay-hands`, { hands: 'players' })).status).toBe(200);
+    expect((await sam.req('PUT', `/api/matches/${filed.id}/replay-access`, { access: 'players' })).status).toBe(200);
     // The outbox sends the same record again after a lost answer.
     expect((await ingest(record('FILED-1-aa', true))).status).toBeLessThan(300);
-    expect(store.get<Match>('matches', filed.id)?.replayHands).toBe('players');
-    expect((await kim.req('GET', '/api/auth/replay?record=FILED-1-aa&view=both')).status).toBe(403);
+    expect(store.get<Match>('matches', filed.id)?.replayAccess).toBe('players');
+    expect((await kim.req('GET', '/api/auth/replay?record=FILED-1-aa&view=0')).status).toBe(403);
 
     // A match still being played has no replay, even with a log.
     expect((await ingest(record('LIVE-1-bb', false))).status).toBeLessThan(300);

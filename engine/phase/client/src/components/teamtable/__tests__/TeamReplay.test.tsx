@@ -83,24 +83,18 @@ function replay(view: ReplayViewName): ReplayResponse {
       players: ["Sam", "Ana"],
       games: [{ number: 1, winner: "a" }, { number: 2, winner: null }],
       view,
-      canSeeBoth: true,
-      hands: "team",
+      access: "team",
     },
     replay: { v: 1, build: "abc", seat: view === "1" ? 1 : 0, hands: view === "both" ? "both" : "seat", steps, frames },
   };
 }
 
-function fakeWorkspace({ bothAllowed = true } = {}) {
+function fakeWorkspace() {
   const asked: string[] = [];
   const fetchImpl = vi.fn(async (url: string) => {
     const view = new URL(url, "https://game.test").searchParams.get("view") as ReplayViewName;
     asked.push(view);
-    if (view === "both" && !bothAllowed) {
-      return new Response(JSON.stringify({ error: "The players kept both hands to themselves." }), { status: 403 });
-    }
-    const body = replay(view);
-    if (!bothAllowed) body.meta.canSeeBoth = false;
-    return new Response(JSON.stringify(body), { status: 200 });
+    return new Response(JSON.stringify(replay(view)), { status: 200 });
   }) as unknown as typeof fetch;
   return { fetchImpl, asked };
 }
@@ -217,14 +211,11 @@ describe("replay viewer", () => {
     expect(screen.getByTestId("replay-far-hand")).toBeTruthy();
   });
 
-  it("opens on the first player's view when the players kept both hands to themselves", async () => {
-    const { fetchImpl, asked } = fakeWorkspace({ bothAllowed: false });
+  it("tells a teammate when the players kept the replay to themselves", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: "The players kept this replay to themselves." }), { status: 403 })) as unknown as typeof fetch;
     open("", fetchImpl);
-    await screen.findByText("Game 1 begins");
-    expect(asked).toEqual(["both", "0"]);
+    expect(await screen.findByText("The players kept this replay to themselves.")).toBeTruthy();
     expect(screen.queryByTestId("replay-far-hand")).toBeNull();
-    expect((screen.getByRole("button", { name: "Both hands" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("button", { name: "Sam's view" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("says why when the replay can't load", async () => {

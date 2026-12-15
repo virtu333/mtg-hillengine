@@ -13,7 +13,7 @@ import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 type SessionRow = Session & { matchCount: number; completeCount: number; formats?: string[] };
 const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Question test'], ['ladder', 'MTGO / Arena'], ['tournament', 'Tournament'], ['rehearsal', 'Mock tournament'], ['exploration', 'Not counted']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
-type MatchRow = Match & { aDeckName: string; bDeckName: string; canChange?: boolean; replayUrl?: string; canSetReplayHands?: boolean };
+type MatchRow = Match & { aDeckName: string; bDeckName: string; canChange?: boolean; replayUrl?: string; canSetReplayAccess?: boolean };
 
 export function SessionsPage({ id, sub }: { id?: string; sub?: string }) {
   if (id === 'event' && sub) return <SessionList eventId={sub} />;
@@ -117,8 +117,8 @@ function SessionView({ id }: { id: string }) {
   const maxGames = Math.max(3, ...matches.map((m) => m.games.length));
   const setMode = async (mode: SessionMode) => { await api(`/sessions/${id}`, { method: 'PATCH', body: { mode } }); s.reload(); };
   const exclude = async (m: Match) => { await api(`/matches/${m.id}`, { method: 'PATCH', body: { modeOverride: m.modeOverride ? null : 'exploration' } }); s.reload(); };
-  const setHands = async (m: Match) => {
-    await api(`/matches/${m.id}/replay-hands`, { method: 'PUT', body: { hands: m.replayHands === 'players' ? 'team' : 'players' } }); s.reload();
+  const setAccess = async (m: Match) => {
+    await api(`/matches/${m.id}/replay-access`, { method: 'PUT', body: { access: m.replayAccess === 'players' ? 'team' : 'players' } }); s.reload();
   };
   const remove = async (m: Match) => {
     if (!confirm('Delete this match?')) return;
@@ -161,7 +161,7 @@ function SessionView({ id }: { id: string }) {
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {m.replayUrl && <div>
                         <a className="link small" href={m.replayUrl} target="_blank" rel="noopener">Watch</a>
-                        {m.canSetReplayHands && <>{' · '}<Hint tip={m.replayHands === 'players' ? 'Teammates watch one player at a time; only the two players see both hands together. Click to show both hands to the team.' : 'The team sees both hands in the replay. Click to keep both hands to the two players.'}><button className="link small" onClick={() => setHands(m)}>{m.replayHands === 'players' ? 'Hands: players only' : 'Hands: team'}</button></Hint></>}
+                        {m.canSetReplayAccess && <>{' · '}<Hint tip={m.replayAccess === 'players' ? 'Only the two players can watch this replay. Click to let the team watch.' : 'The team can watch this replay. Click to keep it to the two players.'}><button className="link small" onClick={() => setAccess(m)}>{m.replayAccess === 'players' ? 'Replay: players only' : 'Replay: team'}</button></Hint></>}
                       </div>}
                       {m.canChange !== false && <>
                       <button className="link small" onClick={() => setAdding(m)}>Edit</button>{' · '}

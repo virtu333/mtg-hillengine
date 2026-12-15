@@ -101,9 +101,7 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
     setLoading(true);
     void (async () => {
       try {
-        let got = await fetchReplay(recordId, view, fetchImpl);
-        // The players kept both hands to themselves: open on the first player's view.
-        if (got.status === 403 && view === "both") got = await fetchReplay(recordId, "0", fetchImpl);
+        const got = await fetchReplay(recordId, view, fetchImpl);
         if (!live) return;
         setLoading(false);
         if (got.data) {
@@ -234,10 +232,10 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   };
   const gameStart = (n: number) => stops.find((s) => steps[s].game === n) ?? steps.findIndex((s) => s.game === n);
   const turnStart = (first: number, last: number) => stops.find((s) => s >= first && s <= last) ?? first;
-  const views: Array<[ReplayViewName, string, boolean]> = [
-    ["both", "Both hands", meta.canSeeBoth],
-    ["0", `${names[0]}'s view`, true],
-    ["1", `${names[1]}'s view`, true],
+  const views: Array<[ReplayViewName, string]> = [
+    ["both", "Both hands"],
+    ["0", `${names[0]}'s view`],
+    ["1", `${names[1]}'s view`],
   ];
 
   return (
@@ -249,13 +247,11 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
         </div>
         <div className="rv-grow" />
         <div className="rv-seg" role="group" aria-label="View">
-          {views.map(([v, label, allowed]) => (
+          {views.map(([v, label]) => (
             <button
               key={v}
               type="button"
               aria-pressed={view === v}
-              disabled={!allowed}
-              title={allowed ? undefined : "The players kept both hands to themselves."}
               className={view === v ? "on" : undefined}
               onClick={() => pickView(v)}
             >

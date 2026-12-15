@@ -6,8 +6,9 @@
  * view and kept next to the logs. The game site's replay page asks for it through
  * `/api/auth/replay`, which game-domain sessions may call.
  *
- * Who sees what: anyone signed in may watch either seat's view. Both hands at once go to the two
- * players, admins, and, unless a player in the match set it to "players", the whole team.
+ * Who may watch: the whole team (the default), or, when a player in the match set it to
+ * "players", only the two players and admins. Whoever may watch picks the view: both hands
+ * face up, or one player's own view.
  * Only finished matches have logs, so nothing here shows a game in progress.
  */
 import type { Context, Hono } from 'hono';
@@ -15,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import type { Match, Player, ReplayHands } from '../shared/model.ts';
+import type { Match, Player, ReplayAccess } from '../shared/model.ts';
 import { AuthError } from './auth.ts';
 import { writeFileAtomic } from './files.ts';
 import type { Store } from './store.ts';
@@ -52,13 +53,13 @@ const sameName = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b
 export const phaseMatchOf = (store: Store, recordId: string) =>
   store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
 
-/** Whether this viewer may see both hands at once. */
-export function canSeeBothHands(m: Match, viewer: { name?: string; admin?: boolean } | undefined, open: boolean): boolean {
+/** Whether this viewer may watch the match's replay. */
+export function canWatchReplay(m: Match, viewer: { name?: string; admin?: boolean } | undefined, open: boolean): boolean {
   if (open) return true;
   if (!viewer) return false;
   if (viewer.admin) return true;
   if ([m.aPlayer, m.bPlayer].some((n) => sameName(n, viewer.name))) return true;
-  return (m.replayHands ?? 'team') === 'team';
+  return (m.replayAccess ?? 'team') === 'team';
 }
 
 export function mountReplays(app: Hono, ctx: Ctx) {
@@ -141,8 +142,7 @@ export function mountReplays(app: Hono, ctx: Ctx) {
     const m = phaseMatchOf(store, recordId);
     // Unfinished matches are never shown, even if a log reached us early.
     if (!m || !m.complete) throw fail(404, 'No finished match has this recording.');
-    const both = canSeeBothHands(m, me, isOpen(c));
-    if (view === 'both' && !both) throw fail(403, 'The players kept both hands to themselves. Pick one player’s view.');
+    if (!canWatchReplay(m, me, isOpen(c))) throw fail(403, 'The players kept this replay to themselves.');
     const gz = await replayFor(recordId, view);
     const meta = {
       recordId,
@@ -151,8 +151,7 @@ export function mountReplays(app: Hono, ctx: Ctx) {
       players: [m.aPlayer ?? 'Player 1', m.bPlayer ?? 'Player 2'],
       games: m.games.map((g) => ({ number: g.number, winner: g.winner ?? null })),
       view,
-      canSeeBoth: both,
-      hands: m.replayHands ?? 'team',
+      access: m.replayAccess ?? 'team',
     };
     const body = Buffer.concat([Buffer.from(`{"meta":${JSON.stringify(meta)},"replay":`), gunzipSync(gz), Buffer.from('}')]);
     const headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' };
@@ -166,5 +165,5 @@ export function mountReplays(app: Hono, ctx: Ctx) {
   return { replayFor, forget };
 }
 
-/** Values a player in the match may set: who sees both hands in its replay. */
-export const REPLAY_HANDS: ReplayHands[] = ['team', 'players'];
+/** Values a player in the match may set: who may watch its replay. */
+export const REPLAY_ACCESS: ReplayAccess[] = ['team', 'players'];

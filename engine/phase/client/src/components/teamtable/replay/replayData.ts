@@ -56,10 +56,8 @@ export interface ReplayMeta {
   players: [string, string];
   games: Array<{ number: number; winner: "a" | "b" | "draw" | null }>;
   view: ReplayViewName;
-  /** This viewer may see both hands at once. */
-  canSeeBoth: boolean;
-  /** Who the players let see both hands. */
-  hands: "team" | "players";
+  /** Who may watch: the whole team, or only the two players (and admins). */
+  access: "team" | "players";
 }
 
 export interface ReplayResponse {
