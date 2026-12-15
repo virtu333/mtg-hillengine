@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cardMatchers, findMentions } from '../shared/mentions.ts';
@@ -962,13 +962,30 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const engineOfLog = (log: DecisionLog) => log.engine ?? PHASE_ENGINE;
   /** The stored log of this engine's record, if any. */
   const findDecisionLog = (engine: string, recordId: string): DecisionLog | undefined => {
-    const own = store.get<DecisionLog>('decisionLogs', decisionLogId(engine, recordId));
-    if (own && engineOfLog(own) === engine) return own;
-    // Before logs were told apart, another engine's log was stored under the bare record id.
-    const old = engine === PHASE_ENGINE ? undefined : store.get<DecisionLog>('decisionLogs', sha32(recordId));
-    return old && engineOfLog(old) === engine ? old : undefined;
+    const log = store.get<DecisionLog>('decisionLogs', decisionLogId(engine, recordId));
+    return log && engineOfLog(log) === engine ? log : undefined;
   };
   const decisionLogPath = (log: DecisionLog) => path.join(decisionsDir!, log.file ?? `${log.recordId}.jsonl.gz`);
+  // Before logs were kept per engine, every log sat under the bare record id and file name.
+  // Another engine's log is moved to its own id and file once, at start, so a Phase log with
+  // the same record id can't overwrite it. One that can't be moved stays where it was.
+  if (decisionsDir) {
+    for (const log of store.all<DecisionLog>('decisionLogs')) {
+      const engine = engineOfLog(log);
+      if (engine === PHASE_ENGINE || log.id !== sha32(log.recordId)) continue;
+      const moved: DecisionLog = { ...log, id: decisionLogId(engine, log.recordId), file: decisionFile(engine, log.recordId) };
+      try {
+        if (existsSync(decisionLogPath(log))) renameSync(decisionLogPath(log), decisionLogPath(moved));
+      } catch (err) {
+        console.error(`Could not move the ${engine} decision log ${log.recordId}:`, err);
+        continue;
+      }
+      store.transaction(() => {
+        store.delete('decisionLogs', log.id);
+        store.put<DecisionLog>('decisionLogs', moved);
+      });
+    }
+  }
   app.post('/api/ingest/decisions', async (c) => {
     if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
     const recordId = c.req.query('recordId') ?? '';

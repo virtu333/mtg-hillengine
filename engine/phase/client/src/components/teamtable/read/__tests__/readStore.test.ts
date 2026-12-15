@@ -22,4 +22,21 @@ describe("stored hand reads", () => {
     expect(localStorage.getItem(`phase-team-read:match-${KEPT_READS + 9}:0`)).not.toBeNull();
     expect(localStorage.getItem("phase-team-read:match-0:0")).toBeNull();
   });
+
+  it("keeps reads saved before reads had a time once, then ages them out behind newer ones", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(5_000_000);
+    for (let match = 0; match < KEPT_READS + 5; match++) {
+      localStorage.setItem(`phase-team-read:old-${match}`, JSON.stringify({ open: false, game: 1, games: {} }));
+    }
+    useReadStore.getState().load("new-0:0", 1);
+    expect(reads()).toHaveLength(KEPT_READS + 6);
+
+    for (let match = 1; match < KEPT_READS + 1; match++) {
+      vi.setSystemTime(5_000_000 + match * 1000);
+      useReadStore.getState().load(`new-${match}:0`, 1);
+    }
+    expect(reads()).toHaveLength(KEPT_READS);
+    expect(reads().every((k) => k.startsWith("phase-team-read:new-"))).toBe(true);
+  });
 });

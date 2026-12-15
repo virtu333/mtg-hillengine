@@ -87,12 +87,16 @@ export function holdsPriorityWindow(state: GameState): boolean {
  * Follows an active hold through every state, not only the windows that would
  * pass by themselves: a hold whose stack emptied in a window the player
  * stopped in anyway (their own main phase) ends there, rather than holding a
- * later, unrelated stack in the same step.
+ * later, unrelated stack in the same step. Only a priority window counts as
+ * the stack being done: mid-sequence it can be empty with more to come
+ * (triggers waiting to be ordered after Solitude resolves, a choice made
+ * while a spell resolves).
  */
 export function followPriorityHold(state: GameState): void {
   const { active } = usePriorityHold.getState();
   if (!active) return;
-  if (!activeCovers(active, state)) {
+  const sameStep = active.turn === state.turn_number && active.phase === state.phase;
+  if (!sameStep || (state.waiting_for?.type === "Priority" && !activeCovers(active, state))) {
     usePriorityHold.setState({ active: null, armed: false });
   } else if (state.stack.length > 0 && !active.sawStack) {
     usePriorityHold.setState({ active: { ...active, sawStack: true } });

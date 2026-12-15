@@ -149,16 +149,27 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   }, [openPanel, setOpenPanel]);
 
   // A press anywhere outside the open panel closes it, on cards and rows too.
-  // A panel's own toggle button opens and closes it itself.
+  // A panel's own toggle button opens and closes it itself. On a button the
+  // panel closes at the click instead: a toggle without aria-expanded (the
+  // Stops pill) would otherwise see the panel already closed and reopen it.
   useEffect(() => {
     if (!openPanel) return;
-    const onDown = (e: PointerEvent) => {
+    const outside = (e: Event) => {
       const target = e.target as Element | null;
-      if (target?.closest(".tt-menu, .tt-sheet, [aria-expanded]")) return;
-      setOpenPanel(null);
+      return !target?.closest(".tt-menu, .tt-sheet, [aria-expanded]");
+    };
+    const onDown = (e: PointerEvent) => {
+      if (outside(e) && !(e.target as Element | null)?.closest("button")) setOpenPanel(null);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (outside(e)) setOpenPanel(null);
     };
     document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [openPanel, setOpenPanel]);
 
   // "!" opens the problem report, wherever the pointer is. Not while typing.

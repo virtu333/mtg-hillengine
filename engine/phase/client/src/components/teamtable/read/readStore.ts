@@ -88,21 +88,33 @@ function writeStored(key: string | null, state: StoredRead): void {
 /** Matches whose reads stay in storage. Every match writes its own key, so older ones are dropped. */
 export const KEPT_READS = 30;
 
-/** Drops all but the `KEPT_READS` most recently written reads, never the one in use. */
+/**
+ * Drops all but the `KEPT_READS` most recently written reads, never the one in
+ * use. A read saved before reads carried a time can't be placed: it is given
+ * the time now and kept this once, so it ages out behind newer reads later.
+ */
 function pruneStored(inUse: string): void {
   try {
     const reads: { key: string; at: number }[] = [];
+    const undated: { key: string; value: Record<string, unknown> }[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key?.startsWith(STORAGE_PREFIX) || key === STORAGE_PREFIX + inUse) continue;
       let at = 0;
       try {
-        at = Number((JSON.parse(localStorage.getItem(key) ?? "{}") as { at?: unknown }).at) || 0;
+        const value = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
+        if (value.at === undefined) {
+          undated.push({ key, value });
+          continue;
+        }
+        at = Number(value.at) || 0;
       } catch {
         // Unreadable: dropped first.
       }
       reads.push({ key, at });
     }
+    const now = Date.now();
+    for (const { key, value } of undated) localStorage.setItem(key, JSON.stringify({ ...value, at: now }));
     reads.sort((a, b) => b.at - a.at);
     for (const { key } of reads.slice(KEPT_READS - 1)) localStorage.removeItem(key);
   } catch {

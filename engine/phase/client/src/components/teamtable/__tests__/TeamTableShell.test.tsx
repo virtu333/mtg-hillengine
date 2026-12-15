@@ -63,6 +63,23 @@ describe("team table shell", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("closes the stops sheet from its own pill and from any other button", () => {
+    table();
+    const pill = screen.getByRole("button", { name: "Stops" });
+    fireEvent.click(pill);
+    expect(useTableStore.getState().openPanel).toBe("stops");
+    fireEvent.pointerDown(pill);
+    fireEvent.click(pill);
+    expect(useTableStore.getState().openPanel).toBeNull();
+
+    fireEvent.click(pill);
+    const log = screen.getAllByRole("button").find((b) => b !== pill && !b.closest(".tt-sheet") && !b.hasAttribute("aria-expanded"))!;
+    fireEvent.pointerDown(log);
+    expect(useTableStore.getState().openPanel).toBe("stops");
+    fireEvent.click(log);
+    expect(useTableStore.getState().openPanel).toBeNull();
+  });
+
   it("opens the report with ! once the profile arrives after the table", () => {
     table();
     act(() => setTeamProfileName("Ana"));

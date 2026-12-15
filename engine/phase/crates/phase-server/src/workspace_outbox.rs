@@ -23,7 +23,7 @@
 //! without holding up the ones behind it; when the workspace can't be reached
 //! at all, sending stops until the next try.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -122,7 +122,17 @@ pub struct Outbox {
     dir: Option<PathBuf>,
     decisions_dir: Option<PathBuf>,
     memory: Mutex<BTreeMap<String, Vec<u8>>>,
+    /// Payloads that failed on their own, with the order they last failed in.
+    /// Each try sends the others first, then these oldest failure first, so a
+    /// few that keep failing can't hold up the rest or each other.
+    failed: Mutex<Failures>,
     wake: Notify,
+}
+
+#[derive(Default)]
+struct Failures {
+    next: u64,
+    last: HashMap<String, u64>,
 }
 
 impl Outbox {
@@ -145,6 +155,7 @@ impl Outbox {
             dir,
             decisions_dir,
             memory: Mutex::default(),
+            failed: Mutex::default(),
             wake: Notify::new(),
         }
     }
@@ -189,6 +200,10 @@ impl Outbox {
 
     fn lock_memory(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Vec<u8>>> {
         self.memory.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn lock_failed(&self) -> std::sync::MutexGuard<'_, Failures> {
+        self.failed.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Waiting payloads, matches first, each kind in name order.
@@ -321,7 +336,14 @@ impl Outbox {
     async fn drain(&self, client: &reqwest::Client) -> bool {
         let mut delivered_all = true;
         let mut failed_in_a_row = 0;
-        for name in self.pending() {
+        let mut names = self.pending();
+        {
+            let mut failed = self.lock_failed();
+            failed.last.retain(|name, _| names.contains(name));
+            // Stable: matches first and name order hold within each group.
+            names.sort_by_key(|name| failed.last.get(name).copied().unwrap_or(0));
+        }
+        for name in names {
             let Some(bytes) = self.read(&name) else {
                 continue;
             };
@@ -333,14 +355,22 @@ impl Outbox {
             match sent {
                 Sent::Done | Sent::Gone => {
                     self.remove(&name);
+                    self.lock_failed().last.remove(&name);
                     failed_in_a_row = 0;
                 }
                 Sent::Refused => {
                     self.set_aside(&name);
+                    self.lock_failed().last.remove(&name);
                     failed_in_a_row = 0;
                 }
                 Sent::Failed => {
                     delivered_all = false;
+                    {
+                        let mut failed = self.lock_failed();
+                        failed.next += 1;
+                        let at = failed.next;
+                        failed.last.insert(name.clone(), at);
+                    }
                     failed_in_a_row += 1;
                     if failed_in_a_row >= FAILED_IN_A_ROW {
                         let waiting = self.pending().len();
@@ -528,8 +558,8 @@ mod tests {
     struct Workspace {
         got: Arc<Mutex<Vec<Received>>>,
         status: Arc<Mutex<u16>>,
-        /// A record id whose payloads get a 500 whatever `status` says.
-        broken: Arc<Mutex<Option<String>>>,
+        /// Record ids whose payloads get a 500 whatever `status` says.
+        broken: Arc<Mutex<Vec<String>>>,
     }
 
     async fn ingest(
@@ -544,7 +574,7 @@ mod tests {
                 .as_str()
                 .map(str::to_string)
         });
-        if broken.is_some() && broken == record {
+        if record.is_some_and(|r| broken.contains(&r)) {
             return StatusCode::INTERNAL_SERVER_ERROR;
         }
         let status = *ws.status.lock().unwrap();
@@ -646,7 +676,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().to_path_buf();
         let (url, ws) = workspace(201).await;
-        *ws.broken.lock().unwrap() = Some("A-1".into());
+        *ws.broken.lock().unwrap() = vec!["A-1".into()];
         let outbox = Outbox::new(url, None, Some(dir.clone()), None);
         outbox.add_match(&record("A-1"));
         outbox.add_match(&record("B-1"));
@@ -658,9 +688,54 @@ mod tests {
         assert_eq!(body["recordId"], "B-1");
 
         // The workspace is fixed: the held match goes on the next try.
-        *ws.broken.lock().unwrap() = None;
+        *ws.broken.lock().unwrap() = Vec::new();
         assert!(outbox.drain(&client()).await);
         assert_eq!(files(&dir), Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn payloads_that_keep_failing_go_last_and_take_turns() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().to_path_buf();
+        let (url, ws) = workspace(201).await;
+        let broken =
+            |ids: &[&str]| *ws.broken.lock().unwrap() = ids.iter().map(|s| s.to_string()).collect();
+        let sent = || -> Vec<String> {
+            ws.got
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|(_, _, body)| {
+                    serde_json::from_slice::<Value>(body).unwrap()["recordId"]
+                        .as_str()
+                        .unwrap()
+                        .to_string()
+                })
+                .collect()
+        };
+        broken(&["A-1", "B-1", "C-1", "D-1"]);
+        let outbox = Outbox::new(url, None, Some(dir.clone()), None);
+        for id in ["A-1", "B-1", "C-1", "D-1", "E-1"] {
+            outbox.add_match(&record(id));
+        }
+        // Three failures in a row look like a workspace in trouble: stop.
+        assert!(!outbox.drain(&client()).await);
+        assert!(sent().is_empty());
+
+        // Next try: payloads that haven't failed go first, so E-1 gets
+        // through behind the three that keep failing.
+        assert!(!outbox.drain(&client()).await);
+        assert_eq!(sent(), ["E-1"]);
+
+        // D-1's trouble is over. The failed ones go oldest failure first, so
+        // D-1 is tried before A-1, B-1 and C-1 can stop the run again.
+        broken(&["A-1", "B-1", "C-1"]);
+        assert!(!outbox.drain(&client()).await);
+        assert_eq!(sent(), ["E-1", "D-1"]);
+        assert_eq!(
+            files(&dir),
+            ["match-A-1.json", "match-B-1.json", "match-C-1.json"]
+        );
     }
 
     #[tokio::test]

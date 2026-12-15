@@ -106,7 +106,7 @@ describe('decision logs from two engines with the same record id', () => {
     expect(listed).toEqual([expect.objectContaining({ recordId: 'QRST-1-ee', players: ['Sam', 'Ana'] })]);
   });
 
-  it('still finds another engine\'s log stored before logs were kept per engine', async () => {
+  it('keeps another engine\'s log stored before logs were kept per engine when a Phase log with its id arrives', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'decisions-'));
     const store = new Store(':memory:');
     const id = createHash('sha256').update('UVWX-1-ff').digest('hex').slice(0, 32);
@@ -115,5 +115,14 @@ describe('decision logs from two engines with the same record id', () => {
     const app = createApp({ store, cards, decisionsDir: dir });
     expect(await read(app, '/api/decisions/UVWX-1-ff/log?engine=antikythera')).toBe('old\n');
     expect((await app.request('/api/decisions/UVWX-1-ff/log')).status).toBe(404);
+
+    expect((await up(app, 'recordId=UVWX-1-ff', 'phase\n')).status).toBe(201);
+    expect(await read(app, '/api/decisions/UVWX-1-ff/log')).toBe('phase\n');
+    expect(await read(app, '/api/decisions/UVWX-1-ff/log?engine=antikythera')).toBe('old\n');
+    // The other engine sending its log again replaces only its own copy.
+    expect((await up(app, 'recordId=UVWX-1-ff&engine=antikythera', 'new\n')).status).toBe(200);
+    expect(await read(app, '/api/decisions/UVWX-1-ff/log?engine=antikythera')).toBe('new\n');
+    expect(await read(app, '/api/decisions/UVWX-1-ff/log')).toBe('phase\n');
+    expect(readdirSync(dir).sort()).toEqual(['UVWX-1-ff.jsonl.gz', 'antikythera@UVWX-1-ff.jsonl.gz']);
   });
 });

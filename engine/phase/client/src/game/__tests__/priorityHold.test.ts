@@ -11,11 +11,12 @@ import {
   usePriorityHold,
 } from "../priorityHold";
 
-function at(phase: string, stack: number[], turn = 3): GameState {
+function at(phase: string, stack: number[], turn = 3, waiting?: GameState["waiting_for"]): GameState {
   return buildGameState({
     turn_number: turn,
     phase,
     stack: stack.map((id) => buildStackEntry({ id, controller: 0 })),
+    ...(waiting ? { waiting_for: waiting } : {}),
   } as Partial<GameState>);
 }
 
@@ -52,6 +53,19 @@ describe("stop at my next priority", () => {
     expect(holdsPriorityWindow(at("PreCombatMain", [5]))).toBe(true);
     followPriorityHold(at("PreCombatMain", []));
     expect(holdsPriorityWindow(at("PreCombatMain", [7]))).toBe(false);
+  });
+
+  it("keeps holding while a resolved spell's triggers wait to be ordered", () => {
+    // Evoked Solitude: held on the stack, resolves, then its two triggers wait
+    // off the stack to be ordered before they go on it.
+    togglePriorityHold();
+    expect(holdsPriorityWindow(at("PreCombatMain", [5]))).toBe(true);
+    const ordering = { type: "OrderTriggers", data: { player: 0, triggers: [] } } as unknown as GameState["waiting_for"];
+    followPriorityHold(at("PreCombatMain", [], 3, ordering));
+    expect(usePriorityHold.getState().active).not.toBeNull();
+    // The triggers are on the stack: the window to Ephemerate is still held.
+    followPriorityHold(at("PreCombatMain", [8, 9]));
+    expect(holdsPriorityWindow(at("PreCombatMain", [8, 9]))).toBe(true);
   });
 
   it("counts a stack it only saw in windows it didn't hold", () => {
