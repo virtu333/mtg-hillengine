@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useMultiplayerStore } from "../multiplayerStore";
 import { usePreferencesStore } from "../preferencesStore";
-import { setTeamProfileName } from "../teamIdentity";
+import { setTeamProfileName, setTeamWorkspaceUrl, teamWorkspaceUrl } from "../teamIdentity";
 import { fetchSpectatorTicket, loadTeamProfile } from "../teamProfile";
 
 const json = (body: unknown) =>
@@ -41,6 +41,24 @@ describe("loadTeamProfile", () => {
     await vi.advanceTimersByTimeAsync(1000);
     const put = calls.find((c) => c.url === "/api/auth/me/prefs");
     expect(JSON.parse(put!.body!)).toEqual({ stops: changed });
+  });
+});
+
+describe("workspace address", () => {
+  afterEach(() => {
+    setTeamProfileName(null);
+    setTeamWorkspaceUrl(null);
+  });
+
+  it("keeps the profile's workspace address for leaving a game", async () => {
+    const fake = vi.fn(async () => json({ name: "Dave", workspace: "https://ws.test/" }));
+    expect(await loadTeamProfile(fake as unknown as typeof fetch)).toBe(true);
+    expect(teamWorkspaceUrl()).toBe("https://ws.test");
+  });
+
+  it("refuses an address that isn't a web address", () => {
+    setTeamWorkspaceUrl("javascript:alert(1)");
+    expect(teamWorkspaceUrl()).toBeNull();
   });
 });
 

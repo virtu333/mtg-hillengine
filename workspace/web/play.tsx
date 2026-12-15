@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api.ts';
+import { goToGame } from './launch.ts';
 import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
 import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
 import { FormatDot, FormatMenu, formatName, useFormat } from './format.tsx';
 import { gapLine } from '../shared/cardGaps.ts';
-import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
+import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type GameInProgress, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
 export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string }
@@ -19,7 +20,7 @@ type Style = 'strongest' | 'typical';
 const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
 
-const LobbyCtx = createContext<{ games: LobbyEntry[]; refresh: () => void }>({ games: [], refresh: () => {} });
+const LobbyCtx = createContext<{ games: LobbyEntry[]; inProgress: GameInProgress[]; refresh: () => void }>({ games: [], inProgress: [], refresh: () => {} });
 /** Teammate games waiting for an opponent (and the player's own), polled while the workspace is open. */
 export const useLobby = () => useContext(LobbyCtx);
 
@@ -39,6 +40,11 @@ export function waited(createdAt: string): string {
   const minutes = Math.floor((Date.now() - Date.parse(createdAt)) / 60_000);
   return minutes < 1 ? 'just now' : `${minutes} min`;
 }
+function startedAgo(iso: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return 'just now';
+  return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+}
 /** Without focus decks, how many of the most played decks the Play sheet lists before "All decks". */
 const TOP_META = 6;
 const LISTS_TIP = "Open: your opponent knows which deck you're on. Closed: they don't, as at a tournament.";
@@ -49,6 +55,7 @@ function useLobbyPoll() {
   const on = !!ctx.meta?.game && !!ctx.me?.name;
   const toast = useToast();
   const [games, setGames] = useState<LobbyEntry[]>([]);
+  const [inProgress, setInProgress] = useState<GameInProgress[]>([]);
   const joiners = useRef(new Map<string, string | undefined>());
   const refresh = useCallback(() => {
     if (!on) return;
@@ -60,16 +67,17 @@ function useLobbyPoll() {
       }
       setGames(list);
     }).catch(() => { /* keep the last list */ });
+    api<GameInProgress[]>('/lobby/in-progress').then(setInProgress).catch(() => { /* keep the last list */ });
   }, [on, toast]);
   useEffect(() => {
-    if (!on) { setGames([]); return; }
+    if (!on) { setGames([]); setInProgress([]); return; }
     refresh();
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, LOBBY_POLL_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [on, refresh]);
-  return useMemo(() => ({ games, refresh }), [games, refresh]);
+  return useMemo(() => ({ games, inProgress, refresh }), [games, inProgress, refresh]);
 }
 
 export function PlayProvider({ children }: { children: ReactNode }) {
@@ -101,12 +109,23 @@ export function JoinLink({ id }: { id: string }) {
   return null;
 }
 
-/** The first teammate waiting, above every page, while the Play sheet is closed. */
+/** The player's own unfinished game first, else the first teammate waiting, above every page, while the Play sheet is closed. */
 export function LobbyStrip() {
-  const { games } = useLobby();
+  const { games, inProgress } = useLobby();
   const play = usePlay();
+  const { meta } = useContext(MeCtx);
   const { format } = useFormat();
   const others = games.filter((g) => !g.mine && g.state === 'waiting');
+  const mine = inProgress[0];
+  if (mine && meta?.game) {
+    return (
+      <div className="lobby-strip">
+        <span className="dot" aria-hidden="true" />
+        <span className="grow"><b>Your game with {mine.opponent} isn't finished</b><span className="muted"> · {lobbySettings(mine)} · started {startedAgo(mine.startedAt)}</span></span>
+        <a className="btn small primary" href={`${meta.game.replace(/\/+$/, '')}/start?resume=${encodeURIComponent(mine.code)}`}>Rejoin</a>
+      </div>
+    );
+  }
   if (!others.length) return null;
   const g = others[0];
   return (
@@ -202,9 +221,9 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     setBusy(true);
     try {
       const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, ...body } });
-      if (r.url && tab) tab.location.href = r.url; else tab?.close();
       after();
-      onClose();
+      // A blocked pop-up: this tab goes to the game instead.
+      if (goToGame(tab, r.url, window.location) !== 'here') onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
   // Closed lists mean "one of the team's decks", which only Standard has.
@@ -368,7 +387,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         <span className="grow small muted">
           {!game ? "The game client isn't set up yet."
             : teammate ? (!signedIn ? 'Sign in with your own profile to host or join.' : mine ? 'Hosting again closes your open game.' : 'Teammates see your game here until someone joins.')
-            : opponent === 'bot' ? 'Against the computer. Not saved to the workspace.' : 'The computer keeps its hand and does nothing. Not saved.'}
+            : opponent === 'bot' ? 'Against the computer. Not saved to the workshop.' : 'The computer keeps its hand and does nothing. Not saved.'}
         </span>
         {teammate
           ? <button className="btn primary" disabled={busy || !game || !build || !signedIn} onClick={host}>Host</button>

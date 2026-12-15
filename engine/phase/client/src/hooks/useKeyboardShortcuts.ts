@@ -214,6 +214,17 @@ export function useKeyboardShortcuts({
             e.preventDefault();
             // Same one answer as the pass buttons: nothing is sent while the pass is withheld.
             if (!isPassWithheld(useGameStore.getState())) dispatchAction({ type: "PassPriority" });
+          } else if (
+            document.documentElement.hasAttribute("data-team-table")
+            && (waitingFor?.type === "DeclareAttackers" || waitingFor?.type === "DeclareBlockers")
+            && e.target instanceof Element
+            && e.target.closest("[data-main-button]") != null
+          ) {
+            // Space passes; it never declares. On the team table "No attacks"
+            // and "No blocks" send on one click, so a Space meant as a pass
+            // must not press the main button that kept focus from a click.
+            // Space on a focused card or menu item still clicks it.
+            e.preventDefault();
           }
           break;
 

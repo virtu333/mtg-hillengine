@@ -262,6 +262,13 @@ describe('game client hand-off', () => {
     expect((await other.req('GET', url.pathname + url.search)).status).toBe(400);
   });
 
+  it('tells the game client where the workspace is, so leaving a game goes back there', async () => {
+    const app = make({ gameUrl: 'https://game.test', publicUrl: 'https://ws.test/' });
+    const ws = browser(app, 'ws.test');
+    await ws.req('POST', '/api/auth/signup', { name: 'Dave', password: 'long enough', invite: 'team-secret' });
+    expect((await ws.req('GET', '/api/auth/me')).json.workspace).toBe('https://ws.test');
+  });
+
   it('redeems the ticket in the browser that asked, once, with a game-only session', async () => {
     const app = make({ gameUrl: 'https://game.test', publicUrl: 'https://ws.test' });
     const ws = browser(app, 'ws.test');

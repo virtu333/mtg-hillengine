@@ -36,8 +36,10 @@ function groupByName(ids: readonly ObjectId[], objects: Record<string, GameObjec
  * A plain library search, in the middle of the table: the cards you can take,
  * copies stacked as ×N, gold ring on what you picked. "Whole library" shows
  * the rest of what you looked at, dimmed. The engine checks the pick
- * (`SelectCards`); a search that may find nothing offers "Find nothing" until
- * a card is picked.
+ * (`SelectCards`). You pick by clicking a card, so the gold button is Done,
+ * greyed until a card is picked; a search that may find nothing offers "Find
+ * nothing" beside it as a quiet button, so a stray click on the gold button
+ * never fails to find. When nothing matches, the gold button is Find nothing.
  */
 export function SearchPrompt() {
   const { t } = useTranslation("game");
@@ -75,6 +77,15 @@ export function SearchPrompt() {
   const partial = searchChoiceAllowsPartialFind(data);
   const valid = partial ? picked.length <= data.count : picked.length === data.count;
   const ordered = data.ordering_hint === "OrderedToLibraryTop";
+  // Nothing to pick: finding nothing is the only answer, so it is the main button.
+  const onlyNothing = groups.length === 0;
+  const canDone = onlyNothing || (valid && picked.length > 0);
+  const offerNothing = partial && picked.length === 0 && !onlyNothing;
+  const findNothing = (event: React.MouseEvent) => {
+    if (sent || !fresh(event)) return;
+    setSent(true);
+    void dispatchAction({ type: "SelectCards", data: { cards: [] } }).finally(() => setSent(false));
+  };
 
   const clickGroup = (g: Group) => {
     const mine = picked.filter((id) => g.ids.includes(id));
@@ -88,7 +99,7 @@ export function SearchPrompt() {
   };
 
   const done = (event: React.MouseEvent) => {
-    if (sent || !valid || !fresh(event)) return;
+    if (sent || !canDone || !fresh(event)) return;
     setSent(true);
     void dispatchAction({ type: "SelectCards", data: { cards: picked } }).finally(() => setSent(false));
   };
@@ -103,7 +114,6 @@ export function SearchPrompt() {
 
   // Few choices show large; a whole library shows small.
   const size = groups.length + restGroups.length > 6 ? "md" : "lg";
-  const findNothing = partial && picked.length === 0;
   // CR 701.23a: whose library is searched is the engine's; an opponent's
   // library (Bribery, Praetor's Grasp) is named as theirs.
   const owner = data.library_owner ?? data.player;
@@ -152,8 +162,13 @@ export function SearchPrompt() {
               {showAll ? "Only cards you can take" : `Whole library (${rest.length + cards.length})`}
             </button>
           )}
-          <button type="button" className={`tt-btn ${valid ? "tt-go" : "tt-idle"}`} onClick={done} disabled={sent || !valid}>
-            {findNothing ? "Find nothing" : "Done"}
+          {offerNothing && (
+            <button type="button" className="tt-btn tt-quiet" onClick={findNothing} disabled={sent}>
+              Find nothing
+            </button>
+          )}
+          <button type="button" className={`tt-btn ${canDone ? "tt-go" : "tt-idle"}`} onClick={done} disabled={sent || !canDone}>
+            {onlyNothing ? "Find nothing" : "Done"}
           </button>
         </div>
       </div>

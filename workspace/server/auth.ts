@@ -68,7 +68,7 @@ const PENDING_COOKIE = 'cw_pending';
 const OAUTH_COOKIE = 'cw_oauth';
 const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
-const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/opening-hands', '/api/auth/table-reports', '/api/auth/lobby', '/api/auth/spectate-ticket', '/api/phase/feed']);
+const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/opening-hands', '/api/auth/table-reports', '/api/auth/lobby', '/api/auth/lobby/leave', '/api/auth/spectate-ticket', '/api/phase/feed']);
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 7;
 const INVITE_MAX_DAYS = 90;
@@ -292,7 +292,8 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   // ---------- sign in / up / out ----------
   app.get('/api/auth/me', (c) => {
     const p = c.get('player');
-    if (p) return c.json(view(p));
+    // The game client reads `workspace` to send a player back here when they leave a game.
+    if (p) return c.json({ ...view(p), ...(opts.publicUrl ? { workspace: opts.publicUrl.replace(/\/$/, '') } : {}) });
     if (c.get('legacy')) return c.json({ legacy: true, admin: true });
     if (c.get('service')) return c.json({ service: true, admin: false });
     return c.json({ error: 'Sign in required.' }, 401);

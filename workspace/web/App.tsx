@@ -55,7 +55,7 @@ export function App() {
   // An invite link (#/join/<id>) is kept for after a sign-in that leaves the page (Discord).
   if (page === 'join' && id) { try { sessionStorage.setItem(JOIN_KEY, id); } catch { /* storage blocked */ } }
   if (me === undefined || !meta) {
-    return down ? <div className="card conn-line" role="status" style={{ margin: 24 }}>Couldn't reach the workspace. Trying again… <button className="link" onClick={refresh}>Retry now</button></div> : null;
+    return down ? <div className="card conn-line" role="status" style={{ margin: 24 }}>Couldn't reach the workshop. Trying again… <button className="link" onClick={refresh}>Retry now</button></div> : null;
   }
   if (locked || signingIn || (meta.authRequired && !me)) return <Login meta={meta} onDone={refresh} />;
   return (
@@ -66,7 +66,7 @@ export function App() {
        <PlayProvider>
         <div className="shell">
           <nav className="nav" aria-label="Main">
-            <div className="brand">Clayton's Wizards</div>
+            <div className="brand">Clayton's Wizards' Workshop</div>
             {meta.game && <PlayLink />}
             <NavLink href={`#/${EVENTS[0]}`} on={page === 'events' || page === 'packets'} tip={EVENTS[2]}>{EVENTS[1]}</NavLink>
             <div className="divider" aria-hidden="true" />

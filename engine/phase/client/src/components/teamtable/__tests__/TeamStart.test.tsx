@@ -1,12 +1,15 @@
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LobbyGame } from "../../../adapter/types.ts";
-import { ACTIVE_DECK_KEY } from "../../../constants/storage.ts";
+import { ACTIVE_DECK_KEY, ACTIVE_GAME_KEY } from "../../../constants/storage.ts";
+import { WS_SESSION_STORAGE_KEY } from "../../../services/multiplayerSession.ts";
 import { loadActiveGame } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore, type LobbySource } from "../../../stores/multiplayerStore.ts";
-import { joinable, TeamStart } from "../TeamStart.tsx";
+import { findUnfinishedGame, joinable, TeamStart } from "../TeamStart.tsx";
+import { rememberGameAddress, rememberGameCode } from "../gameAddress.ts";
 
 vi.mock("../../../constants/storage.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../constants/storage.ts")>()),
@@ -87,6 +90,8 @@ describe("team start page", () => {
     vi.useFakeTimers();
     show("vs=bot&match=bo1&bot=Izzet+%28team%29");
     // Not in this browser's team decks yet: it waits for the feed, then plays the feed entry.
+    // (The page first checks this browser for an unfinished game.)
+    await act(async () => {});
     expect(screen.getByText("Getting the bot's deck…")).toBeInTheDocument();
     await act(async () => {
       vi.advanceTimersByTime(10_500);
@@ -175,7 +180,44 @@ describe("team start page", () => {
       expect(screen.getByText("Ana joined")).toBeInTheDocument();
       expect(document.title).toBe("Ana joined");
       await act(async () => { useMultiplayerStore.setState({ hostingStatus: "idle", pendingGameRoute: "/game/x?mode=host" }); });
-      expect(calls.at(-1)?.body).toEqual({ id: "L1", status: "started" });
+      expect(calls.at(-1)?.body).toEqual({ id: "L1", status: "started", joiner: "Ana" });
+    });
+
+    it("gives up an older hosted room instead of announcing it as this game", async () => {
+      useMultiplayerStore.setState({ hostingStatus: "waiting", hostGameCode: "OLD111" });
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      expect(cancelHosting).toHaveBeenCalledTimes(1);
+      expect(startHosting).toHaveBeenCalledTimes(1);
+      expect(calls).toEqual([]);
+      // The old room comes back on a reconnect: still not announced.
+      await act(async () => { useMultiplayerStore.setState({ hostingStatus: "waiting", hostGameCode: "OLD111" }); });
+      expect(calls).toEqual([]);
+    });
+
+    it("opens the game under React's development double mount", async () => {
+      render(
+        <StrictMode>
+          <MemoryRouter initialEntries={["/start?vs=teammate&match=bo3&lobby=L1&code=QWE123"]}>
+            <Routes>
+              <Route path="/start" element={<TeamStart />} />
+              <Route path="*" element={<Where />} />
+            </Routes>
+          </MemoryRouter>
+        </StrictMode>,
+      );
+      await act(async () => {});
+      expect(startHosting).toHaveBeenCalledTimes(1);
+    });
+
+    it("doesn't open the game after the player left the page", async () => {
+      let connected: (v: unknown) => void = () => {};
+      useMultiplayerStore.setState({ ensureSubscriptionSocket: () => new Promise((r) => { connected = r; }) as never });
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      fireEvent.click(screen.getByText("Other ways to play"));
+      await act(async () => { connected({ serverInfo: { mode: "Full" } }); });
+      expect(startHosting).not.toHaveBeenCalled();
     });
 
     it("joins a listed game by its code without looking at the server's list", async () => {
@@ -187,5 +229,124 @@ describe("team start page", () => {
       expect(startHosting).not.toHaveBeenCalled();
       expect(listing).toBeNull();
     });
+  });
+});
+
+describe("team start page with a game in progress", () => {
+  beforeEach(() => {
+    localStorage.setItem(ACTIVE_DECK_KEY, "Dimir Control (team)");
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-1", mode: "online", difficulty: "" }));
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "ABC123",
+      playerToken: "t",
+      fullKey: { game_code: "ABC123", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    useMultiplayerStore.setState({ displayName: "Sam", hostingStatus: "idle", hostGameCode: null, startHosting: vi.fn() });
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem(ACTIVE_GAME_KEY);
+    localStorage.removeItem(WS_SESSION_STORAGE_KEY);
+  });
+
+  it("offers the teammate game first and goes back to it", async () => {
+    show("vs=goldfish&match=bo1");
+    expect(await screen.findByText("You have a game in progress")).toBeTruthy();
+    expect(screen.getByText(/Against a teammate\. Starting a new game leaves it unfinished\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Go back to it" }));
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-1?mode=host");
+  });
+
+  it("goes back with the address the game was opened with, and gives up the lobby seat it was taking", async () => {
+    rememberGameAddress("g-1", "?mode=join&code=ABC123&assist=off");
+    const calls: { url: string; body: string }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: String(init?.body ?? "") });
+      return new Response("{}", { headers: { "content-type": "application/json" } });
+    }));
+    show("vs=teammate&match=bo3&join=XYZ789&claim=c-2");
+    fireEvent.click(await screen.findByRole("button", { name: "Go back to it" }));
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-1?mode=join&code=ABC123&assist=off");
+    expect(calls).toEqual([{ url: "/api/auth/lobby/leave", body: JSON.stringify({ code: "XYZ789", claim: "c-2" }) }]);
+    vi.unstubAllGlobals();
+    localStorage.removeItem("team-game-address");
+  });
+
+  it("starts the new game when asked", async () => {
+    show("vs=goldfish&match=bo1");
+    fireEvent.click(await screen.findByRole("button", { name: "Start the new game" }));
+    expect((await screen.findByTestId("where")).textContent).toMatch(/^\/game\/[0-9a-f-]+\?mode=ai&difficulty=Goldfish/);
+  });
+
+  it("ignores a team game whose result is already in", async () => {
+    const session = JSON.parse(localStorage.getItem(WS_SESSION_STORAGE_KEY)!);
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({ ...session, terminalOnly: true }));
+    expect(await findUnfinishedGame()).toBeNull();
+  });
+});
+
+describe("team start page from the workspace's Rejoin link", () => {
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem(ACTIVE_GAME_KEY);
+    localStorage.removeItem(WS_SESSION_STORAGE_KEY);
+  });
+
+  it("goes straight back to the game", async () => {
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-2", mode: "online", difficulty: "" }));
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "ABC123",
+      playerToken: "t",
+      fullKey: { game_code: "ABC123", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    show("resume=1");
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-2?mode=host");
+  });
+
+  it("goes back only to the game the link names", async () => {
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-2", mode: "online", difficulty: "" }));
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "ABC123",
+      playerToken: "t",
+      fullKey: { game_code: "ABC123", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    show("resume=ZZZ999");
+    expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
+    cleanup();
+    show("resume=abc123");
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-2?mode=host");
+  });
+
+  it("doesn't send a Rejoin to another game's address when the saved seat is a newer game's", async () => {
+    // The pointer and its address are match A (joined by AAA111); the seat token is match B's.
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-a", mode: "online", difficulty: "" }));
+    rememberGameAddress("g-a", "?mode=join&code=AAA111");
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "BBB222",
+      playerToken: "t",
+      fullKey: { game_code: "BBB222", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    show("resume=BBB222");
+    expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
+    // Once this browser knows which game page holds that seat, it goes there instead.
+    cleanup();
+    rememberGameAddress("g-b", "?mode=host&assist=off");
+    rememberGameCode("g-b", "BBB222");
+    show("resume=BBB222");
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-b?mode=host&assist=off");
+    localStorage.removeItem("team-game-address");
+  });
+
+  it("says so when this browser has no game", async () => {
+    show("resume=1");
+    expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
   });
 });
