@@ -171,6 +171,38 @@ describe("team table review fixes", () => {
     expect(dispatchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("names what each menace attacker attacks while blocks are chosen", () => {
+    const rogue = (id: number) => buildGameObject({ id, card_id: id, zone: "Battlefield", name: "Rogue", controller: 1, owner: 1 });
+    const kaito = buildGameObject({ id: 8, card_id: 8, zone: "Battlefield", name: "Kaito", controller: 0, owner: 0 });
+    show(
+      {
+        type: "DeclareBlockers",
+        data: {
+          player: 0,
+          valid_blocker_ids: [3],
+          valid_block_targets: { 3: [5, 6] },
+          block_requirements: { 5: { count: 2 }, 6: { count: 2 } },
+        },
+      } as unknown as WaitingFor,
+      {
+        objects: { 5: rogue(5), 6: rogue(6), 8: kaito },
+        combat: {
+          attackers: [
+            { object_id: 5, defending_player: 0, attack_target: { type: "Player", data: 0 }, blocked: false },
+            { object_id: 6, defending_player: 0, attack_target: { type: "Object", data: 8 }, blocked: false },
+          ],
+          blocker_assignments: {},
+          blocker_to_attacker: {},
+        },
+      } as unknown as Partial<GameState>,
+    );
+    useUiStore.setState({ combatMode: "blockers" });
+    const { result } = renderHook(() => useCombatMarks());
+    expect(result.current(5, false).chip).toBe("#1 → you · Needs 2 blockers");
+    expect(result.current(6, false).chip).toBe("#2 → Kaito · Needs 2 blockers");
+    useUiStore.setState({ combatMode: null });
+  });
+
   it("keeps an attacker blocked after its blocker leaves", () => {
     const attacker = buildGameObject({ id: 5, card_id: 5, zone: "Battlefield", name: "Bear", controller: 1, owner: 1 });
     show({ type: "Priority", data: { player: 0 } } as WaitingFor, {

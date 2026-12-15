@@ -335,9 +335,13 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
           marks.push(toward);
           const need = waitingFor.data.block_requirements?.[String(id)]?.count ?? 0;
           // CR 509.1b: "can't be blocked except by N or more" (menace and the like).
+          // The chip always names what it attacks: the table draws no arrows.
           const number = attackerNumber(gameState, id);
-          const what = need >= 2 ? `Needs ${need} blockers` : `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
-          chip = chip ?? (number ? `${number} · ${what}` : what);
+          const at = targetName(gameState, attacker.attack_target, viewer, playerName);
+          const what = need >= 2
+            ? `${number ? `${number} ` : ""}→ ${at} · Needs ${need} blockers`
+            : `${number ? `${number} · ` : ""}Attacking ${at}`;
+          chip = chip ?? what;
         }
         // CR 509.1b + CR 509.1c: restrictions and requirements the engine reports for this blocker.
         const rule = waitingFor.data.blocker_constraints?.[String(id)];
