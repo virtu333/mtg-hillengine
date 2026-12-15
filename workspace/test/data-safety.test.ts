@@ -67,7 +67,7 @@ describe('decision logs', () => {
     expect((await up('recordId=P-1')).status).toBe(201);
     expect((await up('recordId=A-1&engine=antikythera')).status).toBe(201);
     expect((await up('recordId=A-2&engine=bad/name')).status).toBe(400);
-    expect(readdirSync(dir).sort()).toEqual(['A-1.jsonl.gz', 'P-1.jsonl.gz']);
+    expect(readdirSync(dir).sort()).toEqual(['P-1.jsonl.gz', 'antikythera@A-1.jsonl.gz']);
     await call(app, 'POST', '/api/ingest/match', record('P-1'));
     await call(app, 'POST', '/api/ingest/match', record('A-1', 'antikythera'));
     const rows = (await (await app.request('/api/export/decisions.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));

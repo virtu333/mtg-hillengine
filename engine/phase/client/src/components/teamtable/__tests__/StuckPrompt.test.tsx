@@ -43,7 +43,7 @@ describe("hang watchdog", () => {
     act(() => vi.advanceTimersByTime(STUCK_AFTER_MS - 1));
     expect(screen.queryByRole("status")).toBeNull();
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.getByRole("status").textContent).toContain("Use Phase's table");
+    expect(screen.getByRole("status").textContent).toContain("Switch to the basic table");
     act(() => vi.advanceTimersByTime(10_000));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
@@ -81,6 +81,6 @@ describe("hang watchdog", () => {
       </>,
     );
     act(() => vi.advanceTimersByTime(STUCK_AFTER_MS * 3));
-    expect(screen.getByRole("status").textContent).toContain("Use Phase's table");
+    expect(screen.getByRole("status").textContent).toContain("Switch to the basic table");
   });
 });

@@ -1,7 +1,7 @@
 import type { PhaseStop } from "../adapter/types";
 import { useMultiplayerStore } from "./multiplayerStore";
 import { usePreferencesStore } from "./preferencesStore";
-import { setTeamProfileName } from "./teamIdentity";
+import { setTeamProfileName, setTeamWorkspaceUrl } from "./teamIdentity";
 
 /**
  * Behind the team workspace's sign-in, nginx passes /api/auth/* to the
@@ -11,6 +11,8 @@ import { setTeamProfileName } from "./teamIdentity";
  */
 interface TeamProfile {
   name: string;
+  /** The workspace's public address. */
+  workspace?: string;
   prefs?: { stops?: PhaseStop[] };
 }
 
@@ -47,6 +49,7 @@ export async function loadTeamProfile(fetchImpl: typeof fetch = fetch): Promise<
   if (typeof profile?.name !== "string" || !profile.name) return false;
 
   setTeamProfileName(profile.name);
+  setTeamWorkspaceUrl(typeof profile.workspace === "string" ? profile.workspace : null);
   useMultiplayerStore.getState().setDisplayName(profile.name);
   const saved = profile.prefs?.stops;
   if (Array.isArray(saved)) usePreferencesStore.getState().setPhaseStops(saved.map((s) => ({ ...s })));

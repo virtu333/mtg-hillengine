@@ -44,7 +44,11 @@ export function RevealReceipt({ viewer, top }: { viewer: PlayerId; top: number }
   const objects = useGameStore((s) => s.gameState?.objects);
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
+  const turn = useGameStore((s) => s.gameState?.turn_number);
   const [reveal, setReveal] = useState<Reveal | null>(null);
+
+  // A reveal belongs to the turn it happened in. Runs before the events effect so a reveal on the new turn still shows.
+  useEffect(() => setReveal(null), [turn]);
 
   useEffect(() => {
     const next = latestReveal(events, useGameStore.getState().gameState?.objects);

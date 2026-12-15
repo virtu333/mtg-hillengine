@@ -6,7 +6,7 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { useUiStore } from "../../../stores/uiStore.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { CONFIRM_MIN_MS, useTableCombat } from "../Combat.tsx";
+import { useTableCombat } from "../Combat.tsx";
 
 const dispatchMock = vi.fn(() => Promise.resolve());
 vi.mock("../../../game/dispatch.ts", () => ({
@@ -51,19 +51,6 @@ describe("reconnecting in the middle of a declaration", () => {
     act(() => receive(attackers()));
     expect(useUiStore.getState().selectedAttackers).toEqual([3, 4]);
     expect(result.current.prompt?.button.text).toBe("Attack with 2");
-  });
-
-  it("disarms a half-confirmed No attacks, so one click after the reconnect does nothing", () => {
-    receive(attackers());
-    const { result } = renderHook(() => useTableCombat());
-    act(() => result.current.prompt!.button.onClick());
-    expect(result.current.prompt?.button.text).toBe("Confirm no attacks");
-
-    act(() => receive(attackers()));
-    expect(result.current.prompt?.button.text).toBe("No attacks");
-    now += CONFIRM_MIN_MS + 10;
-    act(() => result.current.prompt!.button.onClick());
-    expect(dispatchMock).not.toHaveBeenCalled();
   });
 
   it("keeps finished blocks but drops a blocker still waiting for its attacker", () => {

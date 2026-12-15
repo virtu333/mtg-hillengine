@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api.ts';
+import { goToGame } from './launch.ts';
 import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
 import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
 import { FormatDot, FormatMenu, formatName, useFormat } from './format.tsx';
 import { gapLine } from '../shared/cardGaps.ts';
-import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
+import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type GameInProgress, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
 export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string }
@@ -19,7 +20,7 @@ type Style = 'strongest' | 'typical';
 const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
 
-const LobbyCtx = createContext<{ games: LobbyEntry[]; refresh: () => void }>({ games: [], refresh: () => {} });
+const LobbyCtx = createContext<{ games: LobbyEntry[]; inProgress: GameInProgress[]; refresh: () => void }>({ games: [], inProgress: [], refresh: () => {} });
 /** Teammate games waiting for an opponent (and the player's own), polled while the workspace is open. */
 export const useLobby = () => useContext(LobbyCtx);
 
@@ -30,14 +31,19 @@ const LAST = 'play-last';
 const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy; botDeckId?: string } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 const saveLast = (patch: Record<string, unknown>) => { try { localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...patch })); } catch { /* storage blocked */ } };
 
-/** "Best of three · Counted · Practice table", as the lobby shows a game. */
+/** "Best of three · Counted · table help on", as the lobby shows a game. */
 export function lobbySettings(g: Pick<LobbyEntry, 'match' | 'mode' | 'assist' | 'question'>): string {
   const counts = g.mode === 'counted' ? 'Counted' : g.mode === 'question' ? (g.question ? `Question ${g.question.number}` : 'A question') : 'Not counted';
-  return `${g.match === 'bo1' ? 'One game' : 'Best of three'} · ${counts} · ${ASSIST_INFO[g.assist].label} table`;
+  return `${g.match === 'bo1' ? 'One game' : 'Best of three'} · ${counts} · table help ${ASSIST_INFO[g.assist].label.toLowerCase()}`;
 }
 export function waited(createdAt: string): string {
   const minutes = Math.floor((Date.now() - Date.parse(createdAt)) / 60_000);
   return minutes < 1 ? 'just now' : `${minutes} min`;
+}
+function startedAgo(iso: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return 'just now';
+  return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
 }
 /** Without focus decks, how many of the most played decks the Play sheet lists before "All decks". */
 const TOP_META = 6;
@@ -49,6 +55,7 @@ function useLobbyPoll() {
   const on = !!ctx.meta?.game && !!ctx.me?.name;
   const toast = useToast();
   const [games, setGames] = useState<LobbyEntry[]>([]);
+  const [inProgress, setInProgress] = useState<GameInProgress[]>([]);
   const joiners = useRef(new Map<string, string | undefined>());
   const refresh = useCallback(() => {
     if (!on) return;
@@ -60,16 +67,17 @@ function useLobbyPoll() {
       }
       setGames(list);
     }).catch(() => { /* keep the last list */ });
+    api<GameInProgress[]>('/lobby/in-progress').then(setInProgress).catch(() => { /* keep the last list */ });
   }, [on, toast]);
   useEffect(() => {
-    if (!on) { setGames([]); return; }
+    if (!on) { setGames([]); setInProgress([]); return; }
     refresh();
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, LOBBY_POLL_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [on, refresh]);
-  return useMemo(() => ({ games, refresh }), [games, refresh]);
+  return useMemo(() => ({ games, inProgress, refresh }), [games, inProgress, refresh]);
 }
 
 export function PlayProvider({ children }: { children: ReactNode }) {
@@ -101,12 +109,23 @@ export function JoinLink({ id }: { id: string }) {
   return null;
 }
 
-/** The first teammate waiting, above every page, while the Play sheet is closed. */
+/** The player's own unfinished game first, else the first teammate waiting, above every page, while the Play sheet is closed. */
 export function LobbyStrip() {
-  const { games } = useLobby();
+  const { games, inProgress } = useLobby();
   const play = usePlay();
+  const { meta } = useContext(MeCtx);
   const { format } = useFormat();
   const others = games.filter((g) => !g.mine && g.state === 'waiting');
+  const mine = inProgress[0];
+  if (mine && meta?.game) {
+    return (
+      <div className="lobby-strip">
+        <span className="dot" aria-hidden="true" />
+        <span className="grow"><b>Your game with {mine.opponent} isn't finished</b><span className="muted"> · {lobbySettings(mine)} · started {startedAgo(mine.startedAt)}</span></span>
+        <a className="btn small primary" href={`${meta.game.replace(/\/+$/, '')}/start?resume=${encodeURIComponent(mine.code)}`}>Rejoin</a>
+      </div>
+    );
+  }
   if (!others.length) return null;
   const g = others[0];
   return (
@@ -187,7 +206,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   // With no focus decks (a new format), the most played few come first.
   const first = focus.length ? focus : rest.slice(0, TOP_META);
   const shown = showAll || first.length === all.length || (deck && !first.includes(deck)) ? [...focus, ...rest] : first;
-  const builds = deck ? [{ id: deck.latest!.id, label: `Main v${deck.latest!.number}`, gaps: deck.latest!.gaps }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}`, gaps: v.gaps }))] : [];
+  const builds = deck ? [{ id: deck.latest!.id, label: `Current v${deck.latest!.number}`, gaps: deck.latest!.gaps }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}`, gaps: v.gaps }))] : [];
   const build = builds.find((b) => b.id === versionId) ?? builds[0];
   const open = (questions.data ?? []).filter((q) => q.status === 'open' || q.status === 'testing');
   const shownQs = [...open.slice(0, 3), ...open.filter((q, i) => i >= 3 && q.id === questionId)];
@@ -202,9 +221,9 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     setBusy(true);
     try {
       const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, ...body } });
-      if (r.url && tab) tab.location.href = r.url; else tab?.close();
       after();
-      onClose();
+      // A blocked pop-up: this tab goes to the game instead.
+      if (goToGame(tab, r.url, window.location) !== 'here') onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
   // Closed lists mean "one of the team's decks", which only Standard has.
@@ -251,7 +270,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       </div>
       {builds.length > 1 && (
         <div className="bar" style={{ gap: 6 }}>
-          <span className="small muted" style={{ width: 70 }}><Term tip="Main is the deck's current list. The others are variants.">Build</Term></span>
+          <span className="small muted" style={{ width: 70 }}><Term tip="Current is the deck's default list. The others are variants.">Version</Term></span>
           {builds.map((b) => <button key={b.id} className={`btn small ${b.id === build?.id ? 'on' : ''}`} onClick={() => setVersionId(b.id)} aria-pressed={b.id === build?.id}>{b.label}</button>)}
         </div>
       )}
@@ -339,7 +358,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           </div>
         </>}
         {opponent !== 'goldfish' && <>
-          <span className="small muted">Table</span>
+          <span className="small muted">Table help</span>
           <div className="col" style={{ gap: 6 }}>
             <Seg value={assist} set={setAssist} opts={ASSIST_MODES.map((k) => [k, ASSIST_INFO[k].label] as const)} />
             <span className="small muted">{ASSIST_INFO[assist].line}</span>
@@ -349,21 +368,26 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           <span className="small muted"><Term tip={LISTS_TIP}>Lists</Term></span>
           <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
         </>}
+        {teammate && assist !== 'review' && <>
+          <span className="small muted">Counts</span>
+          <div className="col" style={{ gap: 6 }}>
+            <Seg value={mode === 'question' ? 'question' as const : mode} set={(k) => { if (k !== 'question') setMode(k); }}
+              opts={[['practice', 'Not counted'], ['counted', 'Counted'], ...(mode === 'question' ? [['question', 'A question'] as const] : [])]} />
+            <span className="small muted">{mode === 'counted' ? 'Goes into matchup win rates.' : mode === 'practice' ? 'Kept, but not in win rates.' : 'Counts toward the question below.'}{shownQs.length > 0 && mode !== 'question' ? ' Or pick a question below.' : ''}</span>
+          </div>
+        </>}
       </div>
-      {teammate && assist !== 'review' && <div className="col" style={{ gap: 2 }}>
-        <div className="small muted" style={{ paddingBottom: 6 }}>Counts toward</div>
-        <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Not counted" sub="Kept, but not in win rates" />
-        <Option on={mode === 'counted'} onPick={() => setMode('counted')} title="Counted" sub="Goes into matchup win rates" />
+      {teammate && assist !== 'review' && (mode === 'question' || shownQs.length > 0) && <div className="col" style={{ gap: 2 }}>
         {shownQs.map((q) => (
           <Option key={q.id} on={mode === 'question' && questionId === q.id} onPick={() => { setMode('question'); setQuestionId(q.id); }} title={q.title}
             sub={`Question ${q.number}${q.owner ? ` · ${q.owner}` : ''} · ${q.matchCount ?? 0} ${q.matchCount === 1 ? 'match' : 'matches'} so far`} />
         ))}
       </div>}
-      <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+      <div className="bar modal-foot">
         <span className="grow small muted">
           {!game ? "The game client isn't set up yet."
             : teammate ? (!signedIn ? 'Sign in with your own profile to host or join.' : mine ? 'Hosting again closes your open game.' : 'Teammates see your game here until someone joins.')
-            : opponent === 'bot' ? 'Against the computer. Not saved to the workspace.' : 'The computer keeps its hand and does nothing. Not saved.'}
+            : opponent === 'bot' ? 'Against the computer. Not saved to the workshop.' : 'The computer keeps its hand and does nothing. Not saved.'}
         </span>
         {teammate
           ? <button className="btn primary" disabled={busy || !game || !build || !signedIn} onClick={host}>Host</button>

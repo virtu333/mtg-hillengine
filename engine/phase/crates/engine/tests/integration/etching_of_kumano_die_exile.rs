@@ -472,3 +472,260 @@ fn unconditional_die_exile_replacement_does_not_exile_a_discarded_creature_card(
         "a creature card discarded from a hand did not die and must not be exiled"
     );
 }
+
+/// CR 616.1 + CR 510.2 + CR 704.5g: two Etchings (both controlled by the
+/// attacker's controller) apply to the same lethal combat death. The dying
+/// creature's controller must be asked which one applies before anyone gets
+/// priority again; the bot games that hit the action cap parked this choice
+/// behind an ordinary priority window and passed forever (seed 2027,
+/// prowess-mirror).
+#[test]
+fn two_etchings_ask_the_dying_blockers_controller_in_combat() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let attacker = scenario.add_creature(P0, "Soul-Scar Stand-In", 3, 4).id();
+    let first = scenario
+        .add_creature_from_oracle(P0, "Etching of Kumano A", 2, 2, ETCHING)
+        .id();
+    let second = scenario
+        .add_creature_from_oracle(P0, "Etching of Kumano B", 2, 2, ETCHING)
+        .id();
+    let blocker = scenario.add_creature(P1, "Emberheart Stand-In", 3, 3).id();
+    let mut runner = scenario.build();
+
+    runner.advance_to_combat();
+    runner
+        .declare_attackers(&[(attacker, AttackTarget::Player(P1))])
+        .expect("the attacker must be able to attack");
+    if matches!(runner.state().waiting_for, WaitingFor::Priority { .. }) {
+        runner.pass_both_players();
+    }
+    block_and_pass_into_damage(&mut runner, blocker, attacker);
+
+    match &runner.state().waiting_for {
+        WaitingFor::ReplacementChoice { player, .. } => assert_eq!(*player, P1),
+        other => panic!(
+            "the dying blocker's controller must choose between the Etchings, got {other:?} \
+             in {:?} with pending_replacement {}",
+            runner.state().phase,
+            runner.state().pending_replacement.is_some()
+        ),
+    }
+    runner
+        .act(GameAction::ChooseReplacement { index: 0 })
+        .expect("either Etching may be chosen");
+    assert_eq!(runner.state().objects[&blocker].zone, Zone::Exile);
+    assert!(runner.state().pending_replacement.is_none());
+    assert_eq!(runner.state().objects[&first].zone, Zone::Battlefield);
+    assert_eq!(runner.state().objects[&second].zone, Zone::Battlefield);
+}
+
+/// Declare one block and pass until the step after declare blockers begins.
+fn block_and_pass_into_damage(
+    runner: &mut engine::game::scenario::GameRunner,
+    blocker: engine::types::identifiers::ObjectId,
+    attacker: engine::types::identifiers::ObjectId,
+) {
+    runner
+        .declare_blockers(&[(blocker, attacker)])
+        .expect("the blocker must be able to block");
+    for _ in 0..4 {
+        if !matches!(runner.state().waiting_for, WaitingFor::Priority { .. })
+            || runner.state().phase != Phase::DeclareBlockers
+        {
+            break;
+        }
+        runner
+            .act(GameAction::PassPriority)
+            .expect("passing in declare blockers is legal");
+    }
+}
+
+/// Two Etchings for P0, an attacker built by `attacker`, and a 3/3 blocker for
+/// P1; returns the runner after blockers with (attacker, blocker).
+fn two_etchings_combat(
+    oracle: Option<&str>,
+    first_strike: bool,
+) -> (
+    engine::game::scenario::GameRunner,
+    engine::types::identifiers::ObjectId,
+    engine::types::identifiers::ObjectId,
+) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let attacker = {
+        let mut builder = match oracle {
+            Some(text) => scenario.add_creature_from_oracle(P0, "Watching Attacker", 3, 4, text),
+            None => scenario.add_creature(P0, "Plain Attacker", 3, 4),
+        };
+        if first_strike {
+            builder.with_keyword(engine::types::keywords::Keyword::FirstStrike);
+        }
+        builder.id()
+    };
+    scenario.add_creature_from_oracle(P0, "Etching of Kumano A", 2, 2, ETCHING);
+    scenario.add_creature_from_oracle(P0, "Etching of Kumano B", 2, 2, ETCHING);
+    let blocker = scenario.add_creature(P1, "Doomed Blocker", 3, 3).id();
+    let mut runner = scenario.build();
+    runner.advance_to_combat();
+    runner
+        .declare_attackers(&[(attacker, AttackTarget::Player(P1))])
+        .expect("the attacker must be able to attack");
+    if matches!(runner.state().waiting_for, WaitingFor::Priority { .. }) {
+        runner.pass_both_players();
+    }
+    block_and_pass_into_damage(&mut runner, blocker, attacker);
+    (runner, attacker, blocker)
+}
+
+/// CR 603.3b + CR 616.1: an ability that triggered on the combat damage waits
+/// behind the dying creature's replacement choice. It is not put on the stack
+/// before the answer, and it is put on the stack exactly once after it.
+#[test]
+fn combat_damage_trigger_waits_behind_the_etching_choice_and_fires_once() {
+    let (mut runner, attacker, blocker) = two_etchings_combat(
+        Some("Whenever this creature deals combat damage, you gain 1 life."),
+        false,
+    );
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::ReplacementChoice { player, .. } if player == P1),
+        "got {:?}",
+        runner.state().waiting_for
+    );
+    assert!(
+        runner.state().stack.is_empty(),
+        "CR 603.3b: no ability is put on the stack while the choice is open"
+    );
+    let life_before = runner.life(P0);
+
+    runner
+        .act(GameAction::ChooseReplacement { index: 1 })
+        .expect("either Etching may be chosen");
+    assert_eq!(runner.state().objects[&blocker].zone, Zone::Exile);
+    let on_stack = runner
+        .state()
+        .stack
+        .iter()
+        .filter(|entry| entry.source_id == attacker)
+        .count();
+    assert_eq!(on_stack, 1, "the damage trigger is put on the stack once");
+    runner.pass_both_players();
+    assert_eq!(runner.life(P0), life_before + 1);
+    assert!(runner.state().stack.is_empty());
+}
+
+/// CR 510.4 + CR 616.1: a first-strike kill asks in the first combat damage
+/// step; the regular step still happens after the answer, and combat ends.
+#[test]
+fn first_strike_kill_asks_before_the_regular_damage_step() {
+    let (mut runner, _attacker, blocker) = two_etchings_combat(None, true);
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::ReplacementChoice { player, .. } if player == P1),
+        "got {:?}",
+        runner.state().waiting_for
+    );
+    runner
+        .act(GameAction::ChooseReplacement { index: 0 })
+        .expect("either Etching may be chosen");
+    assert_eq!(runner.state().objects[&blocker].zone, Zone::Exile);
+    assert!(runner.state().pending_replacement.is_none());
+    for _ in 0..8 {
+        if matches!(
+            runner.state().phase,
+            Phase::EndCombat | Phase::PostCombatMain
+        ) {
+            break;
+        }
+        runner
+            .act(GameAction::PassPriority)
+            .expect("passing through combat damage is legal");
+    }
+    assert!(
+        matches!(
+            runner.state().phase,
+            Phase::EndCombat | Phase::PostCombatMain
+        ),
+        "combat must finish after the answer, stuck in {:?} waiting for {:?}",
+        runner.state().phase,
+        runner.state().waiting_for
+    );
+}
+
+/// CR 514.3 + CR 514.3a + CR 616.1: a creature that dies in the cleanup step
+/// with two replacements asks its controller there, and after the answer the
+/// game reaches the next turn instead of repeating cleanup.
+#[test]
+fn cleanup_death_with_two_replacements_asks_and_then_ends_the_turn() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    // CR 514.2: its damage stays through cleanup, and the "until end of turn"
+    // toughness boost that kept it alive ends there, so it dies in cleanup.
+    let victim = scenario
+        .add_creature_from_oracle(
+            P0,
+            "Cleanup Victim",
+            2,
+            2,
+            "Damage isn't removed from this creature during cleanup steps.",
+        )
+        .with_replacement_definition(graveyard_exile_replacement("redirect A", false))
+        .with_replacement_definition(graveyard_exile_replacement("redirect B", false))
+        .id();
+    let pump = scenario
+        .add_spell_to_hand_from_oracle(
+            P0,
+            "Toughness Pump",
+            true,
+            "Target creature gets +0/+2 until end of turn.",
+        )
+        .id();
+    let mut runner = scenario.build();
+    runner.cast(pump).target_object(victim).resolve();
+    runner
+        .state_mut()
+        .objects
+        .get_mut(&victim)
+        .expect("the victim exists")
+        .damage_marked = 2;
+    let turn = runner.state().turn_number;
+    runner.advance_to_combat();
+    runner
+        .declare_attackers(&[])
+        .expect("declaring no attackers is legal");
+    runner.advance_to_end_step();
+
+    for _ in 0..8 {
+        if !matches!(runner.state().waiting_for, WaitingFor::Priority { .. })
+            || runner.state().turn_number != turn
+        {
+            break;
+        }
+        runner
+            .act(GameAction::PassPriority)
+            .expect("passing is legal");
+    }
+    assert_eq!(runner.state().phase, Phase::Cleanup);
+    assert!(
+        matches!(runner.state().waiting_for, WaitingFor::ReplacementChoice { player, .. } if player == P0),
+        "got {:?}",
+        runner.state().waiting_for
+    );
+    runner
+        .act(GameAction::ChooseReplacement { index: 0 })
+        .expect("either redirect may be chosen");
+    assert_eq!(runner.state().objects[&victim].zone, Zone::Exile);
+    assert!(runner.state().pending_replacement.is_none());
+    for _ in 0..8 {
+        if runner.state().turn_number != turn {
+            break;
+        }
+        runner
+            .act(GameAction::PassPriority)
+            .expect("passing is legal");
+    }
+    assert_ne!(
+        runner.state().turn_number,
+        turn,
+        "the turn must end after the cleanup choice"
+    );
+}

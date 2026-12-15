@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, setAuthHandler } from './api.ts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, isTransient, setAuthHandler } from './api.ts';
 import { Login, MeCtx, ProfilePage, type AuthMeta, type Me } from './auth.tsx';
-import { TipProvider, ToastProvider, useHint, useRoute } from './ui.tsx';
+import { ConnectionLine, TipProvider, ToastProvider, useHint, useRoute } from './ui.tsx';
 import { DecksPage } from './pages/Decks.tsx';
 import { SessionsPage } from './pages/Sessions.tsx';
 import { MatchupsPage } from './pages/Matchups.tsx';
@@ -32,10 +32,19 @@ export function App() {
   const [locked, setLocked] = useState(false);
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [meta, setMeta] = useState<AuthMeta | null>(null);
+  // The first load can land on a deploy (502). Then say so and try again, rather than show the
+  // sign-in page to someone who is signed in.
+  const [down, setDown] = useState(false);
+  const tries = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
   const refresh = useCallback(() => {
-    // Without meta, assume sign-in is needed rather than show a blank page.
-    api<AuthMeta>('/meta').then(setMeta).catch(() => setMeta({ authRequired: true, discord: false, game: null }));
-    api<Me>('/auth/me').then((m) => { setMe(m); setLocked(false); }).catch((e) => { setMe(null); if (!(e instanceof ApiError && e.status === 401)) return; });
+    window.clearTimeout(timer.current);
+    const failed = () => { setDown(true); timer.current = window.setTimeout(refresh, Math.min(15_000, 2_000 * 2 ** tries.current++)); };
+    Promise.allSettled([
+      // Without meta, assume sign-in is needed rather than show a blank page.
+      api<AuthMeta>('/meta').then(setMeta).catch((e) => { if (isTransient(e)) throw e; setMeta({ authRequired: true, discord: false, game: null }); }),
+      api<Me>('/auth/me').then((m) => { setMe(m); setLocked(false); }).catch((e) => { if (isTransient(e)) throw e; setMe(null); }),
+    ]).then((r) => { if (r.some((x) => x.status === 'rejected')) failed(); else { tries.current = 0; setDown(false); } });
   }, []);
   useEffect(() => { setAuthHandler(() => setLocked(true)); refresh(); }, [refresh]);
   // Sign-in pages (Discord, game hand-off) land here with ?signup= or ?next=.
@@ -45,7 +54,9 @@ export function App() {
   const id = route[1];
   // An invite link (#/join/<id>) is kept for after a sign-in that leaves the page (Discord).
   if (page === 'join' && id) { try { sessionStorage.setItem(JOIN_KEY, id); } catch { /* storage blocked */ } }
-  if (me === undefined || !meta) return null;
+  if (me === undefined || !meta) {
+    return down ? <div className="card conn-line" role="status" style={{ margin: 24 }}>Couldn't reach the workshop. Trying again… <button className="link" onClick={refresh}>Retry now</button></div> : null;
+  }
   if (locked || signingIn || (meta.authRequired && !me)) return <Login meta={meta} onDone={refresh} />;
   return (
     <MeCtx.Provider value={{ me, meta, refresh }}>
@@ -55,7 +66,7 @@ export function App() {
        <PlayProvider>
         <div className="shell">
           <nav className="nav" aria-label="Main">
-            <div className="brand">Clayton's Wizards</div>
+            <div className="brand">Clayton's Wizards' Workshop</div>
             {meta.game && <PlayLink />}
             <NavLink href={`#/${EVENTS[0]}`} on={page === 'events' || page === 'packets'} tip={EVENTS[2]}>{EVENTS[1]}</NavLink>
             <div className="divider" aria-hidden="true" />
@@ -66,6 +77,7 @@ export function App() {
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
           </nav>
           <main className="main">
+            <ConnectionLine />
             {meta.game && me?.name && (page === 'join' && id ? <JoinLink key={id} id={id} /> : <PendingJoin />)}
             {meta.game && <LobbyStrip />}
             {page === 'decks' && <DecksPage id={id} />}

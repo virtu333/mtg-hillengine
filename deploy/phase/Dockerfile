@@ -134,7 +134,8 @@ COPY --from=previous-web /usr/share/nginx/ /prev/
 COPY --from=client /src/client/dist/ /dist/
 COPY --chmod=0755 --from=deploy carry-web-assets.sh /usr/local/bin/
 RUN cd /dist && { find assets -type f 2>/dev/null; find . -maxdepth 1 -type f -name 'card-data-*.json*' | sed 's#^\./##'; } | sort > /own.txt \
- && carry-web-assets.sh /prev /own.txt /out
+ && carry-web-assets.sh /prev /own.txt /out \
+ && cp "$(ls /dist/card-data-*.json | head -n 1)" /out/html/card-data.json
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS web
 LABEL org.opencontainers.image.source=https://github.com/virtu333/mtg-hillengine

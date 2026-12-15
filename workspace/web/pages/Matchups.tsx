@@ -3,7 +3,7 @@ import { MIN_MATCHES, type CellStats, type Matrix } from '../../shared/analytics
 import { played } from '../../shared/stats.ts';
 import { fmtDate, Hint, pct, rec, Term, useApi } from '../ui.tsx';
 import { Playback } from '../voice.tsx';
-import { MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../shared/model.ts';
+import { lossReasonLabel, MODE_INFO, type Match, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { SimGrid } from './SimMatchups.tsx';
 import { OutsideGrid } from './OutsideMatchups.tsx';
 import { useFormat } from '../format.tsx';
@@ -12,10 +12,10 @@ import { COVERAGE_TIP, FIELD_WIN_TIP } from '../terms.ts';
 const SOURCES: [string, string, string][] = [
   ['counted', 'Team games', MODE_INFO.counted.tip],
   ['controlled', 'Question tests', MODE_INFO.controlled.tip],
-  ['ladder', 'Leagues and ladder', MODE_INFO.ladder.tip],
+  ['ladder', 'MTGO / Arena', MODE_INFO.ladder.tip],
   ['tournament', 'Tournaments', MODE_INFO.tournament.tip],
-  ['rehearsal', 'Rehearsals', MODE_INFO.rehearsal.tip],
-  ['counted,controlled,ladder,tournament,rehearsal', 'All counted', 'Team games, question tests, ladder, tournaments and rehearsals. Practice games are left out.'],
+  ['rehearsal', 'Mock tournaments', MODE_INFO.rehearsal.tip],
+  ['counted,controlled,ladder,tournament,rehearsal', 'All counted', 'Team games, question tests, MTGO / Arena, tournaments and mock tournaments. Games not counted are left out.'],
   ['sim', 'Simulated', 'Computer against computer, from our simulator.'],
   ['outside', 'Outside data', 'Published win rates from outside the team.'],
 ];
@@ -41,9 +41,9 @@ export function MatchupsPage() {
         <div className="grow" />
         {!sim && <label className="small bar" style={{ gap: 6 }}><input type="checkbox" checked={allVersions} onChange={(e) => setAllVersions(e.target.checked)} /><Term tip="Also count games played with older lists of each deck.">All versions</Term></label>}
         {!sim && <Hint tip="Which table the games were played on. Any includes games logged by hand."><select className="select" aria-label="Table help" value={assist} onChange={(e) => { setAssist(e.target.value); setSel(null); }}>
-          <option value="">Any table</option>
-          <option value="rehearsal">Rehearsal games</option>
-          <option value="practice">Practice games</option>
+          <option value="">Any table help</option>
+          <option value="rehearsal">Table help off</option>
+          <option value="practice">Table help on</option>
         </select></Hint>}
         <Hint tip={SOURCES.find(([v]) => v === modes)?.[2]}><select className="select" aria-label="Results from" value={modes} onChange={(e) => setModes(e.target.value)}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Hint>
       </div>
@@ -98,7 +98,7 @@ function Detail({ c, title, deck, opp }: { c: CellStats; title: string; deck: st
       {!!losses.length && (
         <div className="col bars" style={{ gap: 6 }}>
           <div className="small muted">Losses</div>
-          {losses.map(([why, n]) => <div key={why}><span>{why}</span><i style={{ width: (n / max) * 160, background: why === 'Untagged' ? '#C9C6BD' : undefined }} /><span>{n}</span></div>)}
+          {losses.map(([why, n]) => <div key={why}><span>{lossReasonLabel(why)}</span><i style={{ width: (n / max) * 160, background: why === 'Untagged' ? '#C9C6BD' : undefined }} /><span>{n}</span></div>)}
         </div>
       )}
       <MatchupNotes deck={deck} opp={opp} />
@@ -120,7 +120,7 @@ function MatchupNotes({ deck, opp }: { deck: string; opp: string }) {
           <div className="small muted">
             {fmtDate(m.date)} · <span className={m.result === 'W' ? 'good' : m.result === 'L' ? 'warn' : ''}>{m.score}</span> · {m.aPlayer ?? 'Us'} vs {m.bPlayer ?? 'Them'} · {m.aDeckName}
             {!MODE_INFO[m.mode].isData && ' · not counted'}
-            {!!m.lossReasons?.length && <> · {m.lossReasons.join(', ')}</>}
+            {!!m.lossReasons?.length && <> · {m.lossReasons.map(lossReasonLabel).join(', ')}</>}
           </div>
           {m.notes && <div style={{ whiteSpace: 'pre-wrap' }}>{m.notes}</div>}
           {m.games.filter((g) => g.note).map((g) => <div key={g.number} className="small" style={{ whiteSpace: 'pre-wrap' }}>G{g.number} {g.aOnPlay ? 'play' : 'draw'}, {g.winner === 'a' ? 'won' : g.winner === 'b' ? 'lost' : 'drew'}: {g.note}</div>)}
