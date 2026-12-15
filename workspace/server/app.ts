@@ -1335,7 +1335,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const p = c.get('player');
     if (!p) return c.json({ error: 'Sign in required.' }, 401);
     const b = await readJson(c);
-    const table = b.table === 'phase' ? 'phase' as const : 'new' as const;
+    const table = b.table === 'phase' || b.table === 'workspace' ? b.table as 'phase' | 'workspace' : 'new' as const;
     let r: TableReport;
     if (b.kind === 'player') {
       if (typeof b.note !== 'string' || !b.note.trim() || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
@@ -1344,12 +1344,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       if (b.log != null && (!Array.isArray(b.log) || b.log.length > MAX_REPORT_LOG || b.log.some((l: unknown) => typeof l !== 'string' || l.length > 500))) throw bad(`log must be at most ${MAX_REPORT_LOG} lines of text.`);
       if (b.client != null && (typeof b.client !== 'string' || b.client.length > 80)) throw bad('client must be the build, 80 characters at most.');
       if (b.mode != null && (typeof b.mode !== 'string' || !/^[a-z-]{1,20}$/.test(b.mode))) throw bad('mode must be the game mode.');
+      if (b.page != null && (typeof b.page !== 'string' || !b.page.startsWith('#/') || b.page.length > 200)) throw bad('page must be the workspace page (#/...), 200 characters at most.');
       r = {
         id: store.newId(), kind: 'player', player: p.name, key: reportKey(b.key), prompt: promptKind(b.prompt, false),
         table, note: b.note.trim(), turn: b.turn ?? undefined, step: b.step ?? undefined, log: b.log ?? [],
-        client: b.client ?? undefined, mode: b.mode ?? undefined, createdAt: now(),
+        client: b.client ?? undefined, mode: b.mode ?? undefined, page: b.page ?? undefined, createdAt: now(),
       };
     } else {
+      if (table === 'workspace') throw bad('Workspace feedback needs a note.');
       const prompt = promptKind(b.prompt, true);
       if (typeof b.waited !== 'number' || !Number.isFinite(b.waited) || b.waited < 0 || b.waited > 86400) throw bad('waited must be seconds.');
       r = { id: store.newId(), kind: 'hang', player: p.name, key: reportKey(b.key), prompt, waited: Math.round(b.waited), table, createdAt: now() };

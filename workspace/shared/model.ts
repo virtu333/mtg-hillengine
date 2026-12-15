@@ -240,7 +240,8 @@ export interface Match {
  * A game table report. A "hang" (the default, from before kinds) comes from the
  * Phase client's watchdog: a prompt waited on the player with nothing on screen
  * to answer it. A "player" report is someone pressing Report a problem: their
- * note plus what their own screen showed (no hidden information).
+ * note plus what their own screen showed (no hidden information). Feedback
+ * from workspace pages is a "player" report with table "workspace" and the page.
  */
 export interface TableReport {
   id: Id;
@@ -252,7 +253,9 @@ export interface TableReport {
   prompt?: string;
   /** Hang only: how long it had been waiting when reported, in seconds. */
   waited?: number;
-  table: 'new' | 'phase';
+  table: 'new' | 'phase' | 'workspace';
+  /** Workspace feedback: the page it was sent from (the hash route). */
+  page?: string;
   /** Player reports: the note, turn and step, the last lines of that player's log, client build, game mode. */
   note?: string;
   turn?: number;
