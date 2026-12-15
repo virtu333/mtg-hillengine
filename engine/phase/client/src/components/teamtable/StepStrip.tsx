@@ -51,7 +51,7 @@ interface StepStripProps {
 /** Turn label, the steps with the current one lit and your stops as dots, and Stops. */
 export function StepStrip({ myTurn, turnLabel, top, left, right }: StepStripProps) {
   const phase = useGameStore((s) => s.gameState?.phase);
-  // CR 702.40a: the engine's table-wide storm count, shown once anyone has one.
+  // CR 702.40a: the engine's table-wide storm count, in plain words, once it can matter.
   const storm = useGameStore((s) => s.gameState?.derived?.storm_count ?? 0);
   const stops = usePreferencesStore((s) => s.phaseStops);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
@@ -61,7 +61,7 @@ export function StepStrip({ myTurn, turnLabel, top, left, right }: StepStripProp
     <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
       <span style={{ fontSize: 12, color: "var(--tt-muted)", whiteSpace: "nowrap" }}>
         {turnLabel}
-        {storm > 0 ? ` · storm ${storm}` : ""}
+        {storm > 1 ? ` · ${storm} spells cast this turn` : ""}
       </span>
       <div className="tt-strip">
         {STRIP.map((s, i) => (
