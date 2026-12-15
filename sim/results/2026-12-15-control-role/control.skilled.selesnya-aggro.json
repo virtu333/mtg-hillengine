@@ -1,0 +1,98 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "9fe597d881de46a29920a405e09e22cc9cd2c149"
+  },
+  "label": "exploratory simulation",
+  "board": "none",
+  "studies": [
+    {
+      "id": "ca2c6cbd397141d0",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "selesnya-aggro",
+        "hash": "eb6376808a17",
+        "pilot": "skilled",
+        "list": "# selesnya-aggro: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe). Metagame share 6.0%. Goldfish calls it \"Selesnya Aggro\".\n# The site's featured list for the archetype, not a specific player's.\n2 Abandoned Air Temple\n4 Ambitious Augmenter\n4 Bejeweled Warg\n2 Brightglass Gearhulk\n6 Forest\n1 Guiding Hydra\n4 Hushwood Verge\n4 Llanowar Elves\n2 Meltstrider's Resolve\n4 Michelangelo, Weirdness to 11\n2 Multiversal Passage\n4 Ouroboroid\n4 Pawpatch Recruit\n2 Plains\n4 Practiced Offense\n2 Seam Rip\n3 Starting Town\n2 Surrak, Elusive Hunter\n4 Temple Garden\n\nsideboard\n1 Brightglass Gearhulk\n3 Clarion Conqueror\n4 Doorkeeper Thrull\n1 Erode\n2 Leatherhead, Swamp Stalker\n2 Sheltered by Ghosts\n1 Skateboard\n1 Surrak, Elusive Hunter\n",
+        "unverified": [
+          {
+            "name": "Ambitious Augmenter",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          }
+        ]
+      },
+      "base_seed": 236610016774097,
+      "pairs": 600,
+      "unit": "game1",
+      "games": {
+        "w": 390,
+        "l": 810,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.325,
+        "lo": 0.29933474987467384,
+        "hi": 0.3506652501253262
+      },
+      "unresolved_range": [
+        0.325,
+        0.325
+      ],
+      "on_play": {
+        "w": 233,
+        "l": 367,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 157,
+        "l": 443,
+        "d": 0
+      },
+      "game1": {
+        "w": 390,
+        "l": 810,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.359166666666667,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "3 cards across the two decks are not verified."
+      ],
+      "digest": "f4e887c7148c6c97a3da068daa2e5202ba8cdc801df50eb57cf332ab8692ca37",
+      "replay_check": "skipped (--replay-pairs 0)",
+      "seconds": 174.93816715799983
+    }
+  ],
+  "controls": [],
+  "seconds": 46.944016993
+}

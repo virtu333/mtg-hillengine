@@ -1,0 +1,109 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "9fe597d881de46a29920a405e09e22cc9cd2c149"
+  },
+  "label": "exploratory simulation",
+  "board": "none",
+  "studies": [
+    {
+      "id": "91baaced74a187aa",
+      "a": {
+        "name": "4c-control",
+        "hash": "cdf69a0fd38d",
+        "pilot": "skilled-noR",
+        "list": "# 4c-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-4c-control-woe). Metagame share 9.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Consult the Star Charts\n1 Cori Mountain Monastery\n2 Day of Judgment\n2 Fire Magic\n2 Flashback\n2 Gloomlake Verge\n1 Godless Shrine\n4 Great Hall of the Biblioplex\n2 Hallowed Fountain\n4 Inevitable Defeat\n1 Island\n4 Jeskai Revelation\n1 Mistrise Village\n1 Multiversal Passage\n3 No More Lies\n1 Plains\n3 Sacred Foundry\n2 Sear\n2 Shattered Sanctum\n3 Spell Snare\n4 Steam Vents\n4 Stock Up\n1 Stormcarved Coast\n1 Sunbillow Verge\n1 Sundown Pass\n4 Tablet of Discovery\n2 Together as One\n\nsideboard\n2 Beza, the Bounding Spring\n2 Day of Judgment\n2 Emeritus of Ideation\n1 Fire Magic\n2 Flashfreeze\n2 Negate\n1 Outrageous Robbery\n2 Strategic Betrayal\n1 Thor, God of Thunder\n",
+        "unverified": [
+          {
+            "name": "Sundown Pass",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "izzet-prowess",
+        "hash": "d6b6be4c1aa6",
+        "pilot": "skilled-noR",
+        "list": "# izzet-prowess: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-izzet-prowess-woe). Metagame share 1.9%.\n# The site's featured list for the archetype, not a specific player's.\n4 Ancestral Anger\n1 Balmor, Battlemage Captain\n4 Callous Sell-Sword\n2 Drake Hatcher\n4 Elusive Otter\n4 Full Bore\n2 Mountain\n1 Multiversal Passage\n3 Opt\n4 Pompous Battlemage\n4 Riverpyre Verge\n3 Secret Identity\n4 Sleight of Hand\n4 Slickshot Show-Off\n4 Spirebluff Canal\n4 Starting Town\n4 Steam Vents\n4 Wild Ride\n\nsideboard\n2 Burst Lightning\n2 Colorstorm Stallion\n3 Into the Flood Maw\n1 Octopus Form\n3 Quantum Riddler\n1 Sear\n1 Soul-Guide Lantern\n2 Spell Pierce\n",
+        "unverified": [
+          {
+            "name": "Ancestral Anger",
+            "status": "unchecked"
+          },
+          {
+            "name": "Balmor, Battlemage Captain",
+            "status": "unchecked"
+          },
+          {
+            "name": "Callous Sell-Sword",
+            "status": "unchecked"
+          },
+          {
+            "name": "Drake Hatcher",
+            "status": "unchecked"
+          },
+          {
+            "name": "Full Bore",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 142655023482833,
+      "pairs": 600,
+      "unit": "game1",
+      "games": {
+        "w": 542,
+        "l": 658,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.45166666666666666,
+        "lo": 0.42361872310885307,
+        "hi": 0.47971461022448025
+      },
+      "unresolved_range": [
+        0.45166666666666666,
+        0.45166666666666666
+      ],
+      "on_play": {
+        "w": 292,
+        "l": 308,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 250,
+        "l": 350,
+        "d": 0
+      },
+      "game1": {
+        "w": 542,
+        "l": 658,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 13.5725,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "6 cards across the two decks are not verified."
+      ],
+      "digest": "0bb1d70a7cecd874298557a54ae341129c447b22f0a7c65b7edcf762f8335b04",
+      "replay_check": "skipped (--replay-pairs 0)",
+      "seconds": 205.20666885299985
+    }
+  ],
+  "controls": [],
+  "seconds": 53.478421131
+}
