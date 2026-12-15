@@ -460,4 +460,8 @@ cd PHASE_DIR && ./scripts/gen-card-data.sh        # ~25 min, release build
 python3 -I harness/phase/coverage.py PHASE_DIR harness/data/standard-names-2026-12-01.txt TRK workspace/seed/decks/*.txt
 python3 -I harness/card-trust/build_phase.py PHASE_DIR
 python3 -I harness/card-trust/build_phase.py --check
+python3 -I harness/card-trust/build_gaps.py PHASE_DIR   # workspace/seed/card-gaps.json; no CI check, so rerun after card fixes
 ```
+
+A new serialized field or enum variant in game state or card data also needs a
+record in `engine/phase/protocol/changes/<uuid4>.json` (surfaces `full`, `wire`).
