@@ -125,7 +125,20 @@ export interface OpenGame {
   joiner?: string;
   joinerVersionId?: Id;
   joinedAt?: string;
+  /** When the game began, and when its result was filed. A started game with no result yet can be rejoined. */
+  startedAt?: string;
+  filedAt?: string;
   createdAt: string;
+}
+
+/** A started teammate game of this player's that has no result yet: it can be picked up again. */
+export interface GameInProgress {
+  id: string;
+  opponent: string;
+  match: 'bo1' | 'bo3';
+  mode: PlayIntent['mode'];
+  assist: AssistMode;
+  startedAt: string;
 }
 
 /** A lobby row as the workspace shows it. The host's deck is left out under closed lists. */

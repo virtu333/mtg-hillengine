@@ -96,13 +96,23 @@ fn prompt(waiting: &WaitingFor) -> (Vec<ObjectId>, usize) {
             min_count,
             up_to,
             ..
-        } => (cards.clone(), if *up_to { *min_count } else { (*min_count).max(1) }),
+        } => (
+            cards.clone(),
+            if *up_to {
+                *min_count
+            } else {
+                (*min_count).max(1)
+            },
+        ),
         WaitingFor::DigChoice {
             selectable_cards,
             keep_count,
             up_to,
             ..
-        } => (selectable_cards.clone(), if *up_to { 0 } else { *keep_count }),
+        } => (
+            selectable_cards.clone(),
+            if *up_to { 0 } else { *keep_count },
+        ),
         other => panic!("expected a selection prompt, got {other:?}"),
     }
 }
@@ -115,7 +125,9 @@ fn empty_choice_is_refused(runner: &mut GameRunner) {
     assert!(selectable.len() >= 2, "{before:?}");
     assert_eq!(min, 1, "one card must be taken: {before:?}");
     assert!(
-        runner.act(GameAction::SelectCards { cards: vec![] }).is_err(),
+        runner
+            .act(GameAction::SelectCards { cards: vec![] })
+            .is_err(),
         "an empty choice is refused"
     );
     assert_eq!(runner.state().waiting_for, before, "the prompt stays");
@@ -160,7 +172,10 @@ fn speak_secrets_takes_the_only_hit() {
         &["Island", "Opt", "Grizzly Bears", "Forest"],
     );
     let waiting = cast_and_resolve(&mut runner, spell);
-    assert!(matches!(waiting, WaitingFor::Priority { .. }), "{waiting:?}");
+    assert!(
+        matches!(waiting, WaitingFor::Priority { .. }),
+        "{waiting:?}"
+    );
     assert_eq!(zone(&runner, library[1]), Zone::Hand);
 }
 
@@ -178,7 +193,10 @@ fn speak_secrets_with_no_hit_asks_nothing() {
         &["Island", "Faerie Mastermind", "Grizzly Bears", "Forest"],
     );
     let waiting = cast_and_resolve(&mut runner, spell);
-    assert!(matches!(waiting, WaitingFor::Priority { .. }), "{waiting:?}");
+    assert!(
+        matches!(waiting, WaitingFor::Priority { .. }),
+        "{waiting:?}"
+    );
     for card in &library {
         assert_eq!(zone(&runner, *card), Zone::Graveyard);
     }
@@ -197,7 +215,10 @@ fn free_the_fae_takes_a_faerie_creature() {
         &["Island", "Faerie Mastermind", "Grizzly Bears", "Forest"],
     );
     let waiting = cast_and_resolve(&mut runner, spell);
-    assert!(matches!(waiting, WaitingFor::Priority { .. }), "{waiting:?}");
+    assert!(
+        matches!(waiting, WaitingFor::Priority { .. }),
+        "{waiting:?}"
+    );
     assert_eq!(zone(&runner, library[1]), Zone::Hand);
 }
 
@@ -279,7 +300,10 @@ fn hit_it_with_no_land_mills_all_five() {
         library,
     } = board("Hit It!", &["Opt", "Shock", "Opt", "Shock", "Opt"]);
     let waiting = cast_and_resolve(&mut runner, spell);
-    assert!(matches!(waiting, WaitingFor::Priority { .. }), "{waiting:?}");
+    assert!(
+        matches!(waiting, WaitingFor::Priority { .. }),
+        "{waiting:?}"
+    );
     for card in &library {
         assert_eq!(zone(&runner, *card), Zone::Graveyard);
     }

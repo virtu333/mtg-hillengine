@@ -1363,6 +1363,12 @@ struct Cli {
     #[arg(long, env = "PHASE_FIXED_STOPS", value_parser = clap::builder::BoolishValueParser::new())]
     fixed_stops: bool,
 
+    /// How long a player who left a started game keeps their seat, in seconds,
+    /// before the game ends without them. Fork default: one day, so a team match
+    /// can be left and picked up again later (upstream: 120).
+    #[arg(long, env = "PHASE_RECONNECT_GRACE_SECS", default_value_t = 24 * 60 * 60)]
+    reconnect_grace_secs: u64,
+
     /// Under fixed stops, the earliest a player's answer to an opposing spell
     /// or ability is applied, in milliseconds after their window opened, so
     /// the speed of a pass tells the opponent nothing (`server_core::pass_hold`).
@@ -3442,7 +3448,11 @@ async fn serve() {
     let mut session_manager = if cli.single_user {
         SessionManager::single_user(Duration::from_secs(10 * 365 * 24 * 60 * 60))
     } else {
-        SessionManager::new()
+        let mut manager = SessionManager::new();
+        manager.reconnect = server_core::reconnect::ReconnectManager::new(Duration::from_secs(
+            cli.reconnect_grace_secs,
+        ));
+        manager
     };
     // Every session this manager creates or restores gets this cache
     // (`SessionManager`/`GameSession` re-stamp it, same lifecycle as

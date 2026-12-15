@@ -121,7 +121,10 @@ fn picard_searched_spacecraft_enters_with_seven_charge_counters() {
 
     assert_eq!(runner.state().objects[&craft].zone, Zone::Battlefield);
     assert_eq!(
-        runner.state().objects[&craft].counters.get(&CounterType::Generic("charge".into())).copied(),
+        runner.state().objects[&craft]
+            .counters
+            .get(&CounterType::Generic("charge".into()))
+            .copied(),
         Some(7)
     );
     for officer in &officers {
@@ -151,7 +154,12 @@ fn mccoy_board() -> (GameRunner, ObjectId, ObjectId, ObjectId) {
 
 /// Destroy `victim` with a state-based death (lethal damage).
 fn kill(runner: &mut GameRunner, victim: ObjectId) {
-    runner.state_mut().objects.get_mut(&victim).unwrap().damage_marked = 10;
+    runner
+        .state_mut()
+        .objects
+        .get_mut(&victim)
+        .unwrap()
+        .damage_marked = 10;
     // The next priority check runs state-based actions (CR 704.3) through the
     // engine's own pipeline, delayed triggers included.
     runner.act(GameAction::PassPriority).expect("pass");
@@ -190,7 +198,10 @@ fn mccoy_returns_the_protected_creature_at_the_next_end_step() {
         .expect("the bear came back");
     assert_eq!(runner.state().objects[&returned].controller, P0);
     assert_eq!(
-        runner.state().objects[&returned].counters.get(&CounterType::Plus1Plus1).copied(),
+        runner.state().objects[&returned]
+            .counters
+            .get(&CounterType::Plus1Plus1)
+            .copied(),
         Some(1)
     );
     assert_ne!(runner.state().objects[&in_graveyard].zone, Zone::Graveyard);
@@ -217,7 +228,10 @@ fn mccoy_returns_an_opponents_creature_to_its_owner() {
         .expect("the opponent's bear came back");
     assert_eq!(runner.state().objects[&returned].controller, P1);
     assert_eq!(
-        runner.state().objects[&returned].counters.get(&CounterType::Plus1Plus1).copied(),
+        runner.state().objects[&returned]
+            .counters
+            .get(&CounterType::Plus1Plus1)
+            .copied(),
         Some(1)
     );
 }
@@ -398,8 +412,6 @@ fn overlord_makes_everywhere_with_every_basic_land_type() {
     }
 }
 
-
-
 // ---------------------------------------------------------------------------
 // Oscorp Industries
 // ---------------------------------------------------------------------------
@@ -414,7 +426,12 @@ fn oscorp_in_graveyard(discarded: bool) -> (GameRunner, ObjectId) {
     let mut runner = scenario.build();
     if discarded {
         let turn = runner.state().turn_number;
-        runner.state_mut().objects.get_mut(&oscorp).unwrap().discarded_turn = Some(turn);
+        runner
+            .state_mut()
+            .objects
+            .get_mut(&oscorp)
+            .unwrap()
+            .discarded_turn = Some(turn);
     }
     (runner, oscorp)
 }
@@ -435,7 +452,10 @@ fn play_land(runner: &mut GameRunner, land: ObjectId) -> bool {
 fn oscorp_plays_from_graveyard_after_a_discard() {
     let (mut runner, oscorp) = oscorp_in_graveyard(true);
     let life = runner.life(P0);
-    assert!(play_land(&mut runner, oscorp), "the discarded land is playable");
+    assert!(
+        play_land(&mut runner, oscorp),
+        "the discarded land is playable"
+    );
     resolve_stack(&mut runner, None, None);
     let land = &runner.state().objects[&oscorp];
     assert_eq!(land.zone, Zone::Battlefield);
@@ -453,7 +473,12 @@ fn oscorp_without_a_discard_this_turn_stays_in_the_graveyard() {
 
     let (mut runner, oscorp) = oscorp_in_graveyard(false);
     let last_turn = runner.state().turn_number.saturating_sub(1);
-    runner.state_mut().objects.get_mut(&oscorp).unwrap().discarded_turn = Some(last_turn);
+    runner
+        .state_mut()
+        .objects
+        .get_mut(&oscorp)
+        .unwrap()
+        .discarded_turn = Some(last_turn);
     assert!(!play_land(&mut runner, oscorp));
 }
 
@@ -467,7 +492,12 @@ fn oscorp_needs_an_unused_land_drop() {
     let mountain = scenario.add_real_card(P0, "Mountain", Zone::Hand, db);
     let mut runner = scenario.build();
     let turn = runner.state().turn_number;
-    runner.state_mut().objects.get_mut(&oscorp).unwrap().discarded_turn = Some(turn);
+    runner
+        .state_mut()
+        .objects
+        .get_mut(&oscorp)
+        .unwrap()
+        .discarded_turn = Some(turn);
     assert!(play_land(&mut runner, mountain), "the land drop is used");
     assert!(!play_land(&mut runner, oscorp));
     assert_eq!(runner.state().objects[&oscorp].zone, Zone::Graveyard);

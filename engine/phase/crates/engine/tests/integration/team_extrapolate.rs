@@ -16,9 +16,7 @@ use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
 use engine::game::visibility::filter_state_for_viewer;
 use engine::types::actions::{GameAction, OutsideGameSelection};
-use engine::types::game_state::{
-    CastPaymentMode, OutsideGamePickStep, PlayerDeckPool, WaitingFor,
-};
+use engine::types::game_state::{CastPaymentMode, OutsideGamePickStep, PlayerDeckPool, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{ManaType, ManaUnit};
 use engine::types::phase::Phase;
@@ -182,7 +180,10 @@ fn caster_reveals_two_and_the_opponent_picks_the_card_that_goes_to_hand() {
         .expect("the opponent picks Negate");
 
     assert_eq!(hand_names(&runner, 0), ["Negate"]);
-    assert!(hand_names(&runner, 1).is_empty(), "nothing goes to the chooser");
+    assert!(
+        hand_names(&runner, 1).is_empty(),
+        "nothing goes to the chooser"
+    );
     let negate = runner.state().players[0].hand[0];
     assert_eq!(runner.state().objects[&negate].owner, P0);
     assert_eq!(
@@ -222,7 +223,11 @@ fn fewer_than_two_names_outside_the_game_does_nothing() {
         matches!(waiting, WaitingFor::Priority { .. }),
         "no two different names can be revealed, got {waiting:?}"
     );
-    assert!(hand_names(&runner, 0).is_empty(), "hand: {:?}", hand_names(&runner, 0));
+    assert!(
+        hand_names(&runner, 0).is_empty(),
+        "hand: {:?}",
+        hand_names(&runner, 0)
+    );
     assert_eq!(sideboard_counts(&runner), [3]);
 }
 

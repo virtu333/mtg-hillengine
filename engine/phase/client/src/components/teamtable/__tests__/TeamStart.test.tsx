@@ -7,6 +7,7 @@ import { ACTIVE_DECK_KEY, ACTIVE_GAME_KEY } from "../../../constants/storage.ts"
 import { WS_SESSION_STORAGE_KEY } from "../../../services/multiplayerSession.ts";
 import { useMultiplayerStore, type LobbySource } from "../../../stores/multiplayerStore.ts";
 import { findUnfinishedGame, joinable, TeamStart } from "../TeamStart.tsx";
+import { rememberGameAddress } from "../gameAddress.ts";
 
 vi.mock("../../../constants/storage.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../constants/storage.ts")>()),
@@ -196,6 +197,21 @@ describe("team start page with a game in progress", () => {
     expect((await screen.findByTestId("where")).textContent).toBe("/game/g-1?mode=host");
   });
 
+  it("goes back with the address the game was opened with, and gives up the lobby seat it was taking", async () => {
+    rememberGameAddress("g-1", "?mode=join&code=ABC123&assist=off");
+    const calls: { url: string; body: string }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: String(init?.body ?? "") });
+      return new Response("{}", { headers: { "content-type": "application/json" } });
+    }));
+    show("vs=teammate&match=bo3&join=XYZ789");
+    fireEvent.click(await screen.findByRole("button", { name: "Go back to it" }));
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-1?mode=join&code=ABC123&assist=off");
+    expect(calls).toEqual([{ url: "/api/auth/lobby/leave", body: JSON.stringify({ code: "XYZ789" }) }]);
+    vi.unstubAllGlobals();
+    localStorage.removeItem("team-game-address");
+  });
+
   it("starts the new game when asked", async () => {
     show("vs=goldfish&match=bo1");
     fireEvent.click(await screen.findByRole("button", { name: "Start the new game" }));
@@ -206,5 +222,31 @@ describe("team start page with a game in progress", () => {
     const session = JSON.parse(localStorage.getItem(WS_SESSION_STORAGE_KEY)!);
     localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({ ...session, terminalOnly: true }));
     expect(await findUnfinishedGame()).toBeNull();
+  });
+});
+
+describe("team start page from the workspace's Rejoin link", () => {
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem(ACTIVE_GAME_KEY);
+    localStorage.removeItem(WS_SESSION_STORAGE_KEY);
+  });
+
+  it("goes straight back to the game", async () => {
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-2", mode: "online", difficulty: "" }));
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "ABC123",
+      playerToken: "t",
+      fullKey: { game_code: "ABC123", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    show("resume=1");
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-2?mode=host");
+  });
+
+  it("says so when this browser has no game", async () => {
+    show("resume=1");
+    expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
   });
 });

@@ -3945,7 +3945,8 @@ fn parse_for_each_clause_with_they_controller(
                         id: crate::types::identifiers::TrackedSetId(0),
                     },
                     TargetFilter::Typed(
-                        TypedFilter::card().properties(vec![FilterProp::InZone { zone: Zone::Exile }]),
+                        TypedFilter::card()
+                            .properties(vec![FilterProp::InZone { zone: Zone::Exile }]),
                     ),
                 ],
             },

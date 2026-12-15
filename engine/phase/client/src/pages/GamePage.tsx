@@ -253,6 +253,7 @@ import {
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
+import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
@@ -521,7 +522,8 @@ export function GamePage() {
         const myId = useMultiplayerStore.getState().activePlayerId ?? 0;
         const oppId = myId === 0 ? 1 : 0;
         useMultiplayerStore.getState().setPlayerDisconnected(oppId);
-        useMultiplayerStore.getState().showToast(
+        // Team builds wait a day for the seat; the table's own notice says so (OpponentAway).
+        if (!isTeamMode()) useMultiplayerStore.getState().showToast(
           t("gamePage.toasts.playerDisconnected", { name: getOpponentDisplayName(oppId) }),
           {
             countdownSeconds: event.graceSeconds,
@@ -2327,7 +2329,10 @@ function GamePageContent({
             of the game screen. P2P games use `DisconnectChoiceDialog` +
             `PausedBanner` instead (see adapter §4).
           */}
-          {opponentDisconnected && !pauseReason && (
+          {opponentDisconnected && !pauseReason && !gameOver && isTeamMode() && (
+            <OpponentAway name={getOpponentDisplayName(playerId === 0 ? 1 : 0)} />
+          )}
+          {opponentDisconnected && !pauseReason && !gameOver && !isTeamMode() && (
             <div className="fixed inset-0 z-50 flex items-center justify-center">
               <div className="absolute inset-0 bg-black/60" />
               <div className="relative z-10 w-full max-w-sm rounded-[12px] border border-yellow-400/30 bg-[#0b1020] p-6 text-center shadow-[0_18px_48px_rgba(0,0,0,0.48)]">

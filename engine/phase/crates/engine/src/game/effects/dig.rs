@@ -293,9 +293,7 @@ pub fn resolve(
     // Hit It!) does as much as it can: the rest are routed with no prompt. The
     // same deterministic resolver, with nothing kept, does exactly that.
     let nothing_to_pick = selectable_cards.is_empty() && !is_up_to;
-    if (raw_keep_num == u32::MAX as usize || nothing_to_pick)
-        && !is_up_to
-        && second_keep.is_none()
+    if (raw_keep_num == u32::MAX as usize || nothing_to_pick) && !is_up_to && second_keep.is_none()
     {
         if let Some(dest) = kept_dest {
             if reveal_kept {

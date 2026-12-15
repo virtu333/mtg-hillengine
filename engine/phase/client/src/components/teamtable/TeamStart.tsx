@@ -10,8 +10,9 @@ import { captureLaunchDeck, submitParsedDeck } from "../../services/deckSubmissi
 import { clearWsSession, loadWsSession } from "../../services/multiplayerSession.ts";
 import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
-import { teamProfileName } from "../../stores/teamIdentity.ts";
+import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
+import { gameAddress } from "./gameAddress.ts";
 import "./teamTable.css";
 import "./teamStart.css";
 
@@ -41,6 +42,21 @@ async function lobbyCheckIn(id: string, status: "waiting" | "started" | "closed"
     return res.ok ? ((await res.json()) as LobbyCheckIn) : null;
   } catch {
     return null;
+  }
+}
+
+/** Give up the seat this player was joining in a workspace lobby game (team sign-in only). */
+async function lobbyLeave(code: string): Promise<void> {
+  try {
+    await fetch("/api/auth/lobby/leave", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code }),
+      keepalive: true,
+    });
+  } catch {
+    /* the claim lapses on its own */
   }
 }
 
@@ -146,8 +162,10 @@ export async function findUnfinishedGame(): Promise<Unfinished | null> {
   return { meta, against: `${who} · turn ${state.turn_number}` };
 }
 
-/** The game page for a saved game, as Phase's own Resume Game opens it. */
+/** The game page for a saved game: the address it was opened with, else as Phase's own Resume Game opens it. */
 function resumeRoute(meta: ActiveGameMeta): string {
+  const opened = gameAddress(meta.id);
+  if (opened) return opened;
   return meta.mode === "online"
     ? `/game/${meta.id}?mode=host`
     : `/game/${meta.id}?mode=ai&difficulty=${encodeURIComponent(meta.difficulty)}`;
@@ -160,6 +178,9 @@ function resumeRoute(meta: ActiveGameMeta): string {
  */
 export function TeamStart() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // The workspace's Rejoin link: /start?resume=1 goes straight back to the game.
+  const resume = params.get("resume") === "1";
   const [unfinished, setUnfinished] = useState<Unfinished | null | undefined>(undefined);
   const [startNew, setStartNew] = useState(false);
   useEffect(() => {
@@ -169,13 +190,37 @@ export function TeamStart() {
       live = false;
     };
   }, []);
+  const back = useCallback((meta: ActiveGameMeta) => {
+    // This page was opened for a new lobby game: give it up so it doesn't hold a listing or a seat.
+    const lobbyId = params.get("lobby");
+    const joinCode = params.get("join");
+    if (lobbyId) void lobbyCheckIn(lobbyId, "closed", true);
+    if (joinCode && LOBBY_CODE.test(joinCode)) void lobbyLeave(joinCode);
+    useGameStore.setState({ gameId: meta.id });
+    navigate(resumeRoute(meta), { replace: true });
+  }, [navigate, params]);
+  useEffect(() => {
+    if (resume && unfinished) back(unfinished.meta);
+  }, [resume, unfinished, back]);
 
-  if (unfinished === undefined) return <main className="tt tt-start" />;
+  if (unfinished === undefined || (resume && unfinished)) return <main className="tt tt-start" />;
+  if (resume) {
+    const workspace = teamWorkspaceUrl();
+    return (
+      <main className="tt tt-start">
+        <div className="tt-start-box">
+          <h1>This browser has no game to go back to</h1>
+          <p className="tt-start-sub">The game has ended, or it was played in another browser. Open it from that browser.</p>
+          {workspace && (
+            <div className="tt-start-foot">
+              <a className="tt-btn tt-quiet" href={workspace}>Back to the workspace</a>
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
   if (!unfinished || startNew) return <TeamStartFlow />;
-  const back = () => {
-    useGameStore.setState({ gameId: unfinished.meta.id });
-    navigate(resumeRoute(unfinished.meta), { replace: true });
-  };
   return (
     <main className="tt tt-start">
       <div className="tt-start-box">
@@ -184,7 +229,7 @@ export function TeamStart() {
           {unfinished.against}. {unfinished.meta.mode === "online" ? "Starting a new game leaves it." : "Starting a new game replaces it."}
         </p>
         <div className="tt-start-foot">
-          <button type="button" className="tt-btn tt-go" onClick={back}>Go back to it</button>
+          <button type="button" className="tt-btn tt-go" onClick={() => back(unfinished.meta)}>Go back to it</button>
           <button type="button" className="tt-btn tt-quiet" onClick={() => setStartNew(true)}>Start the new game</button>
         </div>
       </div>

@@ -138,6 +138,21 @@ describe('lobby', () => {
     expect((await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id })).json.error).toMatch(/has started/);
   });
 
+  it('a joiner who goes back to another game gives the seat up at once', async () => {
+    const h = await host(sam);
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    expect((await call(bo, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id })).json.error).toMatch(/Ana is already joining/);
+    // Only the joiner can give it up.
+    await call(bo, 'POST', '/api/auth/lobby/leave', { code });
+    expect((await lobby(sam))[0].state).toBe('joining');
+    expect((await call(ana, 'POST', '/api/auth/lobby/leave', { code })).status).toBe(200);
+    expect((await lobby(sam))[0].state).toBe('waiting');
+    expect((await call(bo, 'POST', '/api/play', { versionId: thirdV, opponent: 'teammate', join: id })).status).toBe(200);
+  });
+
   it('joining closes the joiner own open game', async () => {
     const mine = await host(ana);
     await checkIn(ana, mine.json.game.id);
@@ -164,6 +179,30 @@ describe('lobby', () => {
     const s = store.get<any>('sessions', r.json.sessionId);
     expect(s.mode).toBe('counted');
     expect(store.get<any>('openGames', h.json.game.id).status).toBe('started');
+  });
+
+  it('lists a started game without a result for both players until it is filed or a day has passed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+    const inProgress = async (jar: Jar) => (await call(jar, 'GET', '/api/lobby/in-progress')).json as any[];
+    const h = await host(sam, { match: 'bo3', mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    expect(await inProgress(sam)).toEqual([]);
+    await checkIn(sam, id, 'started');
+    expect(await inProgress(sam)).toEqual([{ id, opponent: 'Ana', match: 'bo3', mode: 'counted', assist: 'practice', startedAt: '2026-12-15T10:00:00.000Z' }]);
+    expect((await inProgress(ana)).map((g) => g.opponent)).toEqual(['Sam']);
+    expect(await inProgress(bo)).toEqual([]);
+    // A day later the game server has given the seat up, so it no longer shows.
+    vi.setSystemTime(new Date('2026-12-16T10:01:00Z'));
+    expect(await inProgress(sam)).toEqual([]);
+    // Filed: gone too.
+    vi.setSystemTime(new Date('2026-12-15T11:00:00Z'));
+    expect(await inProgress(ana)).toHaveLength(1);
+    expect((await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team)).status).toBe(201);
+    expect(await inProgress(ana)).toEqual([]);
   });
 
   it('files a lobby match under the host question, and as practice when a seat played another list', async () => {

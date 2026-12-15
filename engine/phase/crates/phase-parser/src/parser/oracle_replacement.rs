@@ -4,7 +4,9 @@ use std::str::FromStr;
 
 use crate::parser::oracle_nom::error::{oracle_err, OracleError, OracleResult};
 use nom::branch::alt;
-use nom::bytes::complete::{is_not, tag, tag_no_case, take_till, take_until, take_while, take_while1};
+use nom::bytes::complete::{
+    is_not, tag, tag_no_case, take_till, take_until, take_while, take_while1,
+};
 use nom::character::complete::{anychar, char, multispace0, multispace1};
 use nom::combinator::{
     all_consuming, cond, eof, map, map_opt, map_parser, not, opt, peek, recognize, rest, value,
@@ -3729,8 +3731,8 @@ fn parse_clone_replacement(
 /// on it." Leading sentence punctuation and the closing period are consumed.
 fn parse_copied_counters_entry_rider(input: &str) -> OracleResult<'_, ()> {
     let (rest, _) = take_while(|c: char| c == '.' || c == ' ').parse(input)?;
-    let (rest, _) = tag("if you do, it enters with additional counters on it equal to ")
-        .parse(rest)?;
+    let (rest, _) =
+        tag("if you do, it enters with additional counters on it equal to ").parse(rest)?;
     let (rest, _) = tag("the same number and kinds of counters the copied ").parse(rest)?;
     let (rest, _) = alt((tag("permanent"), tag("creature"), tag("artifact"))).parse(rest)?;
     let (rest, _) = tag(" has on it").parse(rest)?;

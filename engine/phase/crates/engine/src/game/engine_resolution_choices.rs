@@ -17,9 +17,9 @@ use crate::types::game_state::{
     ActionResult, BatchCompletion, CastOfferKind, ChangeZoneCountPolicy, ChosenDamageSource,
     ContinuationXAnnouncement, CopyChosenSelection, CostResume, GameState,
     LibraryPlacementContinuation, ManaAmountComposition, OutsideGameChoiceEntry,
-    OutsideGameChoiceSource, OutsideGamePickStep, PayCostKind,
-    PayableResource, PendingContinuation, PendingPlayerScopeSacrificeCompletion,
-    PersistentAxisMaterialization, WaitingFor, ZoneOpponentChooserPurpose,
+    OutsideGameChoiceSource, OutsideGamePickStep, PayCostKind, PayableResource,
+    PendingContinuation, PendingPlayerScopeSacrificeCompletion, PersistentAxisMaterialization,
+    WaitingFor, ZoneOpponentChooserPurpose,
 };
 use crate::types::identifiers::{ObjectId, TrackedSetId};
 use crate::types::resolved_commands::{
@@ -7476,11 +7476,12 @@ pub(super) fn handle_resolution_choice(
             if let Some(OutsideGamePickStep::RevealForOpponent { chooser }) = pick_step {
                 let mut revealed = Vec::with_capacity(selections.len());
                 for selection in &selections {
-                    let entry = outside_game_selection_entry(&choices, selection).ok_or_else(|| {
-                        EngineError::InvalidAction(
-                            "Selected card not in outside-game choices".to_string(),
-                        )
-                    })?;
+                    let entry =
+                        outside_game_selection_entry(&choices, selection).ok_or_else(|| {
+                            EngineError::InvalidAction(
+                                "Selected card not in outside-game choices".to_string(),
+                            )
+                        })?;
                     revealed.push(OutsideGameChoiceEntry {
                         source: entry.source.clone(),
                         count: 1,
@@ -7488,9 +7489,9 @@ pub(super) fn handle_resolution_choice(
                     });
                 }
                 if revealed.is_empty() {
-                    return Ok(ResolutionChoiceOutcome::WaitingFor(finish_with_continuation(
-                        state, player, events,
-                    )));
+                    return Ok(ResolutionChoiceOutcome::WaitingFor(
+                        finish_with_continuation(state, player, events),
+                    ));
                 }
                 state.waiting_for = WaitingFor::OutsideGameChoice {
                     player: chooser,
@@ -7503,7 +7504,9 @@ pub(super) fn handle_resolution_choice(
                     distinct_names: false,
                     pick_step: Some(OutsideGamePickStep::OpponentPicks { recipient: player }),
                 };
-                return Ok(ResolutionChoiceOutcome::WaitingFor(state.waiting_for.clone()));
+                return Ok(ResolutionChoiceOutcome::WaitingFor(
+                    state.waiting_for.clone(),
+                ));
             }
             // CR 400.11b: the card comes in under its owner — the chooser only
             // picks it in the opponent's-pick step.
@@ -12593,27 +12596,29 @@ fn outside_game_selection_entry<'a>(
     choices: &'a [OutsideGameChoiceEntry],
     selection: &OutsideGameSelection,
 ) -> Option<&'a OutsideGameChoiceEntry> {
-    choices.iter().find(|choice| match (selection, &choice.source) {
-        (
-            OutsideGameSelection::Sideboard { sideboard_index },
-            OutsideGameChoiceSource::Sideboard {
-                sideboard_index: idx,
-                ..
-            },
-        ) => idx == sideboard_index,
-        (
-            OutsideGameSelection::FaceUpExile { object_id },
-            OutsideGameChoiceSource::FaceUpExile { object_id: oid },
-        ) => oid == object_id,
-        (
-            OutsideGameSelection::BoosterPack { pack_slot },
-            OutsideGameChoiceSource::BoosterPack {
-                pack_slot: slot, ..
-            },
-        ) => slot == pack_slot,
-        (OutsideGameSelection::Companion, OutsideGameChoiceSource::Companion { .. }) => true,
-        _ => false,
-    })
+    choices
+        .iter()
+        .find(|choice| match (selection, &choice.source) {
+            (
+                OutsideGameSelection::Sideboard { sideboard_index },
+                OutsideGameChoiceSource::Sideboard {
+                    sideboard_index: idx,
+                    ..
+                },
+            ) => idx == sideboard_index,
+            (
+                OutsideGameSelection::FaceUpExile { object_id },
+                OutsideGameChoiceSource::FaceUpExile { object_id: oid },
+            ) => oid == object_id,
+            (
+                OutsideGameSelection::BoosterPack { pack_slot },
+                OutsideGameChoiceSource::BoosterPack {
+                    pack_slot: slot, ..
+                },
+            ) => slot == pack_slot,
+            (OutsideGameSelection::Companion, OutsideGameChoiceSource::Companion { .. }) => true,
+            _ => false,
+        })
 }
 
 fn finish_with_continuation(

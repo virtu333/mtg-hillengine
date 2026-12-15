@@ -360,11 +360,8 @@ fn search_destination_entry_counters(full_lower: &str) -> Vec<(CounterType, Quan
             |(agreement, _, _)| matches!(agreement, PutAgreement::Bare),
         )
         .parse(input)?;
-        let (rest, counters) = preceded(
-            tag(" "),
-            super::lower::parse_enter_counters_clause_body,
-        )
-        .parse(rest)?;
+        let (rest, counters) =
+            preceded(tag(" "), super::lower::parse_enter_counters_clause_body).parse(rest)?;
         let (rest, _) = alt((
             value((), eof),
             value((), tag(".")),

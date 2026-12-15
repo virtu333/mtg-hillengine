@@ -7162,7 +7162,9 @@ fn parse_declared_creature_death_this_turn<'a>(
 fn starts_inline_delayed_trigger(text: &str) -> bool {
     let lower = text.to_lowercase();
     let tp = TextPair::new(text, &lower);
-    tag::<_, _, OracleError<'_>>("when ").parse(tp.lower).is_ok()
+    tag::<_, _, OracleError<'_>>("when ")
+        .parse(tp.lower)
+        .is_ok()
         && tp.find(", ").is_some_and(|comma| {
             let condition_text = &tp.lower["when ".len()..comma];
             parse_delayed_this_turn_head(tp).is_some()
@@ -7419,15 +7421,15 @@ fn parse_delayed_subject_filter(condition_text: &str, ctx: &mut ParseContext) ->
     let subject = (resolve_pronoun_declared_slot_anaphor(condition_text, ctx).is_some()
         || pronoun_names_sole_mode_target(condition_text, ctx))
     .then_some(TargetFilter::ParentTarget)
-        .or_else(|| scan_delayed_subject(condition_text))
-        .unwrap_or_else(|| {
-            ctx.push_diagnostic(OracleDiagnostic::TargetFallback {
-                context: "unrecognized delayed subject".into(),
-                text: condition_text.trim().into(),
-                line_index: 0,
-            });
-            TargetFilter::Any
+    .or_else(|| scan_delayed_subject(condition_text))
+    .unwrap_or_else(|| {
+        ctx.push_diagnostic(OracleDiagnostic::TargetFallback {
+            context: "unrecognized delayed subject".into(),
+            text: condition_text.trim().into(),
+            line_index: 0,
         });
+        TargetFilter::Any
+    });
 
     // CR 109.5 + CR 603.7d / CR 603.7e: "your" names the delayed ability's
     // controller — the controller of the creating spell (603.7d) or ability

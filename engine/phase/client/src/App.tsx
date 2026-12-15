@@ -1,6 +1,6 @@
 import { CardFoilClockProvider } from "./components/animation/cardVfx/CardFoilOverlay.tsx";
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Routes, Route, Outlet, useSearchParams } from "react-router";
+import { BrowserRouter, Navigate, Routes, Route, Outlet, useParams, useSearchParams } from "react-router";
 
 import { AppShell } from "./components/chrome/AppShell";
 import { AppToast } from "./components/chrome/AppToast";
@@ -26,6 +26,7 @@ import { applyDeckQueryParam, isTeamMode, START_PATH } from "./config/teamMode";
 import { teamClosedDecklists } from "./config/teamClosedDecklists";
 import { setClosedDecklistSource } from "./adapter/aiHandReading";
 import { applyTableQueryParam } from "./config/teamTable";
+import { rememberGameAddress } from "./components/teamtable/gameAddress";
 
 const GamePage = lazy(() =>
   import("./pages/GamePage").then((m) => ({ default: m.GamePage })),
@@ -62,7 +63,12 @@ function GamePresentationLayout() {
 
 function GameRouteElement() {
   const [searchParams] = useSearchParams();
+  const { id } = useParams();
   const mode = searchParams.get("mode");
+  // Team build: remember how this game was opened, so going back to it keeps its settings.
+  useEffect(() => {
+    if (isTeamMode() && id) rememberGameAddress(id, window.location.search);
+  }, [id]);
   const isP2PGame = mode === "p2p-host" || mode === "p2p-join";
 
   if (isP2PGame) return <GamePage />;

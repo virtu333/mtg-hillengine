@@ -13,7 +13,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, type GameInProgress, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
@@ -503,6 +503,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const LOBBY_CLAIM_MS = 120_000;
   /** Games that ended (started, closed, gone quiet) are kept this long for filing, then dropped. */
   const LOBBY_KEEP_MS = 3 * 24 * 3600_000;
+  /** How long the game server keeps a seat for a player who left (phase-server PHASE_RECONNECT_GRACE_SECS). */
+  const IN_PROGRESS_MS = 24 * 3600_000;
   const msOf = (iso?: string) => (iso ? Date.parse(iso) : 0);
   const sameName = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
@@ -550,6 +552,22 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       .filter((e) => e.state === 'waiting' || (e.mine && (e.state === 'opening' || e.state === 'joining')));
     return c.json(games.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
   });
+  /**
+   * The player's started teammate games with no result yet, newest first. The game server keeps a
+   * seat for a day after its player leaves, so these can be picked up again from the browser they
+   * were played in.
+   */
+  app.get('/api/lobby/in-progress', (c) => {
+    const me = c.get('player')?.name as string | undefined;
+    if (!me) return c.json([]);
+    const cutoff = Date.now() - IN_PROGRESS_MS;
+    const games: GameInProgress[] = store.all<OpenGame>('openGames')
+      .filter((g) => g.status === 'started' && !g.filedAt && g.joiner && (sameName(g.host, me) || sameName(g.joiner, me)))
+      .map((g) => ({ g, startedAt: g.startedAt ?? g.joinedAt ?? g.createdAt }))
+      .filter(({ startedAt }) => msOf(startedAt) > cutoff)
+      .map(({ g, startedAt }) => ({ id: g.id, opponent: sameName(g.host, me) ? g.joiner! : g.host, match: g.match, mode: g.mode, assist: g.assist, startedAt }));
+    return c.json(games.sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
+  });
   /** One game, whatever its state, for an invite link. */
   app.get('/api/lobby/:id', (c) => c.json(lobbyEntry(mustGet<OpenGame>('openGames', c.req.param('id'), 'Game'), c.get('player')?.name)));
   /** The host stops waiting from the workspace. Their game page sees it at its next check-in. */
@@ -574,11 +592,22 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (g.status === 'open') {
       if (b.status === 'waiting') g.seenAt = now();
       else g.status = b.status;
+      if (b.status === 'started') g.startedAt = now();
       store.put('openGames', g);
     }
     const state = lobbyState(g);
     const invite = inviteUrl(g.id);
     return c.json({ status: g.status, ...(state === 'joining' ? { joiner: g.joiner } : {}), ...(invite ? { invite } : {}) });
+  });
+
+  /** A joiner's game page gives up the seat it was taking (the player went back to another game). */
+  app.post('/api/auth/lobby/leave', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    const g = store.all<OpenGame>('openGames').find((x) => x.code === b.code && x.status === 'open' && sameName(x.joiner, p.name));
+    if (g) store.put('openGames', { ...g, joiner: undefined, joinerVersionId: undefined, joinedAt: undefined });
+    return c.json({ ok: true });
   });
 
   // ---------- sessions and matches ----------
@@ -1511,7 +1540,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const hashOf = (id?: string) => (id ? store.get<DeckVersion>('versions', id)?.hash : undefined);
     let matches = hashOf(g.versionId) === played[hostSeat].hash && formatOfVersion(g.versionId) === format;
     if (g.joinerVersionId && sameName(rec.seats[joinSeat]?.player, g.joiner)) matches &&= hashOf(g.joinerVersionId) === played[joinSeat].hash;
-    if (g.status === 'open') store.put('openGames', { ...g, status: 'started' });
+    store.put('openGames', { ...g, status: g.status === 'open' ? 'started' : g.status, filedAt: g.filedAt ?? now() });
     return { intent: { mode: g.mode, questionId: g.questionId }, matches };
   }
 

@@ -3613,7 +3613,8 @@ mod tests {
     /// basic land types.
     #[test]
     fn named_land_token_that_is_every_basic_land_type() {
-        let text = "Create a tapped colorless land token named Everywhere that is every basic land type.";
+        let text =
+            "Create a tapped colorless land token named Everywhere that is every basic land type.";
         let effect = try_parse_token(&text.to_lowercase(), text, &mut ParseContext::default())
             .expect("Everywhere token must parse");
         let Effect::Token {
@@ -3630,7 +3631,10 @@ mod tests {
         assert!(tapped);
         assert!(colors.is_empty());
         for expected in ["Land", "Plains", "Island", "Swamp", "Mountain", "Forest"] {
-            assert!(types.iter().any(|t| t == expected), "{expected} missing from {types:?}");
+            assert!(
+                types.iter().any(|t| t == expected),
+                "{expected} missing from {types:?}"
+            );
         }
     }
 
