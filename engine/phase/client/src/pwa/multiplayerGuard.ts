@@ -1,9 +1,27 @@
+import { isTeamMode } from "../config/teamMode";
 import { isAuthorityRemote, useGameStore } from "../stores/gameStore";
 import { isMultiplayerDraftPodLive, useMultiplayerDraftStore } from "../stores/multiplayerDraftStore";
 
 function isRemoteGameLive(): boolean {
   const { gameMode, gameState, adapter } = useGameStore.getState();
   return isAuthorityRemote(gameMode) && adapter !== null && gameState?.waiting_for?.type !== "GameOver";
+}
+
+/**
+ * A team deployment also holds the service worker's update reload for a game
+ * against a bot or a goldfish in this tab. That game resumes after a reload,
+ * but the table goes blank while it does, in the middle of a practice game,
+ * every time the site is redeployed. Only that automatic reload waits: a
+ * missing-chunk reload or a reload the player asks for still goes ahead.
+ */
+export function isLocalTeamGameLive(): boolean {
+  if (!isTeamMode()) return false;
+  const { gameMode, gameState, adapter } = useGameStore.getState();
+  return gameMode !== null
+    && !isAuthorityRemote(gameMode)
+    && adapter !== null
+    && gameState != null
+    && gameState.waiting_for?.type !== "GameOver";
 }
 
 function isDraftPodLive(): boolean {
@@ -32,6 +50,12 @@ interface QueuedMultiplayerAction {
   id: number;
   kind: DeferredMultiplayerActionKind;
   action: () => void;
+  /** Also waits for a local team game (bot or goldfish) to end. */
+  holdsForLocalGame: boolean;
+}
+
+function holds(queued: Pick<QueuedMultiplayerAction, "holdsForLocalGame">): boolean {
+  return isMultiplayerGameLive() || (queued.holdsForLocalGame && isLocalTeamGameLive());
 }
 
 const ACTION_PRIORITY: Record<DeferredMultiplayerActionKind, number> = {
@@ -54,15 +78,16 @@ function stopLivenessSubscription(): void {
 }
 
 function releaseQueuedActions(): void {
-  if (isMultiplayerGameLive() || queuedActions.length === 0) return;
+  if (queuedActions.length === 0) return;
+  const ready = queuedActions.filter((queued) => !holds(queued));
+  if (ready.length === 0) return;
 
   // Stop watching before actions run: an activation can synchronously trigger
   // a controller-change event, which must either run immediately (the pod is
   // over) or create a fresh wait for a newly-live session.
-  stopLivenessSubscription();
-  const ready = queuedActions
-    .sort((left, right) => ACTION_PRIORITY[left.kind] - ACTION_PRIORITY[right.kind] || left.id - right.id);
-  queuedActions = [];
+  queuedActions = queuedActions.filter((queued) => holds(queued));
+  if (queuedActions.length === 0) stopLivenessSubscription();
+  ready.sort((left, right) => ACTION_PRIORITY[left.kind] - ACTION_PRIORITY[right.kind] || left.id - right.id);
   for (const queued of ready) queued.action();
 }
 
@@ -84,14 +109,15 @@ function ensureLivenessSubscription(): void {
 function queueUntilMultiplayerSessionEnds(
   action: () => void,
   kind: DeferredMultiplayerActionKind,
+  holdsForLocalGame = false,
 ): { deferred: boolean; cancel: () => void } {
-  if (!isMultiplayerGameLive()) {
+  if (!holds({ holdsForLocalGame })) {
     action();
     return { deferred: false, cancel: NOOP };
   }
 
   const id = nextActionId++;
-  queuedActions.push({ id, kind, action });
+  queuedActions.push({ id, kind, action, holdsForLocalGame });
   ensureLivenessSubscription();
 
   let active = queuedActions.some((queued) => queued.id === id);
@@ -133,4 +159,13 @@ export function deferUntilMultiplayerSessionEnds(
   kind: DeferredMultiplayerActionKind = "reload",
 ): DeferredMultiplayerAction {
   return queueUntilMultiplayerSessionEnds(action, kind);
+}
+
+/**
+ * The service worker's automatic update reload. Waits like
+ * `deferUntilMultiplayerSessionEnds`, and in a team deployment also until a
+ * game against a bot or a goldfish in this tab ends.
+ */
+export function deferUpdateReloadUntilGamesEnd(action: () => void): DeferredMultiplayerAction {
+  return queueUntilMultiplayerSessionEnds(action, "reload", true);
 }

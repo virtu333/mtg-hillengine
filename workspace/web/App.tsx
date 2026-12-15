@@ -13,15 +13,17 @@ import { MetagamePage } from './pages/Metagame.tsx';
 import { JOIN_KEY, JoinLink, LobbyStrip, PlayProvider, useLobby, usePlay } from './play.tsx';
 import { ReviewPage } from './pages/Review.tsx';
 import { FeedbackLink } from './feedback.tsx';
+import { FormatMenu, FormatProvider } from './format.tsx';
 
 // Sideboard guides live on each deck's page; #/sideboarding still works for old links.
+// Events cover every format; the pages under the format switch show one format at a time.
+const EVENTS = ['events', 'Events', 'Upcoming tournaments, who is going, and what the team tested for each.'] as const;
 const PAGES = [
   ['decks', 'Decks', 'Every deck: the ones we focus on first, then the rest of the meta.'],
   ['metagame', 'Metagame', 'How much each deck is played: on MTGO, MTGGoldfish, the Arena ladder and at recent events.'],
   ['sessions', 'Matches', 'Every match the team plays, grouped into sessions.'],
   ['matchups', 'Matchups', 'How the focus decks do against the field.'],
   ['questions', 'Questions', 'What the team is testing to find out, most useful first.'],
-  ['events', 'Events', 'Upcoming tournaments, who is going, and what the team tested for each.'],
   ['review', 'Review', 'Teammates say what they would do at a moment from a recorded game.'],
 ] as const;
 
@@ -49,12 +51,16 @@ export function App() {
     <MeCtx.Provider value={{ me, meta, refresh }}>
       <ToastProvider>
        <TipProvider>
+       <FormatProvider>
        <PlayProvider>
         <div className="shell">
           <nav className="nav" aria-label="Main">
             <div className="brand">Clayton's Wizards</div>
             {meta.game && <PlayLink />}
-            {PAGES.map(([key, label, tip]) => <NavLink key={key} href={`#/${key}`} on={page === key || (key === 'decks' && page === 'sideboarding') || (key === 'events' && page === 'packets')} tip={tip}>{label}</NavLink>)}
+            <NavLink href={`#/${EVENTS[0]}`} on={page === 'events' || page === 'packets'} tip={EVENTS[2]}>{EVENTS[1]}</NavLink>
+            <div className="divider" aria-hidden="true" />
+            <FormatMenu dark />
+            {PAGES.map(([key, label, tip]) => <NavLink key={key} href={`#/${key}`} on={page === key || (key === 'decks' && page === 'sideboarding')} tip={tip}>{label}</NavLink>)}
             <div className="grow" />
             {me?.name && <FeedbackLink />}
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
@@ -75,6 +81,7 @@ export function App() {
           </main>
         </div>
        </PlayProvider>
+       </FormatProvider>
        </TipProvider>
       </ToastProvider>
     </MeCtx.Provider>

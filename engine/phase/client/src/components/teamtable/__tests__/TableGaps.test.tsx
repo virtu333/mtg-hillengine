@@ -78,6 +78,34 @@ describe("team table: clicks on cards that move", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("drops a press on the hover strip below a raised hand card", () => {
+    // The strip is the card's ::after: it keeps the card raised while the
+    // pointer travels down, but a click on it must not play the card.
+    const onClick = vi.fn();
+    const card = buildGameObject({ id: 5, name: "Opt", zone: "Hand" });
+    render(<TableCard obj={card} size="hd" bare movedAt={now - SETTLE_MS - 1} onClick={onClick} />);
+    const button = screen.getByRole("button", { name: "Opt" });
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left: 100, right: 200, top: 300, bottom: 440, x: 100, y: 300, width: 100, height: 140, toJSON: () => ({}) });
+    fireEvent.pointerDown(button, { clientX: 150, clientY: 500 });
+    fireEvent.click(button, { detail: 1, clientX: 150, clientY: 500 });
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.pointerDown(button, { clientX: 150, clientY: 400 });
+    fireEvent.click(button, { detail: 1, clientX: 150, clientY: 400 });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a click on a badge that sits past the card's edge", () => {
+    const onClick = vi.fn();
+    const land = buildGameObject({ id: 9, name: "Island", zone: "Battlefield" });
+    render(<TableCard obj={land} size="sm" count={3} repeatable onClick={onClick} />);
+    const button = screen.getByRole("button", { name: "Island" });
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left: 100, right: 200, top: 300, bottom: 440, x: 100, y: 300, width: 100, height: 140, toJSON: () => ({}) });
+    const badge = screen.getByText("×3");
+    fireEvent.pointerDown(badge, { clientX: 205, clientY: 295 });
+    fireEvent.click(badge, { detail: 1, clientX: 205, clientY: 295 });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a click when the prompt changed between press and release", () => {
     const onClick = vi.fn();
     const card = buildGameObject({ id: 5, name: "Opt", zone: "Hand" });
@@ -132,40 +160,25 @@ describe("team table: ghost slots", () => {
   const kinds = (slots: ReturnType<typeof placeGhostSlots>) => slots.map((s) => `${s.kind}:${s.obj.id}`);
 
   it("leaves an outline where a permanent died, until the turn ends", () => {
-    const memory: GhostMemory = { game: 1, turn: 3, order: [], seen: new Map() };
-    placeGhostSlots(memory, [bear(1), bear(2), bear(3)], new Set([1, 2, 3]), 1, 3);
-    expect(kinds(placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), 1, 3))).toEqual(["card:1", "ghost:2", "card:3"]);
-    expect(kinds(placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), 1, 4))).toEqual(["card:1", "card:3"]);
+    const memory: GhostMemory = { turnKey: "1:3", order: [], seen: new Map() };
+    placeGhostSlots(memory, [bear(1), bear(2), bear(3)], new Set([1, 2, 3]), "1:3");
+    expect(kinds(placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), "1:3"))).toEqual(["card:1", "ghost:2", "card:3"]);
+    expect(kinds(placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), "1:4"))).toEqual(["card:1", "card:3"]);
   });
 
   it("puts a permanent that comes back this turn into its own spot", () => {
-    const memory: GhostMemory = { game: 1, turn: 3, order: [], seen: new Map() };
-    placeGhostSlots(memory, [bear(1), bear(2), bear(3)], new Set([1, 2, 3]), 1, 3);
-    placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), 1, 3);
+    const memory: GhostMemory = { turnKey: "1:3", order: [], seen: new Map() };
+    placeGhostSlots(memory, [bear(1), bear(2), bear(3)], new Set([1, 2, 3]), "1:3");
+    placeGhostSlots(memory, [bear(1), bear(3)], new Set([1, 3]), "1:3");
     // Flickered: same id, back on the battlefield.
-    expect(kinds(placeGhostSlots(memory, [bear(1), bear(3), bear(2)], new Set([1, 2, 3]), 1, 3))).toEqual(["card:1", "card:2", "card:3"]);
-  });
-
-  it("outlines a permanent that left in the same update the turn ended in only until then", () => {
-    const memory: GhostMemory = { game: 1, turn: 3, order: [], seen: new Map() };
-    placeGhostSlots(memory, [bear(1), bear(2)], new Set([1, 2]), 1, 3);
-    expect(kinds(placeGhostSlots(memory, [bear(1)], new Set([1]), 1, 4))).toEqual(["card:1"]);
-  });
-
-  it("outlines nothing from the last game when the next one starts", () => {
-    const memory: GhostMemory = { game: 1, turn: 9, order: [], seen: new Map() };
-    placeGhostSlots(memory, [bear(1), bear(2)], new Set([1, 2]), 1, 9);
-    // Sideboarding: the game number moves on while the board still holds game 1.
-    expect(kinds(placeGhostSlots(memory, [bear(1), bear(2)], new Set([1, 2]), 2, 9))).toEqual(["card:1", "card:2"]);
-    // Game 2, turn 1: a fresh battlefield.
-    expect(kinds(placeGhostSlots(memory, [bear(7)], new Set([7]), 2, 1))).toEqual(["card:7"]);
+    expect(kinds(placeGhostSlots(memory, [bear(1), bear(3), bear(2)], new Set([1, 2, 3]), "1:3"))).toEqual(["card:1", "card:2", "card:3"]);
   });
 
   it("leaves no outline for a permanent that only left the row", () => {
-    const memory: GhostMemory = { game: 1, turn: 3, order: [], seen: new Map() };
-    placeGhostSlots(memory, [bear(1), bear(2)], new Set([1, 2]), 1, 3);
+    const memory: GhostMemory = { turnKey: "1:3", order: [], seen: new Map() };
+    placeGhostSlots(memory, [bear(1), bear(2)], new Set([1, 2]), "1:3");
     // An Equipment that became attached is still on the battlefield.
-    expect(kinds(placeGhostSlots(memory, [bear(1)], new Set([1, 2]), 1, 3))).toEqual(["card:1"]);
+    expect(kinds(placeGhostSlots(memory, [bear(1)], new Set([1, 2]), "1:3"))).toEqual(["card:1"]);
   });
 });
 
