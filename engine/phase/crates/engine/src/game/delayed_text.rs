@@ -35,6 +35,12 @@ pub struct DelayedTriggerView {
     pub text: String,
     /// A few words for a mark on the card or plate: "Exile at end step".
     pub label: String,
+    /// CR 603.7c: it fires at a set step and takes the objects it acts on off
+    /// the battlefield then (warp's end-step exile, unearth, a "sacrifice it at
+    /// the beginning of the next end step"). The table draws such a permanent
+    /// as leaving. A trigger waiting on an event ("when it dies") is not one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub removes_from_battlefield: bool,
 }
 
 /// Every pending delayed trigger in `state`, in creation order.
@@ -52,6 +58,7 @@ fn delayed_trigger_view(state: &GameState, trigger: &DelayedTrigger) -> DelayedT
         objects: watched_objects(&trigger.condition, &trigger.ability),
         text: delayed_trigger_text(state, &trigger.condition, &trigger.ability),
         label: delayed_trigger_label(&trigger.condition, &trigger.ability),
+        removes_from_battlefield: removes_from_battlefield(&trigger.condition, &trigger.ability),
         source_name,
         controller: trigger.controller,
     }
@@ -130,6 +137,30 @@ pub fn delayed_trigger_label(
         },
     };
     format!("{verb} {when}")
+}
+
+/// Whether a delayed trigger fires at a set step and its effect moves the
+/// objects it acts on out of the battlefield.
+fn removes_from_battlefield(condition: &DelayedTriggerCondition, ability: &ResolvedAbility) -> bool {
+    let at_a_step = match condition {
+        DelayedTriggerCondition::AtNextPhase { .. }
+        | DelayedTriggerCondition::AtNextPhaseForPlayer { .. }
+        | DelayedTriggerCondition::AtBeginningOfAddedPhase { .. }
+        | DelayedTriggerCondition::AtBeginningOfGrantedTurn { .. } => true,
+        DelayedTriggerCondition::WhenLeavesPlay { .. }
+        | DelayedTriggerCondition::WhenLeavesPlayFiltered { .. }
+        | DelayedTriggerCondition::WhenDies { .. }
+        | DelayedTriggerCondition::WhenDiesOrExiled { .. }
+        | DelayedTriggerCondition::WhenEntersBattlefield { .. }
+        | DelayedTriggerCondition::WheneverEvent { .. }
+        | DelayedTriggerCondition::WhenNextEvent { .. } => false,
+    };
+    let removes = match &ability.effect {
+        Effect::ChangeZone { destination, .. } => *destination != Zone::Battlefield,
+        Effect::Bounce { .. } | Effect::Destroy { .. } | Effect::Sacrifice { .. } => true,
+        _ => false,
+    };
+    at_a_step && removes
 }
 
 /// " this turn" for a condition bounded to the turn (CR 603.7b), else nothing.
