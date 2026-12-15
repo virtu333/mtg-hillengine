@@ -99,7 +99,7 @@ export const BUTTON_SETTLE_MS = 400;
  * store's `waitingFor` object, which every engine commit replaces, so two
  * identical priority windows in a row still count as two.
  */
-function MainButton({ text, kind, go, onClick, disabled }: { text: string; kind: string; go: boolean; onClick?: () => void; disabled: boolean }) {
+function MainButton({ text, kind, go, onClick, disabled, settling = false }: { text: string; kind: string; go: boolean; onClick?: () => void; disabled: boolean; settling?: boolean }) {
   const prompt = useGameStore((s) => s.waitingFor);
   const changedAt = useRef(0);
   useEffect(() => {
@@ -108,7 +108,7 @@ function MainButton({ text, kind, go, onClick, disabled }: { text: string; kind:
   return (
     <button
       type="button"
-      className={`tt-btn ${go ? "tt-go" : "tt-idle"}`}
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${settling ? " tt-settling" : ""}`}
       data-main-button=""
       onClick={(event) => {
         // The second click of a double-click never acts: after a cast or a
@@ -117,7 +117,7 @@ function MainButton({ text, kind, go, onClick, disabled }: { text: string; kind:
         if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
         onClick?.();
       }}
-      disabled={disabled}
+      disabled={disabled || settling}
     >
       {text}
     </button>
@@ -187,13 +187,19 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; kind: string; go: boolean; onClick?: () => void } | null = null;
+  let button: { text: string; kind: string; go: boolean; onClick?: () => void; settling?: boolean } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
     button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, onClick: () => { if (!actionPending) playLiftedCard(liftedId); } };
   } else if (combat) {
-    button = { text: combat.button.text, kind: `combat:${combat.kind}`, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
+    button = {
+      text: combat.button.text,
+      kind: `combat:${combat.kind}`,
+      go: true,
+      settling: combat.button.settling,
+      onClick: () => { if (!actionPending) combat.button.onClick(); },
+    };
   } else if (myPriority) {
     const text = stackLength > 0 ? "Resolve" : passLabel(passDestination, myTurn);
     button = {
@@ -245,7 +251,16 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {button && <MainButton text={button.text} kind={button.kind} go={button.go} onClick={button.onClick} disabled={!button.go || actionPending} />}
+          {button && (
+            <MainButton
+              text={button.text}
+              kind={button.kind}
+              go={button.go}
+              onClick={button.onClick}
+              disabled={!button.go || actionPending}
+              settling={button.settling}
+            />
+          )}
           <button
             type="button"
             className="tt-caret"

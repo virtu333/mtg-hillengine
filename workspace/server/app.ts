@@ -1589,13 +1589,20 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const b = await readJson(c);
     if (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key)) throw bad('key must be the game code and generation, e.g. ABCD-3.');
     if (!Number.isInteger(b.game) || b.game < 1 || b.game > 9) throw bad('game must be a game number.');
-    if (typeof b.note !== 'string' || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
-    if (b.lossReason != null && b.lossReason !== '' && !(LOSS_REASONS as readonly string[]).includes(b.lossReason)) throw bad('Unknown loss reason.');
+    // A field left out keeps what is saved: a table that couldn't read the saved
+    // note must not blank it when the player only picks a loss reason.
+    const hasNote = b.note !== undefined;
+    const hasReason = b.lossReason !== undefined;
+    if (!hasNote && !hasReason) throw bad('Send a note or a loss reason.');
+    if (hasNote && (typeof b.note !== 'string' || b.note.length > 2000)) throw bad('note must be text, 2000 characters at most.');
+    if (hasReason && b.lossReason !== null && b.lossReason !== '' && !(LOSS_REASONS as readonly string[]).includes(b.lossReason)) throw bad('Unknown loss reason.');
     const saved = store.transaction(() => {
       const existing = store.all<GameNote>('gameNotes').find((n) => n.key === b.key && n.game === b.game && n.player === p.name);
       const n: GameNote = {
-        id: existing?.id ?? store.newId(), key: b.key, game: b.game, player: p.name, note: b.note.trim(),
-        lossReason: b.lossReason || undefined, matchId: existing?.matchId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
+        id: existing?.id ?? store.newId(), key: b.key, game: b.game, player: p.name,
+        note: hasNote ? b.note.trim() : existing?.note ?? '',
+        lossReason: hasReason ? b.lossReason || undefined : existing?.lossReason,
+        matchId: existing?.matchId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
       };
       store.put('gameNotes', n);
       // The match is already in when the note is written after the last game.
