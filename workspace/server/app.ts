@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type GuideSave, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type GuideSave, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, type GameInProgress, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
@@ -219,6 +219,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
   };
+  /** A guide nobody has written in yet: no swaps and no notes in any matchup. */
+  const blankGuide = (g: Guide) => !g.frozen && g.branches.every((b) => !b.ins.length && !b.outs.length && !b.note?.trim() && !b.condition?.trim() && (b.opponent === 'unknown' || !b.opponent.trim()));
   const guideView = (g: Guide) => {
     const v = store.get<DeckVersion>('versions', g.deckVersionId);
     const deck = v && store.get<Deck>('decks', v.deckId);
@@ -322,7 +324,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/decks/:id', (c) => {
     const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
     const versions = versionsOf(deck.id).map((v) => versionView(v, deck));
-    const guides = store.all<Guide>('guides').filter((g) => versions.some((v) => v.id === g.deckVersionId)).map((g) => ({ id: g.id, deckVersionId: g.deckVersionId, frozen: g.frozen, updatedAt: g.updatedAt }));
+    const guides = store.all<Guide>('guides').filter((g) => !blankGuide(g) && versions.some((v) => v.id === g.deckVersionId)).map((g) => ({ id: g.id, deckVersionId: g.deckVersionId, frozen: g.frozen, updatedAt: g.updatedAt }));
     // Counted record of each version, from its own side of every complete match.
     const sessions = new Map(store.all<Session>('sessions').map((s) => [s.id, s]));
     const records: Record<string, { w: number; l: number; d: number }> = {};
@@ -473,7 +475,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
   /**
    * The Play sheet: remember what the player picked, then send them to the game client with
-   * that list chosen. When the match comes back, ingest files it by this pick, but only if the
+   * that list chosen. When a lobby match comes back, ingest files it by the host's pick, but only if each
    * list actually played is the one picked (matched by its hash).
    *
    * Against a teammate the player either hosts (`host: true`: the game is listed in the lobby
@@ -504,12 +506,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         if (state !== 'waiting' && state !== 'joining') throw bad(`${g.host}'s game ${state === 'started' ? 'has started' : 'is no longer open'}.`);
         if (g.format !== deck.format) throw bad(`${g.host}'s game is ${formatLabel(g.format)}. Pick a ${formatLabel(g.format)} deck.`);
         closeOpenGamesOf(player);
-        const joined: OpenGame = { ...g, joiner: player, joinerVersionId: v.id, joinedAt: now() };
+        const claim = { id: store.newId(), player, versionId: v.id, at: now() };
+        const joined: OpenGame = { ...g, joiner: player, joinerVersionId: v.id, joinedAt: claim.at, claimId: claim.id, claims: [...(g.claims ?? []), claim].slice(-20) };
         store.put('openGames', joined);
         store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode: g.mode, ...(g.questionId ? { questionId: g.questionId } : {}), assist: g.assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
         return joined;
       });
-      return c.json({ url: startUrl({ opponent, match: g.match, assist: g.assist, join: g.code }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
+      return c.json({ url: startUrl({ opponent, match: g.match, assist: g.assist, join: g.code, claim: g.claimId }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
     }
 
     const match = b.match === 'bo1' ? 'bo1' : 'bo3';
@@ -545,9 +548,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       return c.json({ url: startUrl({ opponent, match, assist, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
     }
 
-    // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
+    // Only a lobby game (host/join above) files a match by its pick: a pick made here isn't tied to
+    // any one game, so the match is filed as exploration. Kept as a record of what was picked.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: false });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------
@@ -559,6 +563,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   const LOBBY_CLAIM_MS = 120_000;
   /** Games that ended (started, closed, gone quiet) are kept this long for filing, then dropped. */
   const LOBBY_KEEP_MS = 3 * 24 * 3600_000;
+  /**
+   * How long an unfiled started game is offered for Rejoin. The game server keeps a seat a day from
+   * when the player left (PHASE_RECONNECT_GRACE_SECS) and saved games two days, so two days from
+   * the start covers a match played for up to a day before someone left.
+   */
+  const IN_PROGRESS_MS = 2 * 24 * 3600_000;
   const msOf = (iso?: string) => (iso ? Date.parse(iso) : 0);
   const sameName = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
@@ -606,6 +616,22 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       .filter((e) => e.state === 'waiting' || (e.mine && (e.state === 'opening' || e.state === 'joining')));
     return c.json(games.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
   });
+  /**
+   * The player's started teammate games with no result yet, newest first. The game server keeps a
+   * seat for a day after its player leaves, so these can be picked up again from the browser they
+   * were played in.
+   */
+  app.get('/api/lobby/in-progress', (c) => {
+    const me = c.get('player')?.name as string | undefined;
+    if (!me) return c.json([]);
+    const cutoff = Date.now() - IN_PROGRESS_MS;
+    const games: GameInProgress[] = store.all<OpenGame>('openGames')
+      .filter((g) => g.status === 'started' && !g.filedAt && g.joiner && (sameName(g.host, me) || sameName(g.joiner, me)))
+      .map((g) => ({ g, startedAt: g.startedAt ?? g.joinedAt ?? g.createdAt }))
+      .filter(({ startedAt }) => msOf(startedAt) > cutoff)
+      .map(({ g, startedAt }) => ({ id: g.id, code: g.code, opponent: sameName(g.host, me) ? g.joiner! : g.host, match: g.match, mode: g.mode, assist: g.assist, startedAt }));
+    return c.json(games.sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
+  });
   /** One game, whatever its state, for an invite link. */
   app.get('/api/lobby/:id', (c) => c.json(lobbyEntry(mustGet<OpenGame>('openGames', c.req.param('id'), 'Game'), c.get('player')?.name)));
   /** The host stops waiting from the workspace. Their game page sees it at its next check-in. */
@@ -630,11 +656,36 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (g.status === 'open') {
       if (b.status === 'waiting') g.seenAt = now();
       else g.status = b.status;
+      if (b.status === 'started') {
+        g.startedAt = now();
+        // The host's page says who actually sat down. A claim that lapsed and was taken by
+        // someone else may still have been the one that started the game.
+        const seated = typeof b.joiner === 'string' ? b.joiner.trim() : '';
+        if (seated && !sameName(seated, g.joiner)) {
+          const last = (g.claims ?? []).filter((x) => sameName(x.player, seated)).at(-1);
+          Object.assign(g, { joiner: last?.player ?? seated, joinerVersionId: last?.versionId, joinedAt: last?.at, claimId: last?.id });
+        }
+      }
       store.put('openGames', g);
     }
     const state = lobbyState(g);
     const invite = inviteUrl(g.id);
     return c.json({ status: g.status, ...(state === 'joining' ? { joiner: g.joiner } : {}), ...(invite ? { invite } : {}) });
+  });
+
+  /** A joiner's game page gives up the seat it was taking (the player went back to another game). */
+  app.post('/api/auth/lobby/leave', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    const g = store.all<OpenGame>('openGames').find((x) => x.code === b.code && x.status === 'open' && sameName(x.joiner, p.name));
+    // Only the page holding the current claim gives it up: a late request from an earlier try doesn't.
+    if (g && (!g.claimId || b.claim === g.claimId)) {
+      // A claim given up doesn't count toward filing.
+      const claims = g.claims?.map((x) => (x.id === g.claimId ? { ...x, left: true as const } : x));
+      store.put('openGames', { ...g, joiner: undefined, joinerVersionId: undefined, joinedAt: undefined, claimId: undefined, claims });
+    }
+    return c.json({ ok: true });
   });
 
   // ---------- sessions and matches ----------
@@ -677,7 +728,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => withNames(m, vs)) });
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })) });
   });
 
   /**
@@ -777,6 +828,19 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (m.modeOverride !== undefined && m.modeOverride !== null && !MODES.includes(m.modeOverride)) throw bad('Unknown mode override.');
     if (m.winner !== undefined && m.winner !== 'a' && m.winner !== 'b') throw bad('The match winner must be a or b.');
   };
+  /**
+   * Who may edit, uncount or delete a match: whoever logged it, either player in it, admins,
+   * and scripts with the service or admin token. With sign-in off, everyone.
+   */
+  const canChangeMatch = (c: Context, m: Match): boolean => {
+    if (!authRequired() || c.get('legacy') || c.get('service')) return true;
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    if (!p) return false;
+    return !!p.admin || [m.createdBy, m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name));
+  };
+  const mustChangeMatch = (c: Context, m: Match) => {
+    if (!canChangeMatch(c, m)) throw new HttpError(403, 'Only the players in this match, whoever logged it, or an admin can change it.');
+  };
   app.get('/api/matches', (c) => {
     const sid = c.req.query('sessionId');
     const all = store.all<Match>('matches');
@@ -790,6 +854,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, format: formatOfVersion(b.aVersionId), aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
       games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
       complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: typeof b.notes === 'string' ? b.notes.trim() : '', tags: b.tags ?? [], createdAt: now(),
+      createdBy: c.get('player')?.name,
     };
     const saved = store.transaction(() => {
       if (ladderDate && m.format) m.sessionId = ladderSession(ladderDate, m.format).id;
@@ -803,6 +868,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.patch('/api/matches/:id', async (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     m.format ??= formatOfMatch(m);
     const b = await readJson(c);
     // An older match whose decks disagree has no format. Notes, results and exclusions can still be
@@ -834,6 +900,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.delete('/api/matches/:id', (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     store.put('log', { id: store.newId(), at: now(), what: `Deleted match ${m.id}`, match: m });
     store.delete('matches', m.id);
     for (const n of store.all<VoiceNote>('voice')) if (n.matchId === m.id) deleteVoice(n);
@@ -1140,7 +1207,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.delete('/api/questions/:id', (c) => c.json({ ok: store.delete('questions', c.req.param('id')) }));
 
   // ---------- sideboard guides ----------
-  app.get('/api/guides', (c) => c.json(store.all<Guide>('guides').map(guideView)));
+  app.get('/api/guides', (c) => c.json(store.all<Guide>('guides').filter((g) => !blankGuide(g)).map(guideView)));
   app.get('/api/guides/:id', (c) => {
     const g = guideView(mustGet<Guide>('guides', c.req.param('id'), 'Guide'));
     const v = store.get<DeckVersion>('versions', g.deckVersionId)!;
@@ -1153,6 +1220,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (b.copyFrom) {
       const src = mustGet<Guide>('guides', b.copyFrom, 'Guide');
       branches = structuredClone(src.branches);
+    }
+    // A new empty guide stays out of lists until someone adds a swap or a note, so starting one and
+    // leaving shows teammates nothing. Starting again picks up that empty guide rather than add another.
+    if (!branches) {
+      const blank = store.all<Guide>('guides').find((x) => x.deckVersionId === v.id && blankGuide(x));
+      if (blank) return c.json(guideView(blank), 200);
     }
     const g: Guide = { id: store.newId(), deckVersionId: v.id, branches: branches ?? [{ id: store.newId(), opponent: 'unknown', side: 'either', ins: [], outs: [] }], frozen: false, createdAt: now(), updatedAt: now() };
     return c.json(guideView(store.put('guides', g)), 201);
@@ -1652,34 +1725,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   function questionSession(q: Question, date: string, format: string): Session {
     return daySession(format, (x) => x.questionId === q.id && x.date === date && x.mode === 'controlled', { title: q.title || `Question ${q.number}`, date, mode: 'controlled', questionId: q.id, notes: '' });
   }
-  const INTENT_HOURS = 12;
   /**
-   * The newest Play pick by either player in the 12 hours before the match started.
-   * It only counts if that player's seat played exactly the picked list.
+   * The lobby game a match was played in: the same game code (a record id starts with it), opened
+   * before the match. The code is the match's identity: the game server keeps a seat for a day
+   * after a player leaves, so a match can end long after it began, and it's looked up over all the
+   * time lobby games are kept rather than over the Play-pick window.
    */
-  function intentFor(rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: PlayIntent; matches: boolean } | undefined {
-    const at = Date.parse(rec.startedAt ?? now());
-    const since = at - INTENT_HOURS * 3600_000;
-    let best: { intent: PlayIntent; seat: number } | undefined;
-    for (const intent of store.all<PlayIntent>('playIntents')) {
-      const t = Date.parse(intent.createdAt);
-      if (t < since || t > at + 60_000) continue;
-      const seat = rec.seats.findIndex((s) => s.player.toLowerCase() === intent.player.toLowerCase());
-      if (seat < 0) continue;
-      if (!best || intent.createdAt > best.intent.createdAt) best = { intent, seat };
-    }
-    if (!best) return undefined;
-    const picked = store.get<DeckVersion>('versions', best.intent.versionId);
-    // The same 75 registered in two formats is two decks: the pick holds only for its own.
-    return { intent: best.intent, matches: !!picked && picked.hash === played[best.seat].hash && formatOfVersion(picked.id) === format };
-  }
-
-  /** The lobby game a match was played in: the same game code (a record id starts with it), opened before the match. */
   function lobbyGameFor(rec: GameRecord): OpenGame | undefined {
     const code = rec.recordId.split('-')[0];
     if (!LOBBY_CODE.test(code)) return undefined;
     const at = Date.parse(rec.startedAt ?? now());
-    const since = at - INTENT_HOURS * 3600_000;
+    const since = at - LOBBY_KEEP_MS;
     return store.all<OpenGame>('openGames')
       .filter((g) => g.code === code && msOf(g.createdAt) >= since && msOf(g.createdAt) <= at + 60_000)
       .sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
@@ -1688,15 +1744,18 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * A lobby match is filed by its host's pick. It holds only if the host played the list they
    * hosted with and the joiner the list they joined with (when the joiner came through the lobby).
    */
-  function lobbyPick(rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: Pick<PlayIntent, 'mode' | 'questionId'>; matches: boolean } | undefined {
-    const g = lobbyGameFor(rec);
+  function lobbyPick(g: OpenGame | undefined, rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: Pick<PlayIntent, 'mode' | 'questionId'>; matches: boolean } | undefined {
     const hostSeat = g ? rec.seats.findIndex((s) => sameName(s.player, g.host)) : -1;
     if (!g || hostSeat < 0) return undefined;
     const joinSeat = 1 - hostSeat;
     const hashOf = (id?: string) => (id ? store.get<DeckVersion>('versions', id)?.hash : undefined);
     let matches = hashOf(g.versionId) === played[hostSeat].hash && formatOfVersion(g.versionId) === format;
-    if (g.joinerVersionId && sameName(rec.seats[joinSeat]?.player, g.joiner)) matches &&= hashOf(g.joinerVersionId) === played[joinSeat].hash;
-    if (g.status === 'open') store.put('openGames', { ...g, status: 'started' });
+    // The joiner must have claimed the seat with the list they played (any of their tries: a second
+    // launch doesn't undo the first). Someone who never claimed it doesn't count.
+    const joiner = rec.seats[joinSeat]?.player;
+    const tried = (g.claims ?? []).filter((x) => sameName(x.player, joiner) && !x.left).map((x) => x.versionId);
+    if (!tried.length && g.joinerVersionId && sameName(joiner, g.joiner)) tried.push(g.joinerVersionId);
+    matches &&= tried.some((id) => hashOf(id) === played[joinSeat].hash);
     return { intent: { mode: g.mode, questionId: g.questionId }, matches };
   }
 
@@ -1718,15 +1777,22 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (sessionId && !store.get('sessions', sessionId)) throw bad('Unknown sessionId.');
     if (sessionId) checkSessionFormat(sessionId, format);
     let pickTag: string | undefined;
+    // The lobby game this match was played in, if it is that game's first match and its host played.
+    const found = lobbyGameFor(rec);
+    const lobbyGame = found && (!found.filedRecordId || found.filedRecordId === rec.recordId) && rec.seats.some((s) => sameName(s.player, found.host)) ? found : undefined;
+    // The engine doesn't say when the match began; the lobby game does.
+    const startedAt = rec.startedAt ?? lobbyGame?.startedAt ?? now();
     if (!sessionId && !existing) {
-      const date = (rec.startedAt ?? now()).slice(0, 10);
-      const pick = lobbyPick(rec, format, [a, b]) ?? intentFor(rec, format, [a, b]);
+      const date = startedAt.slice(0, 10);
+      // Only the lobby game a pick was made for decides how a match is filed (Dave, 2026-12-15): a
+      // pick doesn't carry over to other games the player starts later.
+      const pick = lobbyPick(lobbyGame, rec, format, [a, b]);
       const q = pick?.intent.mode === 'question' && pick.intent.questionId ? store.get<Question>('questions', pick.intent.questionId) : undefined;
       if (pick && !pick.matches) pickTag = 'not-the-picked-list';
       else if (pick?.intent.mode === 'counted') sessionId = countedSession(date, format).id;
       else if (q) sessionId = questionSession(q, date, format).id;
     }
-    if (!sessionId) sessionId = existing?.sessionId ?? engineSession((rec.startedAt ?? now()).slice(0, 10), format).id;
+    if (!sessionId) sessionId = existing?.sessionId ?? engineSession(startedAt.slice(0, 10), format).id;
     for (const s of rec.seats) {
       if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === s.player.toLowerCase())) store.put('players', { id: store.newId(), name: s.player, createdAt: now() });
     }
@@ -1752,6 +1818,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     m.bDeckId = b.deckId;
     applyGameNotes(m);
+    if (lobbyGame) store.put('openGames', { ...lobbyGame, status: lobbyGame.status === 'open' ? 'started' : lobbyGame.status, filedAt: lobbyGame.filedAt ?? now(), filedRecordId: rec.recordId });
     store.put('matches', m);
     fileTableHands(m);
     const s = store.get<Session>('sessions', sessionId)!;

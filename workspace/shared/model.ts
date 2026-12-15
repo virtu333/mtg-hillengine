@@ -127,7 +127,28 @@ export interface OpenGame {
   joiner?: string;
   joinerVersionId?: Id;
   joinedAt?: string;
+  /** The current claim's id: a joiner's page gives the seat up by it, so a late request can't free a newer claim. */
+  claimId?: Id;
+  /** Every claim on the seat, oldest first: the match is checked against the list its actual joiner claimed with. */
+  claims?: { id: Id; player: string; versionId: Id; at: string; left?: true }[];
+  /** The match record filed for this game. A later game under the same code (a rematch) isn't this one. */
+  filedRecordId?: string;
+  /** When the game began, and when its result was filed. A started game with no result yet can be rejoined. */
+  startedAt?: string;
+  filedAt?: string;
   createdAt: string;
+}
+
+/** A started teammate game of this player's that has no result yet: it can be picked up again. */
+export interface GameInProgress {
+  id: string;
+  /** The game's code on the game site; the Rejoin link names it. */
+  code: string;
+  opponent: string;
+  match: 'bo1' | 'bo3';
+  mode: PlayIntent['mode'];
+  assist: AssistMode;
+  startedAt: string;
 }
 
 /** A lobby row as the workspace shows it. The host's deck is left out under closed lists. */
@@ -232,6 +253,8 @@ export interface Match {
   /** Match-level loss reasons, e.g. "Sideboarding". See LOSS_REASONS. */
   lossReasons?: string[];
   tags: string[];
+  /** The profile that logged it by hand. Engine matches have none; their players own them. */
+  createdBy?: string;
   createdAt: string;
 }
 

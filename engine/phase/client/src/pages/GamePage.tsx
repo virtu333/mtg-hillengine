@@ -254,6 +254,7 @@ import {
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
+import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
@@ -435,6 +436,7 @@ export function GamePage() {
   const [hostGameCode, setHostGameCode] = useState<string | null>(null);
   const [waitingForOpponent, setWaitingForOpponent] = useState(false);
   const [opponentDisconnected, setOpponentDisconnected] = useState(false);
+  const [opponentGraceSeconds, setOpponentGraceSeconds] = useState<number | null>(null);
   const [reconnectState, setReconnectState] = useState<
     | { status: "idle" }
     | { status: "reconnecting"; attempt: number; maxAttempts: number }
@@ -518,11 +520,13 @@ export function GamePage() {
         break;
       case "opponentDisconnected": {
         setOpponentDisconnected(true);
+        setOpponentGraceSeconds(event.graceSeconds ?? null);
         // 2-player: mark the single opponent as disconnected
         const myId = useMultiplayerStore.getState().activePlayerId ?? 0;
         const oppId = myId === 0 ? 1 : 0;
         useMultiplayerStore.getState().setPlayerDisconnected(oppId);
-        useMultiplayerStore.getState().showToast(
+        // Team builds wait a day for the seat; the table's own notice says so (OpponentAway).
+        if (!isTeamMode()) useMultiplayerStore.getState().showToast(
           t("gamePage.toasts.playerDisconnected", { name: getOpponentDisplayName(oppId) }),
           {
             countdownSeconds: event.graceSeconds,
@@ -960,6 +964,7 @@ export function GamePage() {
         hostGameCode={hostGameCode}
         waitingForOpponent={waitingForOpponent}
         opponentDisconnected={opponentDisconnected}
+        opponentGraceSeconds={opponentGraceSeconds}
         reconnectState={reconnectState}
         showCardDataMissing={showCardDataMissing}
         onDismissCardDataMissing={() => setShowCardDataMissing(false)}
@@ -999,6 +1004,7 @@ interface GamePageContentProps {
   hostGameCode: string | null;
   waitingForOpponent: boolean;
   opponentDisconnected: boolean;
+  opponentGraceSeconds: number | null;
   reconnectState:
     | { status: "idle" }
     | { status: "reconnecting"; attempt: number; maxAttempts: number }
@@ -1039,6 +1045,7 @@ function GamePageContent({
   hostGameCode,
   waitingForOpponent: _waitingForOpponent,
   opponentDisconnected,
+  opponentGraceSeconds,
   reconnectState,
   showCardDataMissing,
   onDismissCardDataMissing,
@@ -2351,7 +2358,10 @@ function GamePageContent({
             of the game screen. P2P games use `DisconnectChoiceDialog` +
             `PausedBanner` instead (see adapter §4).
           */}
-          {opponentDisconnected && !pauseReason && (
+          {opponentDisconnected && !pauseReason && !gameOver && isTeamMode() && (
+            <OpponentAway name={getOpponentDisplayName(playerId === 0 ? 1 : 0)} graceSeconds={opponentGraceSeconds} />
+          )}
+          {opponentDisconnected && !pauseReason && !gameOver && !isTeamMode() && (
             <div className="fixed inset-0 z-50 flex items-center justify-center">
               <div className="absolute inset-0 bg-black/60" />
               <div className="relative z-10 w-full max-w-sm rounded-[12px] border border-yellow-400/30 bg-[#0b1020] p-6 text-center shadow-[0_18px_48px_rgba(0,0,0,0.48)]">
