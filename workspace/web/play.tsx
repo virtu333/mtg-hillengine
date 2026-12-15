@@ -1,13 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api.ts';
 import { ColorPips } from './colors.tsx';
-import { useMe } from './auth.tsx';
+import { MeCtx, useMe } from './auth.tsx';
 import { Modal, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
-import { ASSIST_INFO, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { ASSIST_INFO, ASSIST_MODES, type AssistMode, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
-/** What the Play sheet opens with. Anything left out comes from the last game. */
-export interface PlayStart { deckId?: string; versionId?: string; questionId?: string }
+/** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
+export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string }
 type Mode = 'practice' | 'counted' | 'question';
 type Opponent = 'teammate' | 'bot' | 'goldfish';
 type Match = 'bo1' | 'bo3';
@@ -17,17 +17,98 @@ type Read = 'counts' | 'standard' | 'full' | 'perfect';
 const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
 
+const LobbyCtx = createContext<{ games: LobbyEntry[]; refresh: () => void }>({ games: [], refresh: () => {} });
+/** Teammate games waiting for an opponent (and the player's own), polled while the workspace is open. */
+export const useLobby = () => useContext(LobbyCtx);
+
+const LOBBY_POLL_MS = 15_000;
+
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; read?: Read } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; read?: Read; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const saveLast = (patch: Record<string, unknown>) => { try { localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...patch })); } catch { /* storage blocked */ } };
+
+/** "Best of three · Counted · Practice table", as the lobby shows a game. */
+export function lobbySettings(g: Pick<LobbyEntry, 'match' | 'mode' | 'assist' | 'question'>): string {
+  const counts = g.mode === 'counted' ? 'Counted' : g.mode === 'question' ? (g.question ? `Question ${g.question.number}` : 'A question') : 'Not counted';
+  return `${g.match === 'bo1' ? 'One game' : 'Best of three'} · ${counts} · ${ASSIST_INFO[g.assist].label} table`;
+}
+export function waited(createdAt: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(createdAt)) / 60_000);
+  return minutes < 1 ? 'just now' : `${minutes} min`;
+}
+const inviteLink = (id: string) => `${window.location.origin}${window.location.pathname}#/join/${id}`;
+
+function useLobbyPoll() {
+  const ctx = useContext(MeCtx);
+  const on = !!ctx.meta?.game && !!ctx.me?.name;
+  const toast = useToast();
+  const [games, setGames] = useState<LobbyEntry[]>([]);
+  const joiners = useRef(new Map<string, string | undefined>());
+  const refresh = useCallback(() => {
+    if (!on) return;
+    api<LobbyEntry[]>('/lobby').then((list) => {
+      // The host hears when a teammate takes the seat, in case the game tab is in the background.
+      for (const g of list) {
+        if (g.mine && g.joiner && joiners.current.has(g.id) && joiners.current.get(g.id) !== g.joiner) toast(`${g.joiner} is joining your game.`);
+        if (g.mine) joiners.current.set(g.id, g.joiner);
+      }
+      setGames(list);
+    }).catch(() => { /* keep the last list */ });
+  }, [on, toast]);
+  useEffect(() => {
+    if (!on) { setGames([]); return; }
+    refresh();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, LOBBY_POLL_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+  }, [on, refresh]);
+  return useMemo(() => ({ games, refresh }), [games, refresh]);
+}
 
 export function PlayProvider({ children }: { children: ReactNode }) {
   const [start, setStart] = useState<PlayStart | null>(null);
   const open = useCallback((s?: PlayStart) => setStart(s ?? {}), []);
+  const lobby = useLobbyPoll();
   return (
-    <PlayCtx.Provider value={open}>
-      {children}
-      {start && <PlaySheet start={start} onClose={() => setStart(null)} />}
-    </PlayCtx.Provider>
+    <LobbyCtx.Provider value={lobby}>
+      <PlayCtx.Provider value={open}>
+        {children}
+        {start && <PlaySheet key={start.joinId ?? ''} start={start} onClose={() => setStart(null)} />}
+      </PlayCtx.Provider>
+    </LobbyCtx.Provider>
+  );
+}
+
+/** Where an invite link's game waits while the player signs in. */
+export const JOIN_KEY = 'join-after-sign-in';
+
+/** Opened from an invite link (#/join/<id>): the Play sheet on that game, then back to the decks page. */
+export function JoinLink({ id }: { id: string }) {
+  const play = usePlay();
+  useEffect(() => {
+    try { sessionStorage.removeItem(JOIN_KEY); } catch { /* storage blocked */ }
+    play({ joinId: id });
+    window.history.replaceState(null, '', '#/decks');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }, [id, play]);
+  return null;
+}
+
+/** The first teammate waiting, above every page, while the Play sheet is closed. */
+export function LobbyStrip() {
+  const { games } = useLobby();
+  const play = usePlay();
+  const others = games.filter((g) => !g.mine && g.state === 'waiting');
+  if (!others.length) return null;
+  const g = others[0];
+  return (
+    <div className="lobby-strip">
+      <span className="dot" aria-hidden="true" />
+      <span className="grow"><b>{g.host} is waiting</b><span className="muted"> · {g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
+      <button className="btn small primary" onClick={() => play({ joinId: g.id })}>Join</button>
+      {others.length > 1 && <button className="link small" onClick={() => play()}>+{others.length - 1} more</button>}
+    </div>
   );
 }
 
@@ -39,17 +120,25 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const game = useApi<{ game?: string | null }>('/meta').data?.game;
   const me = useMe();
   const toast = useToast();
+  const lobby = useLobby();
   const last = useMemo(readLast, []);
   const [showGauntlet, setShowGauntlet] = useState(false);
   const [deckId, setDeckId] = useState(start.deckId ?? last.deckId);
   const [versionId, setVersionId] = useState(start.versionId);
   const [mode, setMode] = useState<Mode>(start.questionId ? 'question' : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
   const [questionId, setQuestionId] = useState(start.questionId);
-  const [opponent, setOpponent] = useState<Opponent>(last.opponent ?? 'teammate');
+  const [opponent, setOpponent] = useState<Opponent>(start.joinId ? 'teammate' : last.opponent ?? 'teammate');
   const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
   const [read, setRead] = useState<Read>(last.read ?? 'standard');
+  const [lists, setLists] = useState<ListPolicy>(last.lists ?? 'open');
+  const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
+  // The game to join, fresh: an invite link may name one that has started since.
+  const joining = useApi<LobbyEntry>(joinId ? `/lobby/${joinId}` : null);
+  const target = joinId ? joining.data : undefined;
+
+  useEffect(() => { lobby.refresh(); }, [lobby.refresh]);
 
   const all = (decks.data ?? []).filter((d) => !d.archived && d.latest && d.format === 'standard');
   const ours = all.filter((d) => d.kind === 'ours').sort((a, b) => Number(b.id === last.deckId) - Number(a.id === last.deckId) || a.name.localeCompare(b.name));
@@ -60,20 +149,30 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const build = builds.find((b) => b.id === versionId) ?? builds[0];
   const open = (questions.data ?? []).filter((q) => q.status === 'open' || q.status === 'testing');
   const shownQs = [...open.slice(0, 3), ...open.filter((q, i) => i >= 3 && q.id === questionId)];
+  const waiting = lobby.games.filter((g) => !g.mine && g.state === 'waiting');
+  const mine = lobby.games.find((g) => g.mine);
+  const signedIn = !!me?.name;
 
-  const go = async () => {
+  /** Open the game tab before the request: one opened after it returns is blocked as a pop-up. */
+  const launch = async (body: Record<string, unknown>, after: () => void) => {
     if (!deck || !build) return;
-    // Open the tab now: a tab opened after the request returns would be blocked as a pop-up.
     const tab = window.open('', '_blank');
     setBusy(true);
     try {
-      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, mode, questionId: mode === 'question' ? questionId : undefined, opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, read } });
-      try { localStorage.setItem(LAST, JSON.stringify({ deckId: deck.id, mode, questionId, opponent, match, assist, read })); } catch { /* storage blocked */ }
+      const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, ...body } });
       if (r.url && tab) tab.location.href = r.url; else tab?.close();
-      if (opponent === 'teammate' && !r.recorded) toast('Sign in with your own profile so this game is filed.');
+      after();
       onClose();
-    } catch (e: any) { tab?.close(); toast(e.message); } finally { setBusy(false); }
+    } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
+  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, read }, () => saveLast({ deckId: deck?.id, opponent, match, assist, read }));
+  const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
+    saveLast({ deckId: deck?.id, mode, questionId, opponent, match, assist, lists });
+    lobby.refresh();
+  });
+  const join = () => launch({ opponent: 'teammate', join: joinId }, () => { saveLast({ deckId: deck?.id, opponent: 'teammate' }); lobby.refresh(); });
+  const stop = async (id: string) => { try { await api(`/lobby/${id}`, { method: 'DELETE' }); } catch (e: any) { toast(e.message); } lobby.refresh(); };
+  const copy = (id: string) => { void navigator.clipboard?.writeText(inviteLink(id)).then(() => toast('Invite link copied.'), () => toast(inviteLink(id))); };
 
   const Option = ({ on, onPick, title, sub }: { on: boolean; onPick: () => void; title: string; sub: string }) => (
     <button className={`opt${on ? ' on' : ''}`} onClick={onPick} aria-pressed={on}>
@@ -81,11 +180,16 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       <span className="col" style={{ gap: 2, flex: 1 }}><span>{title}</span><span className="small muted">{sub}</span></span>
     </button>
   );
+  const Seg = <K extends string>({ value, set, opts }: { value: K; set: (k: K) => void; opts: readonly (readonly [K, string])[] }) => (
+    <div className="bar" style={{ gap: 6 }}>
+      {opts.map(([k, label]) => <button key={k} className={`btn small ${value === k ? 'on' : ''}`} onClick={() => set(k)} aria-pressed={value === k}>{label}</button>)}
+    </div>
+  );
 
-  return (
-    <Modal title="Play" onClose={onClose}>
+  const deckPicker = (label: string) => (
+    <>
       <div className="col" style={{ gap: 2 }}>
-        <div className="small muted" style={{ paddingBottom: 6 }}>Deck</div>
+        <div className="small muted" style={{ paddingBottom: 6 }}>{label}</div>
         {shown.map((d) => (
           <button key={d.id} className={`opt${d.id === deck?.id ? ' on' : ''}`} onClick={() => { setDeckId(d.id); setVersionId(undefined); }} aria-pressed={d.id === deck?.id}>
             <span style={{ width: 62, display: 'inline-flex' }}><ColorPips colors={d.colors} /></span>
@@ -98,46 +202,97 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         )}
       </div>
       {builds.length > 1 && (
-        <div className="col" style={{ gap: 8 }}>
-          <div className="small muted">Build</div>
-          <div className="bar" style={{ gap: 6 }}>
-            {builds.map((b) => <button key={b.id} className={`btn small ${b.id === build?.id ? 'on' : ''}`} onClick={() => setVersionId(b.id)} aria-pressed={b.id === build?.id}>{b.label}</button>)}
-          </div>
+        <div className="bar" style={{ gap: 6 }}>
+          <span className="small muted" style={{ width: 70 }}>Build</span>
+          {builds.map((b) => <button key={b.id} className={`btn small ${b.id === build?.id ? 'on' : ''}`} onClick={() => setVersionId(b.id)} aria-pressed={b.id === build?.id}>{b.label}</button>)}
         </div>
       )}
-      <div className="col" style={{ gap: 8 }}>
-        <div className="small muted">Opponent</div>
-        <div className="bar" style={{ gap: 6 }}>
-          {([['teammate', 'Teammate'], ['bot', 'Bot'], ['goldfish', 'Goldfish']] as const).map(([k, label]) => (
-            <button key={k} className={`btn small ${opponent === k ? 'on' : ''}`} onClick={() => setOpponent(k)} aria-pressed={opponent === k}>{label}</button>
+    </>
+  );
+
+  if (joinId) {
+    const open = target && (target.state === 'waiting' || (target.state === 'joining' && target.joiner === me?.name));
+    const why = !target ? (joining.error ?? 'Looking for the game…')
+      : target.mine ? "That's your own game."
+      : target.state === 'started' ? `${target.host}'s game has started.`
+      : target.state === 'joining' ? `${target.joiner} is joining ${target.host}'s game.`
+      : !open ? `${target.host}'s game is no longer open.` : '';
+    return (
+      <Modal title={target ? `Join ${target.host}'s game` : 'Join a game'} onClose={onClose}>
+        {!start.joinId && <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => setJoinId(undefined)}>← All games</button>}
+        {target && open && !target.mine ? (
+          <>
+            <div className="lobby-summary">
+              <div style={{ fontWeight: 600 }}>{lobbySettings(target)} · {target.lists === 'closed' ? 'Closed lists' : 'Open lists'}</div>
+              <div className="small muted">{target.deck ? `${target.host} plays ${target.deck.name}. ` : ''}The match uses {target.host}'s settings.</div>
+            </div>
+            {deckPicker('Your deck')}
+            <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+              <span className="grow small muted">{signedIn ? '' : 'Sign in with your own profile to join.'}</span>
+              <button className="btn primary" disabled={busy || !game || !build || !signedIn} onClick={join}>Join</button>
+            </div>
+          </>
+        ) : (
+          <div className="bar"><span className="grow muted">{why}</span>{start.joinId && <button className="btn" onClick={() => setJoinId(undefined)}>See open games</button>}</div>
+        )}
+      </Modal>
+    );
+  }
+
+  const teammate = opponent === 'teammate';
+  return (
+    <Modal title="Play" onClose={onClose}>
+      <Seg value={opponent} set={setOpponent} opts={[['teammate', 'Teammate'], ['bot', 'Bot'], ['goldfish', 'Goldfish']]} />
+      {teammate && (mine || waiting.length > 0) && (
+        <div className="col" style={{ gap: 8 }}>
+          {mine && (
+            <div className="lobby-row">
+              <div className="grow col" style={{ gap: 3 }}>
+                <div><b>Your game</b><span className="muted"> · {mine.deck?.name}</span></div>
+                <div className="small muted">{mine.state === 'joining' ? `${mine.joiner} is joining` : mine.state === 'opening' ? 'Opening in the game tab…' : `Waiting · ${lobbySettings(mine)}`}</div>
+              </div>
+              <button className="btn small" onClick={() => copy(mine.id)}>Copy link</button>
+              <button className="btn small ghost" onClick={() => void stop(mine.id)}>Stop</button>
+            </div>
+          )}
+          {waiting.length > 0 && <div className="small muted">Waiting for an opponent</div>}
+          {waiting.map((g) => (
+            <div key={g.id} className="lobby-row">
+              <div className="grow col" style={{ gap: 3 }}>
+                <div><b>{g.host}</b><span className="muted"> · {g.deck?.name ?? 'Closed list'}</span></div>
+                <div className="small muted">{lobbySettings(g)}</div>
+              </div>
+              <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{waited(g.createdAt)}</span>
+              <button className="btn small primary" onClick={() => setJoinId(g.id)}>Join</button>
+            </div>
           ))}
-          <span className="grow" />
-          {([['bo1', 'One game'], ['bo3', 'Best of three']] as const).map(([k, label]) => (
-            <button key={k} className={`btn small ${match === k ? 'on' : ''}`} onClick={() => setMatch(k)} aria-pressed={match === k}>{label}</button>
-          ))}
+          <div className="lobby-or small muted">or host a game</div>
         </div>
-        {opponent === 'teammate' && <div className="small muted">Joins a teammate who is waiting, or opens a game and waits for one.</div>}
-        {opponent !== 'teammate' && <div className="small muted">{opponent === 'bot' ? 'Against the computer.' : 'The computer keeps its hand and does nothing: practice your draws and curve.'} Not saved to the workspace.</div>}
+      )}
+      {deckPicker('Deck')}
+      <div className="play-grid">
+        <span className="small muted">Match</span>
+        <Seg value={match} set={setMatch} opts={[['bo1', 'One game'], ['bo3', 'Best of three']]} />
+        {opponent === 'bot' && <>
+          <span className="small muted">Hand reading</span>
+          <div className="col" style={{ gap: 6 }}>
+            <Seg value={read} set={setRead} opts={[['counts', 'Counts'], ['standard', 'Standard'], ['full', 'Full'], ['perfect', 'Sees all']]} />
+            <span className="small muted">{read === 'perfect' ? 'Sees your hand and both libraries, as Phase ships.' : read === 'counts' ? 'Knows your list, not your hand. Reads nothing into your plays.' : read === 'full' ? 'Knows your list, not your hand. Reads your plays and passes fully.' : 'Knows your list, not your hand. Reads your plays and passes, cautiously.'}</span>
+          </div>
+        </>}
+        {opponent !== 'goldfish' && <>
+          <span className="small muted">Table</span>
+          <div className="col" style={{ gap: 6 }}>
+            <Seg value={assist} set={setAssist} opts={ASSIST_MODES.map((k) => [k, ASSIST_INFO[k].label] as const)} />
+            <span className="small muted">{ASSIST_INFO[assist].line}</span>
+          </div>
+        </>}
+        {teammate && <>
+          <span className="small muted">Lists</span>
+          <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
+        </>}
       </div>
-      {opponent === 'bot' && <div className="col" style={{ gap: 8 }}>
-        <div className="small muted">Hand reading</div>
-        <div className="bar" style={{ gap: 6 }}>
-          {([['counts', 'Counts'], ['standard', 'Standard'], ['full', 'Full'], ['perfect', 'Sees all']] as const).map(([k, label]) => (
-            <button key={k} className={`btn small ${read === k ? 'on' : ''}`} onClick={() => setRead(k)} aria-pressed={read === k}>{label}</button>
-          ))}
-        </div>
-        <div className="small muted">{read === 'perfect' ? 'Sees your hand and both libraries, as Phase ships.' : read === 'counts' ? 'Knows your list, not your hand. Reads nothing into your plays.' : read === 'full' ? 'Knows your list, not your hand. Reads your plays and passes fully.' : 'Knows your list, not your hand. Reads your plays and passes, cautiously.'}</div>
-      </div>}
-      {opponent !== 'goldfish' && <div className="col" style={{ gap: 8 }}>
-        <div className="small muted">Table</div>
-        <div className="bar" style={{ gap: 6 }}>
-          {ASSIST_MODES.map((k) => (
-            <button key={k} className={`btn small ${assist === k ? 'on' : ''}`} onClick={() => setAssist(k)} aria-pressed={assist === k}>{ASSIST_INFO[k].label}</button>
-          ))}
-        </div>
-        <div className="small muted">{ASSIST_INFO[assist].line}{opponent === 'teammate' ? ' Both players get the host\'s choice.' : ''}</div>
-      </div>}
-      {opponent === 'teammate' && assist !== 'review' && <div className="col" style={{ gap: 2 }}>
+      {teammate && assist !== 'review' && <div className="col" style={{ gap: 2 }}>
         <div className="small muted" style={{ paddingBottom: 6 }}>Counts toward</div>
         <Option on={mode === 'practice'} onPick={() => setMode('practice')} title="Not counted" sub="Kept, but not in win rates" />
         <Option on={mode === 'counted'} onPick={() => setMode('counted')} title="Counted" sub="Goes into matchup win rates" />
@@ -147,8 +302,14 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         ))}
       </div>}
       <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-        <span className="grow small muted">{!game ? "The game client isn't set up yet." : me?.name || opponent !== 'teammate' ? '' : 'Signed in with the team password: this game will not be filed.'}</span>
-        <button className="btn primary" disabled={busy || !game || !build} onClick={go}>Play</button>
+        <span className="grow small muted">
+          {!game ? "The game client isn't set up yet."
+            : teammate ? (!signedIn ? 'Sign in with your own profile to host or join.' : mine ? 'Hosting again closes your open game.' : 'Teammates see your game here until someone joins.')
+            : opponent === 'bot' ? 'Against the computer. Not saved to the workspace.' : 'The computer keeps its hand and does nothing. Not saved.'}
+        </span>
+        {teammate
+          ? <button className="btn primary" disabled={busy || !game || !build || !signedIn} onClick={host}>Host</button>
+          : <button className="btn primary" disabled={busy || !game || !build} onClick={playSolo}>Play</button>}
       </div>
     </Modal>
   );

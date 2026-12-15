@@ -15,3 +15,6 @@
 .tt-start-foot .tt-btn { height: 42px; min-width: 0; font-size: 14px; }
 .tt-start-foot a { color: var(--tt-muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .tt-start > .tt-start-box > .tt-btn.tt-quiet { align-self: flex-start; height: 42px; min-width: 0; font-size: 14px; }
+.tt-start-invite { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border-radius: 14px; background: var(--tt-panel-2); border: 1px solid var(--tt-line); }
+.tt-start-invite span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--tt-text-2); }
+.tt-start-invite .tt-btn { height: 40px; min-width: 0; padding: 0 18px; font-size: 14px; }

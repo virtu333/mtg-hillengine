@@ -74,6 +74,58 @@ export interface PlayIntent {
   questionId?: Id;
   /** The table help picked with it. The match record's own mode wins when both are there. */
   assist?: AssistMode;
+  /** The lobby game this pick hosted or joined. Its host's pick decides how the match is filed. */
+  openGameId?: Id;
+  createdAt: string;
+}
+
+/** Whether players see each other's lists: open (the exact 75) or closed (as at a tournament). */
+export type ListPolicy = 'open' | 'closed';
+
+/**
+ * A teammate game opened from the Play sheet. It is listed in the lobby while the host's game page
+ * says it is still waiting; a teammate picks it and only chooses their own deck. The host's pick
+ * (best-of, table help, lists, counted or a question) holds for the match and for filing it.
+ */
+export interface OpenGame {
+  id: Id;
+  /** Host's profile name. */
+  host: string;
+  versionId: Id;
+  format: string;
+  match: 'bo1' | 'bo3';
+  assist: AssistMode;
+  lists: ListPolicy;
+  mode: PlayIntent['mode'];
+  questionId?: Id;
+  /** The game code the host's client asks the game server for, so a join link needs no lookup. */
+  code: string;
+  /** Open until the game starts, or the host stops or opens another. */
+  status: 'open' | 'started' | 'closed';
+  /** The last time the host's game page said it is still waiting. */
+  seenAt?: string;
+  /** Who took the seat and with which list. A claim lapses if the game hasn't started in a few minutes. */
+  joiner?: string;
+  joinerVersionId?: Id;
+  joinedAt?: string;
+  createdAt: string;
+}
+
+/** A lobby row as the workspace shows it. The host's deck is left out under closed lists. */
+export interface LobbyEntry {
+  id: Id;
+  host: string;
+  mine: boolean;
+  /** opening: the host's game page hasn't checked in yet; joining: a teammate took the seat. */
+  state: 'opening' | 'waiting' | 'joining' | 'started' | 'closed' | 'gone';
+  match: OpenGame['match'];
+  assist: AssistMode;
+  lists: ListPolicy;
+  mode: OpenGame['mode'];
+  question?: { id: Id; number: number; title: string };
+  deck?: { id: Id; name: string; colors: { color: string; cards: number }[] };
+  format: string;
+  joiner?: string;
   createdAt: string;
 }
 

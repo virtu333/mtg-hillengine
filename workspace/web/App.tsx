@@ -8,7 +8,7 @@ import { MatchupsPage } from './pages/Matchups.tsx';
 import { GuidesPage } from './pages/Guides.tsx';
 import { QuestionsPage } from './pages/Questions.tsx';
 import { PacketsPage } from './pages/Packets.tsx';
-import { PlayProvider, usePlay } from './play.tsx';
+import { JOIN_KEY, JoinLink, LobbyStrip, PlayProvider, useLobby, usePlay } from './play.tsx';
 import { ReviewPage } from './pages/Review.tsx';
 
 // Sideboard guides live on each deck's page; #/sideboarding still works for old links.
@@ -37,6 +37,8 @@ export function App() {
   const signingIn = /[?&](signup|next|error)=/.test(window.location.search) && (!me || !!me.legacy);
   const page = route[0] ?? 'decks';
   const id = route[1];
+  // An invite link (#/join/<id>) is kept for after a sign-in that leaves the page (Discord).
+  if (page === 'join' && id) { try { sessionStorage.setItem(JOIN_KEY, id); } catch { /* storage blocked */ } }
   if (me === undefined || !meta) return null;
   if (locked || signingIn || (meta.authRequired && !me)) return <Login meta={meta} onDone={refresh} />;
   return (
@@ -52,6 +54,8 @@ export function App() {
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
           </nav>
           <main className="main">
+            {meta.game && me?.name && (page === 'join' && id ? <JoinLink key={id} id={id} /> : <PendingJoin />)}
+            {meta.game && <LobbyStrip />}
             {page === 'decks' && <DecksPage id={id} />}
             {page === 'sessions' && <SessionsPage id={id} />}
             {page === 'matchups' && <MatchupsPage />}
@@ -68,11 +72,21 @@ export function App() {
   );
 }
 
+/** Opens the Play sheet on the game an invite link named, once signed in. */
+function PendingJoin() {
+  const [id] = useState(() => { try { return sessionStorage.getItem(JOIN_KEY); } catch { return null; } });
+  return id ? <JoinLink id={id} /> : null;
+}
+
 function PlayLink() {
   const play = usePlay();
+  const waiting = useLobby().games.filter((g) => !g.mine && g.state === 'waiting').length;
   return (
-    <a href="#" className="play" onClick={(e) => { e.preventDefault(); play(); }}>
-      <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1l9 5-9 5z" fill="currentColor" /></svg>Play
-    </a>
+    <>
+      <a href="#" className="play" onClick={(e) => { e.preventDefault(); play(); }}>
+        <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1l9 5-9 5z" fill="currentColor" /></svg>Play
+      </a>
+      {waiting > 0 && <a href="#" className="waiting" onClick={(e) => { e.preventDefault(); play(); }}><span className="dot" aria-hidden="true" />{waiting} waiting</a>}
+    </>
   );
 }
