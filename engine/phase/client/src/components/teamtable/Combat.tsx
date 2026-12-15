@@ -141,6 +141,8 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     const dropped = [...table.attackAims.keys()].filter((id) => !selectedAttackers.includes(id));
     for (const id of dropped) table.aimAttacker(id, null);
     if (table.aimingAttacker != null && !selectedAttackers.includes(table.aimingAttacker)) table.setAimingAttacker(null);
+    // Attack all's question goes with the attackers it asked about.
+    if (table.aimingAll && selectedAttackers.length === 0) table.setAimingAll(false);
   }, [selectedAttackers]);
 
   // A new blockers prompt drops a half-made pick from the last one.

@@ -9,7 +9,8 @@ import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { ActionCorner, BUTTON_SETTLE_MS } from "../ActionCorner.tsx";
 import { aimAtPlayer, clickWhileDeclaringAttackers, declaredAttacks } from "../attackAim.ts";
-import { useTableCombat } from "../Combat.tsx";
+import { useCombatMarks, useTableCombat } from "../Combat.tsx";
+import { Plate } from "../Plates.tsx";
 import { keywordHelp } from "../CardDetail.tsx";
 import { Hand } from "../Hand.tsx";
 import { STEP_WALK_MS, useWalkingIndex } from "../StepStrip.tsx";
@@ -296,6 +297,7 @@ describe("Attack all", () => {
     return (
       <>
         <p data-testid="prompt">{prompt?.prompt}</p>
+        <p data-testid="preview">{prompt?.preview}</p>
         <ActionCorner opponentName="Ana" combat={prompt} />
       </>
     );
@@ -335,26 +337,44 @@ describe("Attack all", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[CURIOSITY, vivien], [SIREN, ana]] } });
   });
 
-  it("sends them all at the player when the player's life total is clicked instead", () => {
+  it("lights the planeswalker and the opponent's life total, and a click on the life total sends them all there", () => {
     declare({ [CURIOSITY]: [ana, vivien], [SIREN]: [ana, vivien] });
-    render(<Corner />);
-    fireEvent.click(screen.getByRole("button", { name: "Attack all" }));
-    act(() => {
-      clickWhileDeclaringAttackers(VIVIEN);
-    });
-    // Attack all again starts over: all at the player, asking again.
-    act(() => {
-      clickWhileDeclaringAttackers(SIREN);
-      clickWhileDeclaringAttackers(SIREN);
-    });
+    const marks = renderHook(() => useCombatMarks());
+    render(
+      <>
+        <Corner />
+        <Plate playerId={1} name="Ana" sub="" top={0} near={false} hasPriority={false} />
+      </>,
+    );
+    expect(screen.queryByRole("button", { name: "Target Ana" })).toBeNull();
+    expect(marks.result.current(VIVIEN, false).marks).not.toContain("tgt");
+
     fireEvent.click(screen.getByRole("button", { name: "Attack all" }));
     expect(promptText()).toBe("Choose what they attack");
-    act(() => {
-      expect(aimAtPlayer(1)).toBe(true);
-    });
+    expect(screen.getByTestId("preview").textContent).toMatch(/^click .+ or .+$/);
+    marks.rerender();
+    expect(marks.result.current(VIVIEN, false).marks).toContain("tgt");
+
+    now += 1_000;
+    fireEvent.click(screen.getByRole("button", { name: "Target Ana" }));
     expect(promptText()).toBe("Choose attackers");
+    expect([...useTableStore.getState().attackAims]).toEqual([[CURIOSITY, ana], [SIREN, ana]]);
+    marks.rerender();
+    expect(marks.result.current(VIVIEN, false).marks).not.toContain("tgt");
+    expect(screen.queryByRole("button", { name: "Target Ana" })).toBeNull();
     attack();
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[CURIOSITY, ana], [SIREN, ana]] } });
+  });
+
+  it("stops asking once Clear attackers takes them all out", () => {
+    declare({ [CURIOSITY]: [ana, vivien], [SIREN]: [ana, vivien] });
+    const { result } = renderHook(() => useTableCombat());
+    act(() => result.current.prompt!.side!.onClick());
+    expect(result.current.prompt!.prompt).toBe("Choose what they attack");
+    act(() => result.current.prompt!.menu.find((m) => m.text === "Clear attackers")!.onClick());
+    expect(useTableStore.getState().aimingAll).toBe(false);
+    act(() => useUiStore.getState().selectAllAttackers([CURIOSITY, SIREN]));
+    expect(result.current.prompt!.prompt).toBe("Choose attackers");
   });
 
   it("leaves an attacker that can't attack the planeswalker on the player", () => {

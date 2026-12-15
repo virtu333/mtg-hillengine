@@ -150,12 +150,17 @@ export function clickWhileDeclaringAttackers(objectId: ObjectId): boolean {
 }
 
 /**
- * Whether the picked attacker could be aimed at this player, or, after
- * Attack all asked where they go (`aimingAll`), any attacker could.
+ * Whether the picked attacker could be aimed at this player, or, while Attack
+ * all asks where they go, whether any of `allAttackers` could.
  */
-export function canAimAtPlayer(state: GameState | null, aiming: ObjectId | null, player: PlayerId, aimingAll = false): boolean {
+export function canAimAtPlayer(
+  state: GameState | null,
+  aiming: ObjectId | null,
+  player: PlayerId,
+  allAttackers: readonly ObjectId[] | null = null,
+): boolean {
   const atPlayer = (t: AttackTarget) => t.type === "Player" && t.data === player;
-  if (aimingAll) return attackChoices(state, useUiStore.getState().selectedAttackers).some(atPlayer);
+  if (allAttackers) return attackChoices(state, allAttackers).some(atPlayer);
   if (aiming == null) return false;
   return attackerTargets(state, aiming).some(atPlayer);
 }
