@@ -88,8 +88,8 @@ function useLogClosedByDefault(): void {
 
 /** The ⋯ menu's first line in a match that isn't plain practice. */
 const ASSIST_NOTE: Record<Exclude<AssistMode, "Practice">, string> = {
-  Rehearsal: "Rehearsal: no takebacks or aids",
-  Review: "Review match: not counted",
+  Rehearsal: "Table help off: no takebacks or aids",
+  Review: "Study match: not counted",
 };
 
 export interface TeamTableProps {
