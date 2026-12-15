@@ -45,7 +45,8 @@ export interface AuthOptions {
 }
 
 export interface Session { id: string; playerId: string; createdAt: string; expiresAt: string; via?: 'game' }
-export interface Invite { id: string; createdBy: string; createdAt: string; expiresAt: string; usedBy?: string; usedAt?: string }
+/** A code anyone can join with until it expires or an admin revokes it. `joined` lists who used it. `usedBy` marks an old single-use code that was spent. */
+export interface Invite { id: string; createdBy: string; createdAt: string; expiresAt: string; joined?: string[]; usedBy?: string; usedAt?: string }
 
 const COOKIE = 'cw_session';
 const PENDING_COOKIE = 'cw_pending';
@@ -54,7 +55,8 @@ const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
 const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/table-reports', '/api/auth/spectate-ticket', '/api/phase/feed']);
 const SESSION_DAYS = 90;
-const INVITE_DAYS = 14;
+const INVITE_DAYS = 7;
+const INVITE_MAX_DAYS = 90;
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const token = () => randomBytes(32).toString('base64url');
@@ -240,7 +242,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     return store.put('players', p);
   }
 
-  /** Run inside the sign-up transaction, so two sign-ups can't share one invite. */
+  /** Run inside the sign-up transaction, so a code revoked or expired meanwhile is refused. */
   function useInvite(inv: Admission, p: Player) {
     if (inv === 'ok') return;
     if (inv === 'open') {
@@ -248,8 +250,8 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
       return;
     }
     const now = store.get<Invite>('invites', inv.id);
-    if (!now || now.usedBy) throw new AuthError(400, 'That invite code is not valid.');
-    store.put<Invite>('invites', { ...now, usedBy: p.name, usedAt: nowIso() });
+    if (!now || now.usedBy || now.expiresAt < nowIso()) throw new AuthError(400, 'That invite code is not valid.');
+    store.put<Invite>('invites', { ...now, joined: [...(now.joined ?? []), p.name] });
   }
 
   const view = (p: Player) => ({ id: p.id, name: p.name, admin: !!p.admin, discord: p.discordName ?? null, password: !!p.passwordHash, prefs: p.prefs ?? {} });
@@ -481,9 +483,11 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   });
   app.post('/api/auth/invites', (c) => {
     admin(c);
+    const asked = Number(c.req.query('days'));
+    const days = Number.isFinite(asked) && asked > 0 ? Math.min(Math.round(asked), INVITE_MAX_DAYS) || 1 : INVITE_DAYS;
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const code = Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join('');
-    return c.json(store.put<Invite>('invites', { id: code, createdBy: c.get('player')?.name ?? 'team', createdAt: nowIso(), expiresAt: inDays(INVITE_DAYS) }), 201);
+    return c.json(store.put<Invite>('invites', { id: code, createdBy: c.get('player')?.name ?? 'team', createdAt: nowIso(), expiresAt: inDays(days), joined: [] }), 201);
   });
   app.delete('/api/auth/invites/:code', (c) => {
     admin(c);

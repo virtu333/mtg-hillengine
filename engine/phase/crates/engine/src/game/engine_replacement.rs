@@ -5747,7 +5747,11 @@ fn apply_copy_target_choice(
         } = &mut ability.effect
         {
             let (held, remaining) = effects::become_copy::partition_entry_counter_exceptions(
-                std::mem::take(additional_modifications),
+                effects::become_copy::expand_copied_counter_exceptions(
+                    state,
+                    Some(target_id),
+                    std::mem::take(additional_modifications),
+                ),
             );
             *additional_modifications = remaining;
             entry_counter_exceptions = held;
@@ -5805,7 +5809,11 @@ fn apply_copy_target_choice(
     } = &mut ability.effect
     {
         let (held, remaining) = effects::become_copy::partition_entry_counter_exceptions(
-            std::mem::take(additional_modifications),
+            effects::become_copy::expand_copied_counter_exceptions(
+                state,
+                Some(target_id),
+                std::mem::take(additional_modifications),
+            ),
         );
         *additional_modifications = remaining;
         entry_counter_exceptions = held;

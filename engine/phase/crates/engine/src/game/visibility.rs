@@ -10,7 +10,7 @@ use crate::types::display_only::DisplayOnly;
 use crate::types::events::{GameEvent, LibrarySearchCardFaceView, LibrarySearchCardView};
 use crate::types::game_state::{
     CastOfferKind, DigSecondKeepPrompt, DistributionScope, GameState, LibraryKnowledgeStamp,
-    PayCostKind, StackEntryKind, WaitingFor, ZoneChangeRecord,
+    OutsideGamePickStep, PayCostKind, StackEntryKind, WaitingFor, ZoneChangeRecord,
 };
 use crate::types::identifiers::{CardId, ObjectId, ObjectIncarnationRef};
 use crate::types::player::PlayerId;
@@ -3733,10 +3733,15 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
         reveal,
         up_to,
         destination,
+        distinct_names,
+        pick_step,
         ..
     } = state.waiting_for
     {
-        if !can_view_private_for_player(player) {
+        // CR 701.20a: in the opponent's-pick step the offered cards were
+        // revealed, so every player sees them.
+        let revealed = matches!(pick_step, Some(OutsideGamePickStep::OpponentPicks { .. }));
+        if !revealed && !can_view_private_for_player(player) {
             filtered.waiting_for = WaitingFor::OutsideGameChoice {
                 player,
                 source_id,
@@ -3745,6 +3750,8 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
                 reveal,
                 up_to,
                 destination,
+                distinct_names,
+                pick_step,
             };
         }
     }

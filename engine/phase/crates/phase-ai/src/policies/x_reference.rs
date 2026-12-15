@@ -234,7 +234,8 @@ fn continuous_modification_references_x(modification: &ContinuousModification) -
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
         | ContinuousModification::AddKeywordWithDerivedCost { .. }
-        | ContinuousModification::RemoveManaCost => false,
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => false,
     }
 }
 

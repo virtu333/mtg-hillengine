@@ -61,7 +61,17 @@ export AUDIO_BASE_URL="${AUDIO_BASE_URL:-$DATA_BASE_URL/audio}"
 # engine parses, so prefer it and let it ship in the bundle; otherwise fall back
 # to the shared copy, which tracks upstream's pool rather than yours.
 if [ -f client/public/card-data.json ]; then
-  echo "card data: bundling client/public/card-data.json (matches this checkout)"
+  # Ship it under a content-addressed name, like the upstream pools. The service
+  # worker caches card data CacheFirst, so an unversioned /card-data.json stays
+  # pinned in a returning browser after a deploy changes the schema, and the new
+  # engine then fails to parse it ("missing field ...") and the game page is blank.
+  # The unversioned copy stays in client/public for phase-server and is stripped
+  # from dist below.
+  card_data_hash=$(sha256sum client/public/card-data.json | cut -c1-16)
+  rm -f client/public/card-data-*.json
+  cp client/public/card-data.json "client/public/card-data-$card_data_hash.json"
+  export CARD_DATA_URL="/card-data-$card_data_hash.json"
+  echo "card data: bundling client/public/card-data.json as $CARD_DATA_URL (matches this checkout)"
 else
   # Resolve the pool through card-data-meta.json rather than naming a file.
   # The deployed pools are content-addressed, and the unversioned card-data.json

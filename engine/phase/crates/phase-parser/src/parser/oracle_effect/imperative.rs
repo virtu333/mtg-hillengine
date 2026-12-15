@@ -5123,7 +5123,10 @@ fn parse_search_outside_game_ast(
     // (filter_text, destination, source_pool, reveal) — extracted into a
     // type alias so the parser's return type stays under the
     // clippy::type_complexity threshold.
-    type OutsideGameParseFields<'a> = (&'a str, Zone, OutsideGameSourcePool, bool);
+    // The trailing `OutsideGameCount` is `None` for the single-card article
+    // form and the exact count for "exactly N cards … with different names".
+    type OutsideGameParseFields<'a> =
+        (&'a str, Zone, OutsideGameSourcePool, bool, Option<u32>);
     fn parse_clause<'a>(
         input: &'a str,
     ) -> Result<(&'a str, OutsideGameParseFields<'a>), nom::Err<OracleError<'a>>> {
@@ -5139,6 +5142,20 @@ fn parse_search_outside_game_ast(
             value((false, true), tag("put ")),
         ))
         .parse(input)?;
+        // CR 201.2 + CR 400.11b: "exactly two cards you own with different
+        // names from outside the game" (Extrapolate the Impossible) names an
+        // exact count of distinctly named cards. It reveals only, so it is
+        // accepted on the reveal verb alone.
+        if reveal {
+            if let Ok((rest, exact)) = parse_exact_distinct_names_clause(rest) {
+                let (rest, _) = opt(tag(".")).parse(rest)?;
+                let (rest, _) = eof.parse(rest)?;
+                return Ok((
+                    rest,
+                    ("", Zone::Hand, OutsideGameSourcePool::Sideboard, true, Some(exact)),
+                ));
+            }
+        }
         // Article: "a "/"an " — varies by filter head noun (artifact → an).
         let (rest, _) = alt((tag("a "), tag("an "))).parse(rest)?;
         // Outside-the-game branch is mandatory and yields filter_text. Use a
@@ -5186,8 +5203,19 @@ fn parse_search_outside_game_ast(
                 destination.unwrap_or(Zone::Hand),
                 source_pool,
                 reveal,
+                None,
             ),
         ))
+    }
+
+    // "exactly <n> cards you own with different names from outside the game"
+    fn parse_exact_distinct_names_clause(
+        input: &str,
+    ) -> Result<(&str, u32), nom::Err<OracleError<'_>>> {
+        let (rest, count) = preceded(tag("exactly "), nom_primitives::parse_number).parse(input)?;
+        let (rest, _) =
+            tag(" cards you own with different names from outside the game").parse(rest)?;
+        Ok((rest, count))
     }
 
     // CR 406.3: A "face-up ... card you own in exile" branch refers to an
@@ -5203,15 +5231,18 @@ fn parse_search_outside_game_ast(
         Ok((rest, ()))
     }
 
-    let (_, (filter_text, destination, source_pool, reveal)) = parse_clause(lower).ok()?;
+    let (_, (filter_text, destination, source_pool, reveal, exact)) = parse_clause(lower).ok()?;
     let filter = super::search::parse_search_filter(filter_text, ctx);
     Some(SearchCreationImperativeAst::SearchOutsideGame {
         filter,
-        count: QuantityExpr::Fixed { value: 1 },
+        count: QuantityExpr::Fixed {
+            value: exact.map_or(1, |n| n as i32),
+        },
         reveal,
         destination,
-        up_to: true,
+        up_to: exact.is_none(),
         source_pool,
+        distinct_names: exact.is_some(),
     })
 }
 
@@ -5276,6 +5307,7 @@ pub(super) fn lower_search_and_creation_ast(ast: SearchCreationImperativeAst) ->
             destination,
             up_to,
             source_pool,
+            distinct_names,
         } => Effect::SearchOutsideGame {
             filter,
             count: if up_to {
@@ -5286,6 +5318,8 @@ pub(super) fn lower_search_and_creation_ast(ast: SearchCreationImperativeAst) ->
             reveal,
             destination,
             source_pool,
+            distinct_names,
+            opponent_chooses_one: false,
         },
         SearchCreationImperativeAst::Dig {
             count,
@@ -23634,6 +23668,7 @@ mod tests {
                 reveal,
                 destination,
                 source_pool,
+                ..
             } => {
                 assert_eq!(count, QuantityExpr::up_to(QuantityExpr::Fixed { value: 1 }));
                 assert!(reveal);
@@ -23664,6 +23699,65 @@ mod tests {
             },
             other => panic!("expected SearchOutsideGame, got {other:?}"),
         }
+    }
+
+    /// CR 201.2 + CR 608.2d: Extrapolate the Impossible reveals exactly two
+    /// distinctly named cards from outside the game, and an opponent's pick
+    /// is the one put into hand.
+    #[test]
+    fn parse_outside_game_reveal_two_opponent_chooses_one() {
+        let ability = super::super::parse_effect_chain(
+            "You may reveal exactly two cards you own with different names from outside the game. An opponent chooses one of them. You put that card into your hand.",
+            AbilityKind::Spell,
+        );
+        match &*ability.effect {
+            Effect::SearchOutsideGame {
+                filter,
+                count,
+                reveal,
+                destination,
+                distinct_names,
+                opponent_chooses_one,
+                ..
+            } => {
+                assert_eq!(*filter, TargetFilter::Any);
+                assert_eq!(*count, QuantityExpr::Fixed { value: 2 });
+                assert!(*reveal && *distinct_names && *opponent_chooses_one);
+                assert_eq!(*destination, Zone::Hand);
+            }
+            other => panic!("expected SearchOutsideGame, got {other:?}"),
+        }
+        // An exact count can't carry the "you may", so the gate stays.
+        assert!(ability.optional, "\"you may reveal\" is optional");
+        // The opponent's pick is already delivered to hand; a leftover
+        // `ChangeZone(ParentTarget)` would move the spell itself when nothing
+        // was revealed.
+        assert!(
+            ability.sub_ability.is_none(),
+            "no leftover clause: {:?}",
+            ability.sub_ability
+        );
+    }
+
+    /// A single-card wish keeps its up-to-one shape: the exact-count form is
+    /// only "exactly N cards … with different names".
+    #[test]
+    fn parse_outside_game_exactly_needs_different_names() {
+        let ability = super::super::parse_effect_chain(
+            "You may reveal exactly two cards you own from outside the game.",
+            AbilityKind::Spell,
+        );
+        assert!(
+            !matches!(
+                &*ability.effect,
+                Effect::SearchOutsideGame {
+                    distinct_names: true,
+                    ..
+                }
+            ),
+            "got {:?}",
+            ability.effect
+        );
     }
 
     /// CR 406.3 + CR 400.11: Karn, the Great Creator's -2 reveals OR pulls
@@ -23794,6 +23888,7 @@ mod tests {
                 reveal,
                 destination,
                 source_pool,
+                ..
             } => {
                 assert_eq!(
                     *filter,

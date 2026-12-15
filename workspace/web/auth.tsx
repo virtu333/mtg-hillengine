@@ -198,7 +198,8 @@ function MatchFormats() {
 }
 
 function Admin() {
-  const invites = useApi<{ id: string; createdBy: string; expiresAt: string }[]>('/auth/invites');
+  const invites = useApi<{ id: string; createdBy: string; expiresAt: string; joined?: string[] }[]>('/auth/invites');
+  const [days, setDays] = useState('7');
   const people = useApi<{ id: string; name: string; admin: boolean; disabled: boolean; discord: string | null }[]>('/auth/accounts');
   const me = useMe();
   const [err, setErr] = useState('');
@@ -206,10 +207,13 @@ function Admin() {
   return (
     <div className="row" style={{ marginTop: 24 }}>
       <div className="card" style={{ flex: '1 1 280px' }}>
-        <div className="bar"><h2>Invites</h2><div className="grow" /><button className="btn small" onClick={act(() => api('/auth/invites', { method: 'POST' }), invites.reload)}>New invite</button></div>
-        {!invites.data?.length ? <div className="muted small">No open invites. Each code works once, for 14 days.</div> : (
+        <div className="bar"><h2>Invites</h2><div className="grow" /><select className="select" style={{ height: 32, marginRight: 8 }} aria-label="Lasts" value={days} onChange={(e) => setDays(e.target.value)}>
+          {[['1', '1 day'], ['7', '1 week'], ['30', '30 days']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select><button className="btn small" onClick={act(() => api(`/auth/invites?days=${days}`, { method: 'POST' }), invites.reload)}>New invite</button></div>
+        {!invites.data?.length ? <div className="muted small">No open invites. Anyone with a code can join until it expires.</div> : (
           <table className="t"><tbody>{invites.data.map((i) => (
             <tr key={i.id}><td style={{ fontFamily: 'monospace', userSelect: 'all' }}>{i.id}</td><td className="muted small">until {fmtDate(i.expiresAt)}</td>
+              <td className="muted small" title={i.joined?.join(', ')}>{i.joined?.length ? `${i.joined.length} joined` : ''}</td>
               <td style={{ textAlign: 'right' }}><button className="link small" onClick={act(() => api(`/auth/invites/${i.id}`, { method: 'DELETE' }), invites.reload)}>Revoke</button></td></tr>
           ))}</tbody></table>
         )}

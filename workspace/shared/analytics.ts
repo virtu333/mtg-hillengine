@@ -1,4 +1,4 @@
-import type { Deck, DeckVersion, Match, Session, SessionMode } from './model.ts';
+import type { AssistMode, Deck, DeckVersion, Match, Session, SessionMode } from './model.ts';
 import { emptyRecord, played, wilson, winRate, type Record3 } from './stats.ts';
 
 export interface CellStats {
@@ -95,6 +95,11 @@ export interface MatrixOptions {
   modes: SessionMode[];
   /** Only count our decks' newest version. */
   currentOnly: boolean;
+  /**
+   * Only matches played with one of these kinds of table help (rehearsal, practice, review).
+   * Matches that don't say (logged by hand, older engine records) are left out when it is set.
+   */
+  assist?: AssistMode[];
 }
 
 /**
@@ -120,6 +125,7 @@ export function buildMatrix(decks: Deck[], versions: DeckVersion[], sessions: Se
     const date = matchDate(m, sById);
     if ((opts.from && date < opts.from) || (opts.to && date > opts.to)) continue;
     if (!m.complete || !m.games.length || !opts.modes.includes(matchMode(m, sById))) { excluded++; continue; }
+    if (opts.assist && !(m.assist && opts.assist.includes(m.assist))) { excluded++; continue; }
     const result = matchResult(m);
     for (const side of ['a', 'b'] as const) {
       const me = side === 'a' ? vById.get(m.aVersionId) : m.bVersionId ? vById.get(m.bVersionId) : undefined;

@@ -17665,6 +17665,18 @@ pub enum PackOrigin {
     Cube,
 }
 
+/// CR 400.11b + CR 608.2d: the two steps of "reveal cards from outside the
+/// game; an opponent chooses one of them; you put that card into your hand".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "data")]
+pub enum OutsideGamePickStep {
+    /// The controller reveals the cards; `chooser` then picks one of them.
+    RevealForOpponent { chooser: PlayerId },
+    /// The opponent picks one revealed card; it comes into the game for
+    /// `recipient`, who owns it.
+    OpponentPicks { recipient: PlayerId },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OutsideGameChoiceEntry {
     pub source: OutsideGameChoiceSource,
@@ -27247,6 +27259,13 @@ pub enum WaitingFor {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         up_to: bool,
         destination: Zone,
+        /// CR 201.2: the selected cards must have different names.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        distinct_names: bool,
+        /// CR 608.2d: a two-step choice where an opponent picks which revealed
+        /// card comes into the game. `None` for an ordinary outside-game choice.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pick_step: Option<OutsideGamePickStep>,
     },
     /// CR 608.2d: Player selects card(s) from a tracked set (e.g., exiled cards).
     /// Chosen/unchosen cards flow into sub-abilities via pending_continuation,
