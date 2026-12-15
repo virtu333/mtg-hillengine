@@ -323,11 +323,26 @@ pub(crate) fn timeline(entry: &GameLogEntry) -> bool {
 
 /// Curator-side text: names as the engine logged them (the curator sees all).
 pub(crate) fn render_plain(entry: &GameLogEntry, _state: &GameState) -> String {
+    render_naming(entry, &|_, _| true)
+}
+
+/// [`render_plain`], naming a card only where `named` says the reader saw
+/// that object under that name; elsewhere it is "a card".
+pub(crate) fn render_naming(
+    entry: &GameLogEntry,
+    named: &impl Fn(ObjectId, &str) -> bool,
+) -> String {
     let mut out = String::new();
     for segment in &entry.segments {
         match segment {
             LogSegment::Text(t) => out.push_str(t),
-            LogSegment::CardName { name, .. } => out.push_str(name),
+            LogSegment::CardName { name, object_id } => {
+                if name != HIDDEN_CARD_NAME && named(*object_id, name) {
+                    out.push_str(name);
+                } else {
+                    out.push_str("a card");
+                }
+            }
             LogSegment::PlayerName { player_id, .. } => {
                 out.push_str(&format!("P{}", player_id.0 + 1))
             }
@@ -713,7 +728,7 @@ impl Refs {
     }
 }
 
-fn visible(object: &GameObject) -> bool {
+pub(crate) fn visible(object: &GameObject) -> bool {
     object.display_visible_to_viewer && object.name != HIDDEN_CARD_NAME && !object.name.is_empty()
 }
 

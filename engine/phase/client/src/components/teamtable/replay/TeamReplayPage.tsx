@@ -92,7 +92,11 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   const shown = useRef<string | null>(null);
 
   useEffect(() => {
-    if (shown.current === `${recordId}:${view}`) return;
+    if (shown.current === `${recordId}:${view}`) {
+      // Back on the view that is showing before another view arrived.
+      setLoading(false);
+      return;
+    }
     let live = true;
     setLoading(true);
     void (async () => {

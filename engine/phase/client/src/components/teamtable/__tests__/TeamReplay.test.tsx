@@ -86,7 +86,7 @@ function replay(view: ReplayViewName): ReplayResponse {
       canSeeBoth: true,
       hands: "team",
     },
-    replay: { v: 1, build: "abc", seat: view === "1" ? 1 : 0, hands: view === "both" ? "both" : "seat", steps, frames, end: null },
+    replay: { v: 1, build: "abc", seat: view === "1" ? 1 : 0, hands: view === "both" ? "both" : "seat", steps, frames },
   };
 }
 
@@ -197,6 +197,24 @@ describe("replay viewer", () => {
     // Ana at the bottom now; Sam's hand is backs at the top.
     expect(container.querySelectorAll(".tt-back:not(.tt-known)").length).toBe(2);
     expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("settles when a view is picked and then the shown view picked again before it arrives", async () => {
+    const { fetchImpl } = fakeWorkspace();
+    let release: (() => void) | null = null;
+    const slow = vi.fn(async (url: string) => {
+      if (url.includes("view=1")) await new Promise<void>((r) => { release = r; });
+      return fetchImpl(url);
+    }) as unknown as typeof fetch;
+    open("", slow);
+    await screen.findByText("Game 1 begins");
+    fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
+    expect(await screen.findByText("Loading…")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Both hands" }));
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
+    await act(async () => release?.());
+    expect(screen.getByRole("button", { name: "Both hands" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("replay-far-hand")).toBeTruthy();
   });
 
   it("opens on the first player's view when the players kept both hands to themselves", async () => {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app.ts';
 import { Store } from '../server/store.ts';
 import type { Match, Session } from '../shared/model.ts';
-import { cards } from './fixtures.ts';
+import { cards, izzet } from './fixtures.ts';
 
 type App = ReturnType<typeof createApp>;
 const TEAM = 'team-secret';
@@ -179,5 +179,33 @@ describe('replays', () => {
     expect(bad.json.error).toContain('Replay failed');
     fail = false;
     expect((await b.req('GET', `/api/auth/replay?record=${RECORD}&view=0`)).status).toBe(200);
+  });
+
+  it('keeps the players-only setting when the game server sends the match again, and never shows an unfinished match', async () => {
+    const ingest = (body: unknown) => app.request('http://ws.test/api/ingest/match', {
+      method: 'POST', headers: { host: 'ws.test', authorization: `Bearer ${TEAM}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const record = (recordId: string, complete: boolean) => ({ engine: { name: 'phase-rs', version: '1' }, recordId, complete, seats: [{ player: 'Sam', deck: izzet }, { player: 'Ana', deck: izzet }], games: [{ onPlay: 0, winner: 1 }] });
+    await signup('Dave');
+    const sam = await signup('Sam');
+    const kim = await signup('Kim');
+    const send = (recordId: string) => app.request('http://ws.test/api/ingest/decisions?recordId=' + recordId, {
+      method: 'POST', headers: { host: 'ws.test', authorization: `Bearer ${TEAM}`, 'content-type': 'application/gzip' }, body: new Uint8Array(gzipSync('{"t":"start"}\n')),
+    });
+
+    expect((await ingest(record('FILED-1-aa', true))).status).toBeLessThan(300);
+    expect((await send('FILED-1-aa')).status).toBe(201);
+    const filed = store.all<Match>('matches').find((m) => m.engine?.recordId === 'FILED-1-aa')!;
+    expect((await sam.req('PUT', `/api/matches/${filed.id}/replay-hands`, { hands: 'players' })).status).toBe(200);
+    // The outbox sends the same record again after a lost answer.
+    expect((await ingest(record('FILED-1-aa', true))).status).toBeLessThan(300);
+    expect(store.get<Match>('matches', filed.id)?.replayHands).toBe('players');
+    expect((await kim.req('GET', '/api/auth/replay?record=FILED-1-aa&view=both')).status).toBe(403);
+
+    // A match still being played has no replay, even with a log.
+    expect((await ingest(record('LIVE-1-bb', false))).status).toBeLessThan(300);
+    expect((await send('LIVE-1-bb')).status).toBe(201);
+    expect((await kim.req('GET', '/api/auth/replay?record=LIVE-1-bb&view=0')).status).toBe(404);
+    expect(calls.filter((u) => u.includes('replay'))).toHaveLength(0);
   });
 });

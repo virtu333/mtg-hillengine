@@ -12,7 +12,7 @@
  */
 import type { Context, Hono } from 'hono';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import type { Match, Player, ReplayHands } from '../shared/model.ts';
@@ -24,7 +24,15 @@ import type { Store } from './store.ts';
 export const REPLAY_VIEWS = ['both', '0', '1'] as const;
 export type ReplayView = (typeof REPLAY_VIEWS)[number];
 /** Bumped when the Phase server's replay payload changes shape, so old cached replays are not served. */
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
+/**
+ * A computed replay is kept this long. The Phase server's output can change
+ * (a new build, a hidden-card fix) while the log stays the same, and nothing
+ * else here would notice; the cache is also cleared when the workspace starts.
+ */
+const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** The longest a replay may take on the Phase server. */
+const PHASE_TIMEOUT_MS = 120_000;
 const RECORD_ID = /^[A-Za-z0-9_-]{1,200}$/;
 
 interface Ctx {
@@ -57,6 +65,10 @@ export function mountReplays(app: Hono, ctx: Ctx) {
   const { store, phase } = ctx;
   const doFetch = phase?.fetch ?? fetch;
   const inFlight = new Map<string, Promise<Buffer>>();
+  if (ctx.cacheDir) rmSync(ctx.cacheDir, { recursive: true, force: true });
+  const fresh = (file: string) => {
+    try { return Date.now() - statSync(file).mtimeMs < CACHE_MAX_AGE_MS; } catch { return false; }
+  };
 
   /**
    * The replay for one view, gzipped JSON from the Phase server. Cached per log content, so a log
@@ -69,7 +81,7 @@ export function mountReplays(app: Hono, ctx: Ctx) {
     const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
     const key = `${recordId}.${CACHE_VERSION}.${view}.${digest}`;
     const file = ctx.cacheDir && path.join(ctx.cacheDir, `${key}.json.gz`);
-    if (file && existsSync(file)) return Promise.resolve(readFileSync(file));
+    if (file && fresh(file)) return Promise.resolve(readFileSync(file));
     const running = inFlight.get(key);
     if (running) return running;
     const job = (async () => {
@@ -82,11 +94,13 @@ export function mountReplays(app: Hono, ctx: Ctx) {
           method: 'POST',
           headers: { 'content-type': 'application/gzip', ...(phase.token ? { authorization: `Bearer ${phase.token}` } : {}) },
           body: new Uint8Array(bytes),
+          signal: AbortSignal.timeout(PHASE_TIMEOUT_MS),
         });
       } catch {
         throw fail(502, 'The game server did not answer.');
       }
-      const text = await res.text();
+      let text: string;
+      try { text = await res.text(); } catch { throw fail(502, 'The game server did not answer.'); }
       if (!res.ok) {
         let reason = String(res.status);
         try { reason = JSON.parse(text).error ?? reason; } catch { /* not JSON */ }
@@ -125,7 +139,8 @@ export function mountReplays(app: Hono, ctx: Ctx) {
     const me = viewer(c);
     if (!me && !isOpen(c)) throw fail(401, 'Sign in to watch replays.');
     const m = phaseMatchOf(store, recordId);
-    if (!m) throw fail(404, 'No match has this recording.');
+    // Unfinished matches are never shown, even if a log reached us early.
+    if (!m || !m.complete) throw fail(404, 'No finished match has this recording.');
     const both = canSeeBothHands(m, me, isOpen(c));
     if (view === 'both' && !both) throw fail(403, 'The players kept both hands to themselves. Pick one player’s view.');
     const gz = await replayFor(recordId, view);

@@ -21,17 +21,18 @@ use engine::game::concealment::{conceal_hidden_identities, concealed_json};
 use engine::game::derived_views::derive_filtered_views;
 use engine::game::{filter_state_for_viewer, filter_state_for_viewer_showing_hands};
 use engine::types::game_state::{ActionResult, GameState};
+use engine::types::identifiers::ObjectId;
 use engine::types::player::PlayerId;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::review::{
-    action_label, read_lines, render_plain, replay, taken_back, timeline, waiting_kind, Act,
-    Visitor,
+    action_label, read_lines, render_naming, replay, taken_back, timeline, visible, waiting_kind,
+    Act, Visitor,
 };
 
 /// Bumped whenever the payload's shape changes.
-pub const REPLAY_VERSION: u32 = 1;
+pub const REPLAY_VERSION: u32 = 2;
 
 /// Whose hands a replay shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,8 +114,6 @@ pub struct ReplayFrames {
     pub steps: Vec<ReplayStep>,
     /// One per step: `null` (no board), or a patch from the last board sent.
     pub frames: Vec<Value>,
-    /// The log's `end` line (game and match results), when the match ended.
-    pub end: Value,
 }
 
 /// How boards go out.
@@ -152,7 +151,7 @@ pub fn replay_frames_encoded(
         shown_revision: None,
         shown_game: None,
         prompt: None,
-        end: Value::Null,
+        before_view: None,
     };
     replay(&lines, db, &mut visitor)?;
     let flags = taken_back(&lines);
@@ -168,7 +167,6 @@ pub fn replay_frames_encoded(
         hands: view.hands,
         steps: visitor.steps,
         frames: visitor.frames,
-        end: visitor.end,
     })
 }
 
@@ -192,16 +190,24 @@ struct FrameVisitor {
     shown_revision: Option<u64>,
     shown_game: Option<u8>,
     prompt: Option<String>,
-    end: Value,
+    /// The viewer's projection of the position before the current action,
+    /// for naming cards in its log text.
+    before_view: Option<GameState>,
 }
 
 impl FrameVisitor {
-    fn board(&self, state: &GameState) -> Value {
+    /// The position as this viewer sees it, before hidden cards are relabelled.
+    fn projection(&self, state: &GameState) -> GameState {
         let ReplayView { seat, hands } = self.view;
-        let mut projection = match hands {
+        match hands {
             ReplayHands::Seat => filter_state_for_viewer(state, seat),
             ReplayHands::Both => filter_state_for_viewer_showing_hands(state, seat),
-        };
+        }
+    }
+
+    fn board(&self, state: &GameState) -> Value {
+        let seat = self.view.seat;
+        let mut projection = self.projection(state);
         // The table reads the engine's presentation views (stack rows, the
         // turn, storm) from `derived`, as on the live wire: computed beside
         // the authoritative state, then relabelled like the board.
@@ -246,6 +252,7 @@ fn life_of(state: &GameState) -> Vec<i32> {
 impl Visitor for FrameVisitor {
     fn before(&mut self, _act: &Act, state: &GameState) {
         self.prompt = Some(waiting_kind(state));
+        self.before_view = Some(self.projection(state));
         if self.shown_revision == Some(state.state_revision) {
             return;
         }
@@ -280,11 +287,23 @@ impl Visitor for FrameVisitor {
     }
 
     fn applied(&mut self, act: &Act, state: &GameState, result: &ActionResult) {
+        // A card is named only where this viewer's board showed it under
+        // that name, before or after the action (as blind review does).
+        let after_view = self.projection(state);
+        let before_view = self.before_view.take();
+        let named = |id: ObjectId, name: &str| {
+            let shows = |view: &GameState| {
+                view.objects
+                    .get(&id)
+                    .is_some_and(|o| visible(o) && o.name == name)
+            };
+            shows(&after_view) || before_view.as_ref().is_some_and(shows)
+        };
         let text: Vec<String> = result
             .log_entries
             .iter()
             .filter(|e| timeline(e))
-            .map(|e| render_plain(e, state))
+            .map(|e| render_naming(e, &named))
             .filter(|t| !t.is_empty())
             .collect();
         let quiet = text.is_empty();
@@ -345,10 +364,6 @@ impl Visitor for FrameVisitor {
 
     fn takeback(&mut self, _marker: &Value) {
         self.shown_revision = None;
-    }
-
-    fn end(&mut self, entry: &Value) {
-        self.end = entry.clone();
     }
 }
 

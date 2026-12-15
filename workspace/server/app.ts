@@ -1851,6 +1851,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
       complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
       ...((rec.assist ?? existing?.assist) ? { assist: rec.assist ?? existing?.assist } : {}),
+      ...(existing?.replayHands ? { replayHands: existing.replayHands } : {}),
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? [...(rec.usedManualMode ? ['manual-mode'] : []), ...(pickTag ? [pickTag] : []), ...(rec.format ? [] : ['format-not-reported'])], createdAt: existing?.createdAt ?? now(),
     };

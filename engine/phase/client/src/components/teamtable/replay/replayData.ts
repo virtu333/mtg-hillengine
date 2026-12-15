@@ -47,7 +47,6 @@ export interface ReplayPayload {
   hands: "seat" | "both";
   steps: ReplayStep[];
   frames: Array<PatchOp[] | null>;
-  end: unknown;
 }
 
 export interface ReplayMeta {

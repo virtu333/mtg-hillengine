@@ -161,7 +161,7 @@ function SessionView({ id }: { id: string }) {
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {m.replayUrl && <div>
                         <a className="link small" href={m.replayUrl} target="_blank" rel="noopener">Watch</a>
-                        {m.canSetReplayHands && <>{' · '}<Hint tip={m.replayHands === 'players' ? 'Only the two players see both hands in the replay. Click to show both hands to the team.' : 'The team sees both hands in the replay. Click to keep both hands to the two players.'}><button className="link small" onClick={() => setHands(m)}>{m.replayHands === 'players' ? 'Hands: players only' : 'Hands: team'}</button></Hint></>}
+                        {m.canSetReplayHands && <>{' · '}<Hint tip={m.replayHands === 'players' ? 'Teammates watch one player at a time; only the two players see both hands together. Click to show both hands to the team.' : 'The team sees both hands in the replay. Click to keep both hands to the two players.'}><button className="link small" onClick={() => setHands(m)}>{m.replayHands === 'players' ? 'Hands: players only' : 'Hands: team'}</button></Hint></>}
                       </div>}
                       {m.canChange !== false && <>
                       <button className="link small" onClick={() => setAdding(m)}>Edit</button>{' · '}

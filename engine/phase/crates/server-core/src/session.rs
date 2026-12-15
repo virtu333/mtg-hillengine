@@ -14329,6 +14329,21 @@ mod tests {
                 pick.ordinal
             );
         }
+
+        // The replay viewer's seat view is the same in both worlds: every
+        // board and every line of the log.
+        use crate::replay_view::{replay_frames_encoded, FrameEncoding, ReplayHands, ReplayView};
+        let view = ReplayView {
+            seat: PlayerId(0),
+            hands: ReplayHands::Seat,
+        };
+        let a = replay_frames_encoded(&text, &db, view, FrameEncoding::Whole).unwrap();
+        let b = replay_frames_encoded(&changed, &db, view, FrameEncoding::Whole).unwrap();
+        let labels = |r: &crate::replay_view::ReplayFrames| -> Vec<String> {
+            r.steps.iter().map(|s| s.label.clone()).collect()
+        };
+        assert_eq!(labels(&a), labels(&b), "the replay log differs");
+        assert_eq!(a.frames, b.frames, "a replay board differs");
     }
 
     // ── Simultaneous answers against older revisions ─────────────────────
