@@ -163,6 +163,7 @@ export interface FocusRow {
   games: number;
   wins: number;
   losses: number;
+  draws: number;
 }
 
 export interface EventPlan {
@@ -197,7 +198,9 @@ export function eventPlan(
     let i = 0;
     const spans: [string, string][] = [];
     let open: string | undefined;
-    for (let t = window.from; t <= until; t = addDays(t, 1)) {
+    // A deck can't be a focus deck before it existed.
+    const born = day(d.createdAt);
+    for (let t = born > window.from ? born : window.from; t <= until; t = addDays(t, 1)) {
       while (i < mine.length && day(mine[i].at) <= t) { state = mine[i].focus; i++; }
       if (state && !open) open = t;
       if (!state && open) { spans.push([open, addDays(t, -1)]); open = undefined; }
@@ -205,7 +208,7 @@ export function eventPlan(
     if (open) spans.push([open, until]);
     const now = isFocus(d);
     if (!spans.length && !(now && until < window.to)) continue;
-    rows.push({ deckId: d.id, name: d.name, spans, now, games: 0, wins: 0, losses: 0 });
+    rows.push({ deckId: d.id, name: d.name, spans, now, games: 0, wins: 0, losses: 0, draws: 0 });
   }
 
   const byDeck = new Map(rows.map((r) => [r.deckId, r]));
@@ -227,7 +230,8 @@ export function eventPlan(
       if (!row) continue;
       for (const g of m.games) {
         row.games++;
-        if (g.winner === side) row.wins++;
+        if (g.winner === 'draw') row.draws++;
+        else if (g.winner === side) row.wins++;
         else if (g.winner) row.losses++;
       }
     }

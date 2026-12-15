@@ -49,6 +49,24 @@ describe('parsing and matching', () => {
     expect(p.adds.map((a) => a.name)).toEqual(['New Hotness']);
   });
 
+  it('follows an archetype whose link changed to a name no other deck holds', () => {
+    const decks = [
+      deck({ name: 'Izzet Mission', metaSlug: 'standard-izzet-mission-woe', fieldShare: 0.04 }),
+      deck({ name: 'Lifegain', metaSlug: 'standard-lifegain-woe', fieldShare: 0.04 }),
+      // Holds the new slug by link, so the name rule can't hand it to Lifegain.
+      deck({ name: 'Orzhov Lifegain', metaSlug: 'standard-lifegain-ecl', fieldShare: 0.02 }),
+    ];
+    const p = planRefresh(decks, 'standard', parseMetagame(page([
+      ['standard-izzet-mission-ecl', 'Izzet Mission', 3.9, 50], ['standard-lifegain-ecl', 'Lifegain', 4.3, 55],
+    ])));
+    expect(p.updates).toEqual([
+      { deckId: 'Orzhov Lifegain', share: 0.043, slug: 'standard-lifegain-ecl' },
+      { deckId: 'Izzet Mission', share: 0.039, slug: 'standard-izzet-mission-ecl' },
+    ]);
+    expect(p.dropped.map((d) => d.name)).toEqual(['Lifegain']);
+    expect(p.adds).toEqual([]);
+  });
+
   it('limits manual runs to one a day and weekly runs to one a week', () => {
     const last = { at: '2026-12-15T00:00:00Z' } as MetaRefresh;
     expect(manualWait(undefined)).toBe(0);
@@ -98,6 +116,32 @@ describe('refresh route', () => {
     expect((await call('POST', '/api/admin/meta-refresh', { format: 'standard' })).status).toBe(429);
     expect((await call('GET', '/api/meta-refresh?format=standard')).json.wait).toBeGreaterThan(0);
     expect((await call('POST', '/api/admin/meta-refresh', { format: 'limited' })).status).toBe(400);
+  });
+
+  it('keeps edits made while the lists download, and writes only shares', async () => {
+    const ours = (await call('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
+    const gone = (await call('POST', '/api/decks', { name: 'Gone', kind: 'gauntlet', text: izzet.replace('4 Play with Fire', '4 Negate') })).json;
+    store.put('decks', { ...store.get<any>('decks', gone.deck.id), metaSlug: 'standard-gone', fieldShare: 0.03 });
+    store.put('decks', { ...store.get<any>('decks', ours.deck.id), metaSlug: 'standard-izzet' });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    app = createApp({
+      store, cards, teamPassword: 'team', auth: { adminToken: 'adm' },
+      meta: { fetchText: async (url) => { if (url.includes('/deck/download/')) await gate; return pages[new URL(url).pathname]; } },
+    });
+    const running = call('POST', '/api/admin/meta-refresh', { format: 'standard' });
+    await new Promise((r) => setTimeout(r, 20));
+    // While the new archetype's list downloads, a teammate renames and pins both decks.
+    await call('PATCH', `/api/decks/${ours.deck.id}`, { name: 'Izzet Tempo', focus: true });
+    await call('PATCH', `/api/decks/${gone.deck.id}`, { name: 'Gone Deck', focus: true });
+    release();
+    const r = await running;
+    expect(r.status).toBe(200);
+    const after = (id: string) => store.get<any>('decks', id);
+    expect(after(ours.deck.id)).toMatchObject({ name: 'Izzet Tempo', focus: true, fieldShare: 0.12, metaSlug: 'standard-izzet' });
+    expect(after(gone.deck.id)).toMatchObject({ name: 'Gone Deck', focus: true, metaSlug: 'standard-gone' });
+    expect(after(gone.deck.id).fieldShare).toBeUndefined();
+    expect(r.json.dropped).toEqual(['Gone Deck']);
   });
 
   it('writes nothing when the page cannot be read', async () => {

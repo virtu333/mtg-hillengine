@@ -4,6 +4,7 @@ import { pageText, privateAddress, seedEvents, type ReaderClient } from '../serv
 import { Store } from '../server/store.ts';
 import { EVENT_SEED, eventPlan, similarEvents, testingWindow, type TourEvent } from '../shared/events.ts';
 import type { Deck, Match, PinChange, Session } from '../shared/model.ts';
+import { winRate } from '../shared/stats.ts';
 import { cards, izzet } from './fixtures.ts';
 
 // Events: the shared tournament list, plans and results, and reading a pasted link or screenshot.
@@ -136,13 +137,38 @@ describe('event plan', () => {
     });
     expect(plan.window).toEqual({ from: '2026-12-01', to: '2027-01-21' });
     const row = (n: string) => plan.rows.find((r) => r.name === n)!;
-    expect(row('Dimir')).toMatchObject({ spans: [['2026-12-01', '2026-12-15']], now: true, games: 3, wins: 2, losses: 1 });
-    expect(row('Landfall')).toMatchObject({ spans: [['2026-12-01', '2026-12-08']], now: false, games: 3, wins: 1, losses: 2 });
+    expect(row('Dimir')).toMatchObject({ spans: [['2026-12-01', '2026-12-15']], now: true, games: 3, wins: 2, losses: 1, draws: 0 });
+    expect(row('Landfall')).toMatchObject({ spans: [['2026-12-01', '2026-12-08']], now: false, games: 3, wins: 1, losses: 2, draws: 0 });
     expect(row('Momo').spans).toEqual([['2026-12-14', '2026-12-15']]);
     expect(plan.rows.find((r) => r.name === 'Never')).toBeUndefined();
     expect(plan.changes.map((c) => [c.deck, c.focus])).toEqual([['Landfall', false], ['Momo', true]]);
     expect(plan).toMatchObject({ games: 4, players: 2 });
     expect(testingWindow({ start: '2027-01-22' })).toEqual({ from: '2026-12-11', to: '2027-01-21' });
+  });
+
+  it('counts a draw as half a win, not a loss for both decks', () => {
+    const decks: Deck[] = ['A', 'B'].map((id) => ({ id, name: id, format: 'standard', kind: 'gauntlet', focus: true, createdAt: '2026-11-01' }));
+    const sessions: Session[] = [{ id: 's', title: 'T', date: '2026-12-10', mode: 'counted', notes: '', createdAt: '2026-12-10' }];
+    const match = { id: 'm', sessionId: 's', format: 'standard', aVersionId: 'v-A', bDeckId: 'B', games: [{ number: 1, aOnPlay: true, winner: 'a' }, { number: 2, aOnPlay: false, winner: 'draw' }], complete: true, source: 'manual', notes: '', tags: [], createdAt: '2026-12-10' } as Match;
+    const plan = eventPlan({ start: '2027-01-22', testingFrom: '2026-12-01', format: 'standard' }, {
+      decks, pins: [], sessions, matches: [match], versionDeck: new Map([['v-A', 'A']]), today: '2026-12-15',
+    });
+    const rec = (n: string) => { const r = plan.rows.find((x) => x.name === n)!; return { w: r.wins, l: r.losses, d: r.draws }; };
+    expect(rec('A')).toEqual({ w: 1, l: 0, d: 1 });
+    expect(rec('B')).toEqual({ w: 0, l: 1, d: 1 });
+    expect(winRate(rec('A'))).toBe(0.75);
+    expect(winRate(rec('B'))).toBe(0.25);
+  });
+
+  it('does not show a deck as focus before it was created', () => {
+    const decks: Deck[] = [{ id: 'New', name: 'New', format: 'standard', kind: 'gauntlet', focus: true, createdAt: '2026-12-08T15:00:00Z' }];
+    const pins: PinChange[] = [{ id: '1', deckId: 'New', format: 'standard', focus: true, baseline: true, at: '2026-12-12T00:00:00Z' }];
+    for (const p of [[], pins]) {
+      const plan = eventPlan({ start: '2027-01-22', testingFrom: '2026-11-01', format: 'standard' }, {
+        decks, pins: p, sessions: [], matches: [], versionDeck: new Map(), today: '2026-12-15',
+      });
+      expect(plan.rows[0].spans).toEqual([['2026-12-08', '2026-12-15']]);
+    }
   });
 
   it('the event page holds the plan, the lists filed for it and open questions', async () => {
