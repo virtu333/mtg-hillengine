@@ -40,8 +40,45 @@ export interface Hand {
   asked?: boolean;
   answers?: HandAnswer[];
   player?: string;
+  /** From the game table: the player chose to write notes on it later. Cleared once it has a note. */
+  later?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * A player's opening hand as the game table saw it (source "game"). It waits here until its match
+ * is filed complete, so a hand never shows in the workspace while the game is still on.
+ */
+export interface TableHand {
+  id: string;
+  /** The engine's record id up to the seed: game code and generation, as for game notes. */
+  key: string;
+  game: number;
+  player: string;
+  /** Mulligans taken before the first seven recorded, when the table started watching late. */
+  mulligans: number;
+  /** The sevens seen, in order; empty until the hand is kept. */
+  seen: string[][];
+  bottom: string[];
+  note: string;
+  later?: boolean;
+  dismissed?: boolean;
+  /** The hand record once filed. */
+  handId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * The list's spelling of a card name the game used. Games can name a two-faced card by its
+ * front face alone; lists name both faces.
+ */
+export function listName(name: string, pool: Pick<Entry, 'name'>[]): string {
+  const k = name.trim().toLowerCase();
+  const exact = pool.find((e) => e.name.toLowerCase() === k);
+  if (exact) return exact.name;
+  return pool.find((e) => e.name.split(' // ')[0].trim().toLowerCase() === k)?.name ?? name.trim();
 }
 
 export const MAX_MULLIGANS = 6;

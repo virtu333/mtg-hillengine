@@ -317,6 +317,24 @@
 .tt-hand .tt-card:hover,
 .tt-hand .tt-card:focus-visible { transform: translateY(-120px); z-index: 5; }
 .tt-hand .tt-card.tt-sel { transform: translateY(-150px); z-index: 6; }
+/* A raised card keeps the spot it rose from under the pointer: without this,
+   the pointer near a card's lower edge falls off it as it rises, the card
+   drops back under the pointer and rises again, and between two cards the
+   pair trade places. The raised card also wins the strip it overlaps, so
+   moving across a neighbour's edge doesn't flip between them. */
+.tt-hand .tt-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  /* Only under the part of the card left showing, so the next card in a
+     crowded hand still takes the pointer. */
+  right: calc(0px - var(--tt-hand-overlap, -34px));
+  top: 100%;
+  height: 0;
+}
+.tt-hand .tt-card:hover::after,
+.tt-hand .tt-card:focus-visible::after { height: 120px; }
+.tt-hand .tt-card.tt-sel::after { height: 150px; }
 
 /* ── Plates and piles ─────────────────────────────────── */
 .tt-plate { position: absolute; left: 24px; display: flex; align-items: center; gap: 12px; }

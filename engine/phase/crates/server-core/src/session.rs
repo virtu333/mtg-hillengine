@@ -563,6 +563,10 @@ pub struct GameSession {
     /// When the current opposing priority window opened, for the hidden pass
     /// hold (`pass_hold`). Runtime only, like `decision_cursor`.
     pub pass_window: crate::pass_hold::PassWindow,
+    /// Each player's decision at recent revisions of a simultaneous window,
+    /// for the stale-action guard (`simultaneous`). Runtime only, like
+    /// `pass_window`.
+    pub simultaneous: crate::simultaneous::DecisionHistory,
     /// Server-issued durable identity for a Full session lifetime. This is
     /// stamped by phase-server after persistence binds the newly-created
     /// session; it is not trusted from the serialized game blob.
@@ -690,6 +694,21 @@ impl GameSession {
         self.pass_window.observe(&self.state, now);
     }
 
+    /// Records each player's decision at the current revision while the game
+    /// is in a simultaneous window (`simultaneous`). `advance_state_revision`
+    /// does this for every transition; call it before checking a submission
+    /// too, for a revision this process loaded rather than made.
+    pub fn observe_simultaneous_decisions(&mut self) {
+        self.simultaneous.observe(&self.state, self.state_revision);
+    }
+
+    /// Whether an answer from `player` made against revision `expected` faces
+    /// the same decision now (`simultaneous`).
+    pub fn decision_unchanged_since(&self, player: PlayerId, expected: u64) -> bool {
+        self.simultaneous
+            .unchanged_since(&self.state, player, expected, self.state_revision)
+    }
+
     pub fn ai_driver_fault(&self) -> Option<&AiDriverFault> {
         self.ai_driver_fault.as_ref()
     }
@@ -748,6 +767,9 @@ impl GameSession {
     /// Allocates the revision for one completed authoritative state transition.
     pub fn advance_state_revision(&mut self) -> u64 {
         self.state_revision = self.state_revision.saturating_add(1);
+        // Every bump follows its transition (player, AI, takeback, contest),
+        // so each player's simultaneous decision is recorded at every revision.
+        self.simultaneous.observe(&self.state, self.state_revision);
         self.state_revision
     }
 
@@ -1815,6 +1837,7 @@ impl GameSession {
             decisions: Arc::default(),
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
+            simultaneous: crate::simultaneous::DecisionHistory::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
             // `SessionManager::restore_session`. Between here and that stamp
@@ -2938,6 +2961,7 @@ impl SessionManager {
             decisions: Arc::clone(&self.decisions),
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
+            simultaneous: crate::simultaneous::DecisionHistory::default(),
             player_count,
             ai_seats: HashSet::new(),
             ai_configs: HashMap::new(),
@@ -8691,6 +8715,7 @@ mod tests {
             decisions: Arc::default(),
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
+            simultaneous: crate::simultaneous::DecisionHistory::default(),
             full_runtime: None,
             state_revision: 0,
             ai_driver_fault: None,
@@ -14155,5 +14180,107 @@ mod tests {
                 pick.ordinal
             );
         }
+    }
+
+    // ── Simultaneous answers against older revisions ─────────────────────
+
+    /// AI moves, takebacks and contest steps bump the revision without a
+    /// player's submission. Each of those revisions is still recorded, so a
+    /// player answering against one of them is judged by their own decision.
+    #[test]
+    fn revisions_made_without_a_submission_are_recorded() {
+        let mut mgr = SessionManager::new();
+        let (code, _host) = mgr.create_game(make_deck(), None);
+        join_game(&mut mgr, &code, make_deck(), None).unwrap();
+        let mut session = mgr.try_session(&code).unwrap();
+        let entry = |player| engine::types::game_state::MulliganDecisionEntry {
+            free_reveals_taken: 0,
+            player,
+            mulligan_count: 0,
+            phase: engine::types::game_state::MulliganDecisionPhase::Declare,
+        };
+        session.state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![entry(PlayerId(0)), entry(PlayerId(1))],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        let shown = session.advance_state_revision();
+        // The other seat keeps, then something else moves: two revisions no
+        // submission from seat 0 ever saw.
+        session.state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![entry(PlayerId(0))],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        let kept = session.advance_state_revision();
+        session.advance_state_revision();
+
+        assert!(session.decision_unchanged_since(PlayerId(0), shown));
+        assert!(session.decision_unchanged_since(PlayerId(0), kept));
+        // Seat 0's own mulligan makes a different decision.
+        session.state.waiting_for = WaitingFor::MulliganDecision {
+            pending: vec![engine::types::game_state::MulliganDecisionEntry {
+                mulligan_count: 1,
+                ..entry(PlayerId(0))
+            }],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        session.advance_state_revision();
+        assert!(!session.decision_unchanged_since(PlayerId(0), kept));
+    }
+
+    /// A Bo3 boarding window walked through real actions, each followed by
+    /// the revision bump the server makes. An answer sent before the player
+    /// changed their mind and changed it back is out of date, though the
+    /// decision in front of them looks the same again.
+    #[test]
+    fn answers_from_before_a_changed_mind_are_out_of_date_while_boarding() {
+        use engine::types::match_config::{DeckCardCount, MatchType};
+
+        let (mgr, code, host, guest) = setup_two_player_game();
+        let mut session = mgr.try_session(&code).unwrap();
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        session.state = scenario.build().state().clone();
+        seed_deck_pools(&mut session);
+        session.state.match_config.match_type = MatchType::Bo3;
+        bind_fresh_interaction_session(&mut session.state, &code);
+
+        let act = |session: &mut GameSession, token: &str, action: GameAction| {
+            session.handle_action(token, action).unwrap();
+            session.advance_state_revision()
+        };
+        let play = |play_first| GameAction::ChoosePlayDraw { play_first };
+        let keep = || GameAction::SubmitSideboard {
+            main: vec![DeckCardCount {
+                name: "Forest".into(),
+                count: 10,
+            }],
+            sideboard: vec![],
+        };
+        act(&mut session, &host, GameAction::Concede { player_id: P0 });
+        assert_eq!(
+            session.state.waiting_for.variant_name(),
+            "BetweenGamesSideboard"
+        );
+
+        // Play, Draw, Play: a Draw sent while the first Play showed is late.
+        let played = act(&mut session, &host, play(true));
+        act(&mut session, &host, play(false));
+        let replayed = act(&mut session, &host, play(true));
+        assert!(!session.decision_unchanged_since(P0, played));
+        assert!(session.decision_unchanged_since(P0, replayed));
+
+        // Ready, Withdraw, Ready, Withdraw: a Ready sent before the second
+        // round is late although the guest faces the same open board.
+        act(&mut session, &guest, keep());
+        let withdrawn = act(&mut session, &guest, GameAction::WithdrawSideboard);
+        act(&mut session, &guest, keep());
+        let withdrawn_again = act(&mut session, &guest, GameAction::WithdrawSideboard);
+        assert!(!session.decision_unchanged_since(P1, withdrawn));
+        assert!(session.decision_unchanged_since(P1, withdrawn_again));
+        // The guest's answers never touched the host's decision.
+        assert!(session.decision_unchanged_since(P0, replayed));
     }
 }

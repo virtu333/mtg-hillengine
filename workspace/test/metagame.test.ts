@@ -19,7 +19,7 @@ const list = (data: unknown[]) => JSON.stringify({ parameters: { format: 'Standa
 
 // Dec 1–14
 const NOW = [row(28198, '4c Control', 69, 12.32), row(29469, 'Azorius Momo', 56, 10.0), row(28136, 'Mono-Green Landfall', 38, 6.79), row(30580, '4c Sacrifice', 34, 6.07),
-  row(28146, 'Lifegain', 32, 5.71), row(28086, 'Dimir Midrange', 25, 4.46), row(null, 'UR', 20, 3.57), row(28418, 'Selesnya Aggro', 15, 2.68), row(29470, 'Selesnya Counters', 6, 1.07)];
+  row(28146, 'Lifegain', 32, 5.71), row(28086, 'Dimir Midrange', 25, 4.46), row(null, 'UR', 20, 3.57), row(28418, 'Selesnya Aggro', 15, 2.68), row(29470, 'Selesnya Counters', 6, 1.07), row(null, 'WBRG', 2, 0.36)];
 // Nov 17–30
 const BEFORE = [row(28198, '4c Control', 52, 9.65), row(29469, 'Azorius Momo', 51, 9.46), row(28418, 'Selesnya Aggro', 44, 8.16), row(28136, 'Mono-Green Landfall', 29, 5.38), row(28146, 'Lifegain', 15, 2.78)];
 // Last 30 days, with match win rates
@@ -116,6 +116,9 @@ describe('the Metagame table', () => {
     expect(json.rows.map((r: any) => r.name).sort()).toEqual(['4c Control', 'Azorius Momo', 'Dimir Midrange', 'Mono-Green Landfall', 'Selesnya Michelangelo']);
     // No name for Selesnya Michelangelo yet, so its MTGO numbers are with the unmatched ones.
     expect(rowOf(json, 'Selesnya Michelangelo').mtgo).toBeUndefined();
+    // The badge counts unmatched names at 1% or more (4c Sacrifice, Lifegain's archived deck, UR, Selesnya Aggro,
+    // Selesnya Counters at 1.07%), not WBRG at 0.36%.
+    expect(json.unmatched).toBe(5);
     expect(json.challenge).toEqual({ name: 'Standard Challenge 32', date: '2026-12-14', players: 66, lists: 13 });
     // Leagues are left out of recent events.
     expect(json.events.map((e: any) => e.name)).toEqual(['Standard Challenge 32', 'Standard Showcase Qualifier']);
