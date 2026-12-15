@@ -1,4 +1,5 @@
 import { runtimeConfigValue } from "../config/runtimeConfig";
+import { TEAM_FORMAT, TEAM_FORMATS, teamDecksFeedId } from "../config/teamMode";
 import type { FeedSource } from "../types/feed";
 
 /** A same-origin path or an absolute http(s) URL. */
@@ -13,25 +14,40 @@ function isFeedUrl(value: string): boolean {
 }
 
 /**
- * The deployment's own team decks, when its `/config.js` names a feed for them.
- * Listed as "bundled" so it is fetched on every start, like the deployment's
- * other feeds, and a deck the team edits shows up without waiting a day. Served
- * under /feeds/ so the service worker treats it like them (network first).
+ * The team feed's address for a format: the configured one for Standard, and
+ * beside it with the format in the name for the others
+ * (/feeds/team.json -> /feeds/team-modern.json). deploy/phase/30-team-auth.sh
+ * serves each.
+ */
+export function teamFeedUrl(base: string, format: string): string {
+  if (format === TEAM_FORMAT) return base;
+  const suffix = `-${format.toLowerCase()}`;
+  const [path, query = ""] = base.split(/(?=\?)/);
+  const named = /\.json$/.test(path) ? path.replace(/\.json$/, `${suffix}.json`) : `${path}${suffix}`;
+  return `${named}${query}`;
+}
+
+/**
+ * The deployment's own team decks, one feed per format, when its `/config.js`
+ * names a feed for them. Listed as "bundled" so they are fetched on every
+ * start, like the deployment's other feeds, and a deck the team edits shows up
+ * without waiting a day. Served under /feeds/ so the service worker treats
+ * them like the others (network first).
  */
 function teamDecksSource(): FeedSource[] {
   const url = runtimeConfigValue("teamDecksUrl", isFeedUrl);
   if (!url) return [];
-  return [{
-    id: "team-decks",
-    name: "Team Decks",
+  return TEAM_FORMATS.map((format) => ({
+    id: teamDecksFeedId(format),
+    name: format === TEAM_FORMAT ? "Team Decks" : `Team Decks · ${format}`,
     description: "Decks registered in the team workspace",
     icon: "T",
-    format: "standard",
-    type: "bundled",
-    url,
-    // Archiving the team's last Standard deck must clear it from every list.
+    format: format.toLowerCase(),
+    type: "bundled" as const,
+    url: teamFeedUrl(url, format),
+    // Archiving the team's last deck in a format must clear it from every list.
     mayBeEmpty: true,
-  }];
+  }));
 }
 
 export const FEED_REGISTRY: FeedSource[] = [

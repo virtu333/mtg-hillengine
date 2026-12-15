@@ -18,14 +18,21 @@ vi.mock("../../../constants/storage.ts", async (importOriginal) => ({
 
 // The team feed as last fetched (the real cache lives in IndexedDB).
 let cachedTeamFeed: unknown = null;
+let cachedModernFeed: unknown = null;
 vi.mock("../../../services/feedPersistence.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../services/feedPersistence.ts")>()),
-  getCachedFeed: (id: string) => (id === "team-decks" ? cachedTeamFeed : null),
+  getCachedFeed: (id: string) => (id === "team-decks" ? cachedTeamFeed : id === "team-decks-modern" ? cachedModernFeed : null),
 }));
 
 vi.mock("../../../services/deckSubmission.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../services/deckSubmission.ts")>()),
   submitParsedDeck: async () => ({ main_deck: [], sideboard: [] }),
+}));
+
+vi.mock("../../../services/deckCompatibility.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../services/deckCompatibility.ts")>()),
+  // The engine's coverage check: one card it may not play right.
+  evaluateDeckCompatibility: async () => ({ coverage: { total_unique: 20, supported_unique: 19, unsupported_cards: [{ name: "Wish", gaps: [] }] } }),
 }));
 
 const source = { url: "wss://team.test/ws" } as LobbySource;
@@ -83,6 +90,35 @@ describe("team start page", () => {
     expect(joinable(game({ format: "Commander" }), "Sam")).toBe(false);
   });
 
+  it("offers only games in the format the player came to play; a game with no format is Standard's", () => {
+    expect(joinable(game({ format: "Modern" }), "Sam", "Modern")).toBe(true);
+    expect(joinable(game({ format: "Standard" }), "Sam", "Modern")).toBe(false);
+    expect(joinable(game({ format: "Modern" }), "Sam")).toBe(false);
+    expect(joinable(game({ format: undefined }), "Sam", "Modern")).toBe(false);
+    expect(joinable(game({ format: undefined }), "Sam", "Standard")).toBe(true);
+  });
+
+  it("plays the bot in the link's format, with open lists outside Standard", async () => {
+    show("vs=bot&match=bo1&format=Modern&lists=closed");
+    const where = await screen.findByTestId("where");
+    expect(where.textContent).toContain("&format=Modern&");
+    expect(decodeURIComponent(where.textContent ?? "")).not.toContain("lists=closed");
+  });
+
+  it("reads an unknown format as Standard", async () => {
+    show("vs=goldfish&match=bo1&format=Vintage");
+    const where = await screen.findByTestId("where");
+    expect(where.textContent).toContain("&format=Standard&");
+  });
+
+  it("lists only teammates' games in the deck's format", async () => {
+    show("vs=teammate&match=bo3&format=Modern");
+    await act(async () => {});
+    act(() => listing?.([game({ format: "Standard", host_name: "Ana" }), game({ format: "Modern", host_name: "Kai", game_code: "MOD123" })], source));
+    expect(screen.getByText("Kai is waiting")).toBeInTheDocument();
+    expect(screen.queryByText(/Ana/)).toBeNull();
+  });
+
   it("goes straight into a game against the bot", async () => {
     show("vs=goldfish&match=bo1");
     const where = await screen.findByTestId("where");
@@ -129,6 +165,19 @@ describe("team start page", () => {
       expect(screen.queryByTestId("where")).toBeNull();
     });
 
+    it("takes a Modern pick from the Modern team feed", async () => {
+      saveDeckOrigins({ "Dimir Control (team)": "team-decks-modern" });
+      cachedTeamFeed = null;
+      cachedModernFeed = { ...feed("v7"), id: "team-decks-modern" };
+      show("vs=goldfish&match=bo1&version=v7&format=Modern");
+      await act(async () => {});
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(screen.getByTestId("where").textContent).toContain("&format=Modern&");
+      cachedModernFeed = null;
+    });
+
     it("says when the player's own deck has the name, since a reload can't bring the list", async () => {
       saveDeckOrigins({});
       show("vs=goldfish&match=bo1&version=v1");
@@ -158,6 +207,17 @@ describe("team start page", () => {
     vi.useRealTimers();
     await screen.findByTestId("where");
     expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("feed:team-decks:Izzet (team)");
+    cleanup();
+    vi.useFakeTimers();
+    // In a Modern game the bot's deck comes from the Modern team feed.
+    show("vs=bot&match=bo1&format=Modern&bot=Boros+Energy+%28Modern+gauntlet%29");
+    await act(async () => {});
+    await act(async () => {
+      vi.advanceTimersByTime(10_500);
+    });
+    vi.useRealTimers();
+    await screen.findByTestId("where");
+    expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("feed:team-decks-modern:Boros Energy (Modern gauntlet)");
     cleanup();
     show("vs=bot&match=bo1");
     await screen.findByTestId("where");
@@ -209,6 +269,14 @@ describe("team start page", () => {
       expect(settings).toMatchObject({ requestedCode: "QWE123", public: false, matchType: "Bo1", assist: "Rehearsal", displayName: "Sam" });
       expect(server).toBe("wss://team.test/ws");
       expect(listing).toBeNull();
+    });
+
+    it("hosts in the link's format and says which cards may not work right", async () => {
+      show("vs=teammate&match=bo3&format=Modern&lobby=L1&code=QWE123");
+      await act(async () => {});
+      const [settings] = startHosting.mock.calls[0];
+      expect(settings.formatConfig.format).toBe("Modern");
+      expect(await screen.findByText("Wish may not work right.")).toBeInTheDocument();
     });
 
     it("checks in while waiting, shows the invite link, and stops when the workspace closed the game", async () => {
