@@ -357,7 +357,7 @@ export class MotionDirector {
         const key = now.owners.get(id);
         const el = key ? now.els.get(key)?.el : undefined;
         if (!el) continue;
-        for (const badge of el.querySelectorAll<HTMLElement>(":scope > .tt-pt, :scope > .tt-ctr")) this.pulse(badge, 1.3);
+        for (const badge of el.querySelectorAll<HTMLElement>(":scope > .tt-pt, :scope > .tt-ctr, :scope > .tt-coins")) this.pulse(badge, 1.3);
       }
     }
     for (const [player, delta] of plan.life) this.lifeChange(player, delta, now, full);
