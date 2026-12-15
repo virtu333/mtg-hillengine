@@ -439,6 +439,7 @@ mod modal_spell_without_legal_mode;
 mod modal_trigger_zero_modes;
 mod modal_x_activation_payment_exact;
 mod modern_meta_triage;
+mod modern_rule_touchpoints;
 mod modified_creature_leaves_battlefield;
 mod mog_moogle_warrior_relative_discard;
 mod mogg_fanatic_target_before_cost;

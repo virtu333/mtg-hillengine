@@ -434,6 +434,18 @@ your hand" wishes are unchanged.
   new serialized fields of Damping Sphere, Wish and Planar Genesis.
 - Card data regenerated: Atraxa and Planar Genesis gained, nothing lost.
 
+## Modern cards on rules changed for Standard (Dec 15)
+
+Per the bring-up rule, Modern gauntlet cards that run through rules we changed
+for Standard and had no test now have behavior tests in
+`modern_rule_touchpoints.rs` (7): Pinnacle Emissary (warp exile and later cast
+permission), Teferi, Hero of Dominaria (+1 delayed end-step untap of two
+lands), Voice of Victory (mobilize tokens sacrificed at end step; opponents
+can't cast on your turn), Moonshadow (one -1/-1 counter removed per event),
+The Filigree Sylex (exactly ten oil counters from among permanents) and
+Monumental Henge (historic keep, rest to the bottom). All pass with no engine
+change.
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
