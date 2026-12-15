@@ -2653,19 +2653,20 @@ pub(crate) fn route_rest_split_then(
 /// CR 401.2 + CR 401.4 + CR 608.2d: how many cards of a library-bound dig
 /// remainder the player puts on top when they arrange it, or `None` when the
 /// pile goes to its destination as it is. A Telling Time-class split names its
-/// top count; "the rest on the bottom of your library in any order" (Stock Up)
-/// is the same arrangement with no card on top, so the player orders the
-/// bottom pile. Gated on a Library destination because the arrangement names
-/// positions within one library.
+/// top count; "the rest on the bottom of your library in any order" (Stock
+/// Up) is the same arrangement with no card on top, so the player orders the
+/// bottom pile — when `order_bottom` allows a pause there. Gated on a Library
+/// destination because the arrangement names positions within one library.
 fn rest_pile_split_top_count(
     rest_destination: Zone,
     rest_order: DigRestOrder,
     rest_split_top_count: Option<usize>,
+    order_bottom: bool,
 ) -> Option<usize> {
     if rest_destination != Zone::Library {
         return None;
     }
-    rest_split_top_count.or((rest_order == DigRestOrder::PlayerChoice).then_some(0))
+    rest_split_top_count.or((order_bottom && rest_order == DigRestOrder::PlayerChoice).then_some(0))
 }
 
 /// CR 401.2 + CR 701.20e + CR 608.2c: Hand a Telling Time-class remainder pile
@@ -6861,9 +6862,12 @@ pub(super) fn handle_resolution_choice(
                 // form whose kept cards never move (`kept_destination: None`)
                 // and so has no kept batch to ride. Same gate, same helper,
                 // same tail.
-                if let Some(top_count) =
-                    rest_pile_split_top_count(rest_destination, rest_order, rest_split_top_count)
-                {
+                if let Some(top_count) = rest_pile_split_top_count(
+                    rest_destination,
+                    rest_order,
+                    rest_split_top_count,
+                    false,
+                ) {
                     return Ok(ResolutionChoiceOutcome::WaitingFor(
                         match split_rest_pile_or_park(
                             state,
@@ -13322,6 +13326,13 @@ pub(crate) fn run_batch_completion(
             // typed carrier, then advance it to the rest stage before routing
             // the unkept cards so replacement re-parks retain the full tail.
             if delivery_stage == crate::types::game_state::DigDeliveryStage::Kept && routes_rest {
+                // CR 401.4: the player orders a bottom pile only where pausing
+                // here shows nothing the effect hasn't finished: the kept
+                // cards went to their hand, or nothing was kept. A kept card
+                // the rest of the effect still changes (Dragon-Kami's face-down
+                // exile) must not sit in a public zone while they decide.
+                let order_bottom = kept_delivery.destination == Some(Zone::Hand)
+                    || kept_delivery.completed_ids().is_empty();
                 let mut ordered_rest_cards = rest_cards.clone();
                 if rest_destination == Zone::Library && rest_order == DigRestOrder::Random {
                     ordered_rest_cards.shuffle(state.rng.draw(RandomDraw::Placement));
@@ -13368,9 +13379,12 @@ pub(crate) fn run_batch_completion(
                 // deserialized state that violates that pairing on the
                 // unchanged uniform route rather than silently relocating the
                 // pile into a library it was not sent to.
-                if let Some(top_count) =
-                    rest_pile_split_top_count(rest_destination, rest_order, rest_split_top_count)
-                {
+                if let Some(top_count) = rest_pile_split_top_count(
+                    rest_destination,
+                    rest_order,
+                    rest_split_top_count,
+                    order_bottom,
+                ) {
                     return split_rest_pile_or_park(
                         state,
                         player,
