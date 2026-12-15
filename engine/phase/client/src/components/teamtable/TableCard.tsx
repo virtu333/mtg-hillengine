@@ -120,6 +120,8 @@ interface TableCardProps {
   movedAt?: number;
   /** A pile takes clicks in quick succession (tap three lands by clicking one spot). */
   repeatable?: boolean;
+  /** A playable hand card can be dragged onto the table. */
+  draggable?: boolean;
 }
 
 /**
@@ -170,6 +172,7 @@ export const TableCard = memo(function TableCard({
   style,
   movedAt,
   repeatable = false,
+  draggable = false,
 }: TableCardProps) {
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
@@ -263,6 +266,19 @@ export const TableCard = memo(function TableCard({
       onMouseLeave={onLeave}
       onFocus={onEnter}
       onBlur={onLeave}
+      // Right-click opens the card's full text.
+      onContextMenu={(event) => {
+        event.preventDefault();
+        useTableStore.getState().openDetail(obj.id);
+      }}
+      draggable={draggable || undefined}
+      onDragStart={draggable ? (event) => {
+        event.dataTransfer.setData("text/plain", String(obj.id));
+        event.dataTransfer.effectAllowed = "move";
+        pressedOn.current = null;
+        useTableStore.getState().setDragging(obj.id);
+      } : undefined}
+      onDragEnd={draggable ? () => useTableStore.getState().setDragging(null) : undefined}
     >
       {Array.from({ length: under }, (_, i) => (
         // Copies of a pile fan out to the right under the top card; a tapped

@@ -11,6 +11,7 @@ import { holdsFullControl, usePreferencesStore } from "../../stores/preferencesS
 import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
 import { ActionButton } from "../board/ActionButton.tsx";
 import type { CombatPrompt } from "./Combat.tsx";
+import { playLabel, playLiftedCard } from "./handPlay.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -125,6 +126,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const display = useStateDisplay();
   const openPanel = useTableStore((s) => s.openPanel);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
+  const liftedId = useTableStore((s) => s.liftedId);
+  const lift = useTableStore((s) => s.lift);
 
   const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
   if (unusualPriority) {
@@ -151,7 +154,11 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   }
 
   let button: { text: string; go: boolean; onClick?: () => void } | null = null;
-  if (combat) {
+  // A picked-up hand card: the button plays it, Put back lowers it.
+  const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
+  if (liftedLabel && liftedId != null) {
+    button = { text: liftedLabel, go: true, onClick: () => { if (!actionPending) playLiftedCard(liftedId); } };
+  } else if (combat) {
     button = { text: combat.button.text, go: true, onClick: () => { if (!actionPending) combat.button.onClick(); } };
   } else if (myPriority) {
     button = {
@@ -190,6 +197,11 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   return (
     <>
       <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
+        {liftedLabel && (
+          <button type="button" className="tt-pill" style={{ height: 40 }} onClick={() => lift(null)}>
+            Put back
+          </button>
+        )}
         {pills.map((p) => (
           <button key={p.text} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
             {p.text}

@@ -6,14 +6,11 @@ import { useCanActForWaitingState, usePerspectivePlayerId } from "../../hooks/us
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multiplayerStore.ts";
 import { blockerAssignmentPairs, useUiStore } from "../../stores/uiStore.ts";
-import {
-  buildAttacks,
-  getValidAttackTargets,
-  getValidAttackTargetsByAttacker,
-  hasMultipleAttackTargets,
-} from "../../utils/combat.ts";
+import { getValidAttackTargets, getValidAttackTargetsByAttacker } from "../../utils/combat.ts";
 import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
+import { attackerTargets, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
 import type { CardMark } from "./TableCard.tsx";
+import { useTableStore } from "./tableStore.ts";
 
 /**
  * "No attacks" / "No blocks" ignore a click this soon after their prompt
@@ -107,8 +104,15 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     if (!mode) return;
     const ui = useUiStore.getState();
     ui.setCombatMode(mode);
-    return () => useUiStore.getState().clearCombatSelection();
+    return () => {
+      useUiStore.getState().clearCombatSelection();
+      useTableStore.getState().clearAttackAims();
+    };
   }, [mode]);
+  const attackAims = useTableStore((s) => s.attackAims);
+  const aimingAttacker = useTableStore((s) => s.aimingAttacker);
+  const names = useMultiplayerStore((s) => s.playerNames);
+  const viewer = usePerspectivePlayerId();
 
   // A new blockers prompt drops a half-made pick from the last one.
   const blockerPrompt = waitingFor?.type === "DeclareBlockers" ? waitingFor : null;
@@ -171,9 +175,16 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   if (mode === "attackers" && waitingFor?.type === "DeclareAttackers") {
     const valid = waitingFor.data.valid_attacker_ids ?? [];
     const n = selectedAttackers.length;
+    // The picked attacker: where it goes, and what else it could go at.
+    const playerName = (p: PlayerId) => (p === viewer ? "you" : names.get(p) ?? getPlayerDisplayName(p, viewer, "seat"));
+    const aimed = aimingAttacker != null && selectedAttackers.includes(aimingAttacker) ? aimingAttacker : null;
+    const aimedAt = aimed != null ? currentAttackTarget(gameState, aimed, attackAims) : null;
+    const others = aimed != null && aimedAt
+      ? attackerTargets(gameState, aimed).filter((t) => !sameAttackTarget(t, aimedAt)).map((t) => targetName(gameState, t, viewer, playerName))
+      : [];
     prompt = {
-      prompt: "Choose attackers",
-      preview: attackPreview,
+      prompt: aimed != null && aimedAt ? `${objectName(gameState, aimed)} attacks ${targetName(gameState, aimedAt, viewer, playerName)}` : "Choose attackers",
+      preview: aimed != null && others.length ? `click ${others.join(" or ")} to switch` : attackPreview,
       button: {
         text: n ? `Attack with ${n}` : "No attacks",
         onClick: () => {
@@ -181,20 +192,15 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
             if (settled()) void dispatchAction({ type: "DeclareAttackers", data: { attacks: [] } });
             return;
           }
+          // Each attacker goes at the target it was aimed at, else the player.
+          // Only an attacker the engine offers no target for opens Phase's picker.
           const state = useGameStore.getState().gameState;
-          if (hasMultipleAttackTargets(state)) {
-            setPickerOpen(true);
-            return;
-          }
-          const attacks = buildAttacks(
-            selectedAttackers,
-            getValidAttackTargetsByAttacker(state),
-            getValidAttackTargets(state),
-          );
+          const attacks = declaredAttacks(state, selectedAttackers, useTableStore.getState().attackAims);
           if (attacks == null) {
             setPickerOpen(true);
             return;
           }
+          useTableStore.getState().clearAttackAims();
           void dispatchAction({ type: "DeclareAttackers", data: { attacks } });
         },
       },
@@ -264,6 +270,8 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
   const blockerAssignments = useUiStore((s) => s.blockerAssignments);
   const pendingBlocker = useUiStore((s) => s.pendingBlocker);
   const names = useMultiplayerStore((s) => s.playerNames);
+  const attackAims = useTableStore((s) => s.attackAims);
+  const aimingAttacker = useTableStore((s) => s.aimingAttacker);
 
   return useCallback(
     (id, near) => {
@@ -275,11 +283,17 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
 
       // Declaring attackers.
       if (canAct && combatMode === "attackers" && waitingFor?.type === "DeclareAttackers") {
+        const aiming = aimingAttacker != null && selectedAttackers.includes(aimingAttacker) ? aimingAttacker : null;
         if (selectedAttackers.includes(id)) {
           marks.push("atk", toward);
-          chip = "Attacking";
+          if (aiming === id) marks.push("pick");
+          const target = currentAttackTarget(gameState, id, attackAims);
+          chip = target && target.type !== "Player" ? `Attacking ${targetName(gameState, target, viewer, playerName)}` : "Attacking";
         } else if ((waitingFor.data.valid_attacker_ids ?? []).includes(id)) {
           marks.push("can");
+        } else if (aiming != null && attackerTargets(gameState, aiming).some((t) => t.type !== "Player" && t.data === id)) {
+          // A planeswalker or battle the picked attacker could go at instead.
+          marks.push("tgt");
         }
         // CR 508.1c + CR 508.1d: restrictions and requirements the engine reports for this creature.
         const rule = waitingFor.data.attacker_constraints?.[String(id)];
@@ -341,6 +355,6 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
       }
       return { marks, chip };
     },
-    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names],
+    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker],
   );
 }

@@ -7,7 +7,7 @@ import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts";
 import { changedCost, costNote } from "./cardNotes.ts";
-import { playFromHand, previewPayment } from "./handPlay.ts";
+import { playLabel, playLiftedCard, previewPayment } from "./handPlay.ts";
 import { CardFace } from "./CardFace.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
@@ -18,7 +18,11 @@ const OVERLAP = 34;
 /** Space between the hand and cards castable from graveyard or exile. */
 const EXTRA_GAP = 28;
 
-/** Your hand, fanned along the bottom edge. One click plays a playable card. */
+/**
+ * Your hand, fanned along the bottom edge. A click picks a playable card up
+ * (it rises, the main button names it, its auto-pay lands light up); a second
+ * click, the button or a drop on the table plays it, and Esc puts it back.
+ */
 export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageWidth: number; top: number }) {
   const hand = useGameStore((s) => s.gameState?.players[playerId]?.hand);
   const objects = useGameStore((s) => s.gameState?.objects);
@@ -46,6 +50,8 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
   const canAct = useCanActForWaitingState();
   const setPayIds = useTableStore((s) => s.setPayIds);
   const peek = useTableStore((s) => s.peek);
+  const liftedId = useTableStore((s) => s.liftedId);
+  const lift = useTableStore((s) => s.lift);
   const hoverSeq = useRef(0);
 
   const cards = useMemo(
@@ -81,14 +87,42 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
     setPayIds(NO_IDS);
   }, [hand, setPayIds]);
 
+  // A picked-up card that can't be played any more (priority moved on, it
+  // left the hand) goes back down.
+  useEffect(() => {
+    if (liftedId != null && !playable.has(liftedId)) lift(null);
+  }, [liftedId, playable, lift]);
+
+  // A card put back (Esc, played, priority gone) takes its lit lands with it.
+  useEffect(() => {
+    if (liftedId != null) return;
+    hoverSeq.current += 1;
+    setPayIds(NO_IDS);
+  }, [liftedId, setPayIds]);
+
+  // Esc puts the card back. An open panel takes Esc first.
+  useEffect(() => {
+    if (liftedId == null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || useTableStore.getState().openPanel || useTableStore.getState().detailId != null) return;
+      e.stopPropagation();
+      lift(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [liftedId, lift]);
+
   const onHoverChange = useCallback(
     (id: ObjectId, hovering: boolean) => {
       const seq = ++hoverSeq.current;
-      if (!hovering || !playable.has(id)) {
+      // Off a card, the picked-up card's lands stay lit.
+      const lifted = useTableStore.getState().liftedId;
+      const shown = hovering && playable.has(id) ? id : lifted;
+      if (shown == null || !playable.has(shown)) {
         setPayIds(NO_IDS);
         return;
       }
-      void previewPayment(id).then((ids) => {
+      void previewPayment(shown).then((ids) => {
         if (seq !== hoverSeq.current || !ids || ids.length === 0) return;
         setPayIds(new Set(ids));
         const state = useGameStore.getState().gameState;
@@ -102,8 +136,8 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
             && o.card_types.core_types.includes("Land")
             && !ids.includes(o.id))
           .map((o) => o.name);
-        const card = state?.objects[id];
-        if (useTableStore.getState().peekId === id && card) {
+        const card = state?.objects[shown];
+        if (hovering && shown === id && useTableStore.getState().peekId === id && card) {
           peek(id, [
             ...(costProps(card, useGameStore.getState().spellCosts).note ?? []),
             `Auto-pay taps ${listNames(ids.map(name))}.`,
@@ -113,6 +147,20 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
       });
     },
     [playable, setPayIds, peek, playerId],
+  );
+
+  // First click picks the card up, the next one plays it.
+  const onCardClick = useCallback(
+    (id: ObjectId) => {
+      if (!playable.has(id)) return;
+      if (useTableStore.getState().liftedId === id) {
+        playLiftedCard(id);
+        return;
+      }
+      lift(id);
+      onHoverChange(id, true);
+    },
+    [playable, lift, onHoverChange],
   );
 
   // Overlap more when the hand is wide, so it never runs under the side columns.
@@ -148,10 +196,11 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
           marks={playable.has(obj.id) ? ["can"] : []}
           {...costProps(obj, spellCosts)}
           movedAt={movedAt.get(`id:${obj.id}`)}
+          selected={liftedId === obj.id}
+          repeatable
+          draggable={playable.has(obj.id)}
           onHoverChange={onHoverChange}
-          onClick={(id) => {
-            if (playFromHand(id)) setPayIds(NO_IDS);
-          }}
+          onClick={onCardClick}
         />
       ))}
       {extras.map(({ obj, chip }, i) => (
@@ -166,10 +215,11 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
           {...costProps(obj, spellCosts)}
           movedAt={movedAt.get(`id:${obj.id}`)}
           style={i === 0 && cards.length > 0 ? { marginLeft: EXTRA_GAP } : undefined}
+          selected={liftedId === obj.id}
+          repeatable
+          draggable={playable.has(obj.id)}
           onHoverChange={onHoverChange}
-          onClick={(id) => {
-            if (playFromHand(id)) setPayIds(NO_IDS);
-          }}
+          onClick={onCardClick}
         />
       ))}
     </div>
@@ -180,6 +230,32 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
 function costProps(obj: GameObject, spellCosts: Record<string, ManaCost>): { cost: ManaCost | null; note?: string[] } {
   const cost = changedCost(spellCosts[String(obj.id)], obj.mana_cost);
   return cost ? { cost, note: [costNote(cost, obj.mana_cost)] } : { cost: null };
+}
+
+/** While a hand card is dragged, the table between the hands takes the drop and plays it. */
+export function HandDropZone({ top, left, right, height }: { top: number; left: number; right: number; height: number }) {
+  const draggingId = useTableStore((s) => s.draggingId);
+  // Read the label while the drag lasts; legal actions don't change mid-drag.
+  const label = draggingId != null ? playLabel(draggingId) : null;
+  if (draggingId == null || !label) return null;
+  return (
+    <div
+      className="tt-drop"
+      style={{ top, left, right, height }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        const id = useTableStore.getState().draggingId;
+        useTableStore.getState().setDragging(null);
+        if (id != null) playLiftedCard(id);
+      }}
+    >
+      Drop to {label.charAt(0).toLowerCase() + label.slice(1)}
+    </div>
+  );
 }
 
 /** "A", "A and B", "A, B and C". */
