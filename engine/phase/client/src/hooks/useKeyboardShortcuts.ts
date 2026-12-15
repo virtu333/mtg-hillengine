@@ -280,6 +280,14 @@ export function useKeyboardShortcuts({
 
       const teamTable = document.documentElement.hasAttribute("data-team-table");
 
+      // mtg-hillengine fork: while the table's keys sheet is open, no game key
+      // acts behind it (reading about Space must not pass). Only ? (closes
+      // it) and Esc (the table closes the panel) go on.
+      if (teamTable && useTableStore.getState().openPanel === "keys" && e.key !== "?" && e.key !== "Escape") {
+        if (isActivationKey(e.key)) e.preventDefault();
+        return;
+      }
+
       switch (e.key) {
         case "?":
           e.preventDefault();

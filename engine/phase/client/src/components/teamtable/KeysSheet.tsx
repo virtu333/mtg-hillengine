@@ -1,8 +1,17 @@
+import { useEffect, useRef } from "react";
+
+import { cancelPassPress } from "./passPress.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /** The table's keys, in three groups: pass, stop, decide. Opened with ?. */
 export function KeysSheet({ opponentName, top, takeback }: { opponentName: string; top: number; takeback: string | null }) {
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
+  const close = useRef<HTMLButtonElement>(null);
+  // Opening it drops a Space press still going down, and puts focus inside.
+  useEffect(() => {
+    cancelPassPress();
+    close.current?.focus();
+  }, []);
   const groups: { title: string; rows: [string, string][] }[] = [
     {
       title: "Pass",
@@ -51,7 +60,7 @@ export function KeysSheet({ opponentName, top, takeback }: { opponentName: strin
         </div>
       ))}
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button type="button" className="tt-pill" style={{ height: 32, fontSize: 12 }} onClick={() => setOpenPanel(null)}>
+        <button ref={close} type="button" className="tt-pill" style={{ height: 32, fontSize: 12 }} onClick={() => setOpenPanel(null)}>
           Close
         </button>
       </div>

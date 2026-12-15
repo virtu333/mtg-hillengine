@@ -357,6 +357,13 @@ test.describe("deciding and other keys", () => {
       const keys = page.getByRole("dialog", { name: "Keys" });
       await expect(keys).toBeVisible();
       await expect(keys).toContainText("Hold Space");
+      // Outside review 2026-12-15: Space passed priority behind the open sheet.
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(1_000);
+      expect(t.host.state!.phase).toBe("PreCombatMain");
+      expect(t.host.waitingSeat()).toBe(t.me);
+      if (await keys.isHidden()) await page.keyboard.press("?");
+      await expect(keys).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(keys).toBeHidden();
       await page.waitForTimeout(1_000);
