@@ -114,7 +114,9 @@ export function abilityCoins(obj: GameObject, badges: readonly Keyword[], look: 
     const ward = name === "Ward";
     if (!ward && !isGrantedKeyword(kw, [...base])) continue;
     if (counterKeywords.has(name)) continue;
-    const brief = look.briefKeywords.includes(keywordKind(kw));
+    const kind = keywordKind(kw);
+    const brief = look.briefKeywords.includes(kind);
+    const until = look.combatKeywords.includes(kind) ? " until the end of combat" : " until the end of the turn";
     const detail = getKeywordDetail(kw);
     const icon = protectionIcon(kw) ?? getKeywordIconClass(kw);
     coins.push({
@@ -122,7 +124,7 @@ export function abilityCoins(obj: GameObject, badges: readonly Keyword[], look: 
       icon,
       text: ward && detail ? detail.replace(/[{}]/g, "") : icon ? "" : name.slice(0, 2),
       brief,
-      title: `${name}${detail ? ` ${detail}` : ""}${brief ? " until the end of the turn" : ""}`,
+      title: `${name}${detail ? ` ${detail}` : ""}${brief ? until : ""}`,
     });
   }
   return coins;
@@ -188,7 +190,7 @@ export function showsCantAttackYet(obj: GameObject, activePlayer: number | undef
 export interface PtLook {
   power: number;
   toughness: number;
-  /** "up" or "down": a change since printed. "fup"/"fdn": changed this turn. */
+  /** "up" or "down": a lasting change since printed. "fup"/"fdown": which way this turn's effects moved it. */
   powerClass: string;
   toughnessClass: string;
   /** Something about it goes back at the end of the turn: a violet ring. */
@@ -200,23 +202,30 @@ export interface PtLook {
 }
 
 /**
- * The P/T pill. A lasting change colors the number (as before); a change
- * that ends this turn fills it in and rings the pill. Damage is its own coin,
- * so toughness reads as the card's toughness.
+ * The P/T pill. A lasting change colors the number against the printed one
+ * (as before); a change that ends this turn fills it in by which way this
+ * turn's effects moved it, as the engine measured it, and rings the pill. So
+ * a 2/2 with three +1/+1 counters shrunk to 3/3 this turn fills red, though
+ * it is above its printed 2/2. Damage is its own coin, so toughness reads as
+ * the card's toughness.
  */
 export function ptLook(obj: GameObject, look: CardLook): PtLook | null {
   if (obj.power == null || obj.toughness == null) return null;
-  const cls = (now: number, printed: number | null | undefined, brief: boolean): string => {
-    if (printed == null || now === printed) return "";
-    const dir = now > printed ? "up" : "down";
-    return brief ? `f${dir}` : dir;
+  const sign = (move: number) => (move > 0 ? "up" : move < 0 ? "down" : "");
+  const lasting = (now: number, printed: number | null | undefined) => (printed == null ? "" : sign(now - printed));
+  // This turn's move; without the engine's number, fall back to the printed one.
+  const brief = (now: number, printed: number | null | undefined, change: number | null) => {
+    const move = change ?? (printed == null ? 0 : now - printed);
+    return { cls: sign(move) && `f${sign(move)}`, size: Math.abs(move) };
   };
   const briefPower = look.thisTurn.includes("Power");
   const briefToughness = look.thisTurn.includes("Toughness");
-  const powerClass = cls(obj.power, obj.base_power, briefPower);
-  const toughnessClass = cls(obj.toughness, obj.base_toughness, briefToughness);
-  const moved = (now: number, printed: number | null | undefined) => (printed == null ? 0 : Math.abs(now - printed));
-  const big = (briefPower && moved(obj.power, obj.base_power) >= 3) || (briefToughness && moved(obj.toughness, obj.base_toughness) >= 3);
+  const power = brief(obj.power, obj.base_power, look.powerChange);
+  const toughness = brief(obj.toughness, obj.base_toughness, look.toughnessChange);
+  // A this-turn change that nets out keeps the number's lasting color.
+  const powerClass = (briefPower && power.cls) || lasting(obj.power, obj.base_power);
+  const toughnessClass = (briefToughness && toughness.cls) || lasting(obj.toughness, obj.base_toughness);
+  const big = (briefPower && power.size >= 3) || (briefToughness && toughness.size >= 3);
   const isCreature = obj.card_types.core_types.includes("Creature");
   return {
     power: obj.power,
