@@ -11,6 +11,7 @@ import { TableCard } from "./TableCard.tsx";
 import { announcedFacts } from "./castFacts.ts";
 import { choiceSummary } from "./resolving.ts";
 import { stackEntrySource } from "./stackHighlights.ts";
+import { usePromptClickGuard } from "./promptClick.ts";
 import { useTableStore } from "./tableStore.ts";
 import { RichLabel } from "../mana/RichLabel.tsx";
 
@@ -45,6 +46,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
   const unpeek = useTableStore((s) => s.unpeek);
   const waitingFor = useGameStore((s) => s.waitingFor);
   const canAct = useCanActForWaitingState();
+  const fresh = usePromptClickGuard();
   const choices = useMemo(
     () => new Set<ObjectId>(canAct ? getWaitingForObjectChoiceIds(waitingFor) : []),
     [canAct, waitingFor],
@@ -141,7 +143,9 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
         const choiceId = members.find((id) => choices.has(id)) ?? (choices.has(entry.id) ? entry.id : null);
         const choose = choiceId == null
           ? undefined
-          : () => void dispatchAction({ type: "ChooseTarget", data: { target: { Object: choiceId } } });
+          : (_id?: ObjectId, event?: { detail: number }) => {
+            if (fresh(event ?? { detail: 0 })) void dispatchAction({ type: "ChooseTarget", data: { target: { Object: choiceId } } });
+          };
         const focus = {
           onMouseEnter: () => setStackFocus(entry.id),
           onMouseLeave: () => setStackFocus(null),
@@ -166,7 +170,7 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
                 data-motion-key={`ability:${entry.id}`}
                 data-motion-from={source ?? undefined}
                 aria-label={choose ? `Target ${detail?.source_name ?? "ability"}` : (detail?.source_name ?? "Ability")}
-                onClick={choose}
+                onClick={choose && ((event) => choose(undefined, event))}
                 onMouseEnter={() => face && peek(face.id, [description ?? "", ...context].filter(Boolean))}
                 onMouseLeave={() => face && unpeek(face.id)}
               >

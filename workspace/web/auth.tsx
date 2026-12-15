@@ -2,9 +2,10 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { api } from './api.ts';
 import { fmtDate, rec, useApi, useToast } from './ui.tsx';
 import { TableReports } from './reports.tsx';
+import { FormatDot, formatName } from './formatLook.tsx';
 
 export interface Me { id?: string; name?: string; admin?: boolean; discord?: string | null; password?: boolean; legacy?: boolean }
-export interface AuthMeta { authRequired: boolean; discord: boolean; game: string | null }
+export interface AuthMeta { authRequired: boolean; discord: boolean; game: string | null; playFormats?: string[] }
 
 export const MeCtx = createContext<{ me: Me | null; meta: AuthMeta | null; refresh: () => void }>({ me: null, meta: null, refresh: () => {} });
 export const useMe = () => useContext(MeCtx).me;
@@ -220,6 +221,36 @@ function Invites({ admin }: { admin: boolean }) {
   );
 }
 
+/** Which formats teammates can play. Standard is always on; turning another on adds its meta decks once. */
+function PlayFormats() {
+  const { meta, refresh } = useContext(MeCtx);
+  const on = meta?.playFormats ?? ['standard'];
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const toggle = async (format: string) => {
+    setBusy(format); setMsg('');
+    try {
+      const r = await api<{ seeded: { added: string[] } | null }>('/admin/play-formats', { method: 'PUT', body: { format, on: !on.includes(format) } });
+      if (r.seeded?.added.length) setMsg(`Added ${r.seeded.added.length} ${formatName(format)} decks.`);
+      refresh();
+    } catch (e: any) { setMsg(e.message); } finally { setBusy(''); }
+  };
+  return (
+    <div className="card" style={{ flex: '1 1 240px' }}>
+      <h2>Formats</h2>
+      <table className="t"><tbody>
+        <tr><td><FormatDot format="standard" /> Standard</td><td className="small muted" style={{ textAlign: 'right' }}>On</td></tr>
+        {['modern', 'pioneer'].map((f) => (
+          <tr key={f}><td><FormatDot format={f} /> {formatName(f)}</td><td style={{ textAlign: 'right' }}>
+            <button className="link small" disabled={!!busy} onClick={() => void toggle(f)}>{on.includes(f) ? 'Turn off' : 'Turn on'}</button>
+          </td></tr>
+        ))}
+      </tbody></table>
+      {msg && <div className="small muted">{msg}</div>}
+    </div>
+  );
+}
+
 function Admin() {
   const people = useApi<{ id: string; name: string; admin: boolean; disabled: boolean; discord: string | null }[]>('/auth/accounts');
   const me = useMe();
@@ -228,6 +259,7 @@ function Admin() {
   return (
     <div className="row" style={{ marginTop: 24 }}>
       <Invites admin />
+      <PlayFormats />
       <MatchFormats />
       <div className="card" style={{ flex: '2 1 420px' }}>
         <h2>People</h2>

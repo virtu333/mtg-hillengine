@@ -183,14 +183,14 @@ describe('format identity: the outside reviewer\'s checks', () => {
 });
 
 describe('format identity: the rest of the record', () => {
-  it('serves each format as its own feed, and keeps Standard\'s feed id', async () => {
+  it('serves each format as its own feed, keeps Standard\'s feed id, and names decks outside Standard by format', async () => {
     const std = await deck('Izzet Prowess', 'standard', izzet);
     const mod = await deck('Izzet Prowess', 'modern', modernList);
     const s = (await call('GET', '/api/phase/feed')).json;
     const m = (await call('GET', '/api/phase/feed?format=modern')).json;
     expect([s.id, s.format, m.id, m.format]).toEqual(['team-decks', 'standard', 'team-decks-modern', 'modern']);
     expect(s.decks.map((d: any) => [d.name, d.versionId, d.format])).toEqual([['Izzet Prowess (team)', std.version.id, 'standard']]);
-    expect(m.decks.map((d: any) => [d.name, d.versionId, d.format])).toEqual([['Izzet Prowess (team)', mod.version.id, 'modern']]);
+    expect(m.decks.map((d: any) => [d.name, d.versionId, d.format])).toEqual([['Izzet Prowess (Modern team)', mod.version.id, 'modern']]);
   });
 
   it('keeps a match out of a day session of another format', async () => {
