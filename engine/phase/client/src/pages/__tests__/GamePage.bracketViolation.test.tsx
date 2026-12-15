@@ -585,8 +585,18 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
         capturedOnWsEvent?.({ type: "conceded", player: 0 });
       });
       expect(screen.queryByText("Home")).toBeNull();
+      // The server's terminal result follows the concede, as for the opponent.
       act(() => {
-        capturedOnWsEvent?.({ type: "gameOver", winner: 1, reason: "conceded" });
+        capturedOnWsEvent?.({
+          type: "terminalDelivery",
+          delivery: {
+            key: { game_code: "GAME01", generation: 1 },
+            terminalRevision: 1,
+            deliveryId: "del-1",
+            credential: "cred-1",
+            display: { winner: 1, reason: "Conceded" },
+          },
+        });
       });
       expect(mockSetGameState).toHaveBeenCalledWith({ waitingFor: { type: "GameOver", data: { winner: 1 } } });
     } finally {
