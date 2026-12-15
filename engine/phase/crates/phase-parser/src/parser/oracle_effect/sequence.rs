@@ -346,6 +346,37 @@ pub(super) fn inherited_search_delivery_counters(
     Some(counters)
 }
 
+/// CR 122.1 + CR 614.1c: The entry counters printed on a search compound's
+/// own battlefield delivery ("search your library for a Spacecraft card, put it
+/// onto the battlefield with seven charge counters on it, then shuffle" —
+/// Captain Jean-Luc Picard). Empty when the delivery carries no counter rider.
+fn search_destination_entry_counters(full_lower: &str) -> Vec<(CounterType, QuantityExpr)> {
+    nom_primitives::scan_at_word_boundaries(full_lower, |input| {
+        // The third-person "puts it onto the battlefield" delivery of an
+        // inherited search (Magmatic Hellkite) installs its counters through
+        // the search-delivery evidence pass instead.
+        let (rest, _) = verify(
+            parse_search_result_put_onto_battlefield_restatement,
+            |(agreement, _, _)| matches!(agreement, PutAgreement::Bare),
+        )
+        .parse(input)?;
+        let (rest, counters) = preceded(
+            tag(" "),
+            super::lower::parse_enter_counters_clause_body,
+        )
+        .parse(rest)?;
+        let (rest, _) = alt((
+            value((), eof),
+            value((), tag(".")),
+            value((), tag(",")),
+            value((), tag(";")),
+        ))
+        .parse(rest)?;
+        Ok((rest, counters))
+    })
+    .unwrap_or_default()
+}
+
 /// CR 701.23a + CR 701.18a: Bare "put it onto the battlefield" restatement
 /// after a search compound. Shared by the bare-`and` split suppressor and the
 /// SearchDestination follow-up absorber.
@@ -9023,7 +9054,7 @@ pub(super) fn parse_intrinsic_continuation_ast(
                 reveal: *reveal,
                 attach_host,
                 actor: Default::default(),
-                entry_counters: Vec::new(),
+                entry_counters: search_destination_entry_counters(&full_lower),
             })
         }
         _ => None,

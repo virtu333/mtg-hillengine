@@ -34625,13 +34625,23 @@ fn delayed_subject_filter_declines_without_a_unique_declared_slot() {
         crate::parser::oracle_ir::context::DeclaredSlotRegistry::Known(vec![]);
     let mut modal = unique_declared_creature_slot_ctx();
     modal.body_scope = crate::parser::oracle_ir::context::BodyScope::ModalMode;
+    // CR 700.2: a mode's sole announced target binds as `ParentTarget` (the
+    // mode root's own target); the slot index is never read.
+    assert_eq!(
+        super::parse_delayed_subject_filter(TEXT, &mut modal),
+        TargetFilter::ParentTarget
+    );
+    let mut modal_two_slots = unique_declared_creature_slot_ctx();
+    modal_two_slots.body_scope = crate::parser::oracle_ir::context::BodyScope::ModalMode;
+    modal_two_slots.chain_declared_slots =
+        crate::parser::oracle_ir::context::DeclaredSlotRegistry::Known(vec![slot(0), slot(1)]);
 
     let slot_less = super::parse_delayed_subject_filter(TEXT, &mut ParseContext::default());
     for (label, mut ctx) in [
         ("two slots", two_slots),
         ("indeterminate", indeterminate),
         ("no slots", no_slots),
-        ("modal mode", modal),
+        ("modal mode with two slots", modal_two_slots),
     ] {
         let declined = super::parse_delayed_subject_filter(TEXT, &mut ctx);
         assert_eq!(declined, slot_less, "{label}: reads as the slot-less path");
@@ -34640,9 +34650,9 @@ fn delayed_subject_filter_declines_without_a_unique_declared_slot() {
 }
 
 /// P7 — CR 608.2c + CR 601.2c at full-parse level (synthetic): a deeper unique
-/// slot still binds; two declared slots and a modal body decline. No printed
-/// card has a deeper-slot, two-slot or modal bare-"it" delayed subject; the
-/// nearest printed cards are Turn Inside Out and Desperate Measures (P5).
+/// slot still binds, and so does a mode's sole target (Dr. Leonard "Bones"
+/// McCoy is the printed modal case); two declared slots decline. The nearest
+/// printed non-modal cards are Turn Inside Out and Desperate Measures (P5).
 #[test]
 fn bare_it_condition_subject_binds_only_a_unique_declared_slot() {
     let deep = parse_named_face(
@@ -34662,16 +34672,27 @@ fn bare_it_condition_subject_binds_only_a_unique_declared_slot() {
         "Probe Deep: got condition {condition:?}"
     );
 
-    for (text, name) in [
-        (
-            "Target creature gets +1/+1 until end of turn. Target creature gets -1/-1 until end of turn. When it dies this turn, draw a card.",
-            "Probe Two",
+    let modal = parse_named_face(
+        "Choose one \u{2014}\n\u{2022} Target creature gets +1/+1 until end of turn. When it dies this turn, draw a card.\n\u{2022} Draw a card.",
+        "Probe Modal",
+        &["Instant"],
+    );
+    let (condition, _) = sole_delayed_trigger(&modal, "Probe Modal");
+    assert!(
+        matches!(
+            condition,
+            DelayedTriggerCondition::WhenDies {
+                filter: TargetFilter::ParentTarget,
+                lifetime: DelayedTriggerLifetime::ThisTurn,
+            }
         ),
-        (
-            "Choose one \u{2014}\n\u{2022} Target creature gets +1/+1 until end of turn. When it dies this turn, draw a card.\n\u{2022} Draw a card.",
-            "Probe Modal",
-        ),
-    ] {
+        "Probe Modal: got condition {condition:?}"
+    );
+
+    for (text, name) in [(
+        "Target creature gets +1/+1 until end of turn. Target creature gets -1/-1 until end of turn. When it dies this turn, draw a card.",
+        "Probe Two",
+    )] {
         let parsed = parse_named_face(text, name, &["Instant"]);
         let (condition, _) = sole_delayed_trigger(&parsed, name);
         let DelayedTriggerCondition::WhenDies {

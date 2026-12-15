@@ -21970,7 +21970,10 @@ fn dominion_saboteur_clone_carries_copied_counters_exception() {
         &["Shapeshifter"],
     );
     assert_eq!(parsed.replacements.len(), 1, "{:?}", parsed.abilities);
-    let execute = parsed.replacements[0].execute.as_deref().expect("clone body");
+    let execute = parsed.replacements[0]
+        .execute
+        .as_deref()
+        .expect("clone body");
     assert!(matches!(
         &*execute.effect,
         Effect::BecomeCopy { additional_modifications, .. }
@@ -22684,6 +22687,24 @@ fn mana_spend_restriction_activate_only() {
         result.and_then(|(mut restrictions, _)| (restrictions.len() == 1)
             .then(|| restrictions.pop().expect("one restriction"))),
         Some(ManaSpendRestriction::ActivateOnly)
+    );
+}
+
+/// CR 106.6: Sunken Citadel — "to activate abilities of land sources" keeps
+/// its source qualifier; it must not collapse to any-ability `ActivateOnly`.
+#[test]
+fn mana_spend_restriction_activate_abilities_of_land_sources() {
+    use crate::parser::oracle_effect::mana::parse_mana_spend_restriction;
+    use crate::types::ability::ManaSpendRestriction;
+    use crate::types::mana::AbilityActivationScope;
+    let result =
+        parse_mana_spend_restriction("spend this mana only to activate abilities of land sources.");
+    assert_eq!(
+        result.map(|(restrictions, _)| restrictions),
+        Some(vec![ManaSpendRestriction::SpellTypeOrAbilityActivation {
+            spell_type: "Land".to_string(),
+            ability: AbilityActivationScope::OfSpellType,
+        }])
     );
 }
 
@@ -43620,4 +43641,232 @@ fn player_scoped_combat_caps_preserve_printed_controls() {
     assert!(sivitri.abilities.iter().any(|ability| matches!(
         ability.effect.as_ref(), Effect::Unimplemented { name, .. } if name == "unparsed_quantity"
     )), "{:?}", sivitri.abilities);
+}
+
+/// CR 122.1 + CR 614.1c: Captain Jean-Luc Picard — the searched Spacecraft
+/// enters with seven charge counters, carried on the library-to-battlefield
+/// `ChangeZone` the search compound lowers to.
+#[test]
+fn search_put_onto_battlefield_with_counters_carries_enter_with_counters() {
+    let parsed = parse_oracle_text(
+        "Tap seven untapped Officers you control: Search your library for a Spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle.",
+        "Captain Jean-Luc Picard",
+        &[],
+        &["Creature".to_string()],
+        &["Human".to_string(), "Officer".to_string()],
+    );
+    let [ability] = parsed.abilities.as_slice() else {
+        panic!("one activated ability: {:?}", parsed.abilities);
+    };
+    assert!(matches!(*ability.effect, Effect::SearchLibrary { .. }));
+    let put = ability.sub_ability.as_deref().expect("found-card delivery");
+    assert!(matches!(
+        put.effect.as_ref(),
+        Effect::ChangeZone {
+            origin: Some(Zone::Library),
+            destination: Zone::Battlefield,
+            enter_with_counters,
+            ..
+        } if enter_with_counters.as_slice()
+            == [(CounterType::Generic("charge".into()), QuantityExpr::Fixed { value: 7 })]
+    ));
+    let shuffle = put.sub_ability.as_deref().expect("shuffle");
+    assert!(matches!(*shuffle.effect, Effect::Shuffle { .. }));
+    assert!(shuffle.sub_ability.is_none());
+}
+
+/// CR 406.3 + CR 603.7c: Dragonhawk, Fate's Tempest — the end-step damage is 2
+/// for each card of the creating exile batch still in exile, and the delayed
+/// trigger binds that batch at creation.
+#[test]
+fn dragonhawk_end_step_damage_counts_cards_still_exiled() {
+    let parsed = parse_oracle_text(
+        "Flying\nWhenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.",
+        "Dragonhawk, Fate's Tempest",
+        &["Flying".to_string()],
+        &["Creature".to_string()],
+        &["Dragon".to_string(), "Avatar".to_string()],
+    );
+    let execute = parsed.triggers[0].execute.as_deref().expect("trigger body");
+    let delayed = std::iter::successors(Some(execute), |def| def.sub_ability.as_deref())
+        .find(|def| matches!(*def.effect, Effect::CreateDelayedTrigger { .. }))
+        .expect("end-step delayed trigger");
+    let Effect::CreateDelayedTrigger {
+        effect,
+        uses_tracked_set,
+        ..
+    } = delayed.effect.as_ref()
+    else {
+        unreachable!()
+    };
+    assert!(
+        *uses_tracked_set,
+        "the delayed damage binds the exile batch"
+    );
+    let Effect::DamageEachPlayer { amount, .. } = effect.effect.as_ref() else {
+        panic!("expected DamageEachPlayer, got {:?}", effect.effect);
+    };
+    let QuantityExpr::Multiply { factor: 2, inner } = amount else {
+        panic!("expected 2 x count, got {amount:?}");
+    };
+    assert!(matches!(
+        inner.as_ref(),
+        QuantityExpr::Ref { qty: QuantityRef::ObjectCount { filter: TargetFilter::And { filters } } }
+            if filters.contains(&TargetFilter::TrackedSet { id: TrackedSetId(0) })
+    ));
+}
+
+/// CR 702.187c: Oscorp Industries — bare "Mayhem" is a no-cost Mayhem keyword
+/// (play this card from your graveyard if you discarded it this turn), not a
+/// dropped line.
+#[test]
+fn bare_mayhem_parses_as_play_permission_keyword() {
+    let parsed = parse_oracle_text(
+        "This land enters tapped.\nWhen this land enters from a graveyard, you lose 2 life.\n{T}: Add {U}, {B}, or {R}.\nMayhem (You may play this card from your graveyard if you discarded it this turn. Timing rules still apply.)",
+        "Oscorp Industries",
+        &["Mayhem".to_string()],
+        &["Land".to_string()],
+        &[],
+    );
+    assert!(
+        parsed
+            .extracted_keywords
+            .contains(&Keyword::Mayhem(crate::types::mana::ManaCost::NoCost)),
+        "{:?}",
+        parsed.extracted_keywords
+    );
+    assert!(parsed
+        .abilities
+        .iter()
+        .all(|ability| !matches!(*ability.effect, Effect::Unimplemented { .. })));
+}
+
+/// CR 111.1 + CR 707.2 + CR 603.7c: Foggy Swamp Visions copies each exiled
+/// creature card once (no extra repeat over the batch) and its end-step
+/// cleanup sacrifices every token it made, not one card of the exile batch.
+#[test]
+fn foggy_swamp_visions_copies_each_exiled_card_and_sacrifices_those_tokens() {
+    let parsed = parse_oracle_text(
+        "As an additional cost to cast this spell, waterbend {X}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)\nExile X target creature cards from graveyards. For each creature card exiled this way, create a token that's a copy of it. At the beginning of your next end step, sacrifice those tokens.",
+        "Foggy Swamp Visions",
+        &[],
+        &["Sorcery".to_string()],
+        &[],
+    );
+    let spell = &parsed.abilities[0];
+    let chain: Vec<&AbilityDefinition> =
+        std::iter::successors(Some(spell), |def| def.sub_ability.as_deref()).collect();
+    let copy = chain
+        .iter()
+        .find(|def| matches!(*def.effect, Effect::CopyTokenOf { .. }))
+        .expect("token copy");
+    assert!(
+        matches!(
+            copy.effect.as_ref(),
+            Effect::CopyTokenOf {
+                target: TargetFilter::TrackedSet { .. },
+                ..
+            }
+        ),
+        "{:?}",
+        copy.effect
+    );
+    assert!(
+        copy.repeat_for.is_none(),
+        "one copy per card: {:?}",
+        copy.repeat_for
+    );
+    let delayed = chain
+        .iter()
+        .find(|def| matches!(*def.effect, Effect::CreateDelayedTrigger { .. }))
+        .expect("end-step cleanup");
+    let Effect::CreateDelayedTrigger { effect, .. } = delayed.effect.as_ref() else {
+        unreachable!()
+    };
+    assert!(
+        matches!(
+            effect.effect.as_ref(),
+            Effect::Sacrifice {
+                target: TargetFilter::LastCreated,
+                count: crate::types::ability::SacrificeSelection::EntireReferent,
+                ..
+            }
+        ),
+        "{:?}",
+        effect.effect
+    );
+}
+
+/// Open Communications' Beam me up {2}{U} is a graveyard cast for {2}{U} plus
+/// returning a creature you control, exiled as it leaves the stack: the
+/// flashback route with that composite cost.
+#[test]
+fn beam_me_up_lowers_to_flashback_with_creature_return() {
+    let parsed = parse_oracle_text(
+        "Draw a card.\nBeam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+        "Open Communications",
+        &[],
+        &["Instant".to_string()],
+        &[],
+    );
+    assert_eq!(parsed.abilities.len(), 1, "{:?}", parsed.abilities);
+    let flashback = parsed
+        .extracted_keywords
+        .iter()
+        .find_map(|keyword| match keyword {
+            Keyword::Flashback(crate::types::keywords::FlashbackCost::NonMana(cost)) => Some(cost),
+            _ => None,
+        })
+        .expect("beam me up flashback");
+    let AbilityCost::Composite { costs } = flashback else {
+        panic!("expected composite, got {flashback:?}");
+    };
+    assert!(matches!(&costs[0], AbilityCost::Mana { .. }));
+    assert!(
+        matches!(&costs[1], AbilityCost::ReturnToHand { count: 1, .. }),
+        "{costs:?}"
+    );
+}
+
+/// CR 702.185a + CR 118.9b: Timeline Culler's "Warp—{B}, Pay 2 life." keeps its
+/// life payment, and "cast this card from your graveyard using its warp
+/// ability" is a graveyard permission that admits only the warp cast.
+#[test]
+fn timeline_culler_warp_with_life_and_graveyard_permission() {
+    let parsed = parse_oracle_text(
+        "Haste\nYou may cast this card from your graveyard using its warp ability.\nWarp\u{2014}{B}, Pay 2 life. (You may cast this card from your hand or graveyard for its warp cost. If you do, exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+        "Timeline Culler",
+        &["Haste".to_string()],
+        &["Creature".to_string()],
+        &["Drix".to_string(), "Warlock".to_string()],
+    );
+    assert!(parsed.abilities.is_empty(), "{:?}", parsed.abilities);
+    let warp = parsed
+        .extracted_keywords
+        .iter()
+        .find_map(|keyword| match keyword {
+            Keyword::Warp(cost) => Some(cost),
+            _ => None,
+        })
+        .expect("warp keyword");
+    let crate::types::keywords::WarpCost::NonMana(AbilityCost::Composite { costs }) = warp else {
+        panic!("expected compound warp cost, got {warp:?}");
+    };
+    assert!(matches!(&costs[0], AbilityCost::Mana { .. }));
+    assert!(
+        matches!(&costs[1], AbilityCost::PayLife { .. }),
+        "{costs:?}"
+    );
+    let permission = parsed
+        .statics
+        .iter()
+        .find_map(|def| match &def.mode {
+            crate::types::statics::StaticMode::GraveyardCastPermission {
+                required_cast_keyword,
+                ..
+            } => Some(*required_cast_keyword),
+            _ => None,
+        })
+        .expect("graveyard permission");
+    assert_eq!(permission, Some(crate::types::keywords::KeywordKind::Warp));
 }

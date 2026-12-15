@@ -141,9 +141,9 @@ use super::oracle_replacement::{
 use super::oracle_saga::{is_saga_chapter, parse_saga_chapters};
 use super::oracle_spacecraft::parse_spacecraft_threshold_lines;
 use super::oracle_special::{
-    normalize_self_refs_for_static, parse_cumulative_upkeep_keyword, parse_defiler_cost_reduction,
-    parse_die_result_branches_ir, parse_harmonize_keyword, parse_mayhem_keyword,
-    parse_solve_condition, try_parse_die_roll_table,
+    normalize_self_refs_for_static, parse_beam_me_up_keyword, parse_cumulative_upkeep_keyword,
+    parse_defiler_cost_reduction, parse_die_result_branches_ir, parse_harmonize_keyword,
+    parse_mayhem_keyword, parse_solve_condition, try_parse_die_roll_table,
 };
 use super::oracle_static::{
     find_refused_loyalty_grant_sentence, is_graveyard_cast_permission_lead,
@@ -7661,6 +7661,30 @@ fn parse_normalized_oracle_ir(
         if lower_starts_with(&lower, "crew ") {
             if let Some(crew_kw) = parse_crew_keyword(&lower) {
                 emitter.keyword_at(item_line, crew_kw);
+                i += 1;
+                continue;
+            }
+        }
+
+        // CR 702.187c: bare "Mayhem" (no cost) is a play permission. MTGJSON names
+        // only "Mayhem", which the keyword-list slot below cannot turn into a
+        // keyword, so the line is claimed here first.
+        if lower_starts_with(&lower, "mayhem") {
+            if let Some(bare @ Keyword::Mayhem(crate::types::mana::ManaCost::NoCost)) =
+                parse_mayhem_keyword(&line)
+            {
+                emitter.keyword_at(item_line, bare);
+                i += 1;
+                continue;
+            }
+        }
+
+        // Beam me up {cost}: a graveyard cast for {cost} plus returning a
+        // creature you control, exiled as it leaves the stack. No keyword
+        // list names it, so the line is claimed here.
+        if lower_starts_with(&lower, "beam me up ") {
+            if let Some(keyword) = parse_beam_me_up_keyword(&line) {
+                emitter.keyword_at(item_line, keyword);
                 i += 1;
                 continue;
             }

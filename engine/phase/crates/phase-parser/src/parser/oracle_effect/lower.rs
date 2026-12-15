@@ -5114,15 +5114,14 @@ pub(super) fn bind_plural_sacrifice(
     };
     // CR 603.7c: a folded named copy batch publishes the entire committed
     // cohort through LastCreated, which pins its incarnations at installation.
+    // CR 603.7c + CR 111.1: the same holds for any copy batch the cleanup
+    // names as "those tokens" (Foggy Swamp Visions copies the cards it exiled,
+    // Redoubled Stormsinger the tokens that entered this turn): the tracked set
+    // may hold the copied originals, so the tokens are named through
+    // LastCreated, every one of them.
     if *uses_tracked_set
         && nested_creator.is_none()
-        && matches!(
-            producer,
-            Effect::CopyTokenOf {
-                attack_destination: crate::types::ability::TokenAttackDestination::EachPlayer { .. },
-                ..
-            }
-        )
+        && matches!(producer, Effect::CopyTokenOf { .. })
         && matches!(target, TargetFilter::TrackedSet { .. })
     {
         *target = TargetFilter::LastCreated;

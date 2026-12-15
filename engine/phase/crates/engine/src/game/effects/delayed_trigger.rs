@@ -686,6 +686,18 @@ pub fn resolve(
         let (targets, pins) =
             snapshot_event_subject(state, Some(ability), anaphor, ability.source_id);
         (targets, pins, Vec::new())
+    } else if condition_expects_referent_move
+        && matches!(delayed_ability.effect, Effect::CreateDelayedTrigger { .. })
+    {
+        // CR 603.7c + CR 400.7: "When it dies this turn, return that card …
+        // at the beginning of the next end step" (Dr. Leonard "Bones" McCoy).
+        // The watcher's own payload only schedules the timed return, and the
+        // object it names is the one the watched death made, which that nested
+        // creation binds from its creation event. Snapshotting the
+        // battlefield object here would make the watcher's ability lose its
+        // only referent when the death fires it (CR 608.2b), so it would never
+        // schedule the return.
+        (vec![], Vec::new(), Vec::new())
     } else if super::ability_refs_parent_target(&delayed_ability) {
         let mut targets = parent_target_snapshot(state, ability);
         // CR 608.2h + CR 603.7c: the referent gate finds nothing once the
@@ -2352,6 +2364,17 @@ fn snapshot_quantity_ref(
 ///    cross-clause exiled-card references). When unset, `change_zone::resolve_all`
 ///    derives scan zones from tracked-set members at firing time.
 fn bind_tracked_set_to_effect(effect: &mut Effect, real_id: TrackedSetId) {
+    // CR 608.2c + CR 603.7c: a count of the creating set's members ("for each
+    // of those cards that are still exiled" — Dragonhawk, Fate's Tempest)
+    // reads THIS ability's set when the delayed ability resolves, never a later
+    // unrelated publication the live sentinel ladder would pick.
+    effect.for_each_quantity_expr_mut(&mut |expr| {
+        expr.each_ref_mut(&mut |qty| {
+            if let crate::types::ability::QuantityRef::ObjectCount { filter } = qty {
+                filter.rebind_tracked_set_sentinel(real_id);
+            }
+        });
+    });
     match effect {
         Effect::ChangeZoneAll {
             origin: _, target, ..

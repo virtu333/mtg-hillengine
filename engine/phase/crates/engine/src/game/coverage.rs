@@ -10767,6 +10767,14 @@ fn effective_oracle_lines_for_card(oracle_text: &str, card_name: &str) -> Vec<Ef
             continue;
         }
 
+        // CR 700.2: a bullet under a modal header is one of its modes even when
+        // the mode itself says "choose" ("• Choose up to one other target
+        // creature. …" — Dr. Leonard "Bones" McCoy), so it folds into the
+        // header before the header test below can mistake it for a new one.
+        if in_modal && stripped.starts_with('\u{2022}') {
+            continue;
+        }
+
         // Check if this line contains a modal header ("choose one —", "choose two.", etc.)
         // Handles standalone headers, triggered modals ("when enters, choose one —"),
         // activated modals ("{cost}: choose one —"), and period-terminated ("choose three.")

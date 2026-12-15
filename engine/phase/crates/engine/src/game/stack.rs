@@ -9769,7 +9769,10 @@ mod tests {
         };
         {
             let obj = state.objects.get_mut(&obj_id).unwrap();
-            obj.keywords.push(Keyword::Warp(warp_cost));
+            obj.keywords
+                .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                    warp_cost,
+                )));
             obj.mana_cost = normal_cost;
             obj.card_types.core_types.push(CoreType::Creature);
         }
@@ -9927,7 +9930,10 @@ mod tests {
         );
         {
             let obj = state.objects.get_mut(&obj_id).unwrap();
-            obj.keywords.push(Keyword::Warp(ManaCost::generic(3)));
+            obj.keywords
+                .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                    ManaCost::generic(3),
+                )));
             obj.mana_cost = ManaCost::generic(4);
             obj.card_types.core_types.push(CoreType::Creature);
         }
@@ -10000,7 +10006,10 @@ mod tests {
         );
         {
             let obj = state.objects.get_mut(&obj_id).unwrap();
-            obj.keywords.push(Keyword::Warp(ManaCost::generic(3)));
+            obj.keywords
+                .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                    ManaCost::generic(3),
+                )));
             obj.mana_cost = ManaCost::generic(4);
             obj.card_types.core_types.push(CoreType::Creature);
         }
@@ -10065,7 +10074,10 @@ mod tests {
         );
         {
             let obj = state.objects.get_mut(&obj_id).unwrap();
-            obj.keywords.push(Keyword::Warp(ManaCost::generic(3)));
+            obj.keywords
+                .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                    ManaCost::generic(3),
+                )));
             obj.mana_cost = ManaCost::generic(4);
             obj.card_types.core_types.push(CoreType::Creature);
         }
@@ -10115,7 +10127,10 @@ mod tests {
                 Zone::Battlefield,
             );
             let obj = state.objects.get_mut(&obj_id).unwrap();
-            obj.keywords.push(Keyword::Warp(ManaCost::generic(3)));
+            obj.keywords
+                .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                    ManaCost::generic(3),
+                )));
             obj.mana_cost = ManaCost::generic(4);
             obj.card_types.core_types.push(CoreType::Creature);
             obj.base_card_types = obj.card_types.clone();
@@ -10213,7 +10228,10 @@ mod tests {
         );
         {
             let obj = state.objects.get_mut(&obj_id).unwrap();
-            obj.keywords.push(Keyword::Warp(ManaCost::generic(3)));
+            obj.keywords
+                .push(Keyword::Warp(crate::types::keywords::WarpCost::Mana(
+                    ManaCost::generic(3),
+                )));
             obj.mana_cost = ManaCost::generic(4);
             obj.card_types.core_types.push(CoreType::Creature);
         }

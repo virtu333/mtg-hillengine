@@ -18408,15 +18408,15 @@ fn graveyard_cast_permission_ninja_teen_sneak_rider_is_declined() {
 }
 
 /// CR 118.9b: a "using its <keyword> ability" rider is the permission's typed
-/// required casting method, not a card selector. Blitz and Bestow are modeled;
-/// mutate and warp have no graveyard cast route and decline the permission.
+/// required casting method, not a card selector. Blitz, Bestow and Warp are
+/// modeled; mutate has no graveyard cast route and declines the permission.
 #[test]
 fn graveyard_cast_permission_self_ref_rider_all_keywords() {
     let cases = [
         ("mutate", None, KeywordKind::Mutate),
         ("bestow", Some(KeywordKind::Bestow), KeywordKind::Bestow),
         ("blitz", Some(KeywordKind::Blitz), KeywordKind::Blitz),
-        ("warp", None, KeywordKind::Warp),
+        ("warp", Some(KeywordKind::Warp), KeywordKind::Warp),
     ];
     for (name, expected, rider_kind) in cases {
         let text = format!("You may cast this card from your graveyard using its {name} ability.");

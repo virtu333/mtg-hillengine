@@ -143,7 +143,7 @@ Mystical Dispute	supported			affinity:sb dimir-midrange:sb goryo-s-vengeance:sb 
 Narset, Parter of Veils	supported			jeskai-energy	4+0	legal	4	declared
 Natural State	supported			neobrand:sb	0+2	legal	4	declared
 Nature's Claim	supported			neobrand:sb	0+2	legal	4	declared
-Neoform	gap		census missing_effect: Misparse:missing_effect	neobrand	4+0	legal	4	declared
+Neoform	supported			neobrand	4+0	legal	4	declared
 Nethergoyf	fixed		escape's 'exile any number of other cards with four or more card types among them' wasn't paid; the exile cost now measures distinct card types of the chosen set (CR 702.138a, 205.2a). modern_meta_triage.rs nethergoyf_*	rakdos-midrange	4+0	legal	2	missing
 Nihil Spellbomb	supported			rakdos-midrange	1+1	legal	2	declared
 Nourishing Shoal	supported			neobrand	1+0	legal	4	missing

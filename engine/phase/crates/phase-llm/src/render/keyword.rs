@@ -34,6 +34,7 @@ use engine::types::keywords::{
     BestowCost, BlitzCost, BloodthirstValue, BuybackCost, CyclingCost, DisguiseCost, EchoCost,
     EmbalmCost, EmergeCost, EntwineCost, EscapeCost, EternalizeCost, EvokeCost, FlashbackCost,
     GiftKind, HexproofFilter, Keyword, MorphCost, ProtectionTarget, ReplicateCost, WardCost,
+    WarpCost,
 };
 use engine::types::mana::{ManaColor, ManaCost};
 
@@ -96,7 +97,7 @@ pub fn keyword_text(keyword: &Keyword) -> String {
         | Keyword::Plot(cost)
         | Keyword::Offspring(cost)
         | Keyword::LevelUp(cost)
-        | Keyword::Warp(cost)
+        | Keyword::Warp(WarpCost::Mana(cost))
         | Keyword::Sneak(cost)
         | Keyword::WebSlinging(cost)
         | Keyword::Squad(cost)
@@ -470,6 +471,7 @@ pub fn keyword_text(keyword: &Keyword) -> String {
         | Keyword::Escape(EscapeCost::NonMana(_))
         | Keyword::Evoke(EvokeCost::NonMana(_))
         | Keyword::Blitz(BlitzCost::NonMana(_))
+        | Keyword::Warp(WarpCost::NonMana(_))
         | Keyword::Buyback(BuybackCost::NonMana(_))
         | Keyword::Echo(EchoCost::NonMana(_))
         | Keyword::Entwine(EntwineCost::NonMana(_))
@@ -727,7 +729,10 @@ mod tests {
                 "Ward {2}",
             ),
             (Keyword::Ward(WardCost::PayLife(3)), "Ward—Pay 3 life"),
-            (Keyword::Warp(cost(1, &[White])), "Warp {1}{W}"),
+            (
+                Keyword::Warp(WarpCost::Mana(cost(1, &[White]))),
+                "Warp {1}{W}",
+            ),
             (
                 Keyword::Prototype {
                     cost: cost(1, &[White, White]),

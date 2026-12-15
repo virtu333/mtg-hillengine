@@ -342,7 +342,7 @@ const MANA_COST_KEYWORDS = new Set([
   "Prowl", "Megamorph", "Mayhem", "Madness", "Miracle", "Dash",
   "Harmonize", "Foretell", "Mutate", "Disturb", "Overload",
   "Spectacle", "Surge", "Encore", "Outlast", "Scavenge", "Fortify",
-  "Plot", "Offspring", "LevelUp", "Warp", "Sneak", "WebSlinging", "Squad",
+  "Plot", "Offspring", "LevelUp", "Sneak", "WebSlinging", "Squad",
   "Transmute", "Transfigure", "Recover", "Cleave",
   "MoreThanMeetsTheEye", "Freerunning", "Specialize",
 ]);
@@ -353,7 +353,7 @@ const MANA_COST_KEYWORDS = new Set([
  */
 const MANA_OR_NON_MANA_COST_KEYWORDS = new Set([
   "Bestow", "Embalm", "Eternalize", "Cycling", "Flashback", "Escape", "Evoke",
-  "Buyback", "Echo", "Blitz", "Entwine", "Morph",
+  "Buyback", "Echo", "Blitz", "Entwine", "Morph", "Warp",
 ]);
 
 /** Keywords whose payload is an AbilityCost. */

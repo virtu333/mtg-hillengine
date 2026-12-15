@@ -419,8 +419,50 @@ fn parse_keyword_mana_cost_line(line: &str, keyword: &'static str) -> Option<Man
 /// cost is extracted here from the card's Oracle text (the cost precedes the
 /// parenthesized reminder text). Mirrors `parse_harmonize_keyword`.
 pub(super) fn parse_mayhem_keyword(line: &str) -> Option<Keyword> {
-    let cost = parse_keyword_mana_cost_line(line, "mayhem ")?;
-    Some(Keyword::Mayhem(cost))
+    if let Some(cost) = parse_keyword_mana_cost_line(line, "mayhem ") {
+        return Some(Keyword::Mayhem(cost));
+    }
+    // CR 702.187c: bare "Mayhem" (Oscorp Industries) means "You may play this
+    // card from your graveyard if you discarded it this turn." It carries no
+    // cost; `ManaCost::NoCost` marks the play permission.
+    let lower = line.to_lowercase();
+    let ((), rest) = nom_on_lower(line, &lower, |i| value((), tag("mayhem")).parse(i))?;
+    let rest = rest.trim();
+    if rest.is_empty() {
+        return Some(Keyword::Mayhem(ManaCost::NoCost));
+    }
+    let lower_rest = rest.to_lowercase();
+    let ((), remainder) = nom_on_lower(rest, &lower_rest, |i| {
+        value((), delimited(char('('), take_until(")"), char(')'))).parse(i)
+    })?;
+    remainder
+        .trim()
+        .is_empty()
+        .then_some(Keyword::Mayhem(ManaCost::NoCost))
+}
+
+/// Beam me up {cost} (Open Communications): "You may cast this card from your
+/// graveyard for {cost} if you also return a creature you control to its
+/// owner's hand. Then exile this spell." That is a flashback cost (CR 702.34a)
+/// of {cost} plus returning a creature you control: the cast is from the
+/// graveyard, the return is paid with the rest of the cost (so a countered
+/// spell still leaves the creature in hand), and the spell is exiled whenever
+/// it would leave the stack. It is lowered onto that flashback route.
+pub(super) fn parse_beam_me_up_keyword(line: &str) -> Option<Keyword> {
+    let mana = parse_keyword_mana_cost_line(line, "beam me up ")?;
+    let ManaCost::Cost { .. } = mana else {
+        return None;
+    };
+    let returned =
+        super::oracle_cost::parse_oracle_cost("return a creature you control to its owner's hand");
+    if !matches!(returned, AbilityCost::ReturnToHand { .. }) {
+        return None;
+    }
+    Some(Keyword::Flashback(
+        crate::types::keywords::FlashbackCost::NonMana(AbilityCost::Composite {
+            costs: vec![AbilityCost::Mana { cost: mana }, returned],
+        }),
+    ))
 }
 
 /// CR 702.24a: Dispatch a cumulative-upkeep cost text into a typed

@@ -7157,6 +7157,19 @@ fn parse_declared_creature_death_this_turn<'a>(
     ))
 }
 
+/// CR 603.7c: Whether `text` opens with an inline delayed trigger head
+/// ("when <event>, …") that `try_parse_inline_delayed_trigger` would claim.
+fn starts_inline_delayed_trigger(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    let tp = TextPair::new(text, &lower);
+    tag::<_, _, OracleError<'_>>("when ").parse(tp.lower).is_ok()
+        && tp.find(", ").is_some_and(|comma| {
+            let condition_text = &tp.lower["when ".len()..comma];
+            parse_delayed_this_turn_head(tp).is_some()
+                && scan_delayed_condition_kind(condition_text).is_some()
+        })
+}
+
 /// CR 603.7c: Parse inline delayed triggers like "when that creature dies, draw a card".
 /// Returns a `CreateDelayedTrigger` wrapping the parsed inner effect.
 fn try_parse_inline_delayed_trigger(
@@ -7359,6 +7372,33 @@ fn try_parse_inline_delayed_trigger(
     })
 }
 
+/// CR 700.2 + CR 608.2c: inside one mode, a bare "it"/"them" whose only
+/// antecedent is the single target that mode announced ("Choose up to one
+/// other target creature. When it dies this turn, …" — Dr. Leonard "Bones"
+/// McCoy). Declared-slot numbering is not mode-local, so the slot index is not
+/// read; the caller binds the pronoun to `ParentTarget`, which names the mode
+/// root's own target.
+fn pronoun_names_sole_mode_target(phrase_lower: &str, ctx: &ParseContext) -> bool {
+    if ctx.body_scope != crate::parser::oracle_ir::context::BodyScope::ModalMode {
+        return false;
+    }
+    let is_pronoun = nom::branch::alt((
+        |input| crate::parser::oracle_target::parse_word_bounded(input, "them"),
+        |input| crate::parser::oracle_target::parse_word_bounded(input, "it"),
+    ))
+    .parse(phrase_lower)
+    .is_ok();
+    let DeclaredSlotRegistry::Known(entries) = &ctx.chain_declared_slots else {
+        return false;
+    };
+    is_pronoun
+        && entries
+            .iter()
+            .filter(|entry| !crate::types::ability::filter_reads_declared_slot(&entry.filter))
+            .count()
+            == 1
+}
+
 /// Map delayed trigger condition subjects to TargetFilter.
 /// CR 603.7c: Delayed triggers track objects by reference.
 /// bare "it"/"them" naming the chain's unique declared target → ParentTarget (resolve_pronoun_declared_slot_anaphor).
@@ -7373,8 +7413,12 @@ fn parse_delayed_subject_filter(condition_text: &str, ctx: &mut ParseContext) ->
     // Inside Out, Desperate Measures, Melira, the Living Cure). The resolver
     // declines on zero/several/unnumbered slots, an Indeterminate registry or a
     // modal body; the subject then keeps its base reading.
-    let subject = resolve_pronoun_declared_slot_anaphor(condition_text, ctx)
-        .map(|_| TargetFilter::ParentTarget)
+    // A mode's "choose up to one other target creature. When it dies this turn,
+    // …" (Dr. Leonard "Bones" McCoy) binds the same way: `ParentTarget` names
+    // the mode root's own target, so the modal gate does not apply.
+    let subject = (resolve_pronoun_declared_slot_anaphor(condition_text, ctx).is_some()
+        || pronoun_names_sole_mode_target(condition_text, ctx))
+    .then_some(TargetFilter::ParentTarget)
         .or_else(|| scan_delayed_subject(condition_text))
         .unwrap_or_else(|| {
             ctx.push_diagnostic(OracleDiagnostic::TargetFallback {
@@ -59521,7 +59565,15 @@ fn parse_effect_chain_ir_body(
             continue;
         }
 
-        let (text_no_temporal, delayed_condition) = strip_temporal_suffix(&text);
+        // CR 603.7c: in "when <event> this turn, <effect> at the beginning of
+        // the next end step" the end-step timing belongs to the delayed
+        // trigger's own body (Dr. Leonard "Bones" McCoy), so the inline
+        // delayed-trigger parse keeps the suffix and nests it inside.
+        let (text_no_temporal, delayed_condition) = if starts_inline_delayed_trigger(&text) {
+            (text.as_str(), None)
+        } else {
+            strip_temporal_suffix(&text)
+        };
         // CR 608.2c + CR 109.4: table-first precedence -- rebind via the
         // shared helper (see its doc); table default preserved otherwise.
         let delayed_condition =

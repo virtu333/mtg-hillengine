@@ -3653,6 +3653,19 @@ fn parse_filtered_tracked_set_this_way(clause: &str) -> Option<QuantityRef> {
 
 /// The context-free entry: a caller reaching it has no clause context, so it
 /// cannot tell which object a pronoun names.
+/// CR 406.3: "of those cards that are still exiled" / "of those cards that
+/// remain exiled" — the exiled members of the chain's published set.
+fn parse_those_cards_still_exiled(input: &str) -> OracleResult<'_, ()> {
+    value(
+        (),
+        (
+            tag("of those cards that "),
+            alt((tag("are still exiled"), tag("remain exiled"))),
+        ),
+    )
+    .parse(input)
+}
+
 pub(crate) fn parse_for_each_clause(clause: &str) -> Option<QuantityRef> {
     // The counter-kind census of a pronoun ("kind of counter on it") gets no
     // reading here — its antecedent is the clause context's to decide, and this
@@ -3914,6 +3927,29 @@ fn parse_for_each_clause_with_they_controller(
                 }
             }
         }
+    }
+
+    // CR 406.3 + CR 400.7 + CR 608.2c: "of those cards that are still exiled"
+    // (Dragonhawk, Fate's Tempest) counts the members of the chain's published
+    // set that are in exile when the count is read. A member that left exile is
+    // a new object (CR 400.7) and the set no longer names it. A delayed trigger
+    // binds the sentinel to its creating resolution's set.
+    if all_consuming(parse_those_cards_still_exiled)
+        .parse(lower.as_str())
+        .is_ok()
+    {
+        return Some(QuantityRef::ObjectCount {
+            filter: TargetFilter::And {
+                filters: vec![
+                    TargetFilter::TrackedSet {
+                        id: crate::types::identifiers::TrackedSetId(0),
+                    },
+                    TargetFilter::Typed(
+                        TypedFilter::card().properties(vec![FilterProp::InZone { zone: Zone::Exile }]),
+                    ),
+                ],
+            },
+        });
     }
 
     if let Ok((rest, (relation, action))) = parse_optional_offer_accepted_clause(clause) {

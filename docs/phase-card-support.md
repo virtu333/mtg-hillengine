@@ -270,9 +270,62 @@ group; the rest are listed below.
   from the chosen copy source at entry. Tests: `team_dominion_saboteur.rs` and
   a parser test.
 
-Still open from the review: Foggy Swamp Visions, Oscorp Industries, Open
-Communications, Timeline Culler, Dr. Leonard "Bones" McCoy, Dragonhawk,
-Captain Jean-Luc Picard, Overlord of the Hauntwoods and Sunken Citadel.
+- **Dr. Leonard "Bones" McCoy** (mode two): the export scheduled the end step
+  first and only then started watching for the death, and "it" in a mode
+  bound to McCoy. Now the death watcher comes first and names the mode's
+  chosen creature; when it dies, the return to the battlefield under its
+  owner's control with a +1/+1 counter is scheduled for the next end step and
+  takes the card that died (CR 603.7c, 400.7). The watcher no longer
+  snapshots the battlefield creature, which made it fizzle once the creature
+  died. The coverage check also stopped reading a "• Choose up to one …"
+  mode as a new modal header. Tests: `team_p2_cards.rs` (own creature,
+  opponent's creature returns to its owner, no death, another creature dying)
+  and parser tests.
+- **Dragonhawk, Fate's Tempest**: the end-step damage was always 2. It is now
+  2 for each card of that exile batch still in exile (CR 406.3, 603.7c); the
+  delayed trigger binds the batch when it is created, so a later exile can't
+  be counted. Tests: 0, 2 and 4 damage in `team_p2_cards.rs`.
+- **Captain Jean-Luc Picard**: the searched Spacecraft now enters with seven
+  charge counters (CR 122.1, 614.1c). The same fix gives Neoform its extra
+  +1/+1 counter. Test in `team_p2_cards.rs`.
+- **Overlord of the Hauntwoods**: the token name swallowed "that is every
+  basic land type"; Everywhere now has Plains, Island, Swamp, Mountain and
+  Forest (CR 305.6). Test in `team_p2_cards.rs`.
+- **Sunken Citadel**: "spend this mana only to activate abilities of land
+  sources" lost its qualifier and paid any ability. It now pays only abilities
+  of lands (CR 106.6). Same fix for Eumidian Lifeseed, Shang-Chi, Soldevi
+  Machinist and Steelswarm Operator (creature or artifact sources).
+- **Oscorp Industries**: bare Mayhem was dropped. It is now a play permission
+  (CR 702.187c): discarded this turn, the land can be played from the
+  graveyard with the normal land drop and timing, entering tapped and costing
+  2 life; it can't be played if it was milled or discarded on an earlier turn.
+  Tests in `team_p2_cards.rs`.
+
+- **Foggy Swamp Visions**: no cast was offered, because X lives only in the
+  "waterbend {X}" additional cost and targets needed it first. X is now
+  announced before targets (CR 601.2b), capped by your mana plus the artifacts
+  and creatures you could tap for the waterbend part. Each exiled card is
+  copied once (it used to copy the whole batch once per card), and at your
+  next end step you sacrifice the tokens you still control, not one card of
+  the exile batch. The same cleanup fix applies to Redoubled Stormsinger.
+  Tests in `team_p2_batch2.rs`.
+- **Open Communications**: Beam me up {2}{U} was dropped. It is read as a
+  graveyard cast for {2}{U} plus returning a creature you control, exiled
+  whenever it would leave the stack: Phase's flashback route with that
+  composite cost, so the keyword shows as Flashback on the card. The return is
+  part of the cost, so a countered spell still leaves the creature in hand,
+  and with no creature it can't be cast. Tests in `team_p2_batch2.rs`.
+- **Timeline Culler**: "Warp—{B}, Pay 2 life." and "cast this card from your
+  graveyard using its warp ability" were dropped. Warp now takes a compound
+  cost (`WarpCost`, like Blitz), and a "using its warp ability" permission
+  allows only the warp cast from the graveyard (CR 702.185a, 118.9b). Hand and
+  graveyard warps both pay {B} and 2 life; paying your last 2 life is allowed
+  and loses the game (CR 119.4). The card is exiled at the next end step and
+  may be cast from exile on a later turn. The card-data shape of every Warp
+  keyword changed (tagged Mana/NonMana); the client and loader accept both.
+  Tests in `team_p2_batch2.rs`.
+
+Every item from the review is now fixed.
 
 ## Keeping up with upstream
 

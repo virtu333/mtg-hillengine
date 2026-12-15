@@ -34592,7 +34592,17 @@ impl AbilityDefinition {
                 .or_else(|| mass_all_target_filter(effect))
                 .is_some_and(|f| f.delayed_set_operand(false)),
         };
+        // CR 608.2c + CR 603.7c: a count of the creating set's members
+        // ("for each of those cards that are still exiled" — Dragonhawk,
+        // Fate's Tempest) reads that set when the delayed ability resolves.
+        let mut counts_set = false;
+        effect.for_each_quantity_expr(&mut |expr| {
+            counts_set |= expr.any_ref(&mut |qty| {
+                matches!(qty, QuantityRef::ObjectCount { filter } if filter.delayed_set_operand(false))
+            });
+        });
         reads
+            || counts_set
             || self
                 .else_ability
                 .as_deref()

@@ -513,6 +513,18 @@ pub enum BlitzCost {
     NonMana(AbilityCost),
 }
 
+/// CR 702.185a + CR 118.9: Warp cost — the alternative cost paid to cast the
+/// card from hand (or, with a "using its warp ability" permission, from the
+/// graveyard). Usually pure mana ("Warp {1}{W}"); Timeline Culler's
+/// "Warp—{B}, Pay 2 life." is compound, so the non-mana residual is paid with
+/// `pay_additional_cost` beside the mana sub-cost. Mirrors `BlitzCost`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "data")]
+pub enum WarpCost {
+    Mana(ManaCost),
+    NonMana(AbilityCost),
+}
+
 /// CR 702.119a-b: Emerge's mana cost and the permanent quality required for
 /// its sacrifice cost. Ordinary emerge sacrifices a creature; "emerge from
 /// [quality]" uses the printed permanent filter instead.
@@ -1620,7 +1632,7 @@ pub enum Keyword {
     Totem,
     /// Warp {cost}: alternative casting cost. Cast from hand for warp cost,
     /// exile at next end step, then may cast from exile later.
-    Warp(ManaCost),
+    Warp(WarpCost),
     /// CR 702.190a: Sneak {cost} — alternative cost to cast this card from
     /// graveyard during the declare-blockers step by returning an unblocked
     /// attacker. CR 702.190b: the resulting permanent enters tapped and
@@ -3591,7 +3603,7 @@ impl FromStr for Keyword {
                 }
                 "levelup" | "level up" => return Ok(Keyword::LevelUp(parse_keyword_mana_cost(p))),
                 "specialize" => return Ok(Keyword::Specialize(parse_keyword_mana_cost(p))),
-                "warp" => return Ok(Keyword::Warp(parse_keyword_mana_cost(p))),
+                "warp" => return Ok(Keyword::Warp(WarpCost::Mana(parse_keyword_mana_cost(p)))),
                 "sneak" => return Ok(Keyword::Sneak(parse_keyword_mana_cost(p))),
                 "web-slinging" | "webslinging" => {
                     return Ok(Keyword::WebSlinging(parse_keyword_mana_cost(p)))
@@ -4365,7 +4377,15 @@ fn keyword_from_tagged(variant: &str, data: &serde_json::Value) -> Result<Keywor
             .map_err(|error| format!("Ripple: {error}")),
         "Totem" => Ok(Keyword::Totem),
         // Parameterized: ManaCost (new keywords)
-        "Warp" => Ok(Keyword::Warp(mana(data)?)),
+        "Warp" => {
+            // Accept both the legacy bare ManaCost format and the tagged
+            // WarpCost format (Mana / NonMana) — mirrors Blitz.
+            if let Ok(warp_cost) = serde_json::from_value::<WarpCost>(data.clone()) {
+                Ok(Keyword::Warp(warp_cost))
+            } else {
+                Ok(Keyword::Warp(WarpCost::Mana(mana(data)?)))
+            }
+        }
         "Sneak" => Ok(Keyword::Sneak(mana(data)?)),
         "WebSlinging" => Ok(Keyword::WebSlinging(mana(data)?)),
         // Parameterized: u32 (new keywords)
@@ -4996,7 +5016,7 @@ pub mod test_helpers {
                 count: 2,
                 cost: mc("{1}{R}"),
             },
-            Keyword::Warp(mc("{2}{R}")),
+            Keyword::Warp(WarpCost::Mana(mc("{2}{R}"))),
             Keyword::Sneak(mc("{2}{R}")),
             Keyword::WebSlinging(mc("{2}{R}")),
             Keyword::Mobilize(QuantityExpr::Fixed { value: 3 }),
