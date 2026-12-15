@@ -263,7 +263,7 @@ Weapons Manufacturing	supported			affinity	4+0	legal	1	declared
 Wear // Tear	supported			boros-energy:sb ruby-storm:sb	0+4	legal	1	declared
 Welding Jar	supported			affinity	2+0	legal	1	declared
 Whipflare	supported			affinity:sb	0+2	legal	1	declared
-Wish	gap		census missing_effect: Misparse:missing_effect	ruby-storm	2+0	legal	3	declared
+Wish	supported			ruby-storm	2+0	legal	3	declared
 Wistfulness	supported			living-end	4+0	legal	4	declared
 Witch Enchanter	supported			esper-blink	4+0	legal	4	declared
 Wooded Foothills	supported			neobrand ruby-storm	4+0	legal	3	declared
