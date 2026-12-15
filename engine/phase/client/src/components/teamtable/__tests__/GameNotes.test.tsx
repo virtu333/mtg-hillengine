@@ -145,12 +145,13 @@ describe("game notes", () => {
   // Ready in sideboarding remounts the notes box; the saved copy it reads can
   // arrive before the save that just left.
   it("keeps what was just typed when the box remounts before the save lands", async () => {
-    const ws = workspace([], { stale: true });
+    const ws = workspace([{ game: 1, note: "Flood" }], { stale: true });
     const first = render(<GameNotes matchKey="EFGH-1" game={1} lost={false} />);
     await act(async () => {
       ws.load();
       await vi.advanceTimersByTimeAsync(0);
     });
+    expect(screen.getByRole("textbox")).toHaveValue("Flood");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     first.unmount();
     expect(ws.puts).toEqual([{ key: "EFGH-1", game: 1, note: "Flooded." }]);
@@ -416,6 +417,7 @@ describe("game notes", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "game one, edited" } });
 
     rerender(<GameNotes matchKey="ABCD-21" game={2} lost={false} />);
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(1);
     await act(async () => vi.advanceTimersByTimeAsync(2000));
     expect(screen.getByRole("textbox")).toHaveValue("");
     const notes = vi
@@ -699,7 +701,7 @@ describe("game notes", () => {
 
   it("stops trying when the workspace refuses the note itself", async () => {
     const ws = heldSaves();
-    render(<GameNotes matchKey="ABCD-32" game={1} lost={false} />);
+    render(<GameNotes matchKey="ABCD-32" game={1} lost />);
     await act(async () => vi.advanceTimersByTimeAsync(0));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     await act(async () => vi.advanceTimersByTimeAsync(1000));
@@ -707,6 +709,10 @@ describe("game notes", () => {
     expect(screen.getByText("Couldn't save this note.")).toBeInTheDocument();
     await act(async () => vi.advanceTimersByTimeAsync(60000));
     expect(ws.puts).toHaveLength(1);
+    // The refused note doesn't ride along with a reason picked next.
+    fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.at(-1)).toEqual({ key: "ABCD-32", game: 1, lossReason: "Matchup" });
   });
 
   it("reads the saved note again once a save works after a sign-out", async () => {
@@ -765,5 +771,72 @@ describe("game notes", () => {
       { key: "ABCD-35", game: 1, lossReason: "Matchup" },
       { key: "ABCD-35", game: 1, note: "Flooded." },
     ]);
+  });
+
+  // Final review: the copy sent on page hide wasn't waited for, so it could
+  // land after the latest text and leave older text saved under "Saved".
+  it("waits for the copy sent on page hide before the next save", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-36" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "v1" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(box, { target: { value: "v2" } });
+    window.dispatchEvent(new Event("pagehide"));
+    const mine = () => ws.puts.filter((p) => p.key === "ABCD-36").map((p) => p.note);
+    const at = (note: string, nth = 0) => ws.puts.map((p, i) => (p.key === "ABCD-36" && p.note === note ? i : -1)).filter((i) => i >= 0)[nth];
+    expect(mine()).toEqual(["v1", "v2"]);
+
+    // v1 is answered while the copy is still out: nothing more goes yet.
+    await ws.answer(at("v1"));
+    fireEvent.change(box, { target: { value: "v3" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(mine()).toEqual(["v1", "v2"]);
+
+    // The copy is answered: now the latest text goes, and only it.
+    await ws.answer(at("v2"));
+    expect(mine()).toEqual(["v1", "v2", "v3"]);
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    await ws.answer(at("v3"));
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  it("shows no loss reason when the saved copy has none, though this page picked one before", async () => {
+    const ws = workspace([]);
+    const { unmount } = render(<GameNotes matchKey="ABCD-37" game={1} lost />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    unmount();
+
+    // Cleared on another device since: the workspace leaves the reason out.
+    const later = workspace([{ game: 1, note: "" }]);
+    render(<GameNotes matchKey="ABCD-37" game={1} lost />);
+    await act(async () => {
+      later.load();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByRole("button", { name: "Matchup" })).toHaveAttribute("aria-pressed", "false");
+    expect(later.puts).toEqual([]);
+  });
+
+  it("waits out the retry delay even with an edit made while the save was out", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-38" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "v1" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(box, { target: { value: "v2" } });
+    await act(async () => vi.advanceTimersByTimeAsync(100));
+    await ws.answer(0, 502);
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(ws.puts).toHaveLength(1);
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2"]);
   });
 });

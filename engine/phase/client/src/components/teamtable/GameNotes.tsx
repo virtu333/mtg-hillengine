@@ -88,7 +88,10 @@ interface Outbox {
   game: number;
   note?: Written;
   reason?: Written;
-  busy: boolean;
+  /** Saves out for this game, a copy sent on page hide included: the next save waits until none is. */
+  inFlight: number;
+  /** The failure of the last save that counted, held until nothing is in flight. */
+  failure: number | null;
   /** The delay after an edit, or the wait before trying a failed save again. */
   timer?: ReturnType<typeof setTimeout>;
   failures: number;
@@ -105,7 +108,7 @@ function outboxFor(key: string, game: number): Outbox {
   const id = `${key}#${game}`;
   let o = outboxes.get(id);
   if (!o) {
-    o = { key, game, busy: false, failures: 0, status: "" };
+    o = { key, game, inFlight: 0, failure: null, failures: 0, status: "" };
     outboxes.set(id, o);
   }
   return o;
@@ -153,19 +156,28 @@ function unsentSave(o: Outbox): { body: string; versions: Partial<Record<Field, 
 function flush(o: Outbox, keepalive: boolean): void {
   clearTimeout(o.timer);
   o.timer = undefined;
-  if (o.busy) return;
+  if (o.inFlight > 0) return;
   const save = unsentSave(o);
   if (!save) return;
-  o.busy = true;
+  send(o, save, keepalive, true);
+}
+
+/**
+ * Send `save`. Only a save that `counts` confirms the versions it carries:
+ * nothing else was in flight when it left, so no older save can land after it.
+ */
+function send(o: Outbox, save: { body: string; versions: Partial<Record<Field, number>> }, keepalive: boolean, counts: boolean): void {
+  o.inFlight += 1;
   void sendNotes(save.body, keepalive)
     .then(
       (r) => (r.ok ? null : r.status),
       () => 0,
     )
     .then((failure) => {
-      o.busy = false;
-      if (failure === null) {
+      o.inFlight -= 1;
+      if (counts && failure === null) {
         o.failures = 0;
+        o.failure = null;
         const at = ++clock;
         for (const f of FIELDS) {
           const w = o[f];
@@ -175,37 +187,59 @@ function flush(o: Outbox, keepalive: boolean): void {
             w.savedAt = at;
           }
         }
+      } else if (counts && failure !== null) {
+        if (refuses(failure)) {
+          // Trying again won't help, and the refused text mustn't hold up
+          // later saves (a reason picked next): it counts as settled.
+          for (const f of FIELDS) {
+            const w = o[f];
+            const v = save.versions[f];
+            if (w && v !== undefined && v > w.saved) w.saved = v;
+          }
+          report(o, "refused");
+        }
+        o.failure = failure;
       }
-      if (!unsent(o)) report(o, "saved");
-      else if (failure === null) flush(o, false); // written while this save was out
-      else retryLater(o, failure);
+      if (o.inFlight > 0) return;
+      const failed = o.failure;
+      o.failure = null;
+      if (!unsent(o)) {
+        if (failed === null || !refuses(failed)) report(o, "saved");
+      } else if (failed === null || refuses(failed)) {
+        flush(o, false); // written while this save was out
+      } else {
+        retryLater(o, failed);
+      }
     });
+}
+
+/** A refusal other than a sign-out, a timeout or a busy server: trying again won't change it. */
+function refuses(status: number): boolean {
+  return status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429;
 }
 
 /** A failed save goes again on a timer (3 s, 10 s, then every 30 s) while the page is open, box or not. */
 function retryLater(o: Outbox, status: number): void {
-  // A refusal other than a sign-out, a timeout or a busy server won't change by trying again.
-  if (status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429) {
-    report(o, "refused");
-    return;
-  }
   report(o, status === 401 ? "signin" : "failed");
   const wait = RETRY_MS[Math.min(o.failures, RETRY_MS.length - 1)];
   o.failures += 1;
+  clearTimeout(o.timer);
   o.timer = setTimeout(() => flush(o, false), wait);
 }
 
 /** The page is hidden or closing (a phone may not say which): send what is unsent now. */
 function sendBeforeHide(o: Outbox): void {
-  if (!o.busy) {
+  if (o.inFlight === 0) {
     flush(o, true);
     return;
   }
   // A save is in flight. Send the latest now too (the page may not come
   // back), but that copy counts for nothing: it could land before the older
-  // save, so the latest goes again once the older one is answered.
+  // save, so the latest goes again once both are answered.
+  clearTimeout(o.timer);
+  o.timer = undefined;
   const save = unsentSave(o);
-  if (save) void sendNotes(save.body, true).catch(() => {});
+  if (save) send(o, save, true, false);
 }
 
 let listening = false;
@@ -311,8 +345,9 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
           // Per field, this page's text while it is unsent or was confirmed
           // after this read was asked (the read can be older); else the saved copy.
           const o = outboxes.get(id);
+          // With no saved row, this page's confirmed text (the row may not be there yet).
           const pick = (w: Written | undefined, savedValue: string | undefined) =>
-            w && (w.version > w.saved || w.savedAt > askedAt) ? w.value : (savedValue ?? w?.value ?? "");
+            w && (w.version > w.saved || w.savedAt > askedAt) ? w.value : saved ? (savedValue ?? "") : (w?.value ?? "");
           setNote(pick(o?.note, saved?.note));
           setReason(pick(o?.reason, saved?.lossReason));
           read.current = true;
@@ -347,6 +382,8 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
       if (next === "saved" && signedOut.current) readAgain.current();
     };
     shown.set(id, listener);
+    // A save answered between this box's first render and now reported to no box.
+    setStatus(outboxes.get(id)?.status ?? "");
     // Text an earlier box couldn't send goes now.
     const o = outboxes.get(id);
     if (o && unsent(o)) flush(o, false);
