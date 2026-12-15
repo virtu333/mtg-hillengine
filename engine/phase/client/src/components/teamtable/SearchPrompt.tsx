@@ -8,6 +8,7 @@ import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getOpponentDisplayName } from "../../stores/multiplayerStore.ts";
 import { searchChoiceAllowsPartialFind, searchChoiceSubtitle } from "../modal/cardChoice/shared.tsx";
+import { usePromptClickGuard } from "./promptClick.ts";
 import { PromptPeekBar, SeeTableButton, resolvingSourceName, usePromptPeek } from "./PromptPeek.tsx";
 import { TableCard } from "./TableCard.tsx";
 
@@ -55,6 +56,7 @@ export function SearchPrompt() {
   const [picked, setPicked] = useState<ObjectId[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [sent, setSent] = useState(false);
+  const fresh = usePromptClickGuard();
   useEffect(() => {
     setPicked([]);
     setShowAll(false);
@@ -85,8 +87,8 @@ export function SearchPrompt() {
     else setPicked(picked.filter((id) => !g.ids.includes(id)));
   };
 
-  const done = () => {
-    if (sent || !valid) return;
+  const done = (event: React.MouseEvent) => {
+    if (sent || !valid || !fresh(event)) return;
     setSent(true);
     void dispatchAction({ type: "SelectCards", data: { cards: picked } }).finally(() => setSent(false));
   };
@@ -128,6 +130,8 @@ export function SearchPrompt() {
                   faceSize="normal"
                   bare
                   count={g.ids.length}
+                  // Each click of a double-click takes another copy when the search asks for more than one.
+                  repeatable={data.count > 1 && g.ids.length > 1}
                   marks={[isPicked ? "pick" : "tgt"]}
                   onClick={() => clickGroup(g)}
                 />

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ModalChoice } from "../../adapter/types.ts";
@@ -26,6 +26,12 @@ export function ModeChoiceModal() {
   const [selected, setSelected] = useState<number[]>([]);
 
   const isModeChoice = waitingFor?.type === "ModeChoice" || waitingFor?.type === "AbilityModeChoice";
+  // mtg-hillengine fork: a new mode choice starts empty, however the last one
+  // ended (Escape cancels the cast without passing through handleCancel).
+  const promptKey = isModeChoice ? JSON.stringify(waitingFor.data) : "";
+  useEffect(() => {
+    setSelected([]);
+  }, [promptKey]);
   const isAbilityMode = waitingFor?.type === "AbilityModeChoice";
   const modal: ModalChoice | null = isModeChoice ? waitingFor.data.modal : null;
   const sourceObjectId = !isModeChoice

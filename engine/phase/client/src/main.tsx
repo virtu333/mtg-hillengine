@@ -14,6 +14,7 @@ import "./index.css";
 import "./i18n"; // initialize i18next before any component renders
 import { App } from "./App";
 import { installHiddenDocumentMotion } from "./animation/hiddenDocumentMotion";
+import { installDecisionInputGuard } from "./game/decisionInputGuard";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
 import { deleteRetiredCaches } from "./pwa/retiredCaches";
 import { registerTauriUpdater } from "./pwa/tauriUpdater";
@@ -29,6 +30,9 @@ export async function bootstrap(): Promise<void> {
   // Before anything renders: a tab opened in the background must not start
   // CSS animations it can never finish (see animation/hiddenDocumentMotion).
   installHiddenDocumentMotion();
+  // mtg-hillengine fork: before any other key or click listener, so a
+  // double-click or held key can't answer the next prompt too.
+  installDecisionInputGuard();
 
   await initializeHostPlatform();
 

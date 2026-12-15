@@ -332,6 +332,17 @@ export interface Guide {
   frozen: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Who made the last change, when a signed-in player did. */
+  updatedBy?: string;
+}
+
+/** An earlier state of a sideboard guide, kept so it can be restored: who left it so, and when. */
+export interface GuideSave {
+  id: Id;
+  guideId: Id;
+  branches: GuideBranch[];
+  by?: string;
+  at: string;
 }
 
 export interface Packet {

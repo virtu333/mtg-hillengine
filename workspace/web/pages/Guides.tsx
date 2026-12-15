@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api.ts';
+import { api, ApiError } from '../api.ts';
 import { transition, type GuideBranch, type Side } from '../../shared/guide.ts';
 import type { DeckLists, Entry } from '../../shared/decklist.ts';
 import { go, Hint, useApi, useToast } from '../ui.tsx';
 import type { DeckSummary, GuideView } from '../types.ts';
+import type { GuideSave } from '../../shared/model.ts';
 import { isFocus } from '../../shared/model.ts';
+import { GuideHands } from '../hands.tsx';
 
 type GuideFull = GuideView & { lists: DeckLists };
 
@@ -42,28 +44,85 @@ export function GuidesPage({ id }: { id?: string }) {
   );
 }
 
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** A teammate changed a matchup this editor was changing: theirs, and ours that was refused. */
+interface Clash { id: string; message: string; mine: GuideBranch | null; theirs: GuideBranch | null }
+
 export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
-  const { data, setData, reload } = useApi<GuideFull>(`/guides/${id}`);
+  const [data, setData] = useState<GuideFull>();
   const [sel, setSel] = useState<string | null>(null);
   const [from, setFrom] = useState('');
+  const [clash, setClash] = useState<Clash | null>(null);
+  const [history, setHistory] = useState<GuideSave[] | null>(null);
   const toast = useToast();
   const timer = useRef<number | undefined>(undefined);
-  const pending = useRef<GuideBranch[] | null>(null);
+  /** Each matchup as the server last had it: what a save says it is changing. */
+  const bases = useRef(new Map<string, GuideBranch>());
+  /** Matchups changed here and not sent yet; null = removed. */
+  const pending = useRef(new Map<string, GuideBranch | null>());
   const seq = useRef(0);
-  /** Send any unsaved edit now. Only the newest response updates the compile result. */
+  const load = useRef(async () => {});
+  load.current = async () => {
+    try {
+      const d = await api<GuideFull>(`/guides/${id}`);
+      bases.current = new Map(d.branches.map((x) => [x.id, x]));
+      pending.current.clear();
+      setClash(null);
+      setData(d);
+    } catch (e: any) { toast(e.message); }
+  };
+  useEffect(() => { void load.current(); }, [id]);
+  const reload = () => void load.current();
+  const openHistory = async () => {
+    try { setHistory(await api<GuideSave[]>(`/guides/${id}/history`)); } catch (e: any) { toast(e.message); }
+  };
+  /** Send each changed matchup now, saying what it was. Only the newest response updates the compile result. */
   const flush = useRef(async () => {});
   flush.current = async () => {
     window.clearTimeout(timer.current);
-    const next = pending.current;
-    if (!next) return;
-    pending.current = null;
-    const mine = ++seq.current;
-    try {
-      const g = await api<GuideView>(`/guides/${id}`, { method: 'PATCH', body: { branches: next } });
-      if (mine === seq.current) setData((d) => d && { ...d, compiled: g.compiled });
-    } catch (e: any) { toast(e.message); }
+    const changes = [...pending.current];
+    pending.current.clear();
+    for (const [bid, branch] of changes) {
+      const base = bases.current.get(bid) ?? null;
+      const mine = ++seq.current;
+      try {
+        const body = branch ? { branch, base } : { removeBranch: bid, base };
+        const g = await api<GuideView>(`/guides/${id}`, { method: 'PATCH', body });
+        if (branch) bases.current.set(bid, branch);
+        else bases.current.delete(bid);
+        if (mine === seq.current) setData((d) => d && { ...d, compiled: g.compiled });
+      } catch (e: any) {
+        const body = e instanceof ApiError ? (e.body as { conflict?: boolean; branch?: GuideBranch | null } | undefined) : undefined;
+        if (body?.conflict) setClash({ id: bid, message: e.message, mine: branch, theirs: body.branch ?? null });
+        else toast(e.message);
+      }
+    }
   };
   useEffect(() => () => { void flush.current(); }, []);
+  /** Settle a clash: take their matchup, or send ours over it. */
+  const settle = async (keepMine: boolean) => {
+    if (!clash || !data) return;
+    const { id: bid, mine, theirs } = clash;
+    setClash(null);
+    if (theirs) bases.current.set(bid, theirs);
+    else bases.current.delete(bid);
+    if (keepMine) {
+      pending.current.set(bid, mine);
+      await flush.current();
+      return;
+    }
+    pending.current.delete(bid);
+    const rest = data.branches.filter((x) => x.id !== bid);
+    const at = data.branches.findIndex((x) => x.id === bid);
+    const branches = theirs ? (at >= 0 ? data.branches.map((x) => (x.id === bid ? theirs : x)) : [...rest, theirs]) : rest;
+    setData({ ...data, branches });
+  };
+  const restore = async (saveId: string) => {
+    await flush.current();
+    try { await api(`/guides/${id}/restore`, { body: { saveId } }); setHistory(null); await load.current(); onChanged(); toast('Restored'); }
+    catch (e: any) { toast(e.message); }
+  };
   const opponents = useApi<DeckSummary[]>('/decks').data?.filter((d) => !d.archived && d.id !== data?.deck?.id).map((d) => d.name) ?? [];
   if (!data) return null;
   const branches = data.branches;
@@ -72,15 +131,16 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   const br = b && result?.branches.find((r) => r.branchId === b.id);
   const ro = data.frozen;
 
-  const save = (next: GuideBranch[]) => {
+  /** Show the change now; send the changed matchup after a short pause in typing. */
+  const save = (next: GuideBranch[], changed: GuideBranch | null, bid: string) => {
     setData({ ...data, branches: next });
-    pending.current = next;
+    pending.current.set(bid, changed);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { void flush.current(); }, 400);
   };
-  const update = (patch: Partial<GuideBranch>) => save(branches.map((x) => (x.id === b.id ? { ...x, ...patch } : x)));
-  const add = () => { const nb: GuideBranch = { id: crypto.randomUUID(), opponent: '', side: 'either', ins: [], outs: [] }; save([...branches, nb]); setSel(nb.id); };
-  const remove = () => { save(branches.filter((x) => x.id !== b.id)); setSel(null); };
+  const update = (patch: Partial<GuideBranch>) => { const nb = { ...b, ...patch }; save(branches.map((x) => (x.id === b.id ? nb : x)), nb, b.id); };
+  const add = () => { const nb: GuideBranch = { id: crypto.randomUUID(), opponent: '', side: 'either', ins: [], outs: [] }; save([...branches, nb], nb, nb.id); setSel(nb.id); };
+  const remove = () => { save(branches.filter((x) => x.id !== b.id), null, b.id); setSel(null); };
   const freeze = async (on: boolean) => {
     await flush.current();
     try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Locked' : 'Unlocked'); }
@@ -101,9 +161,28 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
           {problems.map((p, i) => <div key={i} className={p.level === 'error' ? 'bad' : 'warn'}>{p.where ? `${p.where}: ` : ''}{p.message}</div>)}
         </div>
         <div className="grow" />
+        <button className="btn" onClick={() => (history ? setHistory(null) : void openHistory())}>History</button>
         {!ro && <button className="btn" onClick={add}>Add matchup</button>}
         <Hint tip={ro ? 'Allow edits again. Final lists keep the copy they were made with.' : 'Stop edits, so the guide can go with a final list.'}><button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unlock' : 'Lock'}</button></Hint>
       </div>
+      {clash && (
+        <div className="card bar" role="alert" style={{ gap: 12 }}>
+          <span className="grow">{clash.message}</span>
+          <button className="btn" onClick={() => void settle(false)}>Use theirs</button>
+          <button className="btn" onClick={() => void settle(true)}>Keep mine</button>
+        </div>
+      )}
+      {history && (
+        <div className="card col" style={{ gap: 6 }}>
+          {history.length === 0 && <span className="muted">No earlier versions yet.</span>}
+          {history.map((h) => (
+            <div key={h.id} className="bar" style={{ gap: 12 }}>
+              <span className="grow">{when(h.at)}{h.by ? ` · ${h.by}` : ''} · {h.branches.length} {h.branches.length === 1 ? 'matchup' : 'matchups'}</span>
+              {!ro && <button className="link small" onClick={() => void restore(h.id)}>Restore</button>}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="row">
         <nav className="list" aria-label="Matchups" style={{ maxWidth: 260 }}>
           {branches.map((x) => {
@@ -134,6 +213,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
               {br && <span className="small muted">{br.size} cards</span>}
               {!ro && <button className="link small" style={{ color: 'var(--bad)' }} onClick={remove}>Remove</button>}
             </div>
+            {data.deck && b.opponent.trim() && <GuideHands deckId={data.deck.id} branch={b} lists={data.lists} />}
           </section>
         )}
       </div>
