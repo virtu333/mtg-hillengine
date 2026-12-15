@@ -861,6 +861,17 @@ export function selectAiPod(candidates_js: any, request_js: any): any;
 export function set_debug_hand_reveal(enabled: boolean): void;
 
 /**
+ * Fork: install the candidate lists a closed-decklist hand-reading AI
+ * assumes its opponent is on (`[{ name, weight?, main: [card names] }]`).
+ */
+export function set_ai_closed_decklists(lists_json: string): number;
+
+/**
+ * Fork: the hand-reading AI's reads so far this match, oldest first.
+ */
+export function get_ai_hand_reads(): any;
+
+/**
  * Set the multiplayer enforcement flag directly.
  *
  * Entering multiplayer is *not* done here: the engine claims the flag itself,

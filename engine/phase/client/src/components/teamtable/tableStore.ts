@@ -12,7 +12,7 @@ interface TableUiState {
   payIds: ReadonlySet<ObjectId>;
   /** Stack entry under the pointer: its source and targets are ringed. */
   stackFocusId: ObjectId | null;
-  openPanel: "stops" | "menu" | "more" | null;
+  openPanel: "stops" | "menu" | "more" | "report" | null;
   peek: (id: ObjectId, note?: string[]) => void;
   unpeek: (id: ObjectId) => void;
   setPayIds: (ids: ReadonlySet<ObjectId>) => void;

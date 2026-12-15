@@ -46,17 +46,24 @@ use rand::Rng;
 use rand_chacha::ChaCha20Rng;
 
 use engine::game::deck_loading::DeckEntry;
+use engine::types::ability::{
+    AbilityKind, CardPlayMode, ControllerRef, Effect, TargetFilter, TypeFilter,
+};
 use engine::types::card::CardFace;
 use engine::types::card_type::CoreType;
 use engine::types::game_state::GameState;
+use engine::types::game_state::StackEntryKind;
+use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
 use engine::types::mana::{ManaCost, ManaCostShard, ManaType};
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
+use engine::types::statics::StaticMode;
 use engine::types::zones::Zone;
 
+use crate::ability_chain::collect_chain_effects;
 use crate::mana_colors::land_produced_color_types;
-use crate::policies::land_sequencing::object_enters_tapped_unconditionally;
+use crate::policies::land_sequencing::{fast_land_threshold, object_enters_tapped_unconditionally};
 
 /// How strongly the AI reads its opponents' hands. Set on `AiConfig` to turn
 /// perfect-information play off. Named levels: [`HandReading::COUNTS`] (deck
@@ -184,6 +191,20 @@ const TAPPED_LAND_DISCOUNT: f64 = 0.5;
 /// Chance an instant the player wanted mana open for would have changed a
 /// tapped land drop.
 const TAPPED_LAND_INSTANT_RATE: f64 = 0.25;
+/// Chance a player casts a sorcery-speed card that would have used more of the
+/// turn's mana than what they cast instead (CR 601.2), relative to their play
+/// rate: sequencing and holding cards make this weaker than unspent mana.
+const CURVE_DISCOUNT: f64 = 0.6;
+/// Chance a player with a fast land that would enter untapped now plays it
+/// over another land (CR 614.12: it enters tapped later).
+const FAST_LAND_RATE: f64 = 0.6;
+/// Chance a player holding a castable counterspell uses it on an opposing
+/// spell rather than letting it resolve (CR 701.6a).
+const COUNTER_RATE: f64 = 0.7;
+/// Chance a player casts a card they may cast from the top of their library
+/// (CR 401.5) with the mana they left untapped, and with the turn's mana.
+const TOP_CAST_RATE: f64 = 0.75;
+const TOP_CAST_TOTAL_RATE: f64 = 0.4;
 /// Keep evidence is read only through this turn.
 const KEEP_EVIDENCE_LAST_TURN: u32 = 5;
 /// Candidate hands drawn per sample when the keep check reweights them.
@@ -230,6 +251,151 @@ struct TurnSnapshot {
     untapped_lands: u32,
     untapped_colors: Colors,
     tapped_land_drop: bool,
+    /// Every land the player controls, tapped or not, and their colours.
+    total_lands: u32,
+    all_colors: Colors,
+    /// Mana value of the spells the player cast this turn (CR 202.3).
+    spent: u32,
+    /// Lands the player controlled before this turn's land drop, when the land
+    /// played was not a fast land that would still enter untapped.
+    land_choice: Option<u32>,
+    /// What the player may cast from the top of their library (CR 401.5).
+    top_cast: Option<TopCast>,
+}
+
+/// A permission to cast (or play) cards from the top of one's own library.
+#[derive(Debug, Clone, PartialEq)]
+struct TopCast {
+    /// Card types it allows; empty means any spell.
+    types: Vec<CoreType>,
+    lands: bool,
+}
+
+/// A player's state when an opposing spell was put on the stack, kept until
+/// the spell leaves it.
+#[derive(Debug, Clone, Copy)]
+struct PassSnapshot {
+    turn: u32,
+    hand_size: usize,
+    library_size: usize,
+    mana: u32,
+    colors: Colors,
+}
+
+#[derive(Debug, Clone)]
+struct StackWatch {
+    spell: ObjectId,
+    turn: u32,
+    /// Each other player: their snapshot and how many spells they had cast.
+    others: Vec<(PlayerId, PassSnapshot, usize)>,
+}
+
+/// One player's lands as the table sees them (CR 400.2).
+#[derive(Debug, Clone, Copy, Default)]
+struct LandSummary {
+    untapped: u32,
+    untapped_colors: Colors,
+    total: u32,
+    all_colors: Colors,
+    tapped_land_drop: bool,
+    entered_this_turn: u32,
+    /// A land that entered this turn is a fast land that entered untapped.
+    fast_land_drop: bool,
+}
+
+fn land_summary(state: &GameState, player: PlayerId) -> LandSummary {
+    let turn = state.turn_number;
+    let mut summary = LandSummary::default();
+    for id in state.battlefield.iter() {
+        let Some(obj) = state.objects.get(id) else {
+            continue;
+        };
+        if obj.controller != player
+            || obj.face_down
+            || !obj.card_types.core_types.contains(&CoreType::Land)
+        {
+            continue;
+        }
+        let mut colors = Colors::default();
+        for mana in land_produced_color_types(&obj.card_types.subtypes, &obj.abilities) {
+            colors.insert(mana);
+        }
+        summary.total += 1;
+        summary.all_colors = summary.all_colors.union(colors);
+        let entered_now = obj.entered_battlefield_turn == Some(turn) && !obj.is_token;
+        if entered_now {
+            summary.entered_this_turn += 1;
+            if fast_land_threshold(obj.replacement_definitions.as_slice()).is_some() && !obj.tapped
+            {
+                summary.fast_land_drop = true;
+            }
+        }
+        if obj.tapped {
+            // CR 305.1 + CR 614.12: this turn's land drop entered tapped.
+            if entered_now && object_enters_tapped_unconditionally(obj) {
+                summary.tapped_land_drop = true;
+            }
+            continue;
+        }
+        summary.untapped += 1;
+        summary.untapped_colors = summary.untapped_colors.union(colors);
+    }
+    summary
+}
+
+fn spells_cast_this_turn(state: &GameState, player: PlayerId) -> (usize, u32) {
+    state
+        .spells_cast_this_turn_by_player
+        .get(&player)
+        .map_or((0, 0), |casts| {
+            (casts.len(), casts.iter().map(|c| c.mana_value).sum())
+        })
+}
+
+/// What `player` may cast from the top of their own library, from the
+/// permanents they control (CR 401.5 + CR 601.2a).
+fn top_cast_permission(state: &GameState, player: PlayerId) -> Option<TopCast> {
+    for id in state.battlefield.iter() {
+        let Some(obj) = state.objects.get(id) else {
+            continue;
+        };
+        if obj.controller != player {
+            continue;
+        }
+        for def in engine::game::functioning_abilities::active_static_definitions(state, obj) {
+            let StaticMode::TopOfLibraryCastPermission {
+                library, play_mode, ..
+            } = &def.mode
+            else {
+                continue;
+            };
+            if *library != ControllerRef::You {
+                continue;
+            }
+            let types = match &def.affected {
+                Some(TargetFilter::Typed(filter)) => filter
+                    .type_filters
+                    .iter()
+                    .filter_map(|t| match t {
+                        TypeFilter::Creature => Some(CoreType::Creature),
+                        TypeFilter::Artifact => Some(CoreType::Artifact),
+                        TypeFilter::Enchantment => Some(CoreType::Enchantment),
+                        TypeFilter::Instant => Some(CoreType::Instant),
+                        TypeFilter::Sorcery => Some(CoreType::Sorcery),
+                        TypeFilter::Planeswalker => Some(CoreType::Planeswalker),
+                        TypeFilter::Battle => Some(CoreType::Battle),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            return Some(TopCast {
+                types,
+                lands: *play_mode == CardPlayMode::Play,
+            });
+        }
+    }
+    None
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -242,6 +408,8 @@ struct Opening {
 struct PlayerLog {
     turns: BTreeMap<u32, TurnSnapshot>,
     opening: Option<Opening>,
+    /// Times the player let an opposing spell resolve without casting anything.
+    passes: Vec<PassSnapshot>,
 }
 
 /// Public observations of every player's turns, kept on the `AiSession` and
@@ -250,6 +418,7 @@ struct PlayerLog {
 pub struct ObservationLog {
     game: Option<(u8, u64)>,
     players: HashMap<PlayerId, PlayerLog>,
+    watching: Vec<StackWatch>,
 }
 
 impl ObservationLog {
@@ -261,11 +430,15 @@ impl ObservationLog {
         if self.game != Some(game) {
             self.game = Some(game);
             self.players.clear();
+            self.watching.clear();
         }
         let turn = state.turn_number;
         for log in self.players.values_mut() {
             log.turns.retain(|&t, _| t <= turn);
+            log.passes.retain(|p| p.turn <= turn);
         }
+        self.watching.retain(|w| w.turn <= turn);
+        self.observe_stack(state);
 
         // CR 103.5: the kept hand size, read on turn 1 from public counts: every
         // card a player owns outside the library and hand came from the opening
@@ -290,47 +463,83 @@ impl ObservationLog {
         let Some(player) = state.players.iter().find(|p| p.id == active) else {
             return;
         };
-        let mut untapped_lands = 0;
-        let mut untapped_colors = Colors::default();
-        let mut tapped_land_drop = false;
-        for id in state.battlefield.iter() {
-            let Some(obj) = state.objects.get(id) else {
-                continue;
-            };
-            if obj.controller != active
-                || obj.face_down
-                || !obj.card_types.core_types.contains(&CoreType::Land)
-            {
-                continue;
-            }
-            if obj.tapped {
-                // CR 305.1 + CR 614.12: this turn's land drop entered tapped.
-                if obj.entered_battlefield_turn == Some(turn)
-                    && object_enters_tapped_unconditionally(obj)
-                {
-                    tapped_land_drop = true;
-                }
-                continue;
-            }
-            untapped_lands += 1;
-            for mana in land_produced_color_types(&obj.card_types.subtypes, &obj.abilities) {
-                untapped_colors.insert(mana);
-            }
-        }
+        let lands = land_summary(state, active);
+        let (_, spent) = spells_cast_this_turn(state, active);
+        let land_choice = (player.lands_played_this_turn > 0 && !lands.fast_land_drop)
+            .then(|| lands.total.saturating_sub(lands.entered_this_turn));
         let snapshot = TurnSnapshot {
             phase: state.phase,
             hand_size: player.hand.len(),
             library_size: state.library_of(active).len(),
             lands_played: player.lands_played_this_turn,
-            untapped_lands,
-            untapped_colors,
-            tapped_land_drop,
+            untapped_lands: lands.untapped,
+            untapped_colors: lands.untapped_colors,
+            tapped_land_drop: lands.tapped_land_drop,
+            total_lands: lands.total,
+            all_colors: lands.all_colors,
+            spent,
+            land_choice,
+            top_cast: top_cast_permission(state, active),
         };
         self.players
             .entry(active)
             .or_default()
             .turns
             .insert(turn, snapshot);
+    }
+
+    /// CR 117.3d + CR 608.1: an opposing spell that left the stack while a
+    /// player cast nothing was let resolve (or was answered by someone else).
+    /// Spells on the stack are watched with each other player's untapped mana.
+    fn observe_stack(&mut self, state: &GameState) {
+        let on_stack = |id: ObjectId| state.stack.iter().any(|e| e.id == id);
+        let turn = state.turn_number;
+        let (done, still): (Vec<StackWatch>, Vec<StackWatch>) = std::mem::take(&mut self.watching)
+            .into_iter()
+            .partition(|w| !on_stack(w.spell));
+        self.watching = still;
+        for watch in done {
+            if watch.turn != turn {
+                continue;
+            }
+            for (player, snapshot, casts) in watch.others {
+                if spells_cast_this_turn(state, player).0 == casts && snapshot.mana > 0 {
+                    self.players
+                        .entry(player)
+                        .or_default()
+                        .passes
+                        .push(snapshot);
+                }
+            }
+        }
+        for entry in state.stack.iter() {
+            if !matches!(entry.kind, StackEntryKind::Spell { .. })
+                || self.watching.iter().any(|w| w.spell == entry.id)
+            {
+                continue;
+            }
+            let others = state
+                .players
+                .iter()
+                .filter(|p| p.id != entry.controller)
+                .map(|p| {
+                    let lands = land_summary(state, p.id);
+                    let snapshot = PassSnapshot {
+                        turn,
+                        hand_size: p.hand.len(),
+                        library_size: state.library_of(p.id).len(),
+                        mana: lands.untapped,
+                        colors: lands.untapped_colors,
+                    };
+                    (p.id, snapshot, spells_cast_this_turn(state, p.id).0)
+                })
+                .collect();
+            self.watching.push(StackWatch {
+                spell: entry.id,
+                turn,
+                others,
+            });
+        }
     }
 
     /// The evidence this log holds about `player`'s current hand, as seen from
@@ -389,6 +598,60 @@ impl ObservationLog {
                     },
                 });
             }
+            if snap.spent > 0 && snap.total_lands > snap.untapped_lands {
+                evidence.items.push(Evidence {
+                    turn,
+                    old_slots: slots,
+                    kind: EvidenceKind::Curve {
+                        total: snap.total_lands,
+                        colors: snap.all_colors,
+                        left: snap.untapped_lands,
+                        left_colors: snap.untapped_colors,
+                        spent: snap.spent,
+                    },
+                });
+            }
+            if let Some(lands_before) = snap.land_choice {
+                evidence.items.push(Evidence {
+                    turn,
+                    old_slots: slots,
+                    kind: EvidenceKind::LandChoice { lands_before },
+                });
+            }
+        }
+
+        // CR 401.5: the top card is unchanged while the library is.
+        if let Some((&turn, snap)) = log.turns.iter().next_back() {
+            if let Some(top) = &snap.top_cast {
+                let turn_over = turn < state.turn_number
+                    || (turn == state.turn_number
+                        && matches!(snap.phase, Phase::End | Phase::Cleanup));
+                if turn_over && snap.library_size == library_now && library_now > 0 {
+                    evidence.top.push(TopEvidence {
+                        turn,
+                        mana: snap.untapped_lands,
+                        colors: snap.untapped_colors,
+                        total: snap.total_lands,
+                        all_colors: snap.all_colors,
+                        types: top.types.clone(),
+                        lands: top.lands && snap.lands_played == 0,
+                    });
+                }
+            }
+        }
+
+        for pass in &log.passes {
+            let slots = old_slots(pass.hand_size, pass.library_size);
+            if slots > 0 {
+                evidence.items.push(Evidence {
+                    turn: pass.turn,
+                    old_slots: slots,
+                    kind: EvidenceKind::PassedOnSpell {
+                        mana: pass.mana,
+                        colors: pass.colors,
+                    },
+                });
+            }
         }
 
         if state.turn_number <= KEEP_EVIDENCE_LAST_TURN {
@@ -441,8 +704,44 @@ fn lands_owned_in_play(state: &GameState, player: PlayerId) -> usize {
 #[derive(Debug, Clone)]
 enum EvidenceKind {
     NoLandDrop,
-    UnspentMana { mana: u32, colors: Colors },
-    TappedLandDrop { mana: u32, colors: Colors },
+    UnspentMana {
+        mana: u32,
+        colors: Colors,
+    },
+    TappedLandDrop {
+        mana: u32,
+        colors: Colors,
+    },
+    /// Cast `spent` mana value of spells with `total` lands, leaving `left`.
+    Curve {
+        total: u32,
+        colors: Colors,
+        left: u32,
+        left_colors: Colors,
+        spent: u32,
+    },
+    /// Played a land other than a fast land while holding `lands_before` lands.
+    LandChoice {
+        lands_before: u32,
+    },
+    /// Let an opposing spell resolve with `mana` untapped.
+    PassedOnSpell {
+        mana: u32,
+        colors: Colors,
+    },
+}
+
+/// A turn on which the player could have cast the top card of their library
+/// and did not.
+#[derive(Debug, Clone)]
+struct TopEvidence {
+    turn: u32,
+    mana: u32,
+    colors: Colors,
+    total: u32,
+    all_colors: Colors,
+    types: Vec<CoreType>,
+    lands: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -466,6 +765,8 @@ struct KeepEvidence {
 pub struct PlayerEvidence {
     items: Vec<Evidence>,
     keep: Option<KeepEvidence>,
+    /// About the top card of the library, not the hand.
+    top: Vec<TopEvidence>,
 }
 
 impl PlayerEvidence {
@@ -497,9 +798,23 @@ impl PlayerEvidence {
                 EvidenceKind::TappedLandDrop { .. } => {
                     EvidenceNote::TappedLandDrop { turn: item.turn }
                 }
+                EvidenceKind::Curve { spent, total, .. } => EvidenceNote::Curve {
+                    turn: item.turn,
+                    spent,
+                    mana: total,
+                },
+                EvidenceKind::LandChoice { .. } => EvidenceNote::LandChoice { turn: item.turn },
+                EvidenceKind::PassedOnSpell { mana, .. } => EvidenceNote::PassedOnSpell {
+                    turn: item.turn,
+                    mana,
+                },
             };
             notes.push(note);
         }
+        for top in &self.top {
+            notes.push(EvidenceNote::TopUnplayed { turn: top.turn });
+        }
+        notes.sort_by_key(EvidenceNote::turn);
         notes
     }
 
@@ -523,7 +838,11 @@ impl PlayerEvidence {
                 old_slots: keep.old_slots - known,
                 ..keep
             });
-        PlayerEvidence { items, keep }
+        PlayerEvidence {
+            items,
+            keep,
+            top: self.top.clone(),
+        }
     }
 }
 
@@ -659,6 +978,40 @@ impl Belief {
             target -= weight;
         }
         decks.last().map(|(list, _)| Arc::clone(list))
+    }
+
+    /// Choose the card for `player`'s unknown top library card out of `pool`,
+    /// removing it, when there is evidence about it (CR 401.5: they could have
+    /// cast it and didn't). `None` leaves the top to the uniform shuffle.
+    pub fn sample_top(
+        &self,
+        player: PlayerId,
+        pool: &mut Vec<CardFace>,
+        rng: &mut ChaCha20Rng,
+    ) -> Option<CardFace> {
+        let top = &self.players.get(&player)?.top;
+        if top.is_empty() || self.strength <= 0.0 || pool.is_empty() {
+            return None;
+        }
+        let weights: Vec<f64> = pool
+            .iter()
+            .map(|face| {
+                top.iter()
+                    .map(|t| top_likelihood(face, t, self.strength))
+                    .product()
+            })
+            .collect();
+        let total: f64 = weights.iter().sum();
+        let mut target = rng.random::<f64>() * total;
+        let mut pick = weights.len() - 1;
+        for (i, w) in weights.iter().enumerate() {
+            if target < *w {
+                pick = i;
+                break;
+            }
+            target -= w;
+        }
+        Some(pool.remove(pick))
     }
 
     pub fn evidence(&self, player: PlayerId) -> Option<&PlayerEvidence> {
@@ -912,10 +1265,87 @@ fn likelihood(face: &CardFace, kind: &EvidenceKind, strength: f64) -> f64 {
                 0.0
             }
         }
+        EvidenceKind::Curve {
+            total,
+            colors,
+            left,
+            left_colors,
+            spent,
+        } => {
+            // Only plays bigger than what was cast that the leftover mana could
+            // not pay for (unspent mana covers those): "a two-drop instead of
+            // the three-drop".
+            if is_land(face)
+                || !is_sorcery_speed(face)
+                || face.mana_cost.mana_value() <= *spent
+                || castable_with(&face.mana_cost, *left, *left_colors)
+                || !castable_with(&face.mana_cost, *total, *colors)
+            {
+                0.0
+            } else {
+                spell_play_rate(face) * CURVE_DISCOUNT
+            }
+        }
+        EvidenceKind::LandChoice { lands_before } => {
+            if is_land(face)
+                && fast_land_threshold(&face.replacements).is_some_and(|n| *lands_before <= n)
+            {
+                FAST_LAND_RATE
+            } else {
+                0.0
+            }
+        }
+        EvidenceKind::PassedOnSpell { mana, colors } => {
+            if is_counterspell(face) && castable_with(&face.mana_cost, *mana, *colors) {
+                COUNTER_RATE
+            } else {
+                0.0
+            }
+        }
     };
     // Behavioural evidence is tempered by raising it to `strength` (β): 0
     // ignores it, 0.5 is a square-root discount, 1 applies it in full.
     (1.0 - rate).max(LIKELIHOOD_FLOOR).powf(strength)
+}
+
+/// P(the top card was not cast | it was `face`), scaled by `strength`.
+fn top_likelihood(face: &CardFace, top: &TopEvidence, strength: f64) -> f64 {
+    let rate = if is_land(face) {
+        if top.lands {
+            LAND_DROP_RATE
+        } else {
+            0.0
+        }
+    } else if !top.types.is_empty()
+        && !face
+            .card_type
+            .core_types
+            .iter()
+            .any(|t| top.types.contains(t))
+    {
+        0.0
+    } else if castable_with(&face.mana_cost, top.mana, top.colors) {
+        TOP_CAST_RATE
+    } else if is_sorcery_speed(face) && castable_with(&face.mana_cost, top.total, top.all_colors) {
+        TOP_CAST_TOTAL_RATE
+    } else {
+        0.0
+    };
+    (1.0 - rate).max(LIKELIHOOD_FLOOR).powf(strength)
+}
+
+/// CR 701.6a: an instant-speed card whose spell ability counters a spell.
+fn is_counterspell(face: &CardFace) -> bool {
+    !is_sorcery_speed(face)
+        && face
+            .abilities
+            .iter()
+            .filter(|a| a.kind == AbilityKind::Spell)
+            .any(|a| {
+                collect_chain_effects(a)
+                    .iter()
+                    .any(|e| matches!(e, Effect::Counter { .. }))
+            })
 }
 
 fn spell_play_rate(face: &CardFace) -> f64 {
@@ -959,6 +1389,32 @@ pub enum EvidenceNote {
     UnspentMana { turn: u32, mana: u32 },
     /// Played a land that enters tapped on `turn`.
     TappedLandDrop { turn: u32 },
+    /// Cast `spent` mana value of spells on `turn` with `mana` lands.
+    Curve { turn: u32, spent: u32, mana: u32 },
+    /// Played another land on `turn` over a fast land that would have entered
+    /// untapped.
+    LandChoice { turn: u32 },
+    /// Let an opposing spell resolve with `mana` lands untapped on `turn`.
+    PassedOnSpell { turn: u32, mana: u32 },
+    /// Could cast the top card of their library at the end of `turn` and
+    /// didn't (about the library's top card, not the hand).
+    TopUnplayed { turn: u32 },
+}
+
+impl EvidenceNote {
+    /// The turn it was seen on (0 for the keep).
+    pub fn turn(&self) -> u32 {
+        match *self {
+            EvidenceNote::Kept { .. } => 0,
+            EvidenceNote::NoLandDrop { turn }
+            | EvidenceNote::UnspentMana { turn, .. }
+            | EvidenceNote::TappedLandDrop { turn }
+            | EvidenceNote::Curve { turn, .. }
+            | EvidenceNote::LandChoice { turn }
+            | EvidenceNote::PassedOnSpell { turn, .. }
+            | EvidenceNote::TopUnplayed { turn } => turn,
+        }
+    }
 }
 
 /// The chance that at least one copy of a card is in the opponent's hand.
@@ -1056,6 +1512,95 @@ pub fn read_hand(
     }
 }
 
+/// Why the AI's read was recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadReason {
+    /// The opponent's turn reached its end step.
+    EndOfTurn,
+    /// The AI saw more of the opponent's hand (CR 701.20a).
+    Reveal,
+}
+
+/// The AI's read of one opponent at one checkpoint.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct ReadRecord {
+    pub game: u8,
+    pub turn: u32,
+    pub opponent: u8,
+    pub reason: ReadReason,
+    pub read: HandRead,
+}
+
+/// What the AI thought each opponent held, over a match: one record at the end
+/// of each of their turns and one after each reveal (fork: the hand-reading
+/// panel's after-match compare).
+#[derive(Debug, Clone, Default)]
+pub struct ReadHistory {
+    records: Vec<ReadRecord>,
+    game: Option<u8>,
+    known: HashMap<PlayerId, usize>,
+}
+
+impl ReadHistory {
+    pub fn records(&self) -> &[ReadRecord] {
+        &self.records
+    }
+
+    /// Record a read for each opponent of `observer` that reached a checkpoint
+    /// in `state`. `log` must be up to date with `state`.
+    pub fn update(
+        &mut self,
+        log: &ObservationLog,
+        state: &GameState,
+        observer: PlayerId,
+        reading: &HandReading,
+        samples: u32,
+        seed: u64,
+    ) {
+        let game = state.game_number;
+        if self.game != Some(game) {
+            self.game = Some(game);
+            self.known.clear();
+        }
+        let turn = state.turn_number;
+        // A takeback drops reads of turns that no longer happened.
+        self.records.retain(|r| r.game != game || r.turn <= turn);
+        let known_ids = crate::determinize::known_ids_for(state, observer);
+        for player in state.players.iter().filter(|p| p.id != observer) {
+            let known = player
+                .hand
+                .iter()
+                .filter(|id| known_ids.contains(id))
+                .count();
+            let before = self.known.insert(player.id, known).unwrap_or(0);
+            let end_of_turn = state.active_player == player.id
+                && matches!(state.phase, Phase::End | Phase::Cleanup)
+                && !self.records.iter().any(|r| {
+                    r.game == game
+                        && r.turn == turn
+                        && r.opponent == player.id.0
+                        && r.reason == ReadReason::EndOfTurn
+                });
+            let reason = if known > before {
+                ReadReason::Reveal
+            } else if end_of_turn {
+                ReadReason::EndOfTurn
+            } else {
+                continue;
+            };
+            let read = read_hand(log, state, observer, player.id, reading, samples, seed);
+            self.records.push(ReadRecord {
+                game,
+                turn,
+                opponent: player.id.0,
+                reason,
+                read,
+            });
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1092,6 +1637,200 @@ mod tests {
         let mut c = Colors::default();
         c.insert(ManaType::Green);
         c
+    }
+
+    fn blue() -> Colors {
+        let mut c = Colors::default();
+        c.insert(ManaType::Blue);
+        c
+    }
+
+    fn fast_land() -> CardFace {
+        use engine::types::ability::{
+            AbilityDefinition, EffectScope, ReplacementCondition, ReplacementDefinition,
+            TapStateChange, TypedFilter,
+        };
+        use engine::types::replacements::ReplacementEvent;
+        let mut land = forest();
+        land.name = "Fast Land".to_string();
+        land.replacements.push(
+            ReplacementDefinition::new(ReplacementEvent::Moved)
+                .valid_card(TargetFilter::SelfRef)
+                .destination_zone(Zone::Battlefield)
+                .execute(AbilityDefinition::new(
+                    AbilityKind::Spell,
+                    Effect::SetTapState {
+                        target: TargetFilter::SelfRef,
+                        scope: EffectScope::Single,
+                        state: TapStateChange::Tap,
+                    },
+                ))
+                .condition(ReplacementCondition::UnlessControlsOtherLeq {
+                    count: 2,
+                    filter: TypedFilter::new(TypeFilter::Land),
+                }),
+        );
+        land
+    }
+
+    fn counterspell() -> CardFace {
+        let mut card = face(
+            "Counter",
+            &[CoreType::Instant],
+            vec![ManaCostShard::Blue, ManaCostShard::Blue],
+            0,
+        );
+        card.abilities
+            .push(engine::types::ability::AbilityDefinition::new(
+                AbilityKind::Spell,
+                Effect::Counter {
+                    target: TargetFilter::Any,
+                    source_rider: None,
+                    countered_spell_zone: None,
+                },
+            ));
+        card
+    }
+
+    #[test]
+    fn curve_marks_down_only_bigger_plays_the_leftover_could_not_pay() {
+        // Three Forests, cast a two-drop, one left: a three-drop was skipped.
+        let curve = EvidenceKind::Curve {
+            total: 3,
+            colors: green(),
+            left: 1,
+            left_colors: green(),
+            spent: 2,
+        };
+        let three = face(
+            "Three",
+            &[CoreType::Creature],
+            vec![ManaCostShard::Green],
+            2,
+        );
+        assert!(likelihood(&three, &curve, 1.0) < 0.6);
+        assert_eq!(likelihood(&bear(), &curve, 1.0), 1.0);
+        assert_eq!(likelihood(&elf(), &curve, 1.0), 1.0);
+        let four = face("Four", &[CoreType::Creature], vec![ManaCostShard::Green], 3);
+        assert_eq!(likelihood(&four, &curve, 1.0), 1.0);
+    }
+
+    #[test]
+    fn land_choice_marks_down_fast_lands_while_they_enter_untapped() {
+        let early = EvidenceKind::LandChoice { lands_before: 1 };
+        let late = EvidenceKind::LandChoice { lands_before: 3 };
+        assert!(likelihood(&fast_land(), &early, 1.0) < 0.5);
+        assert_eq!(likelihood(&fast_land(), &late, 1.0), 1.0);
+        assert_eq!(likelihood(&forest(), &early, 1.0), 1.0);
+    }
+
+    #[test]
+    fn passing_on_a_spell_marks_down_castable_counterspells() {
+        let open = EvidenceKind::PassedOnSpell {
+            mana: 2,
+            colors: blue(),
+        };
+        let short = EvidenceKind::PassedOnSpell {
+            mana: 1,
+            colors: blue(),
+        };
+        assert!(likelihood(&counterspell(), &open, 1.0) < 0.5);
+        assert_eq!(likelihood(&counterspell(), &short, 1.0), 1.0);
+        let instant = face("Shock", &[CoreType::Instant], vec![ManaCostShard::Blue], 0);
+        assert_eq!(likelihood(&instant, &open, 1.0), 1.0);
+    }
+
+    #[test]
+    fn top_card_read_avoids_castable_creatures() {
+        let mut belief = Belief {
+            strength: 1.0,
+            ..Belief::default()
+        };
+        belief.players.insert(
+            PlayerId(1),
+            PlayerEvidence {
+                top: vec![TopEvidence {
+                    turn: 3,
+                    mana: 2,
+                    colors: green(),
+                    total: 3,
+                    all_colors: green(),
+                    types: vec![CoreType::Creature],
+                    lands: false,
+                }],
+                ..PlayerEvidence::default()
+            },
+        );
+        let mut rng = ChaCha20Rng::seed_from_u64(5);
+        let mut bears = 0;
+        for _ in 0..2000 {
+            let mut pool: Vec<CardFace> = (0..10)
+                .map(|_| bear())
+                .chain((0..10).map(|_| forest()))
+                .collect();
+            let top = belief.sample_top(PlayerId(1), &mut pool, &mut rng).unwrap();
+            assert_eq!(pool.len(), 19);
+            if top.name == "Bear" {
+                bears += 1;
+            }
+        }
+        // Weight 0.25 against 1: about a fifth of tops are bears, not half.
+        assert!((250..550).contains(&bears), "{bears}");
+        assert!(Belief::default()
+            .sample_top(PlayerId(1), &mut vec![bear()], &mut rng)
+            .is_none());
+    }
+
+    #[test]
+    fn letting_a_spell_resolve_with_mana_up_is_recorded() {
+        use engine::game::zones::create_object;
+        use engine::types::game_state::StackEntry;
+        use engine::types::identifiers::CardId;
+
+        fn add(state: &mut GameState, owner: PlayerId, name: &str, zone: Zone) -> ObjectId {
+            let card = CardId(state.next_object_id);
+            create_object(state, card, owner, name.to_string(), zone)
+        }
+
+        let mut state = GameState::new_two_player(3);
+        state.turn_number = 4;
+        for name in ["A", "B"] {
+            add(&mut state, PlayerId(1), name, Zone::Hand);
+        }
+        for _ in 0..2 {
+            let id = add(&mut state, PlayerId(1), "Island", Zone::Battlefield);
+            let obj = state.objects.get_mut(&id).unwrap();
+            obj.card_types.core_types = vec![CoreType::Land];
+            obj.card_types.subtypes = vec!["Island".to_string()];
+            obj.controller = PlayerId(1);
+        }
+        let spell = add(&mut state, PlayerId(0), "Bear", Zone::Stack);
+        state.stack.push_back(StackEntry {
+            id: spell,
+            source_id: spell,
+            controller: PlayerId(0),
+            kind: StackEntryKind::Spell {
+                card_id: CardId(spell.0),
+                ability: None,
+                casting_variant: Default::default(),
+                actual_mana_spent: 0,
+            },
+        });
+        let mut log = ObservationLog::default();
+        log.observe(&state);
+        assert!(log.evidence_for(&state, PlayerId(1)).items.is_empty());
+        state.stack.clear();
+        log.observe(&state);
+        let evidence = log.evidence_for(&state, PlayerId(1));
+        assert!(evidence
+            .items
+            .iter()
+            .any(|e| matches!(e.kind, EvidenceKind::PassedOnSpell { mana: 2, .. })));
+        assert!(evidence
+            .notes()
+            .contains(&EvidenceNote::PassedOnSpell { turn: 4, mana: 2 }));
+        // The spell's controller learned nothing about itself.
+        assert!(log.evidence_for(&state, PlayerId(0)).items.is_empty());
     }
 
     #[test]
@@ -1153,6 +1892,7 @@ mod tests {
                     },
                 }],
                 keep: None,
+                top: Vec::new(),
             },
         );
         let mut rng = ChaCha20Rng::seed_from_u64(9);
@@ -1188,6 +1928,7 @@ mod tests {
                     kind: EvidenceKind::NoLandDrop,
                 }],
                 keep: None,
+                top: Vec::new(),
             },
         );
         let mut rng = ChaCha20Rng::seed_from_u64(3);
@@ -1249,6 +1990,7 @@ mod tests {
                 kind: EvidenceKind::NoLandDrop,
             }],
             keep: None,
+            top: Vec::new(),
         };
         assert!(evidence.minus_known(2).is_empty());
         assert_eq!(evidence.minus_known(1).items[0].old_slots, 1);

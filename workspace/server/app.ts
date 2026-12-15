@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,12 +8,12 @@ import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
-import { PLAY_READS, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
+import { LOBBY_CODE, PLAY_READS, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
 import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, sessionFormat } from '../shared/analytics.ts';
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { LOSS_REASONS, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
@@ -406,27 +406,158 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * The Play sheet: remember what the player picked, then send them to the game client with
    * that list chosen. When the match comes back, ingest files it by this pick, but only if the
    * list actually played is the one picked (matched by its hash).
+   *
+   * Against a teammate the player either hosts (`host: true`: the game is listed in the lobby
+   * under a code the workspace picks) or joins a lobby game (`join: <id>`: only the deck is
+   * theirs; best-of, table help and how the match counts are the host's).
    */
   app.post('/api/play', async (c) => {
     const b = await readJson(c);
     const v = mustGet<DeckVersion>('versions', b.versionId, 'Version');
     const deck = mustGet<Deck>('decks', v.deckId, 'Deck');
     const opponent = b.opponent === 'bot' || b.opponent === 'goldfish' ? b.opponent : 'teammate';
-    const match = b.match === 'bo1' ? 'bo1' : 'bo3';
-    const assist: AssistMode = ASSIST_MODES.find((a) => a === b.assist) ?? 'practice';
-    // A review match never counts, so it can't be filed as counted or under a question.
-    const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
-    const read = PLAY_READS.find((r) => r === b.read);
-    const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
     // The game client plays Standard only. Refuse other formats rather than open a Standard deck that shares the name.
     if (deck.archived) throw bad(`${deck.name} is archived.`);
     if (!playableInPhase(deck, true)) throw bad(`The game client plays Standard only, so ${formatLabel(deck.format)} decks can't be launched from here yet.`);
     const entry = feedEntries(deck.format).find((e) => e.v.id === v.id);
     if (!entry) throw bad(`v${v.number} isn't the newest list of ${v.variant ?? deck.name}, so the game client doesn't offer it.`);
     const player = c.get('player')?.name as string | undefined;
+    const startUrl = (pick: Omit<Parameters<typeof phaseStartUrl>[2], 'format' | 'versionId'>) =>
+      (auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, ...pick }) : null);
+
+    if (opponent === 'teammate' && b.join != null) {
+      if (!player) throw bad('Sign in with your own profile to join a game.');
+      const g = store.transaction(() => {
+        const g = mustGet<OpenGame>('openGames', b.join, 'Game');
+        const state = lobbyState(g);
+        if (sameName(g.host, player)) throw bad("That's your own game.");
+        if (state === 'joining' && !sameName(g.joiner, player)) throw bad(`${g.joiner} is already joining ${g.host}'s game.`);
+        if (state !== 'waiting' && state !== 'joining') throw bad(`${g.host}'s game ${state === 'started' ? 'has started' : 'is no longer open'}.`);
+        if (g.format !== deck.format) throw bad(`${g.host}'s game is ${formatLabel(g.format)}. Pick a ${formatLabel(g.format)} deck.`);
+        closeOpenGamesOf(player);
+        const joined: OpenGame = { ...g, joiner: player, joinerVersionId: v.id, joinedAt: now() };
+        store.put('openGames', joined);
+        store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode: g.mode, ...(g.questionId ? { questionId: g.questionId } : {}), assist: g.assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
+        return joined;
+      });
+      return c.json({ url: startUrl({ opponent, match: g.match, assist: g.assist, join: g.code }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
+    }
+
+    const match = b.match === 'bo1' ? 'bo1' : 'bo3';
+    const assist: AssistMode = ASSIST_MODES.find((a) => a === b.assist) ?? 'practice';
+    // A review match never counts, so it can't be filed as counted or under a question.
+    const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
+    const read = PLAY_READS.find((r) => r === b.read);
+    const lists = b.lists === 'closed' ? 'closed' : 'open';
+    const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
+
+    if (opponent === 'teammate' && b.host === true) {
+      if (!player) throw bad('Sign in with your own profile to host a game.');
+      const g = store.transaction(() => {
+        // One open game per player: hosting again replaces the last one, whose page then stops waiting.
+        closeOpenGamesOf(player);
+        pruneOpenGames();
+        const g: OpenGame = {
+          id: store.newId(), host: player, versionId: v.id, format: deck.format, match, assist, lists,
+          mode, ...(q ? { questionId: q.id } : {}), code: freshLobbyCode(), status: 'open', createdAt: now(),
+        };
+        store.put('openGames', g);
+        store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
+        return g;
+      });
+      return c.json({ url: startUrl({ opponent, match, assist, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
+    }
+
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: auth?.gameUrl ? phaseStartUrl(auth.gameUrl, entry.name, { format: deck.format, versionId: v.id, opponent, match, assist, read }) : null, deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+  });
+
+  // ---------- lobby: teammate games waiting for an opponent ----------
+  /** The host's game page checks in every 15 s while it waits. A game not heard from for this long isn't listed. */
+  const LOBBY_STALE_MS = 45_000;
+  /** How long a game the host just opened shows to the host as opening before its page first checks in. */
+  const LOBBY_OPENING_MS = 120_000;
+  /** A teammate who took the seat holds it this long. A game that hasn't started by then is open again. */
+  const LOBBY_CLAIM_MS = 120_000;
+  /** Games that ended (started, closed, gone quiet) are kept this long for filing, then dropped. */
+  const LOBBY_KEEP_MS = 3 * 24 * 3600_000;
+  const msOf = (iso?: string) => (iso ? Date.parse(iso) : 0);
+  const sameName = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+  function lobbyState(g: OpenGame, at = Date.now()): LobbyEntry['state'] {
+    if (g.status !== 'open') return g.status;
+    if (g.joiner && at - msOf(g.joinedAt) < LOBBY_CLAIM_MS) return 'joining';
+    if (g.seenAt) return at - msOf(g.seenAt) < LOBBY_STALE_MS ? 'waiting' : 'gone';
+    return at - msOf(g.createdAt) < LOBBY_OPENING_MS ? 'opening' : 'gone';
+  }
+  function lobbyEntry(g: OpenGame, me?: string): LobbyEntry {
+    const v = store.get<DeckVersion>('versions', g.versionId);
+    const deck = v && store.get<Deck>('decks', v.deckId);
+    const q = g.questionId ? store.get<Question>('questions', g.questionId) : undefined;
+    const mine = sameName(g.host, me);
+    const state = lobbyState(g);
+    return {
+      id: g.id, host: g.host, mine, state, match: g.match, assist: g.assist, lists: g.lists, mode: g.mode, format: g.format, createdAt: g.createdAt,
+      ...(q ? { question: { id: q.id, number: q.number, title: q.title } } : {}),
+      // Under closed lists only the host sees which deck it is.
+      ...(deck && v && (g.lists === 'open' || mine) ? { deck: { id: deck.id, name: v.variant ? `${deck.name} · ${v.variant}` : deck.name, colors: colorsOf(v) } } : {}),
+      ...(state === 'joining' ? { joiner: g.joiner } : {}),
+    };
+  }
+  function closeOpenGamesOf(player: string) {
+    for (const g of store.all<OpenGame>('openGames')) if (g.status === 'open' && sameName(g.host, player)) store.put('openGames', { ...g, status: 'closed' });
+  }
+  function pruneOpenGames() {
+    const cutoff = Date.now() - LOBBY_KEEP_MS;
+    for (const g of store.all<OpenGame>('openGames')) if (msOf(g.createdAt) < cutoff) store.delete('openGames', g.id);
+  }
+  function freshLobbyCode(): string {
+    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const taken = new Set(store.all<OpenGame>('openGames').map((g) => g.code));
+    for (;;) {
+      const code = Array.from(randomBytes(6), (x) => abc[x % abc.length]).join('');
+      if (!taken.has(code)) return code;
+    }
+  }
+  const inviteUrl = (id: string) => (auth?.publicUrl ? `${auth.publicUrl.replace(/\/+$/, '')}/#/join/${id}` : undefined);
+
+  /** Games waiting for an opponent, oldest first, and the player's own game while it opens or a teammate joins. */
+  app.get('/api/lobby', (c) => {
+    const me = c.get('player')?.name as string | undefined;
+    const games = store.all<OpenGame>('openGames').filter((g) => g.status === 'open').map((g) => lobbyEntry(g, me))
+      .filter((e) => e.state === 'waiting' || (e.mine && (e.state === 'opening' || e.state === 'joining')));
+    return c.json(games.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+  });
+  /** One game, whatever its state, for an invite link. */
+  app.get('/api/lobby/:id', (c) => c.json(lobbyEntry(mustGet<OpenGame>('openGames', c.req.param('id'), 'Game'), c.get('player')?.name)));
+  /** The host stops waiting from the workspace. Their game page sees it at its next check-in. */
+  app.delete('/api/lobby/:id', (c) => {
+    const g = mustGet<OpenGame>('openGames', c.req.param('id'), 'Game');
+    if (!sameName(g.host, c.get('player')?.name)) throw new HttpError(403, 'Only the host can close a game.');
+    if (g.status === 'open') store.put('openGames', { ...g, status: 'closed' });
+    return c.json({ ok: true });
+  });
+  /**
+   * The host's game page (game site session): `waiting` every 15 s while it waits, `started` when
+   * the game begins, `closed` when the host stops. The answer says whether the game is still
+   * open (it isn't once the host opened another) and who took the seat.
+   */
+  app.post('/api/auth/lobby', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    const b = await readJson(c);
+    if (b.status !== 'waiting' && b.status !== 'started' && b.status !== 'closed') throw bad('status must be waiting, started or closed.');
+    const g = mustGet<OpenGame>('openGames', b.id, 'Game');
+    if (!sameName(g.host, p.name)) throw new HttpError(403, 'Only the host reports on a game.');
+    if (g.status === 'open') {
+      if (b.status === 'waiting') g.seenAt = now();
+      else g.status = b.status;
+      store.put('openGames', g);
+    }
+    const state = lobbyState(g);
+    const invite = inviteUrl(g.id);
+    return c.json({ status: g.status, ...(state === 'joining' ? { joiner: g.joiner } : {}), ...(invite ? { invite } : {}) });
   });
 
   // ---------- sessions and matches ----------
@@ -1101,19 +1232,42 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json(saved);
   });
 
-  // ---------- game table reports (hang detection) ----------
+  // ---------- game table reports (hangs and player reports) ----------
   const MAX_TABLE_REPORTS = 1000;
+  const MAX_REPORT_LOG = 40;
+  const reportKey = (v: unknown) => {
+    if (v == null) return undefined;
+    if (typeof v !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(v)) throw bad('key must be the game code and generation.');
+    return v;
+  };
+  const promptKind = (v: unknown, required: boolean) => {
+    if (v == null && !required) return undefined;
+    if (typeof v !== 'string' || !/^[A-Za-z]{1,60}$/.test(v)) throw bad('prompt must be the prompt kind.');
+    return v;
+  };
   app.post('/api/auth/table-reports', async (c) => {
     const p = c.get('player');
     if (!p) return c.json({ error: 'Sign in required.' }, 401);
     const b = await readJson(c);
-    if (typeof b.prompt !== 'string' || !/^[A-Za-z]{1,60}$/.test(b.prompt)) throw bad('prompt must be the prompt kind.');
-    if (typeof b.waited !== 'number' || !Number.isFinite(b.waited) || b.waited < 0 || b.waited > 86400) throw bad('waited must be seconds.');
-    if (b.key != null && (typeof b.key !== 'string' || !/^[A-Za-z0-9_]{1,40}-\d{1,12}$/.test(b.key))) throw bad('key must be the game code and generation.');
-    const r: TableReport = {
-      id: store.newId(), player: p.name, key: b.key ?? undefined, prompt: b.prompt,
-      waited: Math.round(b.waited), table: b.table === 'phase' ? 'phase' : 'new', createdAt: now(),
-    };
+    const table = b.table === 'phase' ? 'phase' as const : 'new' as const;
+    let r: TableReport;
+    if (b.kind === 'player') {
+      if (typeof b.note !== 'string' || !b.note.trim() || b.note.length > 2000) throw bad('note must be text, 2000 characters at most.');
+      if (b.turn != null && (!Number.isInteger(b.turn) || b.turn < 0 || b.turn > 10000)) throw bad('turn must be a whole number.');
+      if (b.step != null && (typeof b.step !== 'string' || !/^[A-Za-z]{1,40}$/.test(b.step))) throw bad('step must be the step name.');
+      if (b.log != null && (!Array.isArray(b.log) || b.log.length > MAX_REPORT_LOG || b.log.some((l: unknown) => typeof l !== 'string' || l.length > 500))) throw bad(`log must be at most ${MAX_REPORT_LOG} lines of text.`);
+      if (b.client != null && (typeof b.client !== 'string' || b.client.length > 80)) throw bad('client must be the build, 80 characters at most.');
+      if (b.mode != null && (typeof b.mode !== 'string' || !/^[a-z-]{1,20}$/.test(b.mode))) throw bad('mode must be the game mode.');
+      r = {
+        id: store.newId(), kind: 'player', player: p.name, key: reportKey(b.key), prompt: promptKind(b.prompt, false),
+        table, note: b.note.trim(), turn: b.turn ?? undefined, step: b.step ?? undefined, log: b.log ?? [],
+        client: b.client ?? undefined, mode: b.mode ?? undefined, createdAt: now(),
+      };
+    } else {
+      const prompt = promptKind(b.prompt, true);
+      if (typeof b.waited !== 'number' || !Number.isFinite(b.waited) || b.waited < 0 || b.waited > 86400) throw bad('waited must be seconds.');
+      r = { id: store.newId(), kind: 'hang', player: p.name, key: reportKey(b.key), prompt, waited: Math.round(b.waited), table, createdAt: now() };
+    }
     store.transaction(() => {
       store.put('tableReports', r);
       const all = store.all<TableReport>('tableReports');
@@ -1121,9 +1275,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     });
     return c.json(r, 201);
   });
+  /** Newest first, each with where to look at its game: the recorded decisions (blind review) and the match. */
   app.get('/api/table-reports', (c) => {
     adminOnly(c);
-    return c.json(store.all<TableReport>('tableReports').reverse());
+    const logs = new Map<string, string>();
+    for (const l of store.all<{ recordId: string }>('decisionLogs')) logs.set(matchKey(l.recordId), l.recordId);
+    const matches = new Map<string, Match>();
+    for (const m of store.all<Match>('matches')) if (m.source === 'engine' && m.engine?.recordId) matches.set(matchKey(m.engine.recordId), m);
+    return c.json(store.all<TableReport>('tableReports').reverse().map((r) => {
+      const m = r.key ? matches.get(r.key) : undefined;
+      return { ...r, kind: r.kind ?? 'hang', recordId: r.key ? logs.get(r.key) : undefined, matchId: m?.id, sessionId: m?.sessionId };
+    }));
   });
 
   // ---------- engine ingest ----------
@@ -1232,6 +1394,32 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return { intent: best.intent, matches: !!picked && picked.hash === played[best.seat].hash && formatOfVersion(picked.id) === format };
   }
 
+  /** The lobby game a match was played in: the same game code (a record id starts with it), opened before the match. */
+  function lobbyGameFor(rec: GameRecord): OpenGame | undefined {
+    const code = rec.recordId.split('-')[0];
+    if (!LOBBY_CODE.test(code)) return undefined;
+    const at = Date.parse(rec.startedAt ?? now());
+    const since = at - INTENT_HOURS * 3600_000;
+    return store.all<OpenGame>('openGames')
+      .filter((g) => g.code === code && msOf(g.createdAt) >= since && msOf(g.createdAt) <= at + 60_000)
+      .sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+  }
+  /**
+   * A lobby match is filed by its host's pick. It holds only if the host played the list they
+   * hosted with and the joiner the list they joined with (when the joiner came through the lobby).
+   */
+  function lobbyPick(rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: Pick<PlayIntent, 'mode' | 'questionId'>; matches: boolean } | undefined {
+    const g = lobbyGameFor(rec);
+    const hostSeat = g ? rec.seats.findIndex((s) => sameName(s.player, g.host)) : -1;
+    if (!g || hostSeat < 0) return undefined;
+    const joinSeat = 1 - hostSeat;
+    const hashOf = (id?: string) => (id ? store.get<DeckVersion>('versions', id)?.hash : undefined);
+    let matches = hashOf(g.versionId) === played[hostSeat].hash && formatOfVersion(g.versionId) === format;
+    if (g.joinerVersionId && sameName(rec.seats[joinSeat]?.player, g.joiner)) matches &&= hashOf(g.joinerVersionId) === played[joinSeat].hash;
+    if (g.status === 'open') store.put('openGames', { ...g, status: 'started' });
+    return { intent: { mode: g.mode, questionId: g.questionId }, matches };
+  }
+
   function ingest(rec: GameRecord) {
     const existing = store.all<Match>('matches').find((m) => m.engine?.name === rec.engine.name && m.engine?.recordId === rec.recordId);
     // The engine says which format the game was played in. Engines that predate the field only played Standard.
@@ -1246,7 +1434,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     let pickTag: string | undefined;
     if (!sessionId && !existing) {
       const date = (rec.startedAt ?? now()).slice(0, 10);
-      const pick = intentFor(rec, format, [a, b]);
+      const pick = lobbyPick(rec, format, [a, b]) ?? intentFor(rec, format, [a, b]);
       const q = pick?.intent.mode === 'question' && pick.intent.questionId ? store.get<Question>('questions', pick.intent.questionId) : undefined;
       if (pick && !pick.matches) pickTag = 'not-the-picked-list';
       else if (pick?.intent.mode === 'counted') sessionId = countedSession(date, format).id;

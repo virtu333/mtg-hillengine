@@ -657,15 +657,50 @@ fn run_game(
     let mut last_turn: u32 = 0;
     let mut ai_rng = StdRng::seed_from_u64(seed);
     let ai_session = phase_ai::session::AiSession::arc_from_game(&state);
+    // Fork: PHASE_AI_READS_OUT=<path> appends each reading seat's hand reads
+    // (`phase_ai::hand_reading::ReadHistory`) as JSON lines, one per game.
+    let reads_out = std::env::var("PHASE_AI_READS_OUT").ok();
+    let mut read_histories: HashMap<PlayerId, phase_ai::hand_reading::ReadHistory> = HashMap::new();
 
     loop {
-        let results = run_ai_actions_headless(
-            &mut state,
-            &ai_players,
-            &ai_configs,
-            &mut ai_rng,
-            &ai_session,
-        );
+        // Reads are recorded between AI actions, so take them one at a time.
+        let results = if reads_out.is_some() {
+            run_ai_actions_bounded_headless(
+                &mut state,
+                &ai_players,
+                &ai_configs,
+                &mut ai_rng,
+                &ai_session,
+                1,
+            )
+        } else {
+            run_ai_actions_headless(
+                &mut state,
+                &ai_players,
+                &ai_configs,
+                &mut ai_rng,
+                &ai_session,
+            )
+        };
+        if reads_out.is_some() {
+            let mut log = ai_session
+                .hand_observations
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            log.observe(&state);
+            for (seat, config) in &ai_configs {
+                if let Some(reading) = &config.hand_reading {
+                    read_histories.entry(*seat).or_default().update(
+                        &log,
+                        &state,
+                        *seat,
+                        reading,
+                        32,
+                        seed ^ u64::from(state.turn_number),
+                    );
+                }
+            }
+        }
         if results.is_empty() {
             if matches!(state.waiting_for, WaitingFor::GameOver { .. }) {
                 break;
@@ -698,6 +733,23 @@ fn run_game(
         if total_actions >= MAX_TOTAL_ACTIONS {
             eprintln!("Safety: hit {MAX_TOTAL_ACTIONS} total actions — aborting game");
             break;
+        }
+    }
+
+    if let Some(path) = &reads_out {
+        use std::io::Write;
+        let records: Vec<_> = read_histories
+            .iter()
+            .map(|(seat, history)| serde_json::json!({ "seed": seed, "seat": seat.0, "reads": history.records() }))
+            .collect();
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
+            for record in records {
+                let _ = writeln!(file, "{record}");
+            }
         }
     }
 

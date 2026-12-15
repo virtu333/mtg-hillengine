@@ -25,6 +25,13 @@ Each piece of evidence is a likelihood: how likely the opponent's play was if th
 | Mana left untapped at end of turn | Sorcery-speed cards whose cost and colours fit that mana. Instants and flash cards are exempt, because holding mana up for them is normal. |
 | Land drop entered tapped | Sorcery-speed plays that needed exactly one more untapped land (half weight), and instants (weak) |
 | Kept hand (turns 1 to 5) | Hands whose land count would be an unusual keep |
+| Cast something smaller than their mana allowed (a two-drop on three lands, one left) | Sorcery-speed cards bigger than what they cast that the leftover mana couldn't pay for but the turn's lands could: "a two-drop instead of the three-drop" |
+| Played a land other than a fast land while a fast land would still enter untapped | Fast lands (Spirebluff Canal and the like): a basic over a fast land early says they don't hold one |
+| Let an opposing spell resolve with mana up (any time, not just their turn) | Counterspells they could have cast with that mana |
+
+The stack read watches each spell on the stack with every other player's untapped lands. When the spell leaves the stack and a player cast nothing in the meantime, that player let it resolve.
+
+**Top of the library.** When an opponent may cast cards from the top of their library (Eladamri, Korvecdal; Future Sight) and ends their turn without doing so, the read covers their top card instead of their hand: cards of the allowed types they could have cast become less likely to be on top (strongly if the mana they left up could pay for it, weakly if the turn's lands could). It holds until their library changes. The sampled world draws its top card from that read.
 
 A hand is sampled slot by slot, each card weighted by the likelihoods for that slot. The keep check depends on the whole hand, so it is applied by drawing several candidate hands and resampling them. The model never assigns zero, since people misplay.
 
@@ -40,7 +47,9 @@ A hand is sampled slot by slot, each card weighted by the likelihoods for that s
 * **WASM bridge:** put the options on the difficulty label, for example `Medium+read=standard`, `Medium+read=full+k=2`, or `Medium+read=standard+lists=closed`. Every bridge entry point, including the scoring workers, passes the label through. Closed lists are installed per engine instance with `set_ai_closed_decklists(json)`.
 * **Measuring:** in `ai-duel` single-matchup mode, set `PHASE_AI_P0_READING` / `PHASE_AI_P1_READING` (a strength) and optionally `PHASE_AI_READING_SAMPLES`.
 
-* **Reading a hand for a player** (the practice panel): `hand_reading::read_hand(log, state, observer, opponent, reading, samples, seed)` returns the opponent's hand size, the chance each card name is in hand, the evidence the read rests on (`EvidenceNote`: kept hand, no land drop, mana left up, tapped land drop, each with its turn), and under closed lists the chance of each candidate list. It works for any seat because it reads only what `observer` may see. The `ObservationLog` must have observed the game's states up to `state`; a replay can feed it every state in order.
+* **The team bot's list knowledge:** the workspace Play sheet has "Open list" and "Closed list" under Hand reading. Closed sends `?lists=closed`; the client then installs the team's decks (the team-decks feed, ours and the gauntlet, equally weighted) as the candidates before the bot's first decision (`adapter/aiHandReading.ts`, `config/teamClosedDecklists.ts`).
+* **The bot's reads, for the after-match compare:** the bridge records the bot's read of each opponent at the end of each of their turns and after each reveal, 48 sampled worlds each. `get_ai_hand_reads()` (adapter `getAiHandReads()`) returns `[{ game, turn, opponent, reason: "end_of_turn" | "reveal", read: { hand_size, cards: [{ name, chance }], evidence, lists } }]` for the match so far. Installing a game clears it, so a reload mid-match loses the earlier reads. In `ai-duel`, `PHASE_AI_READS_OUT=<file>` writes the same records per game.
+* **Reading a hand for a player** (the practice panel): `hand_reading::read_hand(log, state, observer, opponent, reading, samples, seed)` returns the opponent's hand size, the chance each card name is in hand, the evidence the read rests on (`EvidenceNote`: kept hand, no land drop, mana left up, tapped land drop, curve, land choice, passed on a spell, top card unplayed, each with its turn), and under closed lists the chance of each candidate list. It works for any seat because it reads only what `observer` may see. The `ObservationLog` must have observed the game's states up to `state`; a replay can feed it every state in order.
 
 ## Measured strength
 
@@ -60,9 +69,9 @@ Across the 1,200 games the reading seat won one game more than the seeing seat d
 ## Known gaps
 
 * **Face-down permanents** (manifest dread, disguise, cloak) keep their real identity in the sampled world. Hand reading doesn't resample them yet.
-* **Closed lists in the client.** `lists=closed` works in the bridge, but the client doesn't install candidate lists yet, so it falls back to open lists, and the Play sheet doesn't offer it.
-* **Soft top-card reads** (the owner of Eladamri could cast a creature off the top and didn't) aren't modelled yet.
-* **Played-instead-of reads aren't modelled yet.** These are reads from what a player chose over what (Otter over Talent, a basic over Spirebluff Canal), and the stack-response reads in Dave's spec. Only passes and land drops count as evidence.
+* **Same-cost choices.** "Otter over Talent", a choice between two cards of the same cost, isn't modelled: it needs a model of which card a player prefers, not just what they could afford. The curve read only covers choosing a smaller play over a bigger one.
+* **Stack reads cover counterspells only.** Combat tricks and removal held through combat, and flash creatures held at the end of turn, aren't read yet.
+* **Mana from creatures and rocks** isn't counted in the curve and stack reads, only lands.
 * **Card ids.** The `card_id` of a resampled hidden card is still the real card's instance id. Upstream notes that the scoring path never reads it, but the fairness test only checks names and order.
 * **Observation timing.** Observations come from the states the bot sees when it is asked to decide. If the bot is never asked during an opponent's end step, it gets no non-play evidence for that turn. That costs evidence but never fairness.
 

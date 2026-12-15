@@ -22,6 +22,8 @@ import init, {
   get_game_state,
   get_filtered_game_state,
   set_debug_hand_reveal,
+  set_ai_closed_decklists,
+  get_ai_hand_reads,
   get_ai_action_proposal,
   get_ai_action_proposal_with_diagnostics,
   get_ai_tactical_action_proposal,
@@ -169,6 +171,8 @@ type EngineRequest =
   | { type: "getState"; id: number }
   | { type: "getFilteredState"; id: number; viewerId: number }
   | { type: "setDebugHandReveal"; id: number; enabled: boolean }
+  | { type: "setAiClosedDecklists"; id: number; listsJson: string }
+  | { type: "getAiHandReads"; id: number }
   | { type: "getLegalActions"; id: number; viewerId: number }
   | { type: "getSnapshot"; id: number; viewerId: number }
   | { type: "getLegalActionsForViewer"; id: number; viewerId: number }
@@ -726,6 +730,16 @@ self.onmessage = async (e: MessageEvent<EngineRequest>) => {
       case "setDebugHandReveal": {
         set_debug_hand_reveal(msg.enabled);
         result(msg.id, null);
+        break;
+      }
+
+      case "setAiClosedDecklists": {
+        result(msg.id, set_ai_closed_decklists(msg.listsJson));
+        break;
+      }
+
+      case "getAiHandReads": {
+        result(msg.id, get_ai_hand_reads() ?? []);
         break;
       }
 
