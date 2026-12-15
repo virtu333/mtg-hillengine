@@ -91,7 +91,7 @@ test.describe("board themes", () => {
       await pickBoard(page, "Night sky");
       const motion = page.getByRole("group", { name: "Motion" });
       const running = () => page.evaluate(() =>
-        [...document.querySelectorAll(".tt-board .tb-amb")].filter((el) => getComputedStyle(el).animationName !== "none").length);
+        Array.from(document.querySelectorAll(".tt-board .tb-amb")).filter((el) => getComputedStyle(el).animationName !== "none").length);
 
       await motion.getByRole("button", { name: "Full" }).click();
       expect(await running()).toBeGreaterThan(0);
