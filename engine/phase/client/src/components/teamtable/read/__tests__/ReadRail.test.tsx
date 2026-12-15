@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameObject, ObjectId, WaitingFor } from "../../../../adapter/types.ts";
 import { TEAM_DECKS_FEED_ID } from "../../../../config/teamMode.ts";
 import { setCachedFeed } from "../../../../services/feedPersistence.ts";
-import { useGameStore } from "../../../../stores/gameStore.ts";
+import { saveActiveGame, useGameStore } from "../../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../../stores/multiplayerStore.ts";
 import { buildGameObject } from "../../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../../test/factories/gameStateFactory.ts";
@@ -108,6 +108,20 @@ describe("read panel", () => {
     expect(screen.getByText("shocked Vents for Otter")).toBeTruthy();
     const read = useReadStore.getState().games[1];
     expect(read.marks["spirebluff canal"]).toMatchObject({ mark: "out", turn: 2, why: "shocked Vents for Otter" });
+  });
+
+  it("reads against the bot's own list in a bot game with open lists", async () => {
+    saveActiveGame({ id: "g1", mode: "ai", difficulty: "Medium", aiSeats: [{ difficulty: "Medium+read=standard", deckId: null, deckName: "Mono-Green Landfall" }] });
+    show([hidden(1), hidden(2), hidden(3)]);
+    render(<Harness />);
+    expect(await screen.findByText("Mono-Green Landfall")).toBeTruthy();
+  });
+
+  it("keeps guessing when the bot's list is closed", async () => {
+    saveActiveGame({ id: "g1", mode: "ai", difficulty: "Medium", aiSeats: [{ difficulty: "Medium+read=standard+lists=closed", deckId: null, deckName: "Mono-Green Landfall" }] });
+    show([hidden(1), hidden(2), hidden(3)]);
+    render(<Harness />);
+    expect(await screen.findByText("Izzet Prowess")).toBeTruthy();
   });
 
   it("ages a mark with their draws and checks it when Duress shows their hand", async () => {

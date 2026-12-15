@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import type { LobbyGame, MatchType } from "../../adapter/types.ts";
 import { assistFromQuery, assistQueryValue } from "../../config/assist.ts";
-import { TEAM_FORMAT } from "../../config/teamMode.ts";
+import { TEAM_DECKS_FEED_ID, TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
+import { feedDeckCatalogId, savedDeckCatalogId } from "../../services/deckCatalog.ts";
 import { captureLaunchDeck, submitParsedDeck } from "../../services/deckSubmission.ts";
 import { clearWsSession } from "../../services/multiplayerSession.ts";
 import { saveActiveGame, useGameStore } from "../../stores/gameStore.ts";
@@ -96,6 +97,18 @@ export function teamBotDifficulty(read: string | null, lists: string | null = nu
   return `${bot.level}+read=${strength}${closed}`;
 }
 
+/**
+ * The bot's deck from `?bot=` (its name in the team-decks feed), as an AI deck
+ * catalog id, or null for a random deck. Team decks are mirrored as saved
+ * decks under their feed names; a feed entry not mirrored yet is still in the
+ * catalog under its feed id.
+ */
+export function teamBotDeckId(name: string | null): string | null {
+  const trimmed = name?.trim();
+  if (!trimmed) return null;
+  return loadSavedDeck(trimmed) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(TEAM_DECKS_FEED_ID, trimmed);
+}
+
 function readMatch(value: string | null): MatchType {
   return value?.toLowerCase() === "bo1" ? "Bo1" : "Bo3";
 }
@@ -176,7 +189,8 @@ export function TeamStart() {
     const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
     const gameId = crypto.randomUUID();
-    saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });
+    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot")) : null;
+    saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(

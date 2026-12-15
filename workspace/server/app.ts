@@ -470,6 +470,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const read = PLAY_READS.find((r) => r === b.read);
     const style = PLAY_STYLES.find((s) => s === b.style);
     const lists = b.lists === 'closed' ? 'closed' : 'open';
+    // The bot's deck: any list the game client offers in this format. Unset plays a random one.
+    let bot: string | undefined;
+    if (opponent === 'bot' && b.botVersionId) {
+      const pick = feedEntries(deck.format).find((e) => e.v.id === b.botVersionId);
+      if (!pick) throw bad("The game client doesn't offer that bot deck.");
+      bot = pick.name;
+    }
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
 
     if (opponent === 'teammate' && b.host === true) {
@@ -491,7 +498,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
     // Games against the bot are never reported, so only a teammate game leaves an intent to file by.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists }), deckName: entry.name, recorded: !!player && opponent === 'teammate' });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: !!player && opponent === 'teammate' });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------
