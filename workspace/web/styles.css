@@ -428,3 +428,14 @@ table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .conn-line { padding: 10px 16px; margin-bottom: 16px; border-left: 3px solid var(--warn); }
 /* A dialog's action row stays in view while a tall dialog scrolls (the Play sheet at 900 px). */
 .modal-foot { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 16px 24px 24px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+/* Phone: the nav is one scrolling row, and long deck notes (raw URLs) and the deck tabs stay inside the card. */
+.deck-notes { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .nav { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px; gap: 2px; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav .brand { display: none; }
+  .nav > * { flex-shrink: 0; }
+  .nav a { white-space: nowrap; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tabs > * { flex-shrink: 0; white-space: nowrap; }
+}
