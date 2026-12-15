@@ -156,16 +156,16 @@ function poolOf(t: Table, player: number): { match_registered_main?: unknown[]; 
 }
 
 test.describe("open decklists", () => {
-  // Ana registers 4 Grizzly Bears and 3 Hill Giants in her sideboard, then boards one Giant in for game 2.
+  // Ana registers 4 Bear Cub and 3 Opt in her sideboard, then boards one Opt in for game 2.
   const anaDeck = {
-    main: copies([56, "Forest"], [4, "Grizzly Bears"]),
-    sideboard: copies([12, "Island"], [3, "Hill Giant"]),
+    main: copies([56, "Forest"], [4, "Bear Cub"]),
+    sideboard: copies([12, "Island"], [3, "Opt"]),
   };
   const anaSwap = {
     type: "SubmitSideboard",
     data: {
-      main: [{ name: "Forest", count: 56 }, { name: "Grizzly Bears", count: 3 }, { name: "Hill Giant", count: 1 }],
-      sideboard: [{ name: "Island", count: 12 }, { name: "Hill Giant", count: 2 }, { name: "Grizzly Bears", count: 1 }],
+      main: [{ name: "Forest", count: 56 }, { name: "Bear Cub", count: 3 }, { name: "Opt", count: 1 }],
+      sideboard: [{ name: "Island", count: 12 }, { name: "Opt", count: 2 }, { name: "Bear Cub", count: 1 }],
     },
   } as const;
 
@@ -184,9 +184,9 @@ test.describe("open decklists", () => {
       const dialog = page.getByRole("dialog", { name: "Sideboarding for game 2" });
       await dialog.getByRole("button", { name: "Their list" }).click();
       const theirs = dialog.getByLabel(/game 1 list/);
-      await expect(theirs.locator(".tt-sb-bar", { hasText: "Grizzly Bears" })).toContainText("×4");
+      await expect(theirs.locator(".tt-sb-bar", { hasText: "Bear Cub" })).toContainText("×4");
       await expect(theirs.locator(".tt-sb-bar", { hasText: "Forest" })).toContainText("×56");
-      await expect(theirs.locator(".tt-sb-bar", { hasText: "Hill Giant" })).toHaveCount(0);
+      await expect(theirs.locator(".tt-sb-bar", { hasText: "Opt" })).toHaveCount(0);
       await expect(theirs.getByText(/sideboard · 15/)).toBeVisible();
       await expect(theirs.locator(".tt-sb-card", { hasText: "×3" })).toHaveCount(1);
       // The footer is still Ben's deck, and offers no reset while her list is up.
