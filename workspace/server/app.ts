@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -677,7 +677,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.get('/api/sessions/:id', (c) => {
     const s = mustGet<Session>('sessions', c.req.param('id'), 'Session');
     const vs = new Map(store.all<DeckVersion>('versions').map((v) => [v.id, v]));
-    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => withNames(m, vs)) });
+    return c.json({ ...s, matches: store.all<Match>('matches').filter((m) => m.sessionId === s.id).map((m) => ({ ...withNames(m, vs), canChange: canChangeMatch(c, m) })) });
   });
 
   /**
@@ -777,6 +777,19 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (m.modeOverride !== undefined && m.modeOverride !== null && !MODES.includes(m.modeOverride)) throw bad('Unknown mode override.');
     if (m.winner !== undefined && m.winner !== 'a' && m.winner !== 'b') throw bad('The match winner must be a or b.');
   };
+  /**
+   * Who may edit, uncount or delete a match: whoever logged it, either player in it, admins,
+   * and scripts with the service or admin token. With sign-in off, everyone.
+   */
+  const canChangeMatch = (c: Context, m: Match): boolean => {
+    if (!authRequired() || c.get('legacy') || c.get('service')) return true;
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    if (!p) return false;
+    return !!p.admin || [m.createdBy, m.aPlayer, m.bPlayer].some((n) => sameName(n, p.name));
+  };
+  const mustChangeMatch = (c: Context, m: Match) => {
+    if (!canChangeMatch(c, m)) throw new HttpError(403, 'Only the players in this match, whoever logged it, or an admin can change it.');
+  };
   app.get('/api/matches', (c) => {
     const sid = c.req.query('sessionId');
     const all = store.all<Match>('matches');
@@ -790,6 +803,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, format: formatOfVersion(b.aVersionId), aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
       games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
       complete: b.complete ?? true, modeOverride: b.modeOverride || undefined, source: 'manual', venue: b.venue || undefined, notes: typeof b.notes === 'string' ? b.notes.trim() : '', tags: b.tags ?? [], createdAt: now(),
+      createdBy: c.get('player')?.name,
     };
     const saved = store.transaction(() => {
       if (ladderDate && m.format) m.sessionId = ladderSession(ladderDate, m.format).id;
@@ -803,6 +817,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.patch('/api/matches/:id', async (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     m.format ??= formatOfMatch(m);
     const b = await readJson(c);
     // An older match whose decks disagree has no format. Notes, results and exclusions can still be
@@ -834,6 +849,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   app.delete('/api/matches/:id', (c) => {
     const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustChangeMatch(c, m);
     store.put('log', { id: store.newId(), at: now(), what: `Deleted match ${m.id}`, match: m });
     store.delete('matches', m.id);
     for (const n of store.all<VoiceNote>('voice')) if (n.matchId === m.id) deleteVoice(n);

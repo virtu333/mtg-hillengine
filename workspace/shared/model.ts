@@ -232,6 +232,8 @@ export interface Match {
   /** Match-level loss reasons, e.g. "Sideboarding". See LOSS_REASONS. */
   lossReasons?: string[];
   tags: string[];
+  /** The profile that logged it by hand. Engine matches have none; their players own them. */
+  createdBy?: string;
   createdAt: string;
 }
 
