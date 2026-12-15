@@ -435,6 +435,7 @@ export function GamePage() {
   const [hostGameCode, setHostGameCode] = useState<string | null>(null);
   const [waitingForOpponent, setWaitingForOpponent] = useState(false);
   const [opponentDisconnected, setOpponentDisconnected] = useState(false);
+  const [opponentGraceSeconds, setOpponentGraceSeconds] = useState<number | null>(null);
   const [reconnectState, setReconnectState] = useState<
     | { status: "idle" }
     | { status: "reconnecting"; attempt: number; maxAttempts: number }
@@ -518,6 +519,7 @@ export function GamePage() {
         break;
       case "opponentDisconnected": {
         setOpponentDisconnected(true);
+        setOpponentGraceSeconds(event.graceSeconds ?? null);
         // 2-player: mark the single opponent as disconnected
         const myId = useMultiplayerStore.getState().activePlayerId ?? 0;
         const oppId = myId === 0 ? 1 : 0;
@@ -961,6 +963,7 @@ export function GamePage() {
         hostGameCode={hostGameCode}
         waitingForOpponent={waitingForOpponent}
         opponentDisconnected={opponentDisconnected}
+        opponentGraceSeconds={opponentGraceSeconds}
         reconnectState={reconnectState}
         showCardDataMissing={showCardDataMissing}
         onDismissCardDataMissing={() => setShowCardDataMissing(false)}
@@ -1000,6 +1003,7 @@ interface GamePageContentProps {
   hostGameCode: string | null;
   waitingForOpponent: boolean;
   opponentDisconnected: boolean;
+  opponentGraceSeconds: number | null;
   reconnectState:
     | { status: "idle" }
     | { status: "reconnecting"; attempt: number; maxAttempts: number }
@@ -1040,6 +1044,7 @@ function GamePageContent({
   hostGameCode,
   waitingForOpponent: _waitingForOpponent,
   opponentDisconnected,
+  opponentGraceSeconds,
   reconnectState,
   showCardDataMissing,
   onDismissCardDataMissing,
@@ -2330,7 +2335,7 @@ function GamePageContent({
             `PausedBanner` instead (see adapter §4).
           */}
           {opponentDisconnected && !pauseReason && !gameOver && isTeamMode() && (
-            <OpponentAway name={getOpponentDisplayName(playerId === 0 ? 1 : 0)} />
+            <OpponentAway name={getOpponentDisplayName(playerId === 0 ? 1 : 0)} graceSeconds={opponentGraceSeconds} />
           )}
           {opponentDisconnected && !pauseReason && !gameOver && !isTeamMode() && (
             <div className="fixed inset-0 z-50 flex items-center justify-center">

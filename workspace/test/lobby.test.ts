@@ -192,7 +192,7 @@ describe('lobby', () => {
     await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
     expect(await inProgress(sam)).toEqual([]);
     await checkIn(sam, id, 'started');
-    expect(await inProgress(sam)).toEqual([{ id, opponent: 'Ana', match: 'bo3', mode: 'counted', assist: 'practice', startedAt: '2026-12-15T10:00:00.000Z' }]);
+    expect(await inProgress(sam)).toEqual([{ id, code, opponent: 'Ana', match: 'bo3', mode: 'counted', assist: 'practice', startedAt: '2026-12-15T10:00:00.000Z' }]);
     expect((await inProgress(ana)).map((g) => g.opponent)).toEqual(['Sam']);
     expect(await inProgress(bo)).toEqual([]);
     // A day later the game server has given the seat up, so it no longer shows.
@@ -203,6 +203,33 @@ describe('lobby', () => {
     expect(await inProgress(ana)).toHaveLength(1);
     expect((await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team)).status).toBe(201);
     expect(await inProgress(ana)).toEqual([]);
+  });
+
+  it('files an overnight match by the host pick, on the day it began, and stops offering Rejoin', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T22:00:00Z'));
+    const h = await host(sam, { match: 'bo3', mode: 'counted' });
+    const id = h.json.game.id;
+    const code = new URL(h.json.url).searchParams.get('code')!;
+    await checkIn(sam, id);
+    await call(ana, 'POST', '/api/play', { versionId: otherV, opponent: 'teammate', join: id });
+    await checkIn(sam, id, 'started');
+    // They left mid-match and finished it the next morning.
+    vi.setSystemTime(new Date('2026-12-16T11:00:00Z'));
+    expect(await call(sam, 'GET', '/api/lobby/in-progress').then((r) => r.json)).toHaveLength(1);
+    const r = await call(null, 'POST', '/api/ingest/match', record(code, [['Sam', izzet], ['Ana', other]]), team);
+    expect(store.get<any>('sessions', r.json.sessionId)).toMatchObject({ mode: 'counted', date: '2026-12-15' });
+    expect((await call(sam, 'GET', '/api/lobby/in-progress')).json).toEqual([]);
+  });
+
+  it('a cancelled lobby game does not decide how another game is filed', async () => {
+    const h = await host(sam, { mode: 'counted' });
+    await checkIn(sam, h.json.game.id);
+    expect((await call(sam, 'DELETE', `/api/lobby/${h.json.game.id}`)).status).toBe(200);
+    // Sam plays the same deck against Bo in a game the lobby never listed.
+    const r = await call(null, 'POST', '/api/ingest/match', record('QQQ777', [['Sam', izzet], ['Bo', other]]), team);
+    expect(r.status).toBe(201);
+    expect(store.get<any>('sessions', r.json.sessionId).mode).toBe('exploration');
   });
 
   it('files a lobby match under the host question, and as practice when a seat played another list', async () => {

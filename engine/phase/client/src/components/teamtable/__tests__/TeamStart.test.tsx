@@ -158,6 +158,28 @@ describe("team start page", () => {
       expect(calls.at(-1)?.body).toEqual({ id: "L1", status: "started" });
     });
 
+    it("gives up an older hosted room instead of announcing it as this game", async () => {
+      useMultiplayerStore.setState({ hostingStatus: "waiting", hostGameCode: "OLD111" });
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      expect(cancelHosting).toHaveBeenCalledTimes(1);
+      expect(startHosting).toHaveBeenCalledTimes(1);
+      expect(calls).toEqual([]);
+      // The old room comes back on a reconnect: still not announced.
+      await act(async () => { useMultiplayerStore.setState({ hostingStatus: "waiting", hostGameCode: "OLD111" }); });
+      expect(calls).toEqual([]);
+    });
+
+    it("doesn't open the game after the player left the page", async () => {
+      let connected: (v: unknown) => void = () => {};
+      useMultiplayerStore.setState({ ensureSubscriptionSocket: () => new Promise((r) => { connected = r; }) as never });
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      fireEvent.click(screen.getByText("Other ways to play"));
+      await act(async () => { connected({ serverInfo: { mode: "Full" } }); });
+      expect(startHosting).not.toHaveBeenCalled();
+    });
+
     it("joins a listed game by its code without looking at the server's list", async () => {
       show("vs=teammate&match=bo3&join=ABC123");
       const where = await screen.findByTestId("where");
@@ -242,6 +264,22 @@ describe("team start page from the workspace's Rejoin link", () => {
       timestamp: Date.now(),
     }));
     show("resume=1");
+    expect((await screen.findByTestId("where")).textContent).toBe("/game/g-2?mode=host");
+  });
+
+  it("goes back only to the game the link names", async () => {
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify({ id: "g-2", mode: "online", difficulty: "" }));
+    localStorage.setItem(WS_SESSION_STORAGE_KEY, JSON.stringify({
+      gameCode: "ABC123",
+      playerToken: "t",
+      fullKey: { game_code: "ABC123", generation: 1 },
+      serverUrl: "wss://team.test/ws",
+      timestamp: Date.now(),
+    }));
+    show("resume=ZZZ999");
+    expect(await screen.findByText("This browser has no game to go back to")).toBeTruthy();
+    cleanup();
+    show("resume=abc123");
     expect((await screen.findByTestId("where")).textContent).toBe("/game/g-2?mode=host");
   });
 

@@ -162,6 +162,13 @@ export async function findUnfinishedGame(): Promise<Unfinished | null> {
   return { meta, against: `${who} · turn ${state.turn_number}` };
 }
 
+/** `?resume=` names a teammate game by its code; "1" takes any saved game. */
+function resumeMatches(meta: ActiveGameMeta, resume: string | null): boolean {
+  if (!resume || resume === "1") return true;
+  if (meta.mode !== "online") return false;
+  return loadWsSession()?.gameCode?.toUpperCase() === resume.toUpperCase();
+}
+
 /** The game page for a saved game: the address it was opened with, else as Phase's own Resume Game opens it. */
 function resumeRoute(meta: ActiveGameMeta): string {
   const opened = gameAddress(meta.id);
@@ -179,17 +186,22 @@ function resumeRoute(meta: ActiveGameMeta): string {
 export function TeamStart() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  // The workspace's Rejoin link: /start?resume=1 goes straight back to the game.
-  const resume = params.get("resume") === "1";
+  // The workspace's Rejoin link: /start?resume=<game code> goes straight back to that game.
+  // `resume=1` takes whatever game this browser has.
+  const resumeParam = params.get("resume");
+  const resume = resumeParam != null;
   const [unfinished, setUnfinished] = useState<Unfinished | null | undefined>(undefined);
   const [startNew, setStartNew] = useState(false);
   useEffect(() => {
     let live = true;
-    void findUnfinishedGame().then((found) => live && setUnfinished(found), () => live && setUnfinished(null));
+    void findUnfinishedGame().then(
+      (found) => live && setUnfinished(found && (!resume || resumeMatches(found.meta, resumeParam)) ? found : null),
+      () => live && setUnfinished(null),
+    );
     return () => {
       live = false;
     };
-  }, []);
+  }, [resume, resumeParam]);
   const back = useCallback((meta: ActiveGameMeta) => {
     // This page was opened for a new lobby game: give it up so it doesn't hold a listing or a seat.
     const lobbyId = params.get("lobby");
@@ -273,6 +285,11 @@ function TeamStartFlow() {
   const hostingStatus = useMultiplayerStore((s) => s.hostingStatus);
   const hostingServer = useMultiplayerStore((s) => s.hostingServer);
   const triedHost = useRef(false);
+  // Set once the player leaves this page, so a game still being set up isn't opened after all.
+  const left = useRef(false);
+  useEffect(() => () => {
+    left.current = true;
+  }, []);
 
   // The team feed may still be loading the deck when the page opens.
   useEffect(() => {
@@ -344,6 +361,7 @@ function TeamStartFlow() {
     try {
       const store = useMultiplayerStore.getState();
       const socket = await store.ensureSubscriptionSocket(hostingServer);
+      if (left.current) return;
       if (socket?.serverInfo.mode !== "Full") {
         setError("Can't reach the game server.");
         return;
@@ -353,6 +371,7 @@ function TeamStartFlow() {
         bracket_tier: bracketToEngineTier(launch.bracket),
         combo_declaration: launch.combo,
       };
+      if (left.current) return;
       store.startHosting(
         {
           displayName: me,
@@ -406,13 +425,18 @@ function TeamStartFlow() {
   useEffect(() => {
     if (!lobbyId || !deckReady || triedHost.current) return;
     triedHost.current = true;
+    const store = useMultiplayerStore.getState();
+    // An earlier game this browser hosted (it may have reconnected) is not this one: give it up.
+    if (store.hostingStatus !== "idle" && store.hostGameCode !== lobbyCode) store.cancelHosting();
     if (useMultiplayerStore.getState().hostingStatus === "idle") void host();
-  }, [lobbyId, deckReady, host]);
+  }, [lobbyId, lobbyCode, deckReady, host]);
 
   // While it waits, tell the workspace the game is still there; stop if the host opened another
   // game or closed this one in the workspace.
+  const hostGameCode = useMultiplayerStore((s) => s.hostGameCode);
   useEffect(() => {
-    if (!lobbyId || hostingStatus !== "waiting") return;
+    // Only this game's own room, under its code, is announced to the workspace.
+    if (!lobbyId || hostingStatus !== "waiting" || hostGameCode !== lobbyCode) return;
     let live = true;
     const check = async () => {
       const r = await lobbyCheckIn(lobbyId, "waiting");
@@ -429,7 +453,7 @@ function TeamStartFlow() {
       live = false;
       window.clearInterval(timer);
     };
-  }, [lobbyId, hostingStatus]);
+  }, [lobbyId, lobbyCode, hostingStatus, hostGameCode]);
 
   // A teammate took the seat: say so where a host in another tab will notice, then tell the
   // workspace once the game starts so it leaves the lobby.
@@ -481,6 +505,7 @@ function TeamStartFlow() {
     if (lobbyId) setLobbyClosed(true);
   };
   const leave = () => {
+    left.current = true;
     if (useMultiplayerStore.getState().hostingStatus !== "idle") stopWaiting();
     navigate("/setup");
   };

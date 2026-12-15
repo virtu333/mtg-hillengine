@@ -136,6 +136,8 @@ export interface OpenGame {
 /** A started teammate game of this player's that has no result yet: it can be picked up again. */
 export interface GameInProgress {
   id: string;
+  /** The game's code on the game site; the Rejoin link names it. */
+  code: string;
   opponent: string;
   match: 'bo1' | 'bo3';
   mode: PlayIntent['mode'];

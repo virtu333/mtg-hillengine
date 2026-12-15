@@ -592,7 +592,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       .filter((g) => g.status === 'started' && !g.filedAt && g.joiner && (sameName(g.host, me) || sameName(g.joiner, me)))
       .map((g) => ({ g, startedAt: g.startedAt ?? g.joinedAt ?? g.createdAt }))
       .filter(({ startedAt }) => msOf(startedAt) > cutoff)
-      .map(({ g, startedAt }) => ({ id: g.id, opponent: sameName(g.host, me) ? g.joiner! : g.host, match: g.match, mode: g.mode, assist: g.assist, startedAt }));
+      .map(({ g, startedAt }) => ({ id: g.id, code: g.code, opponent: sameName(g.host, me) ? g.joiner! : g.host, match: g.match, mode: g.mode, assist: g.assist, startedAt }));
     return c.json(games.sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
   });
   /** One game, whatever its state, for an invite link. */
@@ -1535,6 +1535,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const since = at - INTENT_HOURS * 3600_000;
     let best: { intent: PlayIntent; seat: number } | undefined;
     for (const intent of store.all<PlayIntent>('playIntents')) {
+      // A pick made to host or join a lobby game holds for that game only (lobbyPick, by its code),
+      // so a cancelled lobby game can't decide how some other game is filed.
+      if (intent.openGameId) continue;
       const t = Date.parse(intent.createdAt);
       if (t < since || t > at + 60_000) continue;
       const seat = rec.seats.findIndex((s) => s.player.toLowerCase() === intent.player.toLowerCase());
@@ -1547,12 +1550,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return { intent: best.intent, matches: !!picked && picked.hash === played[best.seat].hash && formatOfVersion(picked.id) === format };
   }
 
-  /** The lobby game a match was played in: the same game code (a record id starts with it), opened before the match. */
+  /**
+   * The lobby game a match was played in: the same game code (a record id starts with it), opened
+   * before the match. The code is the match's identity: the game server keeps a seat for a day
+   * after a player leaves, so a match can end long after it began, and it's looked up over all the
+   * time lobby games are kept rather than over the Play-pick window.
+   */
   function lobbyGameFor(rec: GameRecord): OpenGame | undefined {
     const code = rec.recordId.split('-')[0];
     if (!LOBBY_CODE.test(code)) return undefined;
     const at = Date.parse(rec.startedAt ?? now());
-    const since = at - INTENT_HOURS * 3600_000;
+    const since = at - LOBBY_KEEP_MS;
     return store.all<OpenGame>('openGames')
       .filter((g) => g.code === code && msOf(g.createdAt) >= since && msOf(g.createdAt) <= at + 60_000)
       .sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
@@ -1561,15 +1569,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * A lobby match is filed by its host's pick. It holds only if the host played the list they
    * hosted with and the joiner the list they joined with (when the joiner came through the lobby).
    */
-  function lobbyPick(rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: Pick<PlayIntent, 'mode' | 'questionId'>; matches: boolean } | undefined {
-    const g = lobbyGameFor(rec);
+  function lobbyPick(g: OpenGame | undefined, rec: GameRecord, format: string, played: [DeckVersion, DeckVersion]): { intent: Pick<PlayIntent, 'mode' | 'questionId'>; matches: boolean } | undefined {
     const hostSeat = g ? rec.seats.findIndex((s) => sameName(s.player, g.host)) : -1;
     if (!g || hostSeat < 0) return undefined;
     const joinSeat = 1 - hostSeat;
     const hashOf = (id?: string) => (id ? store.get<DeckVersion>('versions', id)?.hash : undefined);
     let matches = hashOf(g.versionId) === played[hostSeat].hash && formatOfVersion(g.versionId) === format;
     if (g.joinerVersionId && sameName(rec.seats[joinSeat]?.player, g.joiner)) matches &&= hashOf(g.joinerVersionId) === played[joinSeat].hash;
-    store.put('openGames', { ...g, status: g.status === 'open' ? 'started' : g.status, filedAt: g.filedAt ?? now() });
     return { intent: { mode: g.mode, questionId: g.questionId }, matches };
   }
 
@@ -1585,15 +1591,19 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (sessionId && !store.get('sessions', sessionId)) throw bad('Unknown sessionId.');
     if (sessionId) checkSessionFormat(sessionId, format);
     let pickTag: string | undefined;
+    const lobbyGame = lobbyGameFor(rec);
+    // The engine doesn't say when the match began; the lobby game does.
+    const startedAt = rec.startedAt ?? lobbyGame?.startedAt ?? now();
+    if (lobbyGame) store.put('openGames', { ...lobbyGame, status: lobbyGame.status === 'open' ? 'started' : lobbyGame.status, filedAt: lobbyGame.filedAt ?? now() });
     if (!sessionId && !existing) {
-      const date = (rec.startedAt ?? now()).slice(0, 10);
-      const pick = lobbyPick(rec, format, [a, b]) ?? intentFor(rec, format, [a, b]);
+      const date = startedAt.slice(0, 10);
+      const pick = lobbyPick(lobbyGame, rec, format, [a, b]) ?? intentFor(rec, format, [a, b]);
       const q = pick?.intent.mode === 'question' && pick.intent.questionId ? store.get<Question>('questions', pick.intent.questionId) : undefined;
       if (pick && !pick.matches) pickTag = 'not-the-picked-list';
       else if (pick?.intent.mode === 'counted') sessionId = countedSession(date, format).id;
       else if (q) sessionId = questionSession(q, date, format).id;
     }
-    if (!sessionId) sessionId = existing?.sessionId ?? engineSession((rec.startedAt ?? now()).slice(0, 10), format).id;
+    if (!sessionId) sessionId = existing?.sessionId ?? engineSession(startedAt.slice(0, 10), format).id;
     for (const s of rec.seats) {
       if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === s.player.toLowerCase())) store.put('players', { id: store.newId(), name: s.player, createdAt: now() });
     }

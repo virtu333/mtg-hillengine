@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api.ts';
+import { goToGame } from './launch.ts';
 import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
 import { Modal, Term, useApi, useToast } from './ui.tsx';
@@ -116,7 +117,7 @@ export function LobbyStrip() {
       <div className="lobby-strip">
         <span className="dot" aria-hidden="true" />
         <span className="grow"><b>Your game with {mine.opponent} isn't finished</b><span className="muted"> · {lobbySettings(mine)} · started {startedAgo(mine.startedAt)}</span></span>
-        <a className="btn small primary" href={`${meta.game.replace(/\/+$/, '')}/start?resume=1`}>Rejoin</a>
+        <a className="btn small primary" href={`${meta.game.replace(/\/+$/, '')}/start?resume=${encodeURIComponent(mine.code)}`}>Rejoin</a>
       </div>
     );
   }
@@ -206,9 +207,9 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     setBusy(true);
     try {
       const r = await api<{ url: string | null; recorded: boolean }>('/play', { body: { versionId: build.id, ...body } });
-      if (r.url && tab) tab.location.href = r.url; else tab?.close();
       after();
-      onClose();
+      // A blocked pop-up: this tab goes to the game instead.
+      if (goToGame(tab, r.url, window.location) !== 'here') onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
   const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists }, () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists }));
