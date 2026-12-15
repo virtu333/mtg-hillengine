@@ -33,9 +33,15 @@ export interface AssistFeatures {
   drawOdds: boolean;
   /** The hand-reading practice panel. */
   readPanel: boolean;
+  /**
+   * After the match, score the read panel's marks against the opponent's real
+   * hands at the time. Only once the match is over: between games of a match
+   * her hands stay hidden, as they would leak her list.
+   */
+  readCheckAfterMatch: boolean;
   /** Go back to an earlier point to try another line. */
   branching: boolean;
-  /** After the match, compare with what was hidden: hands, library order. */
+  /** After the match, look at everything that was hidden (both libraries in order, replay with all cards). */
   fullInfoAfterMatch: boolean;
 }
 
@@ -53,6 +59,7 @@ export function assistFeatures(mode: AssistMode, rehearsalMemoryAids = false): A
         opponentHistory: rehearsalMemoryAids,
         drawOdds: false,
         readPanel: false,
+        readCheckAfterMatch: false,
         branching: false,
         fullInfoAfterMatch: false,
       };
@@ -63,6 +70,7 @@ export function assistFeatures(mode: AssistMode, rehearsalMemoryAids = false): A
         opponentHistory: true,
         drawOdds: true,
         readPanel: true,
+        readCheckAfterMatch: true,
         branching: true,
         fullInfoAfterMatch: true,
       };
@@ -74,6 +82,7 @@ export function assistFeatures(mode: AssistMode, rehearsalMemoryAids = false): A
         opponentHistory: true,
         drawOdds: true,
         readPanel: true,
+        readCheckAfterMatch: true,
         branching: false,
         fullInfoAfterMatch: false,
       };

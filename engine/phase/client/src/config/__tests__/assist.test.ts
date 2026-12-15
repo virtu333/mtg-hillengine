@@ -22,7 +22,7 @@ describe("assistance modes", () => {
     const r = assistFeatures("Rehearsal");
     expect(r).toEqual({
       takebacks: false, knownCards: false, opponentHistory: false, drawOdds: false,
-      readPanel: false, branching: false, fullInfoAfterMatch: false,
+      readPanel: false, readCheckAfterMatch: false, branching: false, fullInfoAfterMatch: false,
     });
     // A player may keep their own notes, as at a paper event: memory aids only.
     const notes = assistFeatures("Rehearsal", true);
@@ -34,6 +34,8 @@ describe("assistance modes", () => {
     const practice = assistFeatures("Practice");
     const review = assistFeatures("Review");
     expect(practice.knownCards && practice.drawOdds && practice.readPanel && practice.takebacks).toBe(true);
+    // The read panel's after-match check against her real hands comes with the panel.
+    expect(practice.readCheckAfterMatch && review.readCheckAfterMatch).toBe(true);
     expect(practice.branching || practice.fullInfoAfterMatch).toBe(false);
     expect(review.branching && review.fullInfoAfterMatch).toBe(true);
   });
