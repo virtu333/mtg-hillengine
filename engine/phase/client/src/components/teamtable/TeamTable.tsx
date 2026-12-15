@@ -1,6 +1,6 @@
 import "./teamTable.css";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { AssistMode, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
@@ -22,6 +22,10 @@ import { CardDetail } from "./CardDetail.tsx";
 import { Hand, HandDropZone, OpponentHand } from "./Hand.tsx";
 import { RevealReceipt } from "./RevealReceipt.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
+import { BoardBackdrop } from "./board/BoardBackdrop.tsx";
+import { BoardMenuItems } from "./board/BoardMenuItems.tsx";
+import { boardById } from "./board/boards.ts";
+import { useBoardPrefs } from "./board/boardPrefs.ts";
 import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
 import { useMotionLevel } from "./motion/prefs.ts";
 import { TableMotion } from "./motion/TableMotion.tsx";
@@ -127,6 +131,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
+  const board = boardById(useBoardPrefs((s) => s.board));
   useFullControlPerTurn();
   useLogClosedByDefault();
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
@@ -249,11 +254,12 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   const motionLevel = useMotionLevel();
   const acting = display.actors;
 
-  if (!gameState) return <div ref={ref} className="tt" />;
+  if (!gameState) return <div ref={ref} className="tt" data-board={board.id} style={board.vars as CSSProperties} />;
 
   return (
     // Card-state effects (a leaving card's glint, a hexproof sheen) hold still below full motion.
-    <div ref={ref} className="tt" data-team-table="" data-motion={motionLevel}>
+    <div ref={ref} className="tt" data-team-table="" data-motion={motionLevel} data-board={board.id} style={board.vars as CSSProperties}>
+      <BoardBackdrop board={board.id} scale={stage.scale} stageLeft={rail * stage.scale} stageWidth={stage.width * stage.scale} />
       {readOpen && (
         <div className="tt-read-dock" style={{ height: stage.height, transform: `scale(${stage.scale})` }}>
           <ReadRail opponent={opponent} me={me} oppName={oppName} height={stage.height} />
@@ -326,6 +332,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
               </button>
             )}
             <MotionMenuItems />
+            <BoardMenuItems />
             {canReport() && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
                 Report a problem <span className="tt-mk">!</span>
