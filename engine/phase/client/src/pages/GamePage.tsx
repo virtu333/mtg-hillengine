@@ -566,10 +566,13 @@ export function GamePage() {
       case "conceded":
         // If WE conceded, navigate to menu immediately. Not in a best-of-three:
         // conceding a game there leads to sideboarding or the match result,
-        // which the server sends as ordinary state.
+        // which the server sends as ordinary state. Not on the team table
+        // either (mtg-hillengine fork): its result screen carries the game's
+        // notes and the mulligan notes, so the conceder stays for the result.
         if (
           event.player === useMultiplayerStore.getState().activePlayerId
           && useGameStore.getState().gameState?.match_config?.match_type !== "Bo3"
+          && !isTeamTableEnabled()
         ) {
           hasConcededRef.current = true;
           clearPromptOverlayState();

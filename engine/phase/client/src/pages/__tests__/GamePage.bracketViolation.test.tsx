@@ -571,6 +571,32 @@ describe("GamePage — cEDH bracket-violation blocking modal", () => {
     }
   });
 
+  // Mulligan thread 2026-12-15: a best-of-one conceder went straight home and
+  // never saw the result screen's game notes or mulligan notes.
+  it("keeps a best-of-one conceder on the team table for the result", () => {
+    const config = window as unknown as { __PHASE_CONFIG__?: Record<string, string> };
+    config.__PHASE_CONFIG__ = { teamMode: "1" };
+    setTeamTableChoice("new");
+    mockMultiplayerState.activePlayerId = 0;
+    try {
+      storeOverrides.gameState = gameStateFactory.withPlayers(0, 1).priority(0).build();
+      renderGamePage("/game/test-game-123?mode=host");
+      act(() => {
+        capturedOnWsEvent?.({ type: "conceded", player: 0 });
+      });
+      expect(screen.queryByText("Home")).toBeNull();
+      act(() => {
+        capturedOnWsEvent?.({ type: "gameOver", winner: 1, reason: "conceded" });
+      });
+      expect(mockSetGameState).toHaveBeenCalledWith({ waitingFor: { type: "GameOver", data: { winner: 1 } } });
+    } finally {
+      mockMultiplayerState.activePlayerId = null;
+      cleanup();
+      delete config.__PHASE_CONFIG__;
+      localStorage.removeItem("phase-team-table");
+    }
+  });
+
   // CR 104.3a: conceding loses the game. A best-of-three against a bot goes
   // on to sideboarding, so Concede asks which one is meant and a conceded
   // game keeps the player at the table.
