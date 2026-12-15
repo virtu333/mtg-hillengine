@@ -28,7 +28,7 @@ pub fn life_value(life: i32) -> f64 {
 
 /// Worth of the mana a player has developed: lands, plus other permanents
 /// that make mana at a discount.
-fn mana_value(sources: f64) -> f64 {
+pub(crate) fn mana_value(sources: f64) -> f64 {
     const TABLE: [f64; 9] = [0.0, 3.0, 6.0, 8.8, 11.3, 13.3, 14.8, 15.8, 16.5];
     let n = sources.max(0.0);
     let i = n.floor() as usize;
@@ -194,7 +194,7 @@ fn hand_value(state: &GameState, me: PlayerId, hand: &[ObjId], lands: u32) -> f6
 /// worth a third of what it would be on the battlefield or in hand, less
 /// the further the card that digs is from castable. A graveyard is not
 /// hidden, so both sides are read alike.
-fn graveyard_value(state: &GameState, me: PlayerId, lands: u32) -> f64 {
+pub(crate) fn graveyard_value(state: &GameState, me: PlayerId, lands: u32) -> f64 {
     let player = state.player(me);
     let mut total = 0.0;
     for id in &player.graveyard {

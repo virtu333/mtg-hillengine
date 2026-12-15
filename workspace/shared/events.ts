@@ -163,6 +163,7 @@ export interface FocusRow {
   games: number;
   wins: number;
   losses: number;
+  draws: number;
 }
 
 export interface EventPlan {
@@ -197,7 +198,9 @@ export function eventPlan(
     let i = 0;
     const spans: [string, string][] = [];
     let open: string | undefined;
-    for (let t = window.from; t <= until; t = addDays(t, 1)) {
+    // A deck can't be a focus deck before it existed.
+    const born = day(d.createdAt);
+    for (let t = born > window.from ? born : window.from; t <= until; t = addDays(t, 1)) {
       while (i < mine.length && day(mine[i].at) <= t) { state = mine[i].focus; i++; }
       if (state && !open) open = t;
       if (!state && open) { spans.push([open, addDays(t, -1)]); open = undefined; }
@@ -205,7 +208,7 @@ export function eventPlan(
     if (open) spans.push([open, until]);
     const now = isFocus(d);
     if (!spans.length && !(now && until < window.to)) continue;
-    rows.push({ deckId: d.id, name: d.name, spans, now, games: 0, wins: 0, losses: 0 });
+    rows.push({ deckId: d.id, name: d.name, spans, now, games: 0, wins: 0, losses: 0, draws: 0 });
   }
 
   const byDeck = new Map(rows.map((r) => [r.deckId, r]));
@@ -227,7 +230,8 @@ export function eventPlan(
       if (!row) continue;
       for (const g of m.games) {
         row.games++;
-        if (g.winner === side) row.wins++;
+        if (g.winner === 'draw') row.draws++;
+        else if (g.winner === side) row.wins++;
         else if (g.winner) row.losses++;
       }
     }
@@ -244,6 +248,13 @@ export function eventPlan(
  * Big North American events, from the organisers' announcements (checked 2026-12-15).
  * RC main events need an invite; the convention around them is open.
  */
+/** The variant a pilot's list for an event lives on: "St. Louis · Ana". Variant names stop at 40 characters. */
+export function eventVariant(eventName: string, pilot: string): string {
+  const short = eventName.replace(/^SCG CON\s+/i, '').replace(/^Magic Spotlight:?\s*/i, 'Spotlight ').trim();
+  const tail = ` · ${pilot.trim()}`;
+  return short.slice(0, Math.max(8, 40 - tail.length)).trim() + tail.slice(0, 40);
+}
+
 export const EVENT_SEED: Omit<TourEvent, 'id' | 'people' | 'createdAt' | 'updatedAt'>[] = [
   // Spotlight Series (open, two days) and Regional Championships in North America.
   { seedKey: 'scgcon-minneapolis-2027', name: 'Magic Spotlight: Star Trek', start: '2027-01-09', end: '2027-01-10', time: '9:00 AM', kind: 'national', format: 'limited', place: 'SCG CON, Minneapolis, MN', entry: 'open', notes: 'Sealed, then two drafts on day 2. $100. Top 8 get Pro Tour invites.', link: 'https://scgcon.starcitygames.com/event/scg-con-minneapolis-2027/' },

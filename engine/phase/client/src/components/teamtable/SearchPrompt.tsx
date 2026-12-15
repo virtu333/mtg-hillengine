@@ -8,6 +8,7 @@ import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getOpponentDisplayName } from "../../stores/multiplayerStore.ts";
 import { searchChoiceAllowsPartialFind, searchChoiceSubtitle } from "../modal/cardChoice/shared.tsx";
+import { PromptPeekBar, SeeTableButton, resolvingSourceName, usePromptPeek } from "./PromptPeek.tsx";
 import { TableCard } from "./TableCard.tsx";
 
 const POSITION = ["Top", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"];
@@ -49,6 +50,8 @@ export function SearchPrompt() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the prompt's identity is its count and cards
   const cards = useMemo(() => prompt?.data.cards ?? [], [key]);
 
+  const sourceName = useGameStore((s) => resolvingSourceName(s.gameState));
+  const [peeking, setPeeking] = usePromptPeek(key);
   const [picked, setPicked] = useState<ObjectId[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [sent, setSent] = useState(false);
@@ -103,12 +106,15 @@ export function SearchPrompt() {
   // library (Bribery, Praetor's Grasp) is named as theirs.
   const owner = data.library_owner ?? data.player;
   const whose = owner === data.player ? "your" : `${getOpponentDisplayName(owner)}'s`;
-  const title = `Search ${whose} library`;
+  const title = sourceName ? `${sourceName}: search ${whose} library` : `Search ${whose} library`;
+
+  if (peeking) return <PromptPeekBar title={title} onBack={() => setPeeking(false)} />;
 
   return (
     <div className="tt-scrim" role="dialog" aria-label={title}>
       <div className="tt-dig">
         <span className="tt-dig-title">{title}</span>
+        <SeeTableButton onClick={() => setPeeking(true)} />
         <span className="tt-dig-sub">{searchChoiceSubtitle(data, t)}</span>
         <div className="tt-find">
           {groups.length === 0 && <span className="tt-dig-sub">{`Nothing in ${whose} library matches.`}</span>}

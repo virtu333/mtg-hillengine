@@ -244,9 +244,12 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
     x += widths[i] + gap;
   });
   const movedAt = useMovedAt(placed);
+  // Overlapping cards stack left over right, so each card's right edge (P/T,
+  // counters) shows from under its neighbour.
+  const layer = (i: number): React.CSSProperties | undefined => (gap < 0 ? { zIndex: slots.length - i } : undefined);
   return (
-    <div className="tt-row" style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
-      {slots.map((slot) => {
+    <div className={gap < 0 ? "tt-row tt-crowd" : "tt-row"} style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
+      {slots.map((slot, i) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} size={size} />;
         const { marks, chip } = marksFor(slot.memberIds);
         const lasting = objectMarks(slot.memberIds[0]);
@@ -263,6 +266,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
             tags={lasting.tags}
             note={lasting.notes}
             movedAt={movedAt.get(aimKey(slot))}
+            style={attached.length === 0 ? layer(i) : undefined}
             repeatable={slot.count > 1}
             onClick={() => {
               // A pile acts through the first member the prompt accepts.
@@ -282,7 +286,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
         );
         if (attached.length === 0) return host;
         return (
-          <div key={slot.memberIds[0]} className="tt-host">
+          <div key={slot.memberIds[0]} className="tt-host" style={layer(i)}>
             {attached.map((att, i) => {
               const offset = (attached.length - i) * ATTACH_PEEK;
               const m = marksFor([att.id]);

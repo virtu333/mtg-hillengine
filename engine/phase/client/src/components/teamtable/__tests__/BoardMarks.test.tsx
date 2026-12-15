@@ -1,0 +1,130 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { ChosenAttribute, GameObject, GameState, WaitingFor } from "../../../adapter/types.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
+import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
+import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
+import { BattlefieldSide } from "../Battlefield.tsx";
+import { buildObjectMarks, chosenAttributeText, marksSignature } from "../objectMarks.ts";
+
+const priority = { type: "Priority", data: { player: 0 } } as unknown as WaitingFor;
+
+function land(id: number, name: string, chosen: ChosenAttribute[] = []): GameObject {
+  return buildGameObject({
+    id,
+    card_id: id,
+    name,
+    zone: "Battlefield",
+    controller: 0,
+    owner: 0,
+    card_types: { supertypes: [], core_types: ["Land"], subtypes: [] },
+    chosen_attributes: chosen,
+  }) as GameObject;
+}
+
+function board(objects: GameObject[]): GameState {
+  const state = buildGameState({
+    players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+    waiting_for: priority,
+    objects: Object.fromEntries(objects.map((o) => [o.id, o])),
+    battlefield: objects.map((o) => o.id),
+  });
+  useGameStore.setState({ gameMode: "online", gameState: state, waitingFor: priority, legalActions: [] });
+  return state;
+}
+
+afterEach(() => {
+  cleanup();
+  useGameStore.setState({ gameState: null, waitingFor: null });
+});
+
+describe("team table: chosen values on permanents", () => {
+  it("draws each Passage's land type and keeps different types in different piles", () => {
+    board([
+      land(1, "Multiversal Passage", [{ type: "BasicLandType", value: "Island" }]),
+      land(2, "Multiversal Passage", [{ type: "BasicLandType", value: "Swamp" }]),
+      land(3, "Multiversal Passage", [{ type: "BasicLandType", value: "Island" }]),
+    ]);
+    render(<BattlefieldSide playerId={0} near stageWidth={1600} sideInset={200} />);
+    expect(screen.getByText("Island")).toBeInTheDocument();
+    expect(screen.getByText("Swamp")).toBeInTheDocument();
+    // Two Islands share a pile; the Swamp stands alone.
+    expect(screen.getByText("×2")).toBeInTheDocument();
+  });
+
+  it("names a creature type, a card name and a player plainly", () => {
+    expect(chosenAttributeText({ type: "CreatureType", value: "Elf" })?.tag).toBe("Elf");
+    expect(chosenAttributeText({ type: "CardName", value: "Urza's Saga" })).toEqual({
+      tag: "Named: Urza's Saga",
+      note: "Chosen name: Urza's Saga.",
+    });
+    expect(chosenAttributeText({ type: "TwoColors", value: ["White", "Blue"] })?.tag).toBe("White/Blue");
+  });
+
+  it("splits marks by signature", () => {
+    const state = board([
+      land(1, "Cavern of Souls", [{ type: "CreatureType", value: "Elf" }]),
+      land(2, "Cavern of Souls", [{ type: "CreatureType", value: "Human" }]),
+    ]);
+    const marks = buildObjectMarks(state);
+    expect(marks.get(1)?.notes).toEqual(["Chosen creature type: Elf."]);
+    expect(marksSignature(marks.get(1)!)).not.toBe(marksSignature(marks.get(2)!));
+  });
+});
+
+describe("team table: copies, prepared spells and linked exile", () => {
+  it("marks token copies, copies, a prepared creature and cards exiled with a permanent", () => {
+    const tokenCopy = { ...land(1, "Llanowar Elves"), is_token: true, display_source: "Card" } as GameObject;
+    const plainToken = { ...land(2, "Treasure"), is_token: true, display_source: "Token" } as GameObject;
+    const clone = land(3, "Sage of the Skies");
+    const cultivator = { ...land(4, "Carnivorous Cultivator"), prepared: true } as GameObject;
+    const enroot = buildGameObject({ id: 5, name: "Enroot", zone: "Exile", prepared_copy_source: 4 }) as GameObject;
+    const seamRip = land(6, "Seam Rip");
+    const bolt = buildGameObject({ id: 7, name: "Lightning Bolt", zone: "Exile" }) as GameObject;
+    const hidden = buildGameObject({ id: 8, name: "Hidden Card", zone: "Exile", face_down: true }) as GameObject;
+    const state = buildGameState({
+      players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+      objects: Object.fromEntries([tokenCopy, plainToken, clone, cultivator, enroot, seamRip, bolt, hidden].map((o) => [o.id, o])),
+      battlefield: [1, 2, 3, 4, 6],
+      derived: { copied_permanents: [3], linked_exile_ids: { "6": [7, 8] } } as GameState["derived"],
+    });
+    const marks = buildObjectMarks(state);
+    expect(marks.get(1)?.tags).toEqual(["Token"]);
+    expect(marks.get(2)).toBeUndefined();
+    expect(marks.get(3)?.tags).toEqual(["Copy"]);
+    expect(marks.get(4)?.tags).toEqual(["Prepared"]);
+    expect(marks.get(4)?.notes[0]).toMatch(/Enroot/);
+    expect(marks.get(6)?.tags).toEqual(["Exiled: 2 cards"]);
+    expect(marks.get(6)?.notes).toEqual(["Exiled with this: Lightning Bolt, a face-down card."]);
+  });
+});
+
+describe("team table: telling same-named attackers apart", () => {
+  it("numbers attackers that share a name and names the blockers", async () => {
+    const { renderHook } = await import("@testing-library/react");
+    const { useCombatMarks, attackerNumber } = await import("../Combat.tsx");
+    const elf = (id: number) => buildGameObject({ id, name: "Llanowar Elves", zone: "Battlefield", controller: 0 }) as GameObject;
+    const vampire = buildGameObject({ id: 9, name: "Salt Vampire", zone: "Battlefield", controller: 1 }) as GameObject;
+    const bear = buildGameObject({ id: 4, name: "Grizzly Bears", zone: "Battlefield", controller: 0 }) as GameObject;
+    const attack = (id: number) => ({ object_id: id, defending_player: 1, attack_target: { type: "Player", data: 1 }, blocked: id === 2 });
+    const state = buildGameState({
+      players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+      waiting_for: priority,
+      objects: { 1: elf(1), 2: elf(2), 3: elf(3), 4: bear, 9: vampire },
+      battlefield: [1, 2, 3, 4, 9],
+      combat: {
+        attackers: [attack(1), attack(2), attack(3), attack(4)],
+        blocker_assignments: { "2": [9] },
+        blocker_to_attacker: { "9": [2] },
+      } as unknown as GameState["combat"],
+    });
+    useGameStore.setState({ gameMode: "online", gameState: state, waitingFor: priority, legalActions: [] });
+    expect(attackerNumber(state, 2)).toBe("#2");
+    expect(attackerNumber(state, 4)).toBe("");
+    const { result } = renderHook(() => useCombatMarks());
+    expect(result.current(2, true).chip).toBe("#2 · Blocked by Salt Vampire");
+    expect(result.current(9, false).chip).toBe("Blocks Llanowar Elves #2");
+    expect(result.current(4, true).chip).toBeNull();
+  });
+});

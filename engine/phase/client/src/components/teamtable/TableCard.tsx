@@ -1,10 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
-import type { GameObject, Keyword, ObjectId } from "../../adapter/types.ts";
+import type { GameObject, Keyword, ManaCost, ObjectId } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { ManaCostSymbols } from "../mana/ManaCostSymbols.tsx";
 import { computePTDisplay, formatCounterType, shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
 import { getKeywordDisplayText, isGrantedKeyword, sortKeywords } from "../../viewmodel/keywordProps.ts";
 import { CardFace } from "./CardFace.tsx";
+import { blockedNote } from "./cardNotes.ts";
 import { movedTooRecently } from "./settle.ts";
 import { useTableStore } from "./tableStore.ts";
 
@@ -84,6 +86,8 @@ interface TableCardProps {
   tags?: readonly string[];
   /** Extra preview lines (how auto-pay would pay, why it can't be cast…). */
   note?: string[];
+  /** What casting it costs now, when that isn't the printed cost (hand cards). */
+  cost?: ManaCost | null;
   /** Hide P/T and counters (hand, stack, viewers). */
   bare?: boolean;
   selected?: boolean;
@@ -134,6 +138,7 @@ export const TableCard = memo(function TableCard({
   chip,
   tags,
   note,
+  cost,
   bare = false,
   selected = false,
   faceSize = "small",
@@ -160,7 +165,9 @@ export const TableCard = memo(function TableCard({
 
   const onEnter = useCallback(() => {
     const gainedLine = gained.length ? [`Has ${gained.join(", ")} (not printed on the card).`] : [];
-    peek(obj.id, [...statNote(obj), ...gainedLine, ...(note ?? [])]);
+    const store = useGameStore.getState();
+    const blocked = blockedNote(obj, store.gameState?.objects, store.activationBlockReasons[String(obj.id)]);
+    peek(obj.id, [...statNote(obj), ...gainedLine, ...blocked, ...(note ?? [])]);
     onHoverChange?.(obj.id, true);
   }, [peek, obj, note, gained, onHoverChange]);
   const onLeave = useCallback(() => {
@@ -239,6 +246,11 @@ export const TableCard = memo(function TableCard({
         </span>
       )}
       {chip && <span className="tt-chip">{chip}</span>}
+      {cost && (
+        <span className="tt-cost">
+          <ManaCostSymbols cost={cost} size="xs" />
+        </span>
+      )}
       {count > 1 && <span className="tt-cnt">×{count}</span>}
     </button>
   );

@@ -80,7 +80,8 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
 
   if (rows.length === 0 && !showResolving) return null;
 
-  const summary = choiceSummary(waitingFor);
+  // The player making the choice has the prompt; the line is for the seat that waits.
+  const summary = canAct ? null : choiceSummary(waitingFor);
 
   return (
     <div className="tt-stack" style={{ top, maxHeight: STAGE_H - top - BOTTOM_CLEAR }} aria-label="Stack">

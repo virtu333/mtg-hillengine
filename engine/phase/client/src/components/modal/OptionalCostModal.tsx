@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import type { GameAction, WaitingFor } from "../../adapter/types.ts";
+import { useGameStore } from "../../stores/gameStore.ts";
 import { additionalCostChoices } from "../../viewmodel/costLabel.ts";
 import { ChoiceModal } from "./ChoiceModal.tsx";
 
@@ -68,8 +69,13 @@ export function OptionalCostModalContent({
         }
       : additionalCostChoices(cost, times_kicked, origin);
   // Mandatory Choice costs (e.g. "discard a card or pay 3 life") require
-  // picking one — no abort allowed. All other costs allow aborting the cast.
+  // picking one of the two, but the cast itself can still be abandoned while
+  // the engine offers CancelCast (CR 601.2: until the cast is finished).
   const isMandatoryChoice = cost.type === "Choice";
+  const cancelLegal = useGameStore((s) =>
+    s.legalActions.some((action) => action.type === "CancelCast"),
+  );
+  const canCancel = !isMandatoryChoice || cancelLegal;
 
   return (
     <ChoiceModal
@@ -83,7 +89,7 @@ export function OptionalCostModalContent({
         }
         dispatch({ type: "DecideOptionalCost", data: { index } });
       }}
-      onClose={isMandatoryChoice ? undefined : () => dispatch({ type: "CancelCast" })}
+      onClose={canCancel ? () => dispatch({ type: "CancelCast" }) : undefined}
     />
   );
 }

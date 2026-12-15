@@ -91,6 +91,7 @@ fn hideaway_trigger(n: u32) -> TriggerDefinition {
             rest_order: crate::types::ability::DigRestOrder::Random,
             // CR 701.20e: the cards are looked at privately, not revealed.
             reveal: false,
+            reveal_kept_only: false,
             enter_tapped: false,
             enters_attacking: false,
             source: DigSource::Library,

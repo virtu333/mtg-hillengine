@@ -19,14 +19,14 @@ use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::GameState;
 
-use crate::search::{Config, Scoring, Skilled};
+use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLI, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITC, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
-/// letters, then `:N`, then `@FILE`.
+/// letters, then `:N`, then `+FILE`, then `@FILE`.
 fn skilled(name: &str) -> Option<Config> {
     let mut rest = name.strip_prefix("skilled")?;
     let mut cfg = Config::default();
@@ -56,16 +56,21 @@ fn skilled(name: &str) -> Option<Config> {
         } else if let Some(r) = rest.strip_prefix("-no") {
             // No lookahead at the kinds named by letters: Attacks, Blocks,
             // Priority (what to cast), Lands, Inner choices (targets, modes).
-            let letters = r.chars().take_while(|c| "ABPLI".contains(*c)).count();
+            let letters = r.chars().take_while(|c| "ABPLITC".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
             for c in r[..letters].chars() {
+                if c == 'C' {
+                    cfg.cards = Cards::Rules;
+                    continue;
+                }
                 cfg.skip |= match c {
                     'A' => crate::search::SKIP_ATTACKS,
                     'B' => crate::search::SKIP_BLOCKS,
                     'P' => crate::search::SKIP_PRIORITY,
                     'L' => crate::search::SKIP_LANDS,
+                    'T' => crate::search::SKIP_THEN,
                     _ => crate::search::SKIP_INNER,
                 };
             }
@@ -78,6 +83,16 @@ fn skilled(name: &str) -> Option<Config> {
         let digits = r.chars().take_while(char::is_ascii_digit).count();
         cfg.samples = r[..digits].parse().ok().filter(|k| *k >= 1)?;
         rest = &r[digits..];
+    }
+    if let Some(r) = rest.strip_prefix('+') {
+        // The file's name runs to the first `@`, so it can't hold one.
+        // With `-noC` the name asks for two things at once.
+        let end = r.find('@').unwrap_or(r.len());
+        if end == 0 || cfg.cards == Cards::Rules {
+            return None;
+        }
+        cfg.cards = Cards::File(crate::value::intern(&r[..end]));
+        rest = &r[end..];
     }
     if let Some(path) = rest.strip_prefix('@') {
         cfg.scoring = Scoring::File(crate::value::intern(path));
@@ -100,6 +115,11 @@ fn skilled(name: &str) -> Option<Config> {
 /// not for studies. `skilled-no` with letters leaves kinds of decision to
 /// the policy alone: `A` attacks, `B` blocks, `P` what to cast or
 /// activate, `L` which land, `I` targets and modes (`skilled-noAB`).
+/// `T` is not a kind of decision: it takes away the "this play, then
+/// keep the mana open" options, so holding is all or nothing again.
+/// `C` has the rules choose cards (Stock Up, Duress, scry, discards) and
+/// not the shipped strategic model; `+FILE` has the strategic model in
+/// FILE choose them (`skilled+cards.tsv@score.tsv`).
 /// `skilled-nest` has the imagined opponent look ahead too on its own
 /// turn (two deals), `skilled-nestall` also at its responses on the
 /// pilot's turn, and `skilled-nestboth` has the pilot's own later
@@ -125,9 +145,17 @@ pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
         return Err(format!("unknown pilot {name}; use one of {NAMES}"));
     }
     if name.starts_with("skilled")
-        && let Some(Scoring::File(path)) = skilled(name).map(|cfg| cfg.scoring)
+        && let Some(cfg) = skilled(name)
     {
-        crate::value::check_file(path, pool).map_err(|e| format!("pilot {name}: {e}"))?;
+        if let Scoring::File(path) = cfg.scoring {
+            crate::value::check_file(path, pool).map_err(|e| format!("pilot {name}: {e}"))?;
+        }
+        if let Cards::File(path) = cfg.cards {
+            crate::value::check_file(path, pool).map_err(|e| format!("pilot {name}: {e}"))?;
+            if crate::value::from_file(path, pool).and_then(crate::value::Model::strat).is_none() {
+                return Err(format!("pilot {name}: {path} is not a strategic model (first line \"{}\")", crate::strat::HEADER));
+            }
+        }
     }
     Ok(())
 }

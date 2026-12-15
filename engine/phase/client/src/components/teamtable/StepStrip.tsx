@@ -120,7 +120,9 @@ export function StopsEditor({ opponentName, top }: { opponentName: string; top: 
       {row(false)}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 6, gap: 16 }}>
         <span style={{ fontSize: 12, color: "var(--tt-muted)" }}>
-          {fixedStops ? `You always stop when ${opponentName} casts or activates something.` : ""}
+          {fixedStops
+            ? `You always stop when ${opponentName} casts, activates or triggers something. Your own spells and triggers pass on; press H to stop at your next priority.`
+            : ""}
         </span>
         <button
           type="button"

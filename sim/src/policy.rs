@@ -18,6 +18,7 @@ use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::{Characteristics, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
+use crate::cards;
 use crate::eval;
 use crate::profile::{self as pf, Entry, Profile};
 
@@ -66,6 +67,8 @@ pub struct Policy {
     /// The turn on which this player keeps its mana for the opponent's
     /// turn: nothing is cast at sorcery speed.
     pub hold_turn: u32,
+    /// A strategic model to choose cards by (`cards`); the rules without.
+    pub cards: Option<&'static crate::strat::Model>,
 }
 
 /// The combat damage a creature deals over a combat: twice its power
@@ -279,7 +282,7 @@ pub fn lands_of(state: &GameState, p: PlayerId) -> (u32, u32) {
 /// total of spell costs that fits, so two two-drops fill four mana beside
 /// a three-drop (a stand-in for a real payment check; colours are not
 /// read).
-fn best_use(state: &GameState, me: PlayerId, hand: &[ObjId], mana: u32) -> u32 {
+pub(crate) fn best_use(state: &GameState, me: PlayerId, hand: &[ObjId], mana: u32) -> u32 {
     let mana = mana.min(63);
     let fits = u64::MAX >> (63 - mana);
     // The totals some of the spells add up to, as a bit set.
@@ -711,14 +714,14 @@ impl Policy {
                 }
                 _ => f64::NEG_INFINITY,
             }),
-            DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => Self::discard(state, d),
+            DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => self.cards.and_then(|m| cards::discard(m, state, d)).unwrap_or_else(|| Self::discard(state, d)),
             DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => best_by(d, |_, c| match c {
                 Choice::Sacrifice(id) => -eval::permanent_value(state, *id) - if state.def_of(*id).is_some_and(CardDef::is_land) { 3.0 } else { 0.0 },
                 _ => f64::NEG_INFINITY,
             }),
-            DecisionKind::ChooseCard => Self::choose_card(state, d),
-            DecisionKind::Scry { .. } | DecisionKind::Surveil { .. } => Self::scry(state, d),
-            DecisionKind::SearchLibrary => Self::search_library(state, d),
+            DecisionKind::ChooseCard => self.cards.and_then(|m| cards::choose_card(m, state, d)).unwrap_or_else(|| Self::choose_card(state, d)),
+            DecisionKind::Scry { .. } | DecisionKind::Surveil { .. } => self.cards.and_then(|m| cards::scry(m, state, d)).unwrap_or_else(|| Self::scry(state, d)),
+            DecisionKind::SearchLibrary => self.search(state, d),
             DecisionKind::YouMay { def } => Self::you_may(state, d, state.pool.get(def)),
             DecisionKind::ChooseX { spell } => Self::choose_x(state, d, spell),
             DecisionKind::ChooseType => Self::choose_type(state, d),
@@ -2054,7 +2057,20 @@ impl Policy {
             .unwrap_or(0)
     }
 
-    fn search_library(state: &GameState, d: &Decision) -> ChoiceId {
+    /// A card from a search: by the strategic model when there is one and
+    /// the card goes to the hand. Which land, the rules say: they know the
+    /// colours.
+    fn search(&self, state: &GameState, d: &Decision) -> ChoiceId {
+        match self.cards.and_then(|m| cards::search(m, state, d)) {
+            Some((pick, false)) => pick,
+            Some((_, true)) => Self::search_library(state, d, true),
+            None => Self::search_library(state, d, false),
+        }
+    }
+
+    /// The rules' pick from a search; with `a_land`, their pick among the
+    /// lands on offer.
+    fn search_library(state: &GameState, d: &Decision, a_land: bool) -> ChoiceId {
         let me = d.player;
         let missing = Self::missing_colors(state, me);
         let (lands, _) = lands_of(state, me);
@@ -2069,6 +2085,9 @@ impl Policy {
         best_by(d, |_, c| match c {
             Choice::Target(Target::Object(id)) => {
                 let Some(def) = state.def_of(*id) else { return 0.0 };
+                if a_land && !def.is_land() {
+                    return f64::NEG_INFINITY;
+                }
                 if to_graveyard && !def.is_land() {
                     let mv = def.mana_cost.mana_value();
                     return if def.is_creature() && mv <= 4 { 10.0 + f64::from(mv) } else { 1.0 };

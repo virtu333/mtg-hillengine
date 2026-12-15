@@ -5,6 +5,7 @@ import { tableOwnsPrompt } from "../../config/teamTable.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { PromptPeekBar, SeeTableButton, resolvingSourceName, usePromptPeek } from "./PromptPeek.tsx";
 import { TableCard } from "./TableCard.tsx";
 
 const POSITION = ["Top", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"];
@@ -39,6 +40,8 @@ export function LibraryPrompt() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the prompt's identity is its type and cards
   const cards = useMemo(() => prompt?.data.cards ?? [], [key]);
 
+  const sourceName = useGameStore((s) => resolvingSourceName(s.gameState));
+  const [peeking, setPeeking] = usePromptPeek(key);
   const [order, setOrder] = useState<ObjectId[]>(cards);
   const [away, setAway] = useState<ReadonlySet<ObjectId>>(new Set());
   const [sent, setSent] = useState(false);
@@ -58,7 +61,8 @@ export function LibraryPrompt() {
   const bottom = order.filter((id) => away.has(id));
   // Surveil's other pile is the graveyard, which has no order to choose.
   const orderBottom = !surveil && bottom.length > 1;
-  const title = `${surveil ? "Surveil" : "Scry"} ${cards.length}`;
+  const verb = `${surveil ? "Surveil" : "Scry"} ${cards.length}`;
+  const title = sourceName ? `${sourceName}: ${verb.toLowerCase()}` : verb;
 
   const toggle = (id: ObjectId, toAway: boolean) => {
     const next = new Set(away);
@@ -90,10 +94,13 @@ export function LibraryPrompt() {
 
   const size = cards.length > 3 ? "lg" : "xl";
 
+  if (peeking) return <PromptPeekBar title={title} onBack={() => setPeeking(false)} />;
+
   return (
     <div className="tt-scrim" role="dialog" aria-label={title}>
       <div className="tt-dig">
         <span className="tt-dig-title">{title}</span>
+        <SeeTableButton onClick={() => setPeeking(true)} />
         <div className="tt-dig-cards">
           {order.map((id) => {
             const obj: GameObject | undefined = objects[id];

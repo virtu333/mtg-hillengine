@@ -3848,6 +3848,44 @@ pub fn resolve_remove(
         _ => (Some(CounterType::Plus1Plus1), 1, EffectScope::Single),
     };
 
+    // CR 608.2d: "remove a counter from [object]" names no kind, so when the
+    // object has more than one kind the controller chooses which to remove
+    // (Leatherhead, Swamp Stalker: +1/+1 or hexproof). A removal that takes
+    // every counter there leaves nothing to choose.
+    if counter_type.is_none() && raw_count > 0 && scope == EffectScope::Single {
+        if let [object_id] = counter_removal_targets(state, ability).as_slice() {
+            let available: Vec<(CounterType, u32)> = state
+                .objects
+                .get(object_id)
+                .map(|obj| {
+                    let mut kinds: Vec<(CounterType, u32)> = obj
+                        .counters
+                        .iter()
+                        .filter(|(_, &v)| v > 0)
+                        .map(|(ct, &v)| (ct.clone(), v))
+                        .collect();
+                    kinds.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+                    kinds
+                })
+                .unwrap_or_default();
+            let available_total = available
+                .iter()
+                .fold(0u32, |total, (_, count)| total.saturating_add(*count));
+            if available.len() > 1 && (raw_count as u32) < available_total {
+                state.waiting_for = WaitingFor::RemoveCountersChoice {
+                    player: ability.controller,
+                    source_id: *object_id,
+                    counter_type: None,
+                    available,
+                    max_total: Some(raw_count as u32),
+                    exact: true,
+                    pending_effect: Box::new(ability.clone()),
+                };
+                return Ok(());
+            }
+        }
+    }
+
     let targets = counter_removal_targets(state, ability);
     let mut remaining = VecDeque::new();
     for obj_id in targets {
@@ -4064,6 +4102,7 @@ fn resolve_remove_interactive(
         counter_type,
         available,
         max_total,
+        exact: false,
         pending_effect: Box::new(ability.clone()),
     };
     Ok(())
@@ -4124,12 +4163,20 @@ pub(crate) fn validate_and_queue_counter_removal(
     source_id: ObjectId,
     available: &[(CounterType, u32)],
     max_total: Option<u32>,
+    exact: bool,
     pending_effect: &ResolvedAbility,
 ) -> Result<(), EffectError> {
     let total = validate_counter_selection(available, selections)?;
     if max_total.is_some_and(|cap| total > cap) {
         return Err(EffectError::InvalidParam(
             "counter removal request exceeds the most counters the effect may remove".to_string(),
+        ));
+    }
+    // CR 608.2d: an exact removal ("remove a counter") chooses kinds, not
+    // whether to remove.
+    if exact && max_total.is_some_and(|cap| total != cap) {
+        return Err(EffectError::InvalidParam(
+            "counter removal must remove exactly the counters the effect names".to_string(),
         ));
     }
     let remaining: VecDeque<PendingCounterRemoval> = selections
@@ -7819,6 +7866,7 @@ mod tests {
             counter_type: None,
             available: vec![(CounterType::Plus1Plus1, 1), (charge.clone(), 1)],
             max_total: None,
+            exact: false,
             pending_effect: Box::new(make_counter_ability(
                 Effect::RemoveCounter {
                     counter_type: None,
@@ -8094,6 +8142,7 @@ mod tests {
             counter_type: None,
             available: vec![(CounterType::Plus1Plus1, 1), (charge.clone(), 1)],
             max_total: None,
+            exact: false,
             pending_effect: Box::new(make_counter_ability(
                 Effect::RemoveCounter {
                     counter_type: None,
@@ -8200,6 +8249,7 @@ mod tests {
             counter_type: None,
             available: vec![(CounterType::Plus1Plus1, 1), (charge.clone(), 1)],
             max_total: None,
+            exact: false,
             pending_effect: Box::new(make_counter_ability(
                 Effect::RemoveCounter {
                     counter_type: None,

@@ -639,6 +639,35 @@ describe("ManaSourceSelectionUI", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "BackToManaPayment" });
   });
 
+  it("names the life a source costs (Starting Town) and the damage it deals", () => {
+    const town = gameObjectFactory
+      .land()
+      .onBattlefield()
+      .named("Starting Town")
+      .withId(95)
+      .build();
+    const islet = gameObjectFactory
+      .land()
+      .onBattlefield()
+      .named("Fiery Islet")
+      .withId(96)
+      .build();
+    const life = {
+      ...manaSourceOptionFactory.forSource(95).concrete("White").build(),
+      penalty: { PaysLifeOnActivation: { fixed_amount: 1 } },
+    } satisfies ManaSourceSelection;
+    const damage = {
+      ...manaSourceOptionFactory.forSource(96).concrete("Red").build(),
+      penalty: { DealsDamageOnResolution: { fixed_amount: 1 } },
+    } satisfies ManaSourceSelection;
+    seedManaSourceSelection([life, damage], { objects: [town, islet] });
+
+    render(<ManaSourceSelectionUI />);
+
+    expect(screen.getByText("Pay 1 life")).toBeInTheDocument();
+    expect(screen.getByText("1 damage to you")).toBeInTheDocument();
+  });
+
   it("renders Colorless Concrete as C, not B", () => {
     const source = gameObjectFactory
       .artifact()

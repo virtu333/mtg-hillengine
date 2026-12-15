@@ -248,6 +248,7 @@ export function GameLogPanel() {
   return (
         <aside
           role="region"
+          data-game-log
           aria-label={t("log.panelLabel")}
           className="relative z-40 flex h-[min(50dvh,28rem)] w-full shrink-0 flex-col border-t border-gray-700 bg-gray-900/95 pb-[env(safe-area-inset-bottom)] shadow-2xl lg:h-full lg:w-80 lg:border-l lg:border-t-0"
         >

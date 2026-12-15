@@ -11895,6 +11895,35 @@ async fn handle_full_concession(
 const STALE_ACTION_REJECTION: &str =
     "The game moved on before that click arrived. Nothing was done.";
 
+/// mtg-hillengine fork: in windows where both players decide at once
+/// (mulligans, opening-hand bottoms, sideboarding), the other player's answer
+/// advances the revision without changing this player's decision, so an
+/// answer made against the revision before it is not stale. The engine still
+/// checks the answer against the current prompt.
+fn is_simultaneous_decision(
+    waiting_for: &engine::types::game_state::WaitingFor,
+    submission: &GameSubmission,
+) -> bool {
+    use engine::types::game_state::WaitingFor;
+    let window = matches!(
+        waiting_for,
+        WaitingFor::MulliganDecision { .. }
+            | WaitingFor::OpeningHandBottomCards { .. }
+            | WaitingFor::BetweenGamesSideboard { .. }
+    );
+    let answer = matches!(
+        submission,
+        GameSubmission::Action(
+            GameAction::MulliganDecision { .. }
+                | GameAction::SelectCards { .. }
+                | GameAction::SubmitSideboard { .. }
+                | GameAction::WithdrawSideboard
+                | GameAction::ChoosePlayDraw { .. }
+        )
+    );
+    window && answer
+}
+
 /// The hidden pass hold's floor, set once at startup from `PHASE_PASS_FLOOR_MS`.
 static PASS_FLOOR: std::sync::OnceLock<Duration> = std::sync::OnceLock::new();
 
@@ -12017,7 +12046,9 @@ async fn handle_full_game_submission(
             // than the game's is refused, never applied to a state the
             // player didn't see. The client gets the newer state anyway.
             if let Some(expected) = expected_revision {
-                if expected != session.state_revision {
+                if expected != session.state_revision
+                    && !is_simultaneous_decision(&session.state.waiting_for, &submission)
+                {
                     return Err(SessionActionError::Operational(
                         STALE_ACTION_REJECTION.to_string(),
                     ));
@@ -25760,6 +25791,37 @@ mod game_submission_tests {
                 return reply;
             }
         }
+    }
+
+    /// mtg-hillengine fork: both players keep at once. The other player's
+    /// keep must not make this player's keep stale; outside the simultaneous
+    /// windows the revision guard still applies.
+    #[test]
+    fn simultaneous_decisions_pass_the_revision_guard() {
+        use engine::types::actions::MulliganChoice;
+        use engine::types::game_state::{MulliganDecisionEntry, MulliganDecisionPhase, WaitingFor};
+
+        let mulligans = WaitingFor::MulliganDecision {
+            pending: vec![MulliganDecisionEntry {
+                free_reveals_taken: 0,
+                player: PlayerId(1),
+                mulligan_count: 0,
+                phase: MulliganDecisionPhase::Declare,
+            }],
+            free_first_mulligan: false,
+            declared: Vec::new(),
+        };
+        let keep = GameSubmission::Action(GameAction::MulliganDecision {
+            choice: MulliganChoice::Keep,
+        });
+        let pass = GameSubmission::Action(GameAction::PassPriority);
+        assert!(is_simultaneous_decision(&mulligans, &keep));
+        assert!(!is_simultaneous_decision(&mulligans, &pass));
+        let priority = WaitingFor::Priority {
+            player: PlayerId(1),
+        };
+        assert!(!is_simultaneous_decision(&priority, &keep));
+        assert!(!is_simultaneous_decision(&priority, &pass));
     }
 
     /// mtg-hillengine fork: a plain action that names an older revision than

@@ -223,6 +223,7 @@ import { useSpectatorMode } from "../hooks/useSpectatorMode.ts";
 import { GameProvider } from "../providers/GameProvider.tsx";
 import { useCanActForWaitingState, usePerspectivePlayerId, usePlayerId } from "../hooks/usePlayerId.ts";
 import { ABILITY_BLOCK_REASON_KEY } from "../viewmodel/abilityBlockReason.ts";
+import { manaPenaltyText } from "../viewmodel/manaPenalty.ts";
 import { collectObjectActions } from "../viewmodel/cardActionChoice.ts";
 import {
   abilityChoiceLabel,
@@ -558,8 +559,13 @@ export function GamePage() {
         setGameStartedAt((prev) => prev ?? Date.now());
         break;
       case "conceded":
-        // If WE conceded, navigate to menu immediately
-        if (event.player === useMultiplayerStore.getState().activePlayerId) {
+        // If WE conceded, navigate to menu immediately. Not in a best-of-three:
+        // conceding a game there leads to sideboarding or the match result,
+        // which the server sends as ordinary state.
+        if (
+          event.player === useMultiplayerStore.getState().activePlayerId
+          && useGameStore.getState().gameState?.match_config?.match_type !== "Bo3"
+        ) {
           hasConcededRef.current = true;
           clearPromptOverlayState();
           if (gameId) void clearGame(gameId);
@@ -4269,6 +4275,9 @@ function AbilityChoiceModal() {
             ? manaChoices.get(action.interactionActionId)
             : undefined;
           if (surfaces) ({ label, description } = projectedManaChoiceLabel(t, surfaces));
+          // Starting Town, painlands: the row says what the mana costs besides the tap.
+          const penalty = manaPenaltyText(t, action.data.selection.penalty);
+          if (penalty) label = `${label} · ${penalty}`;
         }
         // CR 606.1: prefix a loyalty badge for planeswalker ability costs,
         // reading the structured Loyalty cost (never parsing the label string).

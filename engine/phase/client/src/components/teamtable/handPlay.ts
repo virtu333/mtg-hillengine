@@ -24,6 +24,12 @@ function planPlay(objectId: ObjectId): PlayPlan | null {
   const actions = collectObjectActions(store.legalActionsByObject, objectId);
   if (actions.length === 0) return null;
   const auto = resolveSingleActionDispatch(actions, obj);
+  // A one-click land play from a card whose shown face is not a land plays
+  // its other face (Disciple of Freyalise as Garden of Freyalise). In paper the
+  // player says which face; ask instead of playing it silently.
+  if (auto?.type === "PlayLand" && !obj.card_types.core_types.includes("Land")) {
+    return { kind: "choose", actions };
+  }
   return auto ? { kind: "dispatch", action: auto } : { kind: "choose", actions };
 }
 

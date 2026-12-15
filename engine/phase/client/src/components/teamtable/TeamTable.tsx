@@ -18,6 +18,7 @@ import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
 import { BattlefieldSide } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
+import { RevealReceipt } from "./RevealReceipt.tsx";
 import { Hand, OpponentHand } from "./Hand.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
@@ -220,6 +221,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
 
         <EventLine viewer={me} top={360} />
+        <RevealReceipt viewer={me} top={404} />
         <StepStrip myTurn={myTurn} turnLabel={turnLabel} top={350} left={SIDE} right={SIDE} />
 
         <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />

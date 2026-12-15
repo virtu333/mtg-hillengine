@@ -2825,6 +2825,7 @@ fn raise_second_dig_keep_choice(
         second_keep: None,
         prior_kept: pending.prior_kept,
         constraint: None,
+        reveal_kept: pending.reveal_kept,
     };
     crate::game::zone_pipeline::BatchMoveResult::Done
 }
@@ -6425,6 +6426,7 @@ pub(super) fn handle_resolution_choice(
                 prior_kept,
                 source_id: dig_source_id,
                 constraint,
+                reveal_kept,
                 ..
             },
             GameAction::SelectCards { cards: kept },
@@ -6475,6 +6477,11 @@ pub(super) fn handle_resolution_choice(
                 return Err(EngineError::InvalidAction(
                     "dig selection does not satisfy the kept set's constraint".to_string(),
                 ));
+            }
+            // CR 701.20a + CR 701.20e: a look-then-reveal Dig shows every
+            // player the cards it keeps, and only those, before they move.
+            if reveal_kept {
+                effects::dig::reveal_kept_cards(state, player, &kept, kept_destination, events);
             }
 
             let mut unkept: Vec<_> = cards
@@ -17986,6 +17993,7 @@ mod tests {
                 second_keep: None,
                 prior_kept: vec![],
                 constraint: None,
+                reveal_kept: false,
             },
             GameAction::SelectCards { cards: vec![white] },
             &mut events,
@@ -18076,6 +18084,7 @@ mod tests {
                 second_keep: None,
                 prior_kept: vec![],
                 constraint: None,
+                reveal_kept: false,
             },
             GameAction::SelectCards { cards: vec![keep] },
             &mut events,
@@ -18123,6 +18132,7 @@ mod tests {
                 second_keep: None,
                 prior_kept: vec![],
                 constraint: None,
+                reveal_kept: false,
             },
             GameAction::SelectCards { cards: vec![keep] },
             &mut events,
@@ -18899,6 +18909,7 @@ mod tests {
                     second_keep: None,
                     prior_kept: vec![],
                     constraint: None,
+                    reveal_kept: false,
                 },
                 GameAction::SelectCards {
                     cards: if keep_first { vec![first] } else { Vec::new() },

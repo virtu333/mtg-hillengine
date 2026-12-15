@@ -582,3 +582,128 @@ fn observers_cannot_follow_a_card_by_its_id_through_a_shuffle_into_a_hand() {
         leaks.join("\n")
     );
 }
+
+/// Narset, Parter of Veils' −2 as a sorcery: a private look whose kept card is
+/// revealed (audit item 6).
+const NARSET_MINUS_TWO: &str = "Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.";
+
+/// Seat 0 holds the look spell. The top four cards of its library are the kept
+/// Opt in both games; the other three differ between the games (game B has no
+/// other eligible card), with the same object ids.
+fn narset_game(world: World) -> (GameRunner, ObjectId, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let look = scenario
+        .add_spell_to_hand_from_oracle(P0, "Narset's Look", false, NARSET_MINUS_TWO)
+        .with_mana_cost(ManaCost::zero())
+        .id();
+    // Library, bottom first; the last card added is the top.
+    for name in ["Deep Land 1", "Deep Land 2"] {
+        scenario
+            .add_land_to_library_top(P0, name)
+            .from_oracle_text("");
+    }
+    match world {
+        World::A => {
+            scenario
+                .add_spell_to_library_top(P0, "Shock", true)
+                .with_mana_cost(cost(ManaCostShard::Red, 0))
+                .from_oracle_text("Shock deals 2 damage to any target.");
+            scenario
+                .add_creature_to_library_top(P0, "Grizzly Bears", 2, 2)
+                .with_mana_cost(cost(ManaCostShard::Green, 1))
+                .from_oracle_text("");
+            scenario
+                .add_land_to_library_top(P0, "Island")
+                .from_oracle_text("");
+        }
+        World::B => {
+            scenario
+                .add_land_to_library_top(P0, "Mountain")
+                .from_oracle_text("");
+            scenario
+                .add_land_to_library_top(P0, "Forest")
+                .from_oracle_text("");
+            scenario
+                .add_creature_to_library_top(P0, "Hill Giant", 3, 3)
+                .with_mana_cost(cost(ManaCostShard::Red, 3))
+                .from_oracle_text("");
+        }
+    }
+    let opt = scenario
+        .add_spell_to_library_top(P0, "Opt", true)
+        .with_mana_cost(cost(ManaCostShard::Blue, 0))
+        .from_oracle_text("Scry 1.\nDraw a card.")
+        .id();
+    let mut runner = scenario.build();
+    let state = runner.state_mut();
+    state.format_config.fixed_stops = true;
+    state.log_player_names = vec!["Seat 0".into(), "Seat 1".into()];
+    engine::game::interaction::bind_interaction_authority(
+        state,
+        InteractionSessionId("SYMMETRY".into()),
+    )
+    .expect("bind interaction authority");
+    (runner, look, opt)
+}
+
+#[test]
+fn observers_see_only_the_card_a_look_reveals() {
+    let mut games = [narset_game(World::A), narset_game(World::B)];
+    let (look, opt) = (games[0].1, games[0].2);
+    let mut leaks = Vec::new();
+    let mut revision = 0u64;
+    let mut kept_prompts = 0;
+    let mut cast = false;
+
+    for step in 1..=ITERATION_CAP {
+        let state = games[0].0.state();
+        let action = match &state.waiting_for {
+            WaitingFor::Priority { player } if *player == P0 && !cast => {
+                cast = true;
+                GameAction::CastSpell {
+                    object_id: look,
+                    card_id: state.objects[&look].card_id,
+                    targets: vec![],
+                    payment_mode: CastPaymentMode::Auto,
+                }
+            }
+            WaitingFor::Priority { .. } if cast && state.stack.is_empty() => break,
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::DigChoice { player, .. } if *player == P0 => {
+                kept_prompts += 1;
+                GameAction::SelectCards { cards: vec![opt] }
+            }
+            other => panic!("step {step}: unscripted prompt {other:?}"),
+        };
+        revision += 1;
+        let payloads = games.each_mut().map(|game| {
+            let applied = game
+                .0
+                .act(action.clone())
+                .unwrap_or_else(|error| panic!("step {step}: {action:?} rejected: {error:?}"));
+            payloads_for(
+                &server_action_result(game.0.state(), applied.events, applied.log_entries),
+                revision,
+                P1,
+            )
+        });
+        compare(&format!("step {step} ({action:?})"), &payloads, &mut leaks);
+    }
+
+    assert_eq!(kept_prompts, 1, "reach guard: the look prompted once");
+    for game in &games {
+        assert_eq!(game.0.state().objects[&opt].zone, Zone::Hand);
+    }
+    let seat1_view = server_core::filter_state_for_player(games[0].0.state(), P1);
+    assert_eq!(
+        seat1_view.objects.get(&opt).map(|o| o.name.as_str()),
+        Some("Opt"),
+        "the kept card was revealed, so seat 1 can name it in seat 0's hand"
+    );
+    assert!(
+        leaks.is_empty(),
+        "what an observer is sent depends on the cards seat 0 only looked at:\n{}",
+        leaks.join("\n")
+    );
+}

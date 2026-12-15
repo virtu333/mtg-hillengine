@@ -2,6 +2,8 @@
 
 Exploratory. This says which plays the pilot gets wrong on set boards; it is not a measure of how well it wins.
 
+Since this was written the default pilot has changed (a play followed by holding the rest of the mana, and card choices by a fitted model): it passes 89% of seeds, 53 positions on every seed and 6 on none. Those results are in `2026-12-15-fitted-evaluation.md`. The pilot measured below is `skilled-noCT` today. One position has changed since: "Stock Up takes the sweeper" no longer has a Great Hall of the Biblioplex on the battlefield (that pilot still passes it on no seed).
+
 ## What was run
 
 63 positions in `positions/`, each a board with the play a strong player makes and the plays to avoid (format and commands in `positions/README.md`). Sources: Reid Duke's "Level One" course and "How to Think Probabilistically in MTG", Mike Flores's "Who's the Beatdown?", the code claims of the outside review of PR 69, and turns of 4c Control against Mono-Green Landfall with the real lists. Each position is played on 100 seeds, the other seat by the skilled pilot unless the position scripts it. The seed picks the order of each hand, the deals the lookahead tries and the order of a library dealt from a list.

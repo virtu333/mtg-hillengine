@@ -83,4 +83,23 @@ describe("MoveCountersDistributionModal in removal mode", () => {
       },
     });
   });
+
+  // CR 608.2d: "remove a counter from her" (Leatherhead) with two kinds on her
+  // asks which one; the confirm waits for exactly one.
+  it("requires exactly max_total counters when the removal is exact", () => {
+    const prompt = removal(1);
+    prompt.data.exact = true;
+    render(<MoveCountersDistributionModal waitingFor={prompt} />);
+
+    expect(screen.getByText(/Choose which counter to remove/)).toBeInTheDocument();
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(plusButtons()[1]);
+    expect(confirm).not.toBeDisabled();
+    fireEvent.click(confirm);
+    expect(dispatchMock).toHaveBeenCalledWith({
+      type: "ChooseCountersToRemove",
+      data: { selections: [{ counter_type: "M1M1", count: 1 }] },
+    });
+  });
 });

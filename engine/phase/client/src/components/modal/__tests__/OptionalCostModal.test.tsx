@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { GameAction, WaitingFor } from "../../../adapter/types.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
 import { OptionalCostModalContent } from "../OptionalCostModal.tsx";
 
 type OptionalCostWaitingFor = Extract<WaitingFor, { type: "OptionalCostChoice" }>;
@@ -180,4 +181,33 @@ describe("OptionalCostModalContent (issue #454)", () => {
     expect(screen.getByRole("button", { name: /promise an extra turn/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /promise a card/i })).toBeNull();
   });
+
+  // CR 601.2: a "discard a card or pay 3 life" choice (Bitter Triumph) must
+  // pick one of the two, but the cast can be abandoned while CancelCast is legal.
+  it("offers a close on a mandatory choice cost only while CancelCast is legal", () => {
+    const choice: OptionalCostWaitingFor = {
+      ...kickerWaitingFor(0),
+      data: {
+        ...kickerWaitingFor(0).data,
+        cost: {
+          type: "Choice",
+          data: [
+            { type: "Discard", count: 1, filter: null, random: false, self_ref: false },
+            { type: "PayLife", amount: { type: "Fixed", value: 3 } },
+          ],
+        } as unknown as OptionalCostWaitingFor["data"]["cost"],
+      },
+    };
+    useGameStore.setState({ legalActions: [] });
+    renderModal(choice);
+    expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
+    cleanup();
+
+    useGameStore.setState({ legalActions: [{ type: "CancelCast" }] });
+    const dispatch = renderModal(choice);
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+    expect(dispatch).toHaveBeenCalledWith({ type: "CancelCast" });
+    useGameStore.setState({ legalActions: [] });
+  });
 });
+
