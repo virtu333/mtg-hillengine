@@ -8,6 +8,7 @@ import { ColorPips } from '../colors.tsx';
 import { BuildTree, linesOf } from '../builds.tsx';
 import { usePlay } from '../play.tsx';
 import { GuideEditor } from './Guides.tsx';
+import { HandsTab } from '../hands.tsx';
 import { ALL_TIP, FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
 
 const SORT_KEY = 'cw.decks.sort';
@@ -146,7 +147,7 @@ function DeckLink({ d, on, mark }: { d: DeckSummary; on: boolean; mark?: boolean
 function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
   const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<'list' | 'guide' | 'events'>('list');
+  const [tab, setTab] = useState<'list' | 'guide' | 'hands' | 'events'>('list');
   const evs = useApi<DeckEvents>(`/decks/${id}/events`, [id]);
   const [confirmMain, setConfirmMain] = useState(false);
   const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
@@ -244,9 +245,10 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
       <div className="tabs">
         <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
         <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
+        <button className={`btn small ${tab === 'hands' ? 'on' : 'ghost'}`} onClick={() => setTab('hands')} aria-pressed={tab === 'hands'}>Hands</button>
         {!!(evs.data?.upcoming.length || evs.data?.past.length) && <button className={`btn small ${tab === 'events' ? 'on' : 'ghost'}`} onClick={() => setTab('events')} aria-pressed={tab === 'events'}>Events</button>}
       </div>
-      {tab === 'events' && evs.data ? <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} /> : tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : (
+      {tab === 'events' && evs.data ? <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} /> : tab === 'hands' ? <HandsTab key={v.id} data={data} v={v} /> : tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : (
         <>
           <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<ManaCurve main={v.main} cards={data.cards} />} />
           <CardNotes deckId={data.deck.id} />
