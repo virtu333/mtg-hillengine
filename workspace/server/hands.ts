@@ -8,8 +8,8 @@
  */
 import type { Context, Hono } from 'hono';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
-import type { Deck, DeckVersion, Guide, Player } from '../shared/model.ts';
-import { branchFor, cardsOf, deckForGame, keptSize, MAX_MULLIGANS, overPool, type Hand, type HandAnswer } from '../shared/hands.ts';
+import type { Deck, DeckVersion, Guide, Match, Player } from '../shared/model.ts';
+import { branchFor, cardsOf, deckForGame, keptSize, listName, MAX_MULLIGANS, overPool, type Hand, type HandAnswer, type TableHand } from '../shared/hands.ts';
 import { AuthError } from './auth.ts';
 import type { Store } from './store.ts';
 
@@ -144,6 +144,7 @@ export function mountHands(app: Hono, ctx: Ctx) {
     const h = mustGet<Hand>('hands', c.req.param('id'), 'Hand');
     const b = await body(c);
     if (b.note !== undefined) h.note = cleanNote(b.note);
+    if (b.later === false || (b.note !== undefined && h.note)) delete h.later;
     if (b.tags !== undefined) h.tags = cleanTags(b.tags);
     if (b.inGuide !== undefined) { if (b.inGuide) h.inGuide = true; else delete h.inGuide; }
     if (b.asked !== undefined) { if (b.asked) h.asked = true; else delete h.asked; }
@@ -226,4 +227,127 @@ export function mountHands(app: Hono, ctx: Ctx) {
     store.put('hands', h);
     return c.json(reveal(h));
   });
+
+  // ---------- opening hands from the game table ----------
+  /** The engine's match key: the record id without the seed ("ABCD-3-9f2c" -> "ABCD-3"). */
+  const matchKey = (recordId: string) => recordId.slice(0, Math.max(0, recordId.lastIndexOf('-')));
+  const KEY = /^[A-Za-z0-9_]{1,40}-\d{1,12}$/;
+  const sevenOf = (v: unknown, i: number): string[] => {
+    if (!Array.isArray(v) || v.length !== 7 || !v.every((n) => typeof n === 'string' && n.trim() && n.length <= 150)) throw fail(400, `Hand ${i + 1} must be seven card names.`);
+    return v.map((n: string) => n.trim());
+  };
+  /** The table's own view of this player's hands in a match: what they saw, and the note. */
+  const tableView = (t: TableHand) => {
+    const h = t.handId ? store.get<Hand>('hands', t.handId) : undefined;
+    return { game: t.game, mulligans: t.mulligans, seen: t.seen, bottom: t.bottom, note: h ? h.note : t.note, later: h ? !!h.later : !!t.later, dismissed: !!t.dismissed, filed: !!h };
+  };
+
+  /**
+   * File a match's table hands as hand records once the match is complete: the deck each player
+   * played, the opponent's deck, play or draw and the result from the match. Filing again
+   * (the match is sent more than once) refreshes those and leaves the team's notes and tags.
+   * A filed hand someone deleted stays deleted.
+   */
+  function fileTableHands(m: Match) {
+    const rid = m.engine?.recordId;
+    if (!rid || !m.complete) return;
+    const key = matchKey(rid);
+    const a = m.aPlayer?.toLowerCase(), b = m.bPlayer?.toLowerCase();
+    for (const t of store.all<TableHand>('tableHands')) {
+      if (t.key !== key || !t.seen.length) continue;
+      const who = t.player.toLowerCase();
+      const seat = who === a && who !== b ? 'a' : who === b && who !== a ? 'b' : undefined;
+      const g = m.games.find((x) => x.number === t.game);
+      if (!seat || !g || t.game > 3) continue;
+      const v = store.get<DeckVersion>('versions', seat === 'a' ? m.aVersionId : m.bVersionId ?? '');
+      const oppVersion = store.get<DeckVersion>('versions', seat === 'a' ? m.bVersionId ?? '' : m.aVersionId);
+      const oppDeck = store.get<Deck>('decks', oppVersion?.deckId ?? (seat === 'a' ? m.bDeckId ?? '' : ''));
+      if (!v) continue;
+      const pool = [...v.main, ...v.side];
+      const fields = {
+        deckId: v.deckId, versionId: v.id, opponent: oppDeck?.name ?? 'unknown', game: t.game as 1 | 2 | 3,
+        side: (seat === 'a') === g.aOnPlay ? 'play' as const : 'draw' as const,
+        won: g.winner === 'draw' ? undefined : g.winner === seat,
+      };
+      if (t.handId) {
+        const h = store.get<Hand>('hands', t.handId);
+        if (!h) continue;
+        const next: Hand = { ...h, ...fields, updatedAt: now() };
+        if (next.won === undefined) delete next.won;
+        store.put('hands', next);
+        continue;
+      }
+      const at = now();
+      const h: Hand = {
+        id: store.newId(), ...fields, mulligans: t.mulligans, seen: t.seen.map((s) => s.map((n) => listName(n, pool))),
+        kept: true, bottom: t.bottom.map((n) => listName(n, pool)), source: 'game', note: t.note, tags: [],
+        ...(t.later && !t.note ? { later: true } : {}), player: t.player, createdAt: at, updatedAt: at,
+      };
+      if (h.won === undefined) delete h.won;
+      store.put('hands', h);
+      store.put('tableHands', { ...t, handId: h.id, updatedAt: at });
+    }
+  }
+
+  app.get('/api/auth/opening-hands', (c) => {
+    const p = playerOf(c);
+    if (!p) throw fail(401, 'Sign in required.');
+    const key = c.req.query('key') ?? '';
+    return c.json(store.all<TableHand>('tableHands').filter((t) => t.key === key && t.player === p.name).sort((x, y) => x.game - y.game).map(tableView));
+  });
+
+  /**
+   * The table sends the hand once it is kept, and the note, Later or Dismiss whenever the player
+   * acts. Each request sets only the fields it carries. Once filed, the note lives on the hand
+   * record, and the cards stay as filed.
+   */
+  app.put('/api/auth/opening-hands', async (c) => {
+    const p = playerOf(c);
+    if (!p) throw fail(401, 'Sign in required.');
+    const b = await body(c);
+    if (typeof b.key !== 'string' || !KEY.test(b.key)) throw fail(400, 'key must be the game code and generation, e.g. ABCD-3.');
+    if (!Number.isInteger(b.game) || b.game < 1 || b.game > 9) throw fail(400, 'game must be a game number.');
+    let cards: Pick<TableHand, 'mulligans' | 'seen' | 'bottom'> | undefined;
+    if (b.seen !== undefined) {
+      if (!Array.isArray(b.seen) || !b.seen.length) throw fail(400, 'seen must list at least one seven.');
+      const mulligans = Number(b.mulligans ?? 0);
+      if (!Number.isInteger(mulligans) || mulligans < 0 || mulligans + b.seen.length - 1 > MAX_MULLIGANS) throw fail(400, `That is more than ${MAX_MULLIGANS} mulligans.`);
+      const seen = b.seen.map(sevenOf);
+      const bottom: string[] = Array.isArray(b.bottom) ? b.bottom.map((n: unknown) => String(n ?? '').trim()) : [];
+      // One card per mulligan, fewer when the first mulligan was free.
+      if (bottom.length > mulligans + seen.length - 1) throw fail(400, 'More cards on the bottom than mulligans taken.');
+      if (overPool(bottom, seen.at(-1)!.map((name: string) => ({ name, qty: 1 }))).length) throw fail(400, 'The bottom cards must come from the kept hand.');
+      cards = { mulligans, seen, bottom };
+    }
+    const note = b.note === undefined ? undefined : cleanNote(b.note);
+    const flag = (v: unknown, what: string) => { if (v !== undefined && typeof v !== 'boolean') throw fail(400, `${what} must be true or false.`); return v as boolean | undefined; };
+    const later = flag(b.later, 'later');
+    const dismissed = flag(b.dismissed, 'dismissed');
+    const saved = store.transaction(() => {
+      const existing = store.all<TableHand>('tableHands').find((t) => t.key === b.key && t.game === b.game && t.player === p.name);
+      const at = now();
+      const t: TableHand = existing ?? { id: store.newId(), key: b.key, game: b.game, player: p.name, mulligans: 0, seen: [], bottom: [], note: '', createdAt: at, updatedAt: at };
+      if (cards && !t.handId) Object.assign(t, cards);
+      if (note !== undefined) t.note = note;
+      if (later !== undefined) { if (later) t.later = true; else delete t.later; }
+      if (dismissed !== undefined) { if (dismissed) t.dismissed = true; else delete t.dismissed; }
+      t.updatedAt = at;
+      store.put('tableHands', t);
+      const h = t.handId ? store.get<Hand>('hands', t.handId) : undefined;
+      if (h && (note !== undefined || later !== undefined)) {
+        if (note !== undefined) h.note = note;
+        if (later) h.later = true;
+        if (later === false || h.note) delete h.later;
+        h.updatedAt = at;
+        store.put('hands', h);
+      }
+      // Sent after the match was filed (a note written on the result screen): file it now.
+      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === t.key);
+      if (m) fileTableHands(m);
+      return store.get<TableHand>('tableHands', t.id)!;
+    });
+    return c.json(tableView(saved));
+  });
+
+  return { fileTableHands };
 }
