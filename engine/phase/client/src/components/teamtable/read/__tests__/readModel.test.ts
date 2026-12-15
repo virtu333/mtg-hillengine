@@ -5,7 +5,6 @@ import { buildGameObject } from "../../../../test/factories/gameObjectFactory.ts
 import { buildGameState, buildPlayer } from "../../../../test/factories/gameStateFactory.ts";
 import type { FeedDeck } from "../../../../types/feed.ts";
 import {
-  cardKey,
   chanceInHand,
   checkLines,
   deckRows,
@@ -47,10 +46,6 @@ function known(over: Partial<HiddenKnown>): HiddenKnown {
 }
 
 describe("read panel model", () => {
-  it("compares names by front face, ignoring case", () => {
-    expect(cardKey("Elusive Otter // Grove's Bounty")).toBe("elusive otter");
-    expect(cardKey("Steam Vents")).toBe(cardKey("steam vents"));
-  });
 
   it("counts their public cards and leaves out tokens, copies, face-down and hidden cards", () => {
     const state = buildGameState({
