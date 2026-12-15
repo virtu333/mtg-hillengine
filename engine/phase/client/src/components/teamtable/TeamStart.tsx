@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
-import { persistedGameStateView, type LobbyGame, type MatchType } from "../../adapter/types.ts";
+import { persistedGameStateView, type GameFormat, type LobbyGame, type MatchType } from "../../adapter/types.ts";
 import { ASSIST_LABEL, assistFromQuery, assistQueryValue } from "../../config/assist.ts";
-import { TEAM_DECKS_FEED_ID, TEAM_FORMAT } from "../../config/teamMode.ts";
+import { TEAM_FORMAT, teamDecksFeedId, teamFormat } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
 import { feedDeckCatalogId, savedDeckCatalogId } from "../../services/deckCatalog.ts";
 import { captureLaunchDeck, submitParsedDeck } from "../../services/deckSubmission.ts";
+import { evaluateDeckCompatibility } from "../../services/deckCompatibility.ts";
 import { clearWsSession, loadWsSession } from "../../services/multiplayerSession.ts";
 import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
@@ -124,31 +125,41 @@ export function teamBotDifficulty(read: string | null, lists: string | null = nu
 }
 
 /**
- * The bot's deck from `?bot=` (its name in the team-decks feed), as an AI deck
+ * The bot's deck from `?bot=` (its name in the format's team feed), as an AI deck
  * catalog id, or null for a random deck. Team decks are mirrored as saved
  * decks under their feed names; a feed entry not mirrored yet is still in the
  * catalog under its feed id.
  */
-export function teamBotDeckId(name: string | null): string | null {
+export function teamBotDeckId(name: string | null, format: string | null = null): string | null {
   const trimmed = name?.trim();
   if (!trimmed) return null;
-  return loadSavedDeck(trimmed) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(TEAM_DECKS_FEED_ID, trimmed);
+  return loadSavedDeck(trimmed) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(teamDecksFeedId(format), trimmed);
 }
 
 function readMatch(value: string | null): MatchType {
   return value?.toLowerCase() === "bo1" ? "Bo1" : "Bo3";
 }
 
-/** A teammate's game this player can join: Standard, a server game, a seat free, not their own. */
-export function joinable(game: LobbyGame, me: string): boolean {
+/**
+ * A teammate's game this player can join: in the format the player came to play
+ * (a game with no format is Standard's), a server game, a seat free, not their own.
+ */
+export function joinable(game: LobbyGame, me: string, format: GameFormat = TEAM_FORMAT): boolean {
   return (
-    (game.format == null || game.format === TEAM_FORMAT)
+    (game.format ?? TEAM_FORMAT) === format
     && game.is_p2p !== true
     && game.draft_metadata == null
     && !game.has_password
     && (game.current_players ?? 1) < (game.max_players ?? 2)
     && game.host_name !== me
   );
+}
+
+/** "Wish may not work right.", naming up to two cards. */
+export function gapLine(names: readonly string[]): string | null {
+  if (names.length === 0) return null;
+  const who = names.length <= 2 ? names.join(" and ") : `${names[0]} and ${names.length - 1} other cards`;
+  return `${who} may not work right.`;
 }
 
 function waited(createdAt: number): string {
@@ -285,6 +296,8 @@ function TeamStartFlow() {
   // applyDeckQueryParam has already moved ?deck= into the active deck.
   const [deckName] = useState(() => params.get("deck")?.trim() || localStorage.getItem(ACTIVE_DECK_KEY));
   const opponent = readOpponent(params.get("vs"));
+  // The workspace names the deck's format; its decks come from that format's team feed.
+  const format = teamFormat(params.get("format"));
   const matchType = readMatch(params.get("match"));
   // Rehearsal, practice or review: the host's pick holds for the whole match.
   const assist = assistFromQuery(params.get("assist"));
@@ -302,7 +315,7 @@ function TeamStartFlow() {
 
   // The deck version the workspace picked: an older list cached under the same name waits for the feed.
   const version = params.get("version");
-  const [deckReady, setDeckReady] = useState(() => deckName != null && pickedDeckLoaded(deckName, version));
+  const [deckReady, setDeckReady] = useState(() => deckName != null && pickedDeckLoaded(deckName, version, format));
   const [deckMissing, setDeckMissing] = useState(false);
   const [games, setGames] = useState<{ game: LobbyGame; source: LobbySource }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -325,7 +338,7 @@ function TeamStartFlow() {
     if (deckReady || deckName == null) return;
     const started = Date.now();
     const timer = window.setInterval(() => {
-      if (pickedDeckLoaded(deckName, version)) {
+      if (pickedDeckLoaded(deckName, version, format)) {
         setDeckReady(true);
         window.clearInterval(timer);
       } else if (Date.now() - started > DECK_WAIT_MS) {
@@ -334,7 +347,7 @@ function TeamStartFlow() {
       }
     }, 400);
     return () => window.clearInterval(timer);
-  }, [deckName, deckReady, version]);
+  }, [deckName, deckReady, version, format]);
 
   // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
   // Wait for it like the player's deck, then go anyway: the feed entry (or a random deck) plays.
@@ -353,24 +366,39 @@ function TeamStartFlow() {
   }, [botName, botReady]);
 
   const playBot = useCallback(() => {
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"), params.get("style"));
+    // Closed lists mean "one of the team's decks", which only Standard has.
+    const lists = format === TEAM_FORMAT ? params.get("lists") : null;
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), lists, params.get("style"));
     // Bot and goldfish games stop where team matches do (MTGO-style fixed
     // stops), so practice feels like the real thing.
-    const formatConfig = { ...FORMAT_DEFAULTS[TEAM_FORMAT], fixed_stops: true };
+    const formatConfig = { ...FORMAT_DEFAULTS[format], fixed_stops: true };
     const gameId = crypto.randomUUID();
-    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot")) : null;
+    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot"), format) : null;
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType, params, assist]);
+  }, [navigate, opponent, matchType, params, assist, format]);
 
   useEffect(() => {
     if (deckReady && botReady && opponent !== "teammate") playBot();
   }, [deckReady, botReady, opponent, playBot]);
+
+  // While a teammate game opens or waits, say which of the deck's cards the engine may not play right.
+  const [gaps, setGaps] = useState<string[]>([]);
+  useEffect(() => {
+    if (!deckReady || !deckName || opponent !== "teammate") return;
+    const deck = loadSavedDeck(deckName);
+    if (!deck) return;
+    let live = true;
+    evaluateDeckCompatibility(deck, { selectedFormat: format })
+      .then((r) => { if (live) setGaps((r.coverage?.unsupported_cards ?? []).map((c) => c.name)); })
+      .catch(() => { /* no line without the check */ });
+    return () => { live = false; };
+  }, [deckReady, deckName, opponent, format]);
 
   // Teammates' open games on the team server.
   useEffect(() => {
@@ -393,7 +421,7 @@ function TeamStartFlow() {
     };
   }, [legacy]);
 
-  const open = (games ?? []).filter(({ game }) => joinable(game, me));
+  const open = (games ?? []).filter(({ game }) => joinable(game, me, format));
   const myCode = useMultiplayerStore((s) => s.hostGameCode);
   const others = open.filter(({ game }) => game.game_code !== myCode);
 
@@ -426,7 +454,7 @@ function TeamStartFlow() {
           public: true,
           password: "",
           timerSeconds: null,
-          formatConfig: FORMAT_DEFAULTS[TEAM_FORMAT],
+          formatConfig: FORMAT_DEFAULTS[format],
           matchType,
           loopDetection: { type: "Off" },
           assist,
@@ -445,7 +473,7 @@ function TeamStartFlow() {
     } finally {
       setBusy(false);
     }
-  }, [deckName, hostingServer, matchType, assist, me, lobbyCode]);
+  }, [deckName, hostingServer, matchType, assist, me, lobbyCode, format]);
 
   const join = useCallback((code: string, serverUrl: string) => {
     if (!deckName) return;
@@ -587,6 +615,7 @@ function TeamStartFlow() {
           {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}{assist !== "Practice" && ` · table help ${ASSIST_LABEL[assist].toLowerCase()}`}</span>
         </div>
         <h1>{status}</h1>
+        {gapLine(gaps) && <p className="tt-start-sub tt-start-gaps">{gapLine(gaps)}</p>}
         {hosting && hostingStatus === "waiting" && legacy && (
           <p className="tt-start-sub">Your teammate picks Play → Teammate in the workspace and lands here.</p>
         )}

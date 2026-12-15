@@ -616,6 +616,7 @@ pub enum InteractionActionCode {
     ChooseSecretAgendaNames,
     DeclareCompanion,
     CompanionToHand,
+    PlayFromOutsideGame,
     DiscoverChoice,
     GraveyardPaidCastChoice,
     CascadeChoice,

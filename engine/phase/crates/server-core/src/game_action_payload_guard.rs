@@ -805,6 +805,7 @@ pub fn guard_game_action_payload(action: &GameAction) -> Result<(), String> {
         | GameAction::DeclareCompanion { .. }
         | GameAction::CompanionToHand
         | GameAction::RollPlanarDie
+        | GameAction::PlayFromOutsideGame
         | GameAction::DiscoverChoice { .. }
         | GameAction::GraveyardPaidCastChoice { .. }
         | GameAction::CascadeChoice { .. }

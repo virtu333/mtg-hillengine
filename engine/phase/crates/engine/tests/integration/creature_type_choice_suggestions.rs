@@ -95,13 +95,11 @@ fn install_pools(state: &mut GameState) {
             player: P0,
             sideboard_index: 0,
             count: 1,
-            playable_this_turn: Vec::new(),
         },
         OutsideGameCardUse {
             player: P1,
             sideboard_index: 0,
             count: 20,
-            playable_this_turn: Vec::new(),
         },
     ];
 }

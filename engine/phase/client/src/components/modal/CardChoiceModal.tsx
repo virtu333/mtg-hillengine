@@ -1040,14 +1040,18 @@ function OutsideGameModal({ data }: { data: OutsideGameChoice["data"] }) {
   return (
     <ChoiceOverlay
       title={
-        data.pick_step?.type === "OpponentPicks"
+        data.play_this_turn
+          ? t("cardChoice.outsideGame.playTitle")
+          : data.pick_step?.type === "OpponentPicks"
           ? t("cardChoice.outsideGame.opponentPickTitle")
           : data.pick_step?.type === "RevealForOpponent"
             ? t("cardChoice.outsideGame.revealTitle")
             : t("cardChoice.outsideGame.title")
       }
       subtitle={
-        data.pick_step?.type === "OpponentPicks"
+        data.play_this_turn
+          ? t("cardChoice.outsideGame.playSubtitle")
+          : data.pick_step?.type === "OpponentPicks"
           ? t("cardChoice.outsideGame.opponentPickSubtitle")
           : data.distinct_names
             ? t("cardChoice.outsideGame.revealSubtitle", { count: data.count })

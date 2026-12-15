@@ -681,6 +681,7 @@ fn resolve_choice(
                 | GameAction::ChooseDungeonRoom { .. }
                 | GameAction::UnlockRoomDoor { .. }
                 | GameAction::RollPlanarDie
+                | GameAction::PlayFromOutsideGame
                 | GameAction::ChooseRoomDoor { .. }
                 | GameAction::TapForConvoke { .. }
                 | GameAction::HarmonizeTap { .. }

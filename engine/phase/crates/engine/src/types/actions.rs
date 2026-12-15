@@ -745,6 +745,10 @@ pub enum GameAction {
     },
     /// CR 702.139a: Pay {3} to put companion into hand (special action, see rule 116.2g).
     CompanionToHand,
+    /// CR 400.11b: use a Wish permission ("You may play a card you own from
+    /// outside the game this turn"): pick the sideboard card to play now. The
+    /// card waits in hand for the player's next action.
+    PlayFromOutsideGame,
     /// CR 701.57a: Choose to cast discovered card or put it to hand.
     DiscoverChoice {
         choice: CastChoice,
@@ -2241,6 +2245,7 @@ impl GameAction {
             | Self::ChooseSecretAgendaNames { .. }
             | Self::DeclareCompanion { .. }
             | Self::CompanionToHand
+            | Self::PlayFromOutsideGame
             | Self::DiscoverChoice { .. }
             | Self::GraveyardPaidCastChoice { .. }
             | Self::CascadeChoice { .. }
@@ -2604,6 +2609,7 @@ impl GameAction {
             | GameAction::ChooseSecretAgendaNames { .. }
             | GameAction::DeclareCompanion { .. }
             | GameAction::CompanionToHand
+            | GameAction::PlayFromOutsideGame
             | GameAction::DiscoverChoice { .. }
             | GameAction::GraveyardPaidCastChoice { .. }
             | GameAction::CascadeChoice { .. }
@@ -2968,6 +2974,7 @@ mod tests {
             ),
             (GameAction::CancelCast, None),
             (GameAction::CompanionToHand, None),
+            (GameAction::PlayFromOutsideGame, None),
             // CR 116.2c: the group key is not an ObjectId — no source object.
             (
                 GameAction::EndContinuousEffect {
