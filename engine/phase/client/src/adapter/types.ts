@@ -796,7 +796,15 @@ export interface MatchConfig {
    *  immutable during play. Optional on the wire — omitted means `Off` (the engine's
    *  `#[serde(default)]`), so existing payloads are unchanged. */
   loop_detection?: LoopDetectionMode;
+  /** Team play: how much help the table gives both players (engine
+   *  `AssistMode`). Optional on the wire: omitted means `Practice`. */
+  assist?: AssistMode;
 }
+
+/** Team play: rehearsal (required information only, no takebacks), practice
+ *  (memory aids, odds, read panel) or review (also branching and a
+ *  full-information look after the match). See `config/assist.ts`. */
+export type AssistMode = "Rehearsal" | "Practice" | "Review";
 
 export interface MatchScore {
   p0_wins: number;
@@ -919,6 +927,15 @@ export type OutsideGameChoiceSource =
  * `PackOrigin` (engine `types/game_state.rs`).
  */
 export type PackOrigin = { type: "Set"; data: string } | { type: "Cube" };
+
+/**
+ * Two-step outside-game choice (Extrapolate the Impossible): the caster
+ * reveals, then `chooser` picks the card that comes in for `recipient`.
+ * Mirrors Rust `OutsideGamePickStep` (engine `types/game_state.rs`).
+ */
+export type OutsideGamePickStep =
+  | { type: "RevealForOpponent"; data: { chooser: PlayerId } }
+  | { type: "OpponentPicks"; data: { recipient: PlayerId } };
 
 export interface OutsideGameChoiceEntry {
   source: OutsideGameChoiceSource;
@@ -1137,7 +1154,37 @@ export type PayCostKind =
   // payment carries (mirrors `crate::types::game_state::PayCostKind::TapCreatures`'s
   // doc comment). See `TapCreaturesSelectionMode` above.
   | { type: "TapCreatures"; mode: TapCreaturesSelectionMode }
-  | { type: "Behold"; action: "ChooseOrReveal" | "ExileChosen" };
+  | { type: "Behold"; action: "ChooseOrReveal" | "ExileChosen" }
+  // CR 117.1 + CR 601.2b + CR 702.138a: exile any number of `choices` from
+  // `zone` whose `measure` satisfies `comparator` vs `value` (Nethergoyf's
+  // escape: four or more card types among them). The engine re-validates the
+  // threshold; the client mirrors it only to gate Confirm.
+  | {
+      type: "ExileAggregate";
+      zone: Zone;
+      measure: SetMeasure;
+      comparator: Comparator;
+      value: number;
+      filter: unknown;
+    };
+
+// Mirrors `phase_ast::types::ability::ObjectProperty` (externally tagged).
+export type ObjectPropertyMeasure =
+  | "Power"
+  | "Toughness"
+  | "ManaValue"
+  | { ManaSymbolCount: string };
+
+// CR 205.2a + CR 202.3: mirrors `phase_ast::types::ability::SetMeasure`
+// (externally tagged): how a chosen set is measured for `ExileAggregate`.
+export type SetMeasure =
+  | "DistinctCardTypes"
+  | {
+      PropertyAggregate: {
+        function: "Max" | "Min" | "Sum";
+        property: ObjectPropertyMeasure;
+      };
+    };
 
 // CR 701.59a: resumption context after a `CollectEvidenceChoice`. The frontend
 // reads only the tag; the inner payload is opaque pass-through.
@@ -2432,6 +2479,19 @@ export type CompanionChoiceSource =
   | { type: "Sideboard"; data: { index: number } }
   | { type: "Dedicated" };
 
+/**
+ * CR 701.20a + CR 701.20e: a `RevealChoice` made from a hand a resolving
+ * ability revealed or looked at (Duress, Thoughtseize, Deep-Cavern Bat).
+ * Mirrors `engine::types::game_state::RevealHandChoice`. Public information.
+ */
+export interface RevealHandChoice {
+  hand_owner: PlayerId;
+  source_id: ObjectId;
+  exposure: "Revealed" | "LookedAt";
+  /** What happens to the chosen card next, when the engine can name it. */
+  chosen_card_fate?: { type: "Discard" } | { type: "MoveTo"; data: { zone: Zone } } | null;
+}
+
 export interface CompanionRevealChoice {
   name: string;
   source: CompanionChoiceSource;
@@ -2664,8 +2724,21 @@ export type StackPaidFactView =
   | { type: "ColorsSpent"; data: { distinct: number } }
   | { type: "Kicked"; data: { count: number } }
   | { type: "AdditionalCostPaid" }
-  | { type: "CastVariant"; data: { variant: string } }
+  // CR 601.2b + CR 601.2f: which optional additional cost (Bargain, Gift,
+  // Replicate, Offspring, Casualty, Squad, Conspire, Teamwork) and how often.
+  | { type: "AdditionalCost"; data: { origin: string; count: number; label?: string } }
+  // `label` is the engine's finished words ("evoked", "from graveyard").
+  | { type: "CastVariant"; data: { variant: string; label?: string } }
   | { type: "Convoked"; data: { count: number } };
+
+/** Mirrors `engine::game::delayed_text::DelayedTriggerView`. */
+export interface DelayedTriggerView {
+  source_name: string;
+  controller: PlayerId;
+  objects?: ObjectId[];
+  text: string;
+  label: string;
+}
 
 export interface TriggerContextDisplay {
   label: string;
@@ -3327,13 +3400,13 @@ export type WaitingFor =
         ignore_count: number;
       };
     }
-  | { type: "DigChoice"; data: { player: PlayerId; cards: ObjectId[]; keep_count: number; up_to?: boolean; selectable_cards?: ObjectId[]; kept_destination?: Zone | null; rest_destination?: Zone | null; constraint?: ChooseFromZoneConstraint | null } }
+  | { type: "DigChoice"; data: { player: PlayerId; library_owner?: PlayerId; source_id?: ObjectId | null; cards: ObjectId[]; keep_count: number; up_to?: boolean; selectable_cards?: ObjectId[]; kept_destination?: Zone | null; rest_destination?: Zone | null; constraint?: ChooseFromZoneConstraint | null } }
   | { type: "DigRestSplitChoice"; data: { player: PlayerId; library_owner: PlayerId; cards: ObjectId[]; top_count: number; bottom_count: number; scope: DigRestSplitScope; source_id?: ObjectId | null } }
   | { type: "SurveilChoice"; data: { player: PlayerId; cards: ObjectId[] } }
-  | { type: "RevealChoice"; data: { player: PlayerId; cards: ObjectId[]; filter: unknown; optional?: boolean; decline_runs_continuation?: boolean; cardinality?: ObjectSelectionCardinality; pending_mana_ability?: unknown } }
-  | { type: "SearchChoice"; data: { player: PlayerId; cards: ObjectId[]; count: number; reveal?: boolean; up_to?: boolean; allows_partial_find?: boolean; constraint?: SearchSelectionConstraint; ordering_hint?: SearchOrderingHint; split?: SearchDestinationSplit | null } }
+  | { type: "RevealChoice"; data: { player: PlayerId; cards: ObjectId[]; filter: unknown; optional?: boolean; decline_runs_continuation?: boolean; cardinality?: ObjectSelectionCardinality; pending_mana_ability?: unknown; hand_choice?: RevealHandChoice | null } }
+  | { type: "SearchChoice"; data: { player: PlayerId; library_owner?: PlayerId | null; cards: ObjectId[]; count: number; reveal?: boolean; up_to?: boolean; allows_partial_find?: boolean; constraint?: SearchSelectionConstraint; ordering_hint?: SearchOrderingHint; split?: SearchDestinationSplit | null } }
   | { type: "SearchPartitionChoice"; data: { player: PlayerId; cards: ObjectId[]; primary_destination: Zone; primary_count: number; primary_enter_tapped: boolean; rest_destination: Zone; source_id: ObjectId } }
-  | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone } }
+  | { type: "OutsideGameChoice"; data: { player: PlayerId; source_id: ObjectId; choices: OutsideGameChoiceEntry[]; count: number; reveal?: boolean; up_to?: boolean; destination: Zone; distinct_names?: boolean; pick_step?: OutsideGamePickStep } }
   | { type: "ChooseOneOfBranch"; data: { player: PlayerId; controller: PlayerId; source_id: ObjectId; branches: unknown[]; branch_descriptions?: string[]; parent_targets?: TargetRef[]; parent_target_pins?: (ObjectIncarnationRef | null)[]; context?: unknown; remaining_players?: PlayerId[] } }
   | { type: "TriggerTargetSelection"; data: { player: PlayerId; trigger_controller?: PlayerId; trigger_event?: GameEvent; trigger_events?: GameEvent[]; target_slots: TargetSelectionSlot[]; mode_labels?: (string | null)[]; target_constraints?: TargetSelectionConstraint[]; selection: TargetSelectionProgress; source_id?: ObjectId; description?: string } }
   // Fork: both seats board at once. `pending` holds the seats still boarding
@@ -5076,6 +5149,8 @@ export interface DerivedViews {
    * infer game logic from raw abilities.
    */
   stack_entry_details?: Record<string, StackEntryDisplay>;
+  /** CR 603.7: pending delayed triggers, both seats (engine `delayed_text`). */
+  delayed_triggers?: DelayedTriggerView[];
   /** Viewer-filtered snapshots of departed spells offered in a copy-order prompt. */
   departed_copy_order_details?: Record<
     string,

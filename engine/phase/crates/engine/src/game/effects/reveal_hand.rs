@@ -11,7 +11,9 @@ use std::collections::HashSet;
 
 use crate::game::engine::EngineError;
 use crate::types::events::GameEvent;
-use crate::types::game_state::{GameState, WaitingFor};
+use crate::types::game_state::{
+    ChosenCardFate, GameState, HandExposure, RevealHandChoice, WaitingFor,
+};
 use crate::types::identifiers::ObjectId;
 use crate::types::player::PlayerId;
 use crate::types::resolved_commands::{
@@ -186,6 +188,7 @@ pub fn resolve(
                 decline_runs_continuation: false,
                 cardinality,
                 pending_mana_ability: None,
+                hand_choice: None,
             };
         }
         events.push(GameEvent::EffectResolved {
@@ -197,6 +200,23 @@ pub fn resolve(
     }
 
     let mut hand = full_hand;
+    // CR 701.20a + CR 701.20e: whose single hand the chooser sees, for the
+    // prompt's display context. A union pool spans several hands, so it has none.
+    let hand_choice = (union_players.len() <= 1).then(|| {
+        Box::new(RevealHandChoice {
+            hand_owner: target_player,
+            source_id: ability.source_id,
+            exposure: if is_reveal {
+                HandExposure::Revealed
+            } else {
+                HandExposure::LookedAt
+            },
+            chosen_card_fate: ability
+                .sub_ability
+                .as_deref()
+                .and_then(|sub| ChosenCardFate::of_continuation(&sub.effect)),
+        })
+    });
     if random {
         hand.shuffle(state.rng.draw(RandomDraw::Outcome));
     }
@@ -260,6 +280,7 @@ pub fn resolve(
                 decline_runs_continuation: false,
                 cardinality,
                 pending_mana_ability: None,
+                hand_choice,
             };
         }
         events.push(GameEvent::EffectResolved {
@@ -358,6 +379,7 @@ pub fn resolve(
                 decline_runs_continuation: false,
                 cardinality,
                 pending_mana_ability: None,
+                hand_choice,
             };
         }
         events.push(GameEvent::EffectResolved {
@@ -377,6 +399,7 @@ pub fn resolve(
         decline_runs_continuation: false,
         cardinality,
         pending_mana_ability: None,
+        hand_choice,
     };
 
     events.push(GameEvent::EffectResolved {
@@ -1433,6 +1456,7 @@ mod tests {
             decline_runs_continuation: false,
             cardinality: ObjectSelectionCardinality::SINGLE,
             pending_mana_ability: None,
+            hand_choice: None,
         };
         let mut continuation = ResolvedAbility::new(
             Effect::GainLife {
@@ -1457,6 +1481,7 @@ mod tests {
                 decline_runs_continuation: false,
                 cardinality: ObjectSelectionCardinality::SINGLE,
                 pending_mana_ability: None,
+                hand_choice: None,
             },
             GameAction::SelectCards { cards: vec![] },
             &mut events,

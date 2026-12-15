@@ -26,7 +26,7 @@ Split by whether the pilot was tuned on the decks:
 
 The held-out cells are worse on the larger sample, as expected of decks nobody looked at. Best of three with sideboarding scores the same (gap 20.5 and 20.1 points over all cells; see The final runs). Simulated matchup rates stay out of deck choice.
 
-A second round after the first pull request (Second round, below) tested the explanation this write-up first gave for what is left, found it wrong, and narrowed the error to one thing: creature decks beat spell decks too often. "What to do next" is rewritten from that round.
+A second round after the first pull request (Second round, below) tested the explanation this write-up first gave for what is left, found it wrong, and narrowed the error to one thing: creature decks beat spell decks too often. "What to do next" is rewritten from that round. A third round tried five single rules that outside reviews had named. Four are fixed and move nothing that can be measured; the fifth made the result worse and is left out (Third round, below). All 17 decks played again on that round's code score the same over all cells as the table above (gap 19.9 points on the 30-day cells and 20.0 on the 60-day cells), with the development cells 1.4 to 1.9 points better and the held-out cells 1.9 to 2.1 points worse.
 
 ## Where the error is
 
@@ -208,6 +208,64 @@ The play itself over more than a turn: which threats a spell deck has to answer 
 
 A direct check would be recorded games of these pairings played by the team: how fast Mono-Green kills a spell deck there, and how often the spell deck stabilises.
 
+## Third round: small fixes, and none of them moves the result
+
+Two outside reviews of the pilot work named places where the pilot plays by a cruder rule than it should. One of their findings, that card swaps were compared without pairing, became `hillsim compare` and the corrected sideboard figures above. Four more were small enough to try in one round, and a third outside note added a fifth. Each fix that was kept was measured on the 11 development decks on the final run's seeds (55 pairings, 5,500 games a run), alone on top of the second-round pilot; the one left out was measured on top of same-named targets, in the round's first build. The held-out decks were scored once, at the end.
+
+- **Same-named targets.** At a target choice the lookahead tried one of several permanents with one name, whatever their state, and cut the list to six before it merged the duplicates. It now tells permanents of one name apart once they differ (card or token, size, keywords, tapped, damage, counters, what is attached, new this turn, attacking or blocking) and merges before it cuts.
+- **Land or spell first.** At the land drop the lookahead compared lands only. The fix also tried a card-drawing spell before the land, since it may find a better one, and the land first where the policy puts a spell before it. Left out; see below.
+- **Keeps and bottoms by colour.** The keep rule counted lands and cheap spells and never asked whether those lands pay for those spells. A seven whose lands pay for none of its spells now goes back, and a cheap spell counts toward a two-land keep only if the hand's lands cast it. A land that fetches a basic land counts for the colours of the basic lands left in the library, and a card with an adventure or a second half for either of its costs. After a mulligan the land the hand can spare goes to the bottom, and a spell the hand's lands can't pay for goes a little sooner than its cost alone would send it.
+- **The graveyard.** The evaluation saw nothing in it. A card with a use of its own from the graveyard (flashback, harmonize) is now worth part of a card. With a card in hand that brings creatures back, copies them or recasts spells, or one on the battlefield that does so again and again, the best card it can take is worth a third of its value: each such card by its own reach (its controller's graveyard or any, a limit in mana value where the text gives a number), and less while it is far from castable. The policy also returns a creature that returns itself when it has the mana. The one such card in these lists, Sandman, is a sideboard card, so no game-1 run plays it.
+- **Mana count.** The rule that asks whether one more untapped mana changes what the hand can cast counted greedily, biggest spell first: with a three-drop and two two-drops in hand it saw no use for a fourth mana. It decides between an untapped and a tapped land, and whether to pay life for a land to enter untapped. It now takes the largest total of costs that fits.
+
+Spell decks against creature decks:
+
+| Build | Spell side, share of 3,000 games | Change against the second-round pilot, paired over the 30 pairings (standard error) |
+|---|---|---|
+| Second-round pilot (`round2-dev-game1.json`) | 37.5% | |
+| Same-named targets alone | 37.5% | −0.0 (0.3) |
+| Keeps and bottoms by colour alone | 37.4% | −0.1 (0.2) |
+| The graveyard alone | 38.1% | +0.5 (0.4) |
+| Mana count alone | 37.5% | −0.1 (0.1) |
+| Final code: the four together (`round3-dev-game1.json`) | 37.7% | +0.2 (0.5) |
+
+The four rows in the middle are scratch builds whose reports are not kept. The first and the last row reproduce from the repository.
+
+**Land or spell first is left out.** It was measured on the first build of the round, on top of same-named targets: with every deck on it the spell side went from 37.4% to 35.9%, 1.5 points down (standard error 0.7). To see whether it is better play all the same, each development deck was given it alone against the other ten without it (11,000 games on the same deals). The deck that had it gained 0.2 points (0.4): the six spell decks lost 0.35 (0.55) and the five creature decks gained 0.9 (0.6). That comparison is only half paired. A pilot's lookahead draws its own deals by which of the two decks is named first, and the deck with the fix was always named first, so in half of the pairings the lookahead's deals differ from the run they are compared with. The half named in the same order gives −0.2 (0.4) and the other half +0.65 (0.7); the creature decks' gain is +0.3 (0.7) in the same order (14 pairings) and +1.2 (0.75) in the other (36). So it is no gain that can be told from noise for the deck that has it, and a step the wrong way for the calibration.
+
+**The four stay**, because each replaces a rule that was wrong, not because they close the gap. None moves the spell side by an amount that can be told from noise, alone or together. The development cells score much as before; the row that moves most is the 30-day diagnostic with deck strengths taken out, which rests on 18 cells:
+
+| Development cells | Second-round pilot | Third round |
+|---|---|---|
+| Spell side against creature side, share of 3,000 games | 37.5% | 37.7% |
+| 30 days (18 cells): gap, error beyond noise, r, slope | 18.8, 20.3, 0.16, 0.11 | 17.4, 19.9, 0.09, 0.07 |
+| 60 days (41 cells): the same | 15.6, 17.4, 0.33, 0.20 | 15.6, 17.2, 0.28, 0.18 |
+| 30 days with deck strengths out: error beyond noise, r, slope | 7.3, 0.41, 0.59 | 3.0, 0.43, 1.26 |
+| 60 days with deck strengths out: the same | 2.9, 0.59, 0.69 | 3.5, 0.53, 0.69 |
+
+Each fix alone scores within a point of the second-round pilot's error beyond noise on either window (19.4 to 20.9 on the 30-day cells, 16.6 to 18.2 on the 60-day cells).
+
+A deck's change against its ten opponents has a paired standard error of 0.7 to 1.6 points. Ten of the eleven decks moved by less than 2 points with the four fixes together. 4c Control lost 2.5 (1.6), most of it with the graveyard fix (1.8 down alone, with a standard error of 1.3). Played again against its ten opponents on other deals (2,000 games a build), it gained 0.9 (0.9) with the graveyard fix alone and 0.5 (1.3) with all four. That gain leans on one opponent (Dimir Reanimator, up 10.5 points; the other nine average −0.6). The two runs together put the four fixes at about −0.7 (1.0) for 4c Control, no loss that can be told from noise. A pilot still looks ahead at 30 decisions a game, none of the 5,500 games is unresolved and every replay check repeated.
+
+**An independent review of the round** ran before the merge, on a first build of the three fixes. It found one bug that changed a result. The keep rule read a land that fetches a basic land as making no colour, so the two landfall decks (nine and eight such lands) sent back hands like three Fabled Passage and four green creatures. The first measurement of the keep rule had the spell side up 0.5 points (0.3): up 1.4 (0.45) against the two landfall decks and level, −0.1 (0.2), against the other three creature decks. That was the handicap and not better keeps. With fetch lands read right it is +0.3 (0.2) against the landfall decks and −0.4 (0.3) against the other three. The review also found four smaller faults. The text rule for what a card takes out of a graveyard read "activate only as a sorcery" and "whenever you cast an instant or sorcery spell" as instant and sorcery cards, and missed an ability a card gives to others in quotes (Case of the Uneaten Feast, four in Lifegain). The list of options dropped the last of more than six options that are not targets. The graveyard's worth pooled every card that digs, so one that reaches any graveyard lent that reach to the others, a limit in mana value was not read, and a digging card counted in full with no lands to cast it. And the write-up overstated what the own-deck check and the traces showed. All are fixed, with tests that fail without each fix. The text rule was then checked against all 2,762 entries of the card pool with "graveyard" in their text. Every number in this section is from the corrected code, except the land-or-spell-first figures and the first measurement of the keep rule quoted in this paragraph, which are from the first build (the keep rule there on top of land or spell first).
+
+**A second review**, of those fixes, found no fault that changes a game in the development decks. It named edge cases in the text rule for what a card takes out of a graveyard: a dig done once as the card enters read as one that comes again, a limit in mana value taken from another clause of the line, a card only exiled from the other side's graveyard read as taken, and a count beside a take. It also found a prepare spell counted as a way to pay for a card in keeps, and one option too few when declining is the pick among many targets. These are fixed, with tests that fail without each fix. Of the 2,762 pool entries 17 changed their values, none of them a card in the 17 lists, and the development run plays the same 5,500 games after these fixes as before them (all 55 digests). The four runs of one fix each and the 4c Control check are from the build before this second set of fixes.
+
+**All 17 decks** were then played once on the final code, with the final run's command and seeds (`2026-12-14-skilled-pilot/round3-game1.json`: 13,600 games, none unresolved, every replay check repeated, all 17 identical-list controls pass, 35 minutes). Beside the first round's final run, which is the last time the held-out decks were scored:
+
+| Cells: gap, error beyond noise, r, slope | First round (`final-game1.json`) | Third round (`round3-game1.json`) |
+|---|---|---|
+| All, 30 days (34 cells), and favourite right | 20.0, 21.0, 0.40, 0.18, 5 of 6 | 19.9, 21.9, 0.37, 0.15, 4 of 6 |
+| All, 60 days (82 cells), and favourite right | 19.9, 21.8, 0.16, 0.07, 14 of 19 | 20.0, 22.4, 0.13, 0.06, 14 of 19 |
+| Development, 30 days (18 cells) | 19.3, 20.7, 0.08, 0.07 | 17.4, 19.9, 0.09, 0.07 |
+| Development, 60 days (41 cells) | 17.0, 18.3, 0.26, 0.17 | 15.6, 17.2, 0.28, 0.18 |
+| Held out, 30 days (16 cells) | 20.7, 21.3, 0.64, 0.22 | 22.6, 23.9, 0.57, 0.18 |
+| Held out, 60 days (41 cells) | 23.3, 25.5, 0.09, −0.01 | 25.4, 27.4, 0.04, −0.03 |
+
+Two rounds of fixes chosen on the development decks lie between the two columns. The development cells are 1.4 to 1.9 points of gap better, the held-out cells 1.9 to 2.1 points worse, and over all cells the gap has not moved. Whether the held-out cells' 2 points are noise or the cost of fixes chosen on other decks this run cannot say. Either way, what the two rounds gained on the development decks did not carry over to the decks nobody looked at.
+
+Still not passing, and nothing in this round changes the reading under "What is left": the error is in play over more than a turn, and corrections to single rules do not reach it. Of the four fixes kept, the largest effect is half a point with a standard error nearly as large. Pilot work stops here again.
+
 ## What was built
 
 - **Engine payment** (fork patch `harness/patches/0009`, in `engine/antikythera`): automatic payment spent mana sources first come first served, so a land that could make a needed colour went to generic mana and a castable spell was refused or paid for with the wrong lands. Payment now matches sources to coloured symbols exactly, and among plain lands keeps the ones the rest of the hand needs. 25 scenarios (`scenarios/m5/payment-color-matching.scn`), 7 of which fail on the engine before the change. Corpus 26,851 passed, 0 failed; Standard card check 376 passed, 0 failed, 0 skipped. Details in `docs/standard-card-check.md`, bug 6.
@@ -218,6 +276,8 @@ A direct check would be recorded games of these pairings played by the team: how
 - **Tried and left off**: a position model fitted on 66,000 self-play games (74% of held-back positions called right, but level with the hand-set evaluation as a pilot: 50.3% over 1,320 games), a two-turn lookahead (47.4% over 880 games at twice the cost), per-deck evaluation weights and a clear-margin rule for overruling the policy (table above).
 
 Added in the second round: the three rule fixes above, the check variants of the pilot (`skilled-no` with letters, `skilled-nest`, `-nestall`, `-nestboth`), `hillsim usage --overrules`, and the kept-hand win rate of every card in `hillsim usage`.
+
+Added in the third round: the four rule fixes under "Third round" (same-named targets, keeps and bottoms by colour, the graveyard in the evaluation, the exact mana count), with the card roles they read (`again`, `digs` and `dig_cap` in `profile.rs`).
 
 An independent review of the second round ran before its merge. It found no error in a reported number, and three ways the new rules read card text wrongly. The tap rule took "untap target creature", one mode among several and a tap behind another trigger for a tap on cast. It sent every target of such a card to the hardest hitter (Vibrant Outburst's damage as well as its tap). The mana count read "{G}, {W}, or {U}" as two mana, ignored an ability's own mana cost, and counted abilities a card gives to other permanents. All three are fixed, with tests that fail without each fix. The first fix at first dropped a card that is in a list: The Wondrous Wasp, whose entering trigger starts with a name of its own. The rerun of the development decks showed it in Dimir Midrange's ten pairings. After that the tap rule was checked against all 369 cards in the card pool with a tap in their text, and the mana count against the 556 that make mana. On the final code every game of the development run and of the fixed-list sideboard checks is the same as before the review (all 55 and all 14 digests), and the card tables of `hillsim usage` come out the same.
 
@@ -252,6 +312,7 @@ The first round did nearly all of it. Rounds v2 to r2 fixed real misplays withou
 `hillsim run` on all 17 lists, commit `cb83474e` (engine `bd2c2009`), `--seed 1001`, 4 cores.
 
 - **Game 1** (`2026-12-14-skilled-pilot/final-game1.json`): `--unit game1 --pairs 50 --board none --controls 400`. 136 pairings, 13,600 games, none unresolved, every replay check repeated, 40 minutes. 16 of 17 identical-list controls pass; Dimir Control's failed (seat 0 won 44.0% of 400), and passed when played again on other seeds with three times the games (49.7% of 1,200, `--seed 5001`, `control-dimir-control-rerun.json`), so it reads as the one in twenty that fails by chance.
+- **Game 1 again after the third round** (`2026-12-14-skilled-pilot/round3-game1.json`): the same command on the sources of commit `11369437`. 136 pairings, 13,600 games, none unresolved, every replay check repeated, 35 minutes, all 17 controls pass. Scores are under "Third round".
 - **Best of three** (`2026-12-14-skilled-pilot/final-bo3.json`): `--unit bo3 --pairs 30 --board default --controls 0`. 136 pairings, 8,160 matches (20,079 games), none unresolved, every replay check repeated, 47 minutes. Sideboarding is by the default plans (roles read from Oracle text; no guides). With 60 matches a pairing it is noisier than the game-1 run, and it scores no better:
 
 | Cells | 30 days: gap, error beyond noise, r, slope, favourite | 60 days: gap, error beyond noise, r, slope, favourite |
@@ -271,7 +332,7 @@ Rewritten after the second round. The first version put "make the policy's play 
 3. **Check game 1 against recorded team games** of a few pairings (kill turn, how often the spell deck stabilises). It is the only way to tell the two readings in "What is left" apart, and it says whether point 2 is worth its cost.
 4. **Sideboarding.** Fix the three flaws of the default plan, use frozen guides where the team has them, and score best of three again. In the two pairings checked it is worth 5 to 7 points of match rate to the spell deck.
 5. **More games a pairing** once something moves: at 100 games a cell's own range is ±8 to 10 points, as large as the public data's.
-6. **Small known gaps**: converge payment with restricted mana; card selection by what the board calls for; a creature tapped for mana (Springleaf Drum) when it should stay back to block.
+6. **Small known gaps**: converge payment with restricted mana; card selection by what the board calls for; a creature tapped for mana (Springleaf Drum) when it should stay back to block; which land to play gives a land that fetches a basic no credit for the colour it finds; a colourless symbol ({C}) counts as paid by any land in keeps; a second use from the graveyard that is a trigger or is only open for a turn (mayhem) is not read.
 
 Not worth more time: a deeper or wider lookahead, a lookahead inside the lookahead, reweighting the evaluation by deck, a fitted evaluation of the present kind.
 
@@ -297,6 +358,8 @@ python3 analysis/calibrate.py data/mtgdecks-standard-60d-2026-12-14.txt round2-d
 ./target/release/hillsim usage $D/4c-control.txt $D/mono-green-landfall.txt --games 1200 --seed 7
 ./target/release/hillsim usage $D/4c-control.txt $D/mono-green-landfall.txt --games 100 --seed 1 --overrules
 ```
+
+The third round's two reports are the first command above and the development run, on the sources of commit `11369437`, written to `round3-game1.json` and `round3-dev-game1.json`. The runs of one fix each are scratch builds on the second-round pilot's sources with files of commit `4e1621ed` put in: `search.rs` for same-named targets, `policy.rs` and `profile.rs` for keeps, `profile.rs` and `eval.rs` for the graveyard, and the function `best_use` alone for the mana count.
 
 The two tables in "What it is not" are 100-game runs like the `nest.json` line, with `--pilot-for` naming the variant for one deck or both. The hidden-information and weight checks ran on scratch builds of the merged pilot (commit `c9d1b4a9`) that are not in the code. The fixed-list sideboard checks are `hillsim compare` runs over the lists in `2026-12-14-skilled-pilot/paired/lists/`, each list a 60 after sideboarding (from the `paired` folder, with `hillsim` on the path and `T` the card trust file):
 

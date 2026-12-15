@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api } from './api.ts';
 import { fmtDate, rec, useApi, useToast } from './ui.tsx';
+import { TableReports } from './reports.tsx';
 
 export interface Me { id?: string; name?: string; admin?: boolean; discord?: string | null; password?: boolean; legacy?: boolean }
 export interface AuthMeta { authRequired: boolean; discord: boolean; game: string | null }
@@ -95,7 +96,7 @@ export function ProfilePage() {
         <Record id={me.id} />
         <SignIn me={me} meta={meta} refresh={refresh} />
       </div>
-      {me.admin && <Admin />}
+      {me.admin ? <Admin /> : <div className="row" style={{ marginTop: 24 }}><Invites admin={false} /></div>}
     </>
   );
 }
@@ -197,23 +198,36 @@ function MatchFormats() {
   );
 }
 
+function Invites({ admin }: { admin: boolean }) {
+  const invites = useApi<{ id: string; createdBy: string; expiresAt: string; joined?: string[] }[]>('/auth/invites');
+  const [days, setDays] = useState('7');
+  const [err, setErr] = useState('');
+  const act = (fn: () => Promise<unknown>, reload: () => void) => async () => { setErr(''); try { await fn(); reload(); } catch (e: any) { setErr(e.message); } };
+  return (
+    <div className="card" style={{ flex: '1 1 280px' }}>
+      <div className="bar"><h2>Invites</h2><div className="grow" />{admin && <select className="select" style={{ height: 32, marginRight: 8 }} aria-label="Lasts" value={days} onChange={(e) => setDays(e.target.value)}>
+        {[['1', '1 day'], ['7', '1 week'], ['30', '30 days']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>}<button className="btn small" onClick={act(() => api(admin ? `/auth/invites?days=${days}` : '/auth/invites', { method: 'POST' }), invites.reload)}>New invite</button></div>
+      {!invites.data?.length ? <div className="muted small">{admin ? 'No open invites. Anyone with a code can join until it expires.' : 'Anyone with your code can join for 3 days.'}</div> : (
+        <table className="t"><tbody>{invites.data.map((i) => (
+          <tr key={i.id}><td style={{ fontFamily: 'monospace', userSelect: 'all' }}>{i.id}</td><td className="muted small">until {fmtDate(i.expiresAt)}</td>
+            <td className="muted small" title={i.joined?.join(', ')}>{i.joined?.length ? `${i.joined.length} joined` : ''}</td>
+            <td style={{ textAlign: 'right' }}><button className="link small" onClick={act(() => api(`/auth/invites/${i.id}`, { method: 'DELETE' }), invites.reload)}>Revoke</button></td></tr>
+        ))}</tbody></table>
+      )}
+      {err && <div className="bad small">{err}</div>}
+    </div>
+  );
+}
+
 function Admin() {
-  const invites = useApi<{ id: string; createdBy: string; expiresAt: string }[]>('/auth/invites');
   const people = useApi<{ id: string; name: string; admin: boolean; disabled: boolean; discord: string | null }[]>('/auth/accounts');
   const me = useMe();
   const [err, setErr] = useState('');
   const act = (fn: () => Promise<unknown>, reload: () => void) => async () => { setErr(''); try { await fn(); reload(); } catch (e: any) { setErr(e.message); } };
   return (
     <div className="row" style={{ marginTop: 24 }}>
-      <div className="card" style={{ flex: '1 1 280px' }}>
-        <div className="bar"><h2>Invites</h2><div className="grow" /><button className="btn small" onClick={act(() => api('/auth/invites', { method: 'POST' }), invites.reload)}>New invite</button></div>
-        {!invites.data?.length ? <div className="muted small">No open invites. Each code works once, for 14 days.</div> : (
-          <table className="t"><tbody>{invites.data.map((i) => (
-            <tr key={i.id}><td style={{ fontFamily: 'monospace', userSelect: 'all' }}>{i.id}</td><td className="muted small">until {fmtDate(i.expiresAt)}</td>
-              <td style={{ textAlign: 'right' }}><button className="link small" onClick={act(() => api(`/auth/invites/${i.id}`, { method: 'DELETE' }), invites.reload)}>Revoke</button></td></tr>
-          ))}</tbody></table>
-        )}
-      </div>
+      <Invites admin />
       <MatchFormats />
       <div className="card" style={{ flex: '2 1 420px' }}>
         <h2>People</h2>
@@ -230,6 +244,7 @@ function Admin() {
         ))}</tbody></table>
         {err && <div className="bad small">{err}</div>}
       </div>
+      <TableReports />
     </div>
   );
 }

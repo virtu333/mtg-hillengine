@@ -8,7 +8,8 @@ import { agreeWithYou } from "../../viewmodel/agreeWithYou.ts";
 import { logPresentation } from "../../viewmodel/logFormatting.ts";
 import { RichLabel } from "../mana/RichLabel.tsx";
 
-function entryText(entry: GameLogEntry, viewer: PlayerId): string {
+/** One log entry as plain text, from the viewer's side ("You cast", not "You casts"). */
+export function entryText(entry: GameLogEntry, viewer: PlayerId): string {
   let out = "";
   entry.segments.forEach((segment, i) => {
     const previous = entry.segments[i - 1];

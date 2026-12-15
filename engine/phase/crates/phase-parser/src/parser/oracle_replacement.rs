@@ -4,7 +4,7 @@ use std::str::FromStr;
 
 use crate::parser::oracle_nom::error::{oracle_err, OracleError, OracleResult};
 use nom::branch::alt;
-use nom::bytes::complete::{is_not, tag, tag_no_case, take_till, take_until, take_while1};
+use nom::bytes::complete::{is_not, tag, tag_no_case, take_till, take_until, take_while, take_while1};
 use nom::character::complete::{anychar, char, multispace0, multispace1};
 use nom::combinator::{
     all_consuming, cond, eof, map, map_opt, map_parser, not, opt, peek, recognize, rest, value,
@@ -3645,8 +3645,16 @@ fn parse_clone_replacement(
     // The suffix may also carry a trailing post-replacement rider past the
     // sentence boundary — literal `When` remains a reflexive trigger, while an
     // accepted-branch `If` remains an inline continuation.
-    let (mana_value_limit, duration, additional_modifications, post_period) =
+    let (mana_value_limit, duration, mut additional_modifications, mut post_period) =
         parse_clone_suffix(suffix.trim(), card_name);
+    // CR 122.6 + CR 614.1c: "If you do, it enters with additional counters on
+    // it equal to the same number and kinds of counters the copied permanent
+    // has on it" (Dominion Saboteur) is part of how the copy enters, so it is
+    // a copy exception placed with the entry, not a later rider.
+    if let Ok((rest, ())) = parse_copied_counters_entry_rider(post_period) {
+        additional_modifications.push(ContinuousModification::AddCopiedCountersOnEnter);
+        post_period = rest;
+    }
 
     // CR 707.9a: The copy effect uses the chosen object's copiable values.
     // This is NOT targeting (hexproof/shroud don't apply).
@@ -3714,6 +3722,20 @@ fn parse_clone_replacement(
             .description(original_text.to_string()),
         history,
     }))
+}
+
+/// "If you do, it enters with additional counters on it equal to the same
+/// number and kinds of counters the copied <permanent|creature|artifact> has
+/// on it." Leading sentence punctuation and the closing period are consumed.
+fn parse_copied_counters_entry_rider(input: &str) -> OracleResult<'_, ()> {
+    let (rest, _) = take_while(|c: char| c == '.' || c == ' ').parse(input)?;
+    let (rest, _) = tag("if you do, it enters with additional counters on it equal to ")
+        .parse(rest)?;
+    let (rest, _) = tag("the same number and kinds of counters the copied ").parse(rest)?;
+    let (rest, _) = alt((tag("permanent"), tag("creature"), tag("artifact"))).parse(rest)?;
+    let (rest, _) = tag(" has on it").parse(rest)?;
+    let (rest, _) = opt(tag(".")).parse(rest)?;
+    Ok((rest, ()))
 }
 
 /// Locate the clone-verb phrase in a normalised Oracle line and return
@@ -6161,6 +6183,7 @@ fn quoted_rider_grant_is_unsupported(modification: &ContinuousModification) -> b
         | ContinuousModification::SetBasicLandType { .. }
         | ContinuousModification::SetChosenBasicLandType
         | ContinuousModification::AddCounterOnEnter { .. }
+        | ContinuousModification::AddCopiedCountersOnEnter
         | ContinuousModification::SetStartingLoyalty { .. } => false,
     }
 }
@@ -29395,6 +29418,38 @@ Escape—{4}{B}{G}, Exile six other cards from your graveyard.";
             &*waxen.execute.as_ref().unwrap().effect,
             Effect::BecomeCopy { .. }
         ));
+    }
+
+    /// CR 707.9b + CR 122.6: Dominion Saboteur — the clone drops legendary and
+    /// enters with the copied permanent's counters (a copy exception, not a
+    /// later rider).
+    #[test]
+    fn clone_dominion_saboteur_enters_with_copied_counters() {
+        let def = parse_replacement_line(
+            "You may have this creature enter as a copy of any artifact or creature on the battlefield, \
+             except it isn't legendary. If you do, it enters with additional counters on it equal to \
+             the same number and kinds of counters the copied permanent has on it.",
+            "Dominion Saboteur",
+        )
+        .unwrap();
+        let execute = def.execute.as_ref().unwrap();
+        match &*execute.effect {
+            Effect::BecomeCopy {
+                additional_modifications,
+                ..
+            } => {
+                assert!(additional_modifications.iter().any(|m| matches!(
+                    m,
+                    ContinuousModification::RemoveSupertype {
+                        supertype: crate::types::card_type::Supertype::Legendary
+                    }
+                )));
+                assert!(additional_modifications
+                    .contains(&ContinuousModification::AddCopiedCountersOnEnter));
+            }
+            other => panic!("expected BecomeCopy, got {other:?}"),
+        }
+        assert!(execute.sub_ability.is_none(), "{:?}", execute.sub_ability);
     }
 
     /// CR 707.9a + CR 702.3: Wall of Stolen Identity — clone except adds Wall

@@ -7208,6 +7208,8 @@ mod tests {
             reveal: false,
             up_to: true,
             destination: Zone::Hand,
+            distinct_names: false,
+            pick_step: None,
         };
         bind_interaction_authority(&mut state, InteractionSessionId("outside-game".to_string()))
             .expect("valid interaction authority binding");
@@ -7425,6 +7427,7 @@ mod tests {
             decline_runs_continuation: false,
             cardinality: engine::types::ability::ObjectSelectionCardinality::SINGLE,
             pending_mana_ability: None,
+            hand_choice: None,
         };
         bind_interaction_authority(
             &mut state,
@@ -7510,6 +7513,7 @@ mod tests {
             decline_runs_continuation: false,
             cardinality: engine::types::ability::ObjectSelectionCardinality::SINGLE,
             pending_mana_ability: None,
+            hand_choice: None,
         };
         bind_interaction_authority(
             &mut state,

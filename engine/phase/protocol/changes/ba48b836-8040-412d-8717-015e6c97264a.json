@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "Extrapolate the Impossible: OutsideGameChoice gains distinct_names and pick_step (opponent picks one revealed card); SearchOutsideGame gains distinct_names and opponent_chooses_one; ContinuousModification::AddCopiedCountersOnEnter (Dominion Saboteur)"
+}

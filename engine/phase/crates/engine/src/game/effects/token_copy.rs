@@ -3493,7 +3493,8 @@ fn add_copy_subtype(
                 | RemoveSupertype { .. }
                 | AddCounterOnEnter { .. }
                 | SetStartingLoyalty { .. }
-                | RemoveManaCost => false,
+                | RemoveManaCost
+                | AddCopiedCountersOnEnter => false,
             });
     if has_matching_type
         && !card_types

@@ -3927,6 +3927,22 @@ fn detect_dynamic_qty(
     {
         return;
     }
+    // CR 122.6 + CR 614.1c: "it enters with additional counters on it equal to
+    // the same number and kinds of counters the copied permanent has on it"
+    // (Dominion Saboteur) is carried by the copy exception
+    // `AddCopiedCountersOnEnter`, expanded from the copy source at entry, not
+    // by a `QuantityExpr`.
+    if markers == [" equal to "]
+        && scan_contains(
+            cleaned,
+            "equal to the same number and kinds of counters the copied",
+        )
+        && evidence.any::<ContinuousModification>(|m| {
+            matches!(m, ContinuousModification::AddCopiedCountersOnEnter)
+        })
+    {
+        return;
+    }
     // CR 608.2c: each printed "For each <population>," is represented by its own
     // distinct co-scoped player_scope + ParentTarget iteration (occurrence-counted
     // per population); an unmatched occurrence is a swallowed clause.
@@ -8933,6 +8949,27 @@ For              each kind of counter on Blue, Loyal Raptor, each other Dinosaur
         ] {
             assert_kinds_census_gap(text, &["Creature"], "counter_kinds_pronoun_antecedent");
         }
+    }
+
+    /// Dominion Saboteur: "equal to the same number and kinds of counters the
+    /// copied permanent has on it" is carried by the copy exception
+    /// `AddCopiedCountersOnEnter`, so the line carries no `DynamicQty` swallow.
+    #[test]
+    fn dynamic_qty_copied_counters_exception_is_represented() {
+        let parsed = parse_named(
+            "You may have this creature enter as a copy of any artifact or creature on the \
+             battlefield, except it isn't legendary. If you do, it enters with additional \
+             counters on it equal to the same number and kinds of counters the copied \
+             permanent has on it.",
+            "Dominion Saboteur",
+            &["Creature"],
+        );
+        assert_eq!(parsed.replacements.len(), 1, "{parsed:#?}");
+        assert!(
+            !has_swallowed_detector(&parsed, "DynamicQty"),
+            "{:?}",
+            parsed.parse_warnings
+        );
     }
 
     /// Chong and Lily, Nomads (second mode, standalone): the counter census

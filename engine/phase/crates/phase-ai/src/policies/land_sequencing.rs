@@ -263,6 +263,25 @@ fn enters_tapped_unconditionally(face: &LandFace<'_>) -> bool {
         .any(|r| r.condition.is_none() && is_etb_self_tap_replacement(r))
 }
 
+/// Fork (hand reading): CR 614.12, whether a live land object carries an
+/// unconditional "enters tapped" self-replacement.
+pub(crate) fn object_enters_tapped_unconditionally(obj: &GameObject) -> bool {
+    land_face(obj).is_some_and(|face| enters_tapped_unconditionally(&face))
+}
+
+/// Fork (hand reading): CR 614.12 + CR 614.1c, for a fast land ("enters tapped
+/// unless you control N or fewer other lands") the N under which it enters
+/// untapped; `None` for any other land.
+pub(crate) fn fast_land_threshold(replacements: &[ReplacementDefinition]) -> Option<u32> {
+    replacements.iter().find_map(|r| match &r.condition {
+        Some(engine::types::ability::ReplacementCondition::UnlessControlsOtherLeq {
+            count,
+            ..
+        }) if is_etb_self_tap_replacement(r) => Some(*count),
+        _ => None,
+    })
+}
+
 /// CR 118.12: the face has an ETB "sacrifice it unless you [pay a cost]" trigger
 /// — Gateway Plaza's `{1}`, Coral Atoll's "return an untapped Island". Any
 /// `unless_pay` cost counts: the land is only kept by paying a real cost, which

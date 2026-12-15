@@ -13,7 +13,7 @@
     "protocol:generate": "node ../scripts/protocol-versions.mjs generate",
     "postinstall": "pnpm run protocol:generate",
     "protocol:check": "node ../scripts/check-protocol-version.mjs",
-    "type-check": "pnpm run protocol:generate && pnpm run protocol:check && tsc -b --noEmit",
+    "type-check": "pnpm run protocol:generate && pnpm run protocol:check && node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b --noEmit",
     "preview": "vite preview",
     "storybook": "pnpm run protocol:generate && storybook dev -c storybook -p 6006",
     "build-storybook": "pnpm run protocol:generate && storybook build -c storybook -o storybook-static",

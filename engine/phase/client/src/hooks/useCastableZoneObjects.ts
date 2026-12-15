@@ -25,10 +25,16 @@ import { resolvePileSeat } from "../viewmodel/gameStateView.ts";
  * from the graveyard delve modal (`ZoneViewer`, `canDelveFromGraveyard`), which
  * keeps exactly the actions this hook drops.
  *
- * Consumed by `PlayerHand` to render the in-fan castable graveyard/exile wings.
+ * Exile is read whole, whoever owns the card: the engine also grants plays of
+ * cards an opponent owns (Ragavan, Siphon Insight), and those belong beside the
+ * hand too. `"library"` reads every library for the same reason, so a top card
+ * the engine lets this player play (Courser of Kruphix, Augur of Autumn) shows.
+ *
+ * Consumed by `PlayerHand` and the team table's `Hand` to render the in-fan
+ * castable wings.
  */
 export function useCastableZoneObjects(
-  zone: "exile" | "graveyard",
+  zone: "exile" | "graveyard" | "library",
   playerId: PlayerId,
 ): GameObject[] {
   const objects = useGameStore((s) => s.gameState?.objects);
@@ -37,12 +43,13 @@ export function useCastableZoneObjects(
     (s) => s.gameState?.players[resolvePileSeat(s.gameState, "graveyard", playerId)]?.graveyard,
   );
   const exile = useGameStore((s) => s.gameState?.exile);
+  const players = useGameStore((s) => s.gameState?.players);
 
   const zoneObjectIds = useMemo(() => {
     if (zone === "graveyard") return graveyard ?? [];
-    if (!exile || !objects) return [];
-    return exile.filter((id) => objects[id]?.owner === playerId);
-  }, [zone, graveyard, exile, objects, playerId]);
+    if (zone === "library") return (players ?? []).flatMap((p) => p.library);
+    return exile ?? [];
+  }, [zone, graveyard, exile, players]);
 
   return useMemo(() => {
     if (!objects) return [];

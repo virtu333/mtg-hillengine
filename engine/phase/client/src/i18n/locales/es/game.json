@@ -724,7 +724,13 @@
     "castFromZone": "Lanzar desde {{zone}}: {{name}}",
     "activateFromZone": "Activar desde {{zone}}: {{name}}",
     "viewCount": "Ver {{count}}",
-    "castableCount": "{{zone}} — {{count}} lanzables"
+    "castableCount": "{{zone}} — {{count}} lanzables",
+    "noVisibleCards": "Ninguna de estas cartas es visible para ti",
+    "libraryTop": "Arriba",
+    "libraryFromTop_ordinal_one": "{{count}}.ª desde arriba",
+    "libraryFromTop_ordinal_two": "{{count}}.ª desde arriba",
+    "libraryFromTop_ordinal_few": "{{count}}.ª desde arriba",
+    "libraryFromTop_ordinal_other": "{{count}}.ª desde arriba"
   },
   "mana": {
     "free": "Gratis",
@@ -931,6 +937,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "Elige un permanente para copiar",
+    "chooseGraveyardCardToCopy": "Elige una carta de un cementerio para copiar",
+    "chooseCardToCopy": "Elige una carta para copiar",
     "retargetCopySlot": "Reasignar objetivo de la copia: ranura {{current}} de {{total}}",
     "chooseTargetForCopySlot": "Elige objetivo para la copia: ranura {{current}} de {{total}}",
     "chooseNewTargetForCopy": "Elige un nuevo objetivo para la copia",
@@ -1393,6 +1401,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Contrarrestar a menos que pagues",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Elige un coste",
       "title": "{{effect}} a menos que pagues",
       "titleChooseOne": "{{effect}} a menos que pagues uno",
@@ -1554,7 +1564,8 @@
       "exileCount": "Exiliar ({{selected}}/{{count}})",
       "discardCount": "Descartar ({{selected}}/{{count}})",
       "collectCount": "Recolectar ({{total}}/{{minimum}})",
-      "labelCount": "{{label}} ({{selected}}/{{count}})"
+      "labelCount": "{{label}} ({{selected}}/{{count}})",
+      "continue": "Continuar"
     },
     "ringBearer": {
       "title": "Elegir Portador del Anillo",
@@ -1593,7 +1604,13 @@
       "badgeTop": "Arriba {{order}}",
       "badgeBottom": "Fondo",
       "hintSplit": "Arrastra para reordenar · las verdes van arriba (la primera es la superior), las grises al fondo",
-      "hintSplitOrderOnly": "Arrastra o usa las flechas para reordenar dentro de cada montón · otro jugador eligió qué cartas van arriba"
+      "hintSplitOrderOnly": "Arrastra o usa las flechas para reordenar dentro de cada montón · otro jugador eligió qué cartas van arriba",
+      "destinationExile": "en el exilio",
+      "destinationGraveyard": "en el cementerio",
+      "subtitleExactStay_one": "Selecciona {{count}} carta",
+      "subtitleExactStay_other": "Selecciona {{count}} cartas",
+      "subtitleUpToStay_one": "Selecciona hasta {{count}} carta",
+      "subtitleUpToStay_other": "Selecciona hasta {{count}} cartas"
     },
     "reorder": {
       "moveEarlier": "Mover {{card}} en la posición {{position}} hacia delante",
@@ -1610,7 +1627,30 @@
       "subtitleReveal": "Elige una carta para revelar, o rechaza",
       "subtitleChoose": "Elige una carta",
       "subtitleRevealAnyNumber": "Elige cualquier cantidad de cartas para revelar",
-      "subtitleChooseCount": "Elige {{count}} cartas"
+      "subtitleChooseCount": "Elige {{count}} cartas",
+      "titleHand": "Mano de {{player}}",
+      "titleYourHand": "Tu mano",
+      "sourceFallback": "Este efecto",
+      "onlyYouSee": " · Solo tú ves estas cartas",
+      "subtitleNoneEligible": "{{source}}: no se puede elegir ninguna carta",
+      "subtitleMust_choose_one": "{{source}}: elige una carta",
+      "subtitleMust_choose_other": "{{source}}: elige {{count}} cartas",
+      "subtitleMust_discard_one": "{{source}}: elige una carta para descartar",
+      "subtitleMust_discard_other": "{{source}}: elige {{count}} cartas para descartar",
+      "subtitleMust_exile_one": "{{source}}: elige una carta para exiliar",
+      "subtitleMust_exile_other": "{{source}}: elige {{count}} cartas para exiliar",
+      "subtitleMay_choose_one": "{{source}}: puedes elegir una carta",
+      "subtitleMay_choose_other": "{{source}}: puedes elegir {{count}} cartas",
+      "subtitleMay_discard_one": "{{source}}: puedes elegir una carta para descartar",
+      "subtitleMay_discard_other": "{{source}}: puedes elegir {{count}} cartas para descartar",
+      "subtitleMay_exile_one": "{{source}}: puedes elegir una carta para exiliar",
+      "subtitleMay_exile_other": "{{source}}: puedes elegir {{count}} cartas para exiliar",
+      "confirm_discard": "Descartar {{name}}",
+      "confirm_exile": "Exiliar {{name}}",
+      "confirmEmpty_discard": "Descartar",
+      "confirmEmpty_exile": "Exiliar",
+      "notEligible": "No se puede elegir",
+      "unseenCard": "Una carta que no has visto"
     },
     "search": {
       "title": "Buscar en la biblioteca",
@@ -1649,7 +1689,11 @@
     "outsideGame": {
       "title": "Elegir del banquillo",
       "subtitleExact": "Elige {{count}}",
-      "subtitleUpTo": "Elige hasta {{count}}"
+      "subtitleUpTo": "Elige hasta {{count}}",
+      "revealTitle": "Revelar del banquillo",
+      "revealSubtitle": "Revela {{count}} con nombres distintos",
+      "opponentPickTitle": "Elige la carta que recibe",
+      "opponentPickSubtitle": "La otra carta se queda en su banquillo"
     },
     "chooseFromZone": {
       "title": "Elegir cartas",
@@ -1853,6 +1897,18 @@
       "subtitle_one": "Exilia {{count}} material para fabricar",
       "subtitle_other": "Exilia {{count}} materiales para fabricar",
       "subtitleRange": "Exilia de {{min}} a {{count}} materiales para fabricar"
+    },
+    "exileAggregate": {
+      "title": "Exile cards",
+      "titleGraveyard": "Exile cards from your graveyard",
+      "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
+      "subtitleTotal": "Exile cards with a total of {{value}} or more",
+      "cardTypes": "{{count}} of {{value}} card types",
+      "total": "{{total}} of {{value}}"
+    },
+    "unknownCost": {
+      "title": "Can't pay this cost here",
+      "subtitle": "This cost ({{kind}}) has no picker yet. Cancel to take the spell back."
     },
     "exilePermanent": {
       "title": "Exilia un permanente",

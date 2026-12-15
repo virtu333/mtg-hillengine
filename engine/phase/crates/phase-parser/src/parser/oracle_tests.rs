@@ -21957,12 +21957,11 @@ fn deferred_reflexive_card_type_guard_reaches_specialized_parser() {
     assert!(matches!(*rider.effect, Effect::Draw { .. }));
 }
 
-/// Dominion Saboteur's verified Oracle text carries a clone rider whose
-/// counter-copying instruction is not represented yet. The recognized rider
-/// must therefore reject the partial CR 614.1c replacement and remain an
-/// explicit parser gap instead of silently dropping printed rules text.
+/// Dominion Saboteur: the counter-copying rider is part of how the copy enters
+/// (CR 122.6 + CR 614.1c), so the whole line is one clone replacement carrying
+/// the `AddCopiedCountersOnEnter` copy exception, with no leftover gap.
 #[test]
-fn dominion_saboteur_unsupported_clone_rider_fails_closed() {
+fn dominion_saboteur_clone_carries_copied_counters_exception() {
     let parsed = parse(
         "You may have this creature enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it.",
         "Dominion Saboteur",
@@ -21970,25 +21969,20 @@ fn dominion_saboteur_unsupported_clone_rider_fails_closed() {
         &["Creature"],
         &["Shapeshifter"],
     );
+    assert_eq!(parsed.replacements.len(), 1, "{:?}", parsed.abilities);
+    let execute = parsed.replacements[0].execute.as_deref().expect("clone body");
+    assert!(matches!(
+        &*execute.effect,
+        Effect::BecomeCopy { additional_modifications, .. }
+            if additional_modifications
+                .contains(&crate::types::ability::ContinuousModification::AddCopiedCountersOnEnter)
+    ));
     assert!(
-        parsed.replacements.is_empty(),
-        "the unsupported counter-copying rider must reject the partial clone replacement"
-    );
-    assert!(
-        parsed
+        !parsed
             .abilities
             .iter()
-            .any(|ability| matches!(
-                &*ability.effect,
-                Effect::Unimplemented { name, description }
-                    if name == "static_structure"
-                        && description.as_deref().is_some_and(|fragment| {
-                            fragment.contains(
-                                "additional counters on it equal to the same number and kinds of counters"
-                            )
-                        })
-            )),
-        "the rejected Dominion Saboteur text must retain the unsupported counter-copying rider as the explicit gap, got {:?}",
+            .any(|ability| matches!(&*ability.effect, Effect::Unimplemented { .. })),
+        "{:?}",
         parsed.abilities
     );
 }

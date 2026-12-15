@@ -95,7 +95,8 @@ sideboarded, and the full `GameRecord`), game wins, and the match end.
 **Workspace mapping.** `antikythera_match::ingest::to_workspace` turns a
 match record into the body of the workspace's `POST /api/ingest/match`:
 engine `antikythera` with version `<engine>+cards.<hash prefix>`, a record
-id hashed from the match seed, decks, pilots and format, the registered 75 per seat, and
+id hashed from the match seed, decks, pilots and match length, the format
+(`--format`, default `standard`), the registered 75 per seat, and
 per game the seat on the play, the winner (null for a draw or the
 decision limit), turns, seed and end reason. An aborted match is sent as
 `complete: false` so it never counts. `aky match --workspace-out` writes

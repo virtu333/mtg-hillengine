@@ -1,0 +1,238 @@
+{
+  "board": "guides",
+  "controls": [
+    {
+      "board": "guide Izzet Prowess v1: Unknown opponent, 1 in",
+      "deck": "izzet-prowess",
+      "digest": "25b542a5e7b0266d93f47fecd33150ceb08d35efd60daa58aeb3d5a2911aeacc",
+      "games": 2,
+      "hash": "ad01ad3a4985",
+      "on_play": {
+        "d": 0,
+        "l": 1,
+        "w": 1
+      },
+      "on_play_rate": {
+        "hi": 0.9054713451991339,
+        "lo": 0.09452865480086614,
+        "p": 0.5
+      },
+      "pass": true,
+      "pilot": "skilled-fast",
+      "seat0": {
+        "d": 0,
+        "l": 0,
+        "w": 2
+      },
+      "seat0_rate": {
+        "hi": 1.0,
+        "lo": 0.34237195288961925,
+        "p": 1.0
+      },
+      "unit": "bo3",
+      "unresolved": {
+        "engine_errors": 0,
+        "samples": [],
+        "unfinished": 0
+      }
+    }
+  ],
+  "engine": {
+    "name": "antikythera",
+    "version": "bd2c20095e63f006bdc692cf5c2d517ff8a179ae"
+  },
+  "label": "exploratory simulation",
+  "seconds": 0.0,
+  "studies": [
+    {
+      "a": {
+        "board": {
+          "draw": {
+            "branch": "vs Izzet Control on the draw",
+            "branch_id": "d",
+            "ins": [
+              [
+                "Negate",
+                3
+              ]
+            ],
+            "main": 60,
+            "outs": [
+              [
+                "Play with Fire",
+                3
+              ]
+            ],
+            "side": 15
+          },
+          "games_draw": 2,
+          "games_play": 0,
+          "guide": {
+            "deck": "Izzet Prowess",
+            "id": "id-2",
+            "updated_at": "2026-12-15T00:00:00.000Z",
+            "version": 1
+          },
+          "hash": "3f6a91c97e35",
+          "note": "conditional branches skipped: vs Izzet Control if saw Abrade",
+          "opponent": "Izzet Control",
+          "play": {
+            "branch": "vs Izzet Control on the play",
+            "branch_id": "p",
+            "ins": [
+              [
+                "Negate",
+                2
+              ]
+            ],
+            "main": 60,
+            "outs": [
+              [
+                "Play with Fire",
+                2
+              ]
+            ],
+            "side": 15
+          },
+          "source": "guide",
+          "summary": "guide Izzet Prowess v1: vs Izzet Control on the play, 2 in; vs Izzet Control on the draw, 3 in (note: conditional branches skipped: vs Izzet Control if saw Abrade)"
+        },
+        "hash": "ad01ad3a4985",
+        "list": "4 Monastery Swiftspear\n4 Lightning Strike\n4 Opt\n4 Play with Fire\n22 Island\n22 Mountain\n\n4 Negate\n4 Abrade\n7 Island\n",
+        "name": "izzet-prowess",
+        "pilot": "skilled-fast",
+        "unverified": [
+          {
+            "name": "Lightning Strike",
+            "status": "unchecked"
+          },
+          {
+            "name": "Monastery Swiftspear",
+            "status": "unchecked"
+          },
+          {
+            "name": "Opt",
+            "status": "unchecked"
+          },
+          {
+            "name": "Play with Fire",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "board": {
+          "draw": {
+            "branch": "default-v3",
+            "ins": [],
+            "main": 60,
+            "outs": [],
+            "side": 11
+          },
+          "games_draw": 0,
+          "games_play": 2,
+          "hash": "07d5b5a76282",
+          "note": "Izzet Control v1 has no frozen guide, so the default plan",
+          "opponent": "Izzet Prowess",
+          "play": {
+            "branch": "default-v3",
+            "ins": [],
+            "main": 60,
+            "outs": [],
+            "side": 11
+          },
+          "source": "default",
+          "summary": "default plan: 0 in on the play, 0 on the draw (note: Izzet Control v1 has no frozen guide, so the default plan)"
+        },
+        "hash": "8c0be70153bd",
+        "list": "4 Monastery Swiftspear\n4 Lightning Strike\n4 Opt\n4 Negate\n22 Island\n22 Mountain\n\n4 Abrade\n7 Island\n",
+        "name": "izzet-control",
+        "pilot": "skilled-fast",
+        "unverified": [
+          {
+            "name": "Lightning Strike",
+            "status": "unchecked"
+          },
+          {
+            "name": "Monastery Swiftspear",
+            "status": "unchecked"
+          },
+          {
+            "name": "Negate",
+            "status": "unchecked"
+          },
+          {
+            "name": "Opt",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 1,
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Sideboarding: izzet-prowess guide Izzet Prowess v1: vs Izzet Control on the play, 2 in; vs Izzet Control on the draw, 3 in (note: conditional branches skipped: vs Izzet Control if saw Abrade); izzet-control default plan: 0 in on the play, 0 on the draw (note: Izzet Control v1 has no frozen guide, so the default plan).",
+        "Default plans are guesses from card text and see the opponent's whole main deck.",
+        "izzet-prowess: conditional branches skipped: vs Izzet Control if saw Abrade.",
+        "izzet-control: Izzet Control v1 has no frozen guide, so the default plan.",
+        "No card-correctness results loaded: every card counts as unverified."
+      ],
+      "digest": "5fc8a5d0154274e4af390a65183c8a5ab63e682235c1e1279c83d4e3272167f3",
+      "game1": {
+        "d": 0,
+        "l": 0,
+        "w": 2
+      },
+      "games": {
+        "d": 0,
+        "l": 0,
+        "w": 4
+      },
+      "id": "73536884d1c2502a",
+      "label": "exploratory simulation",
+      "match_points": 3.0,
+      "matches": {
+        "d": 0,
+        "l": 0,
+        "w": 2
+      },
+      "mean_turns": 68.75,
+      "on_draw": {
+        "d": 0,
+        "l": 0,
+        "w": 3
+      },
+      "on_play": {
+        "d": 0,
+        "l": 0,
+        "w": 1
+      },
+      "pairs": 1,
+      "post_board": {
+        "d": 0,
+        "l": 0,
+        "w": 2
+      },
+      "replay_check": "ok: first 1 pairs replayed identically",
+      "seconds": 0.022428364,
+      "unit": "bo3",
+      "unresolved": {
+        "engine_errors": 0,
+        "samples": [],
+        "unfinished": 0
+      },
+      "unresolved_range": [
+        1.0,
+        1.0
+      ],
+      "win_rate": {
+        "hi": 1.0,
+        "lo": 0.0,
+        "p": 1.0
+      }
+    }
+  ],
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  }
+}

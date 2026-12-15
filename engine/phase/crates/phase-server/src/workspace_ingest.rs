@@ -3,115 +3,39 @@
 //! Off unless `PHASE_WORKSPACE_URL` is set. When a match ends on this server,
 //! the terminal path hands its session to [`report_finished_match`], which
 //! builds the workspace's `GameRecord` (see `workspace/shared/engine.ts` in
-//! mtg-hillengine) and queues it. One background task posts queued records to
-//! `POST {PHASE_WORKSPACE_URL}/api/ingest/match`, with
-//! `Authorization: Bearer {PHASE_WORKSPACE_TOKEN}` when that is set, retrying
-//! a failed post a few times. The workspace dedupes by `recordId`, so a record
-//! sent twice (a retried terminal commit) updates the same match.
+//! mtg-hillengine) and puts it in the workspace outbox (`workspace_outbox`),
+//! which keeps it, on disk when it can, until
+//! `POST {PHASE_WORKSPACE_URL}/api/ingest/match` takes it (bearer
+//! `PHASE_WORKSPACE_TOKEN` when set). The workspace dedupes by `recordId`, so
+//! a record sent twice (a retried terminal commit) updates the same match.
 //!
 //! Matches with an AI seat are not reported: the workspace tracks games
 //! between teammates. A sandbox match (debug tools on) is reported as
 //! exploration, so it never counts toward matchup numbers.
 
-use std::sync::OnceLock;
-use std::time::Duration;
-
 use engine::game::deck_loading::DeckEntry;
 use engine::types::format::GameFormat;
 use engine::types::game_state::{GameState, PlayerDeckPool};
-use engine::types::match_config::{MatchGameResult, MatchPhase};
+use engine::types::match_config::{AssistMode, MatchGameResult, MatchPhase};
 use engine::types::player::PlayerId;
 use serde_json::{json, Value};
 use server_core::session::GameSession;
-use tokio::sync::mpsc;
-use tracing::{info, warn};
+use tracing::info;
 
-const URL_ENV: &str = "PHASE_WORKSPACE_URL";
-const TOKEN_ENV: &str = "PHASE_WORKSPACE_TOKEN";
-const ATTEMPTS: u32 = 4;
+use crate::workspace_outbox;
 
-static QUEUE: OnceLock<mpsc::UnboundedSender<Value>> = OnceLock::new();
-
-/// Start the posting task if `PHASE_WORKSPACE_URL` is set. Call once, from
-/// inside the runtime, at startup.
+/// Start reporting if `PHASE_WORKSPACE_URL` is set. Call once, from inside
+/// the runtime, at startup.
 pub fn start_from_env() {
-    let Some(base) = std::env::var(URL_ENV)
-        .ok()
-        .map(|u| u.trim().trim_end_matches('/').to_string())
-        .filter(|u| !u.is_empty())
-    else {
-        info!("workspace match reporting off (set {URL_ENV} to enable)");
-        return;
-    };
-    // A secret: read from the environment only, never a CLI flag.
-    let token = std::env::var(TOKEN_ENV)
-        .ok()
-        .map(|t| t.trim().to_string())
-        .filter(|t| !t.is_empty());
-    let endpoint = format!("{base}/api/ingest/match");
-    let (tx, rx) = mpsc::unbounded_channel();
-    if QUEUE.set(tx).is_err() {
-        return;
-    }
-    info!(%endpoint, "workspace match reporting on");
-    tokio::spawn(post_loop(endpoint, token, rx));
-}
-
-async fn post_loop(
-    endpoint: String,
-    token: Option<String>,
-    mut rx: mpsc::UnboundedReceiver<Value>,
-) {
-    let client = match reqwest::Client::builder()
-        .timeout(Duration::from_secs(15))
-        .build()
-    {
-        Ok(client) => client,
-        Err(error) => {
-            warn!(%error, "workspace reporting: could not build HTTP client");
-            return;
-        }
-    };
-    while let Some(record) = rx.recv().await {
-        let record_id = record["recordId"].as_str().unwrap_or_default().to_string();
-        for attempt in 1..=ATTEMPTS {
-            let mut request = client
-                .post(&endpoint)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(record.to_string());
-            if let Some(token) = &token {
-                request = request.bearer_auth(token);
-            }
-            match request.send().await {
-                Ok(response) if response.status().is_success() => {
-                    info!(record = %record_id, status = %response.status(), "match reported to workspace");
-                    break;
-                }
-                Ok(response) if response.status().is_client_error() => {
-                    // A rejected record will be rejected again; don't retry.
-                    let status = response.status();
-                    let body = response.text().await.unwrap_or_default();
-                    warn!(record = %record_id, %status, %body, "workspace refused match record");
-                    break;
-                }
-                Ok(response) => {
-                    warn!(record = %record_id, status = %response.status(), attempt, "workspace report failed");
-                }
-                Err(error) => {
-                    warn!(record = %record_id, %error, attempt, "workspace report failed");
-                }
-            }
-            if attempt < ATTEMPTS {
-                tokio::time::sleep(Duration::from_secs(2u64.pow(attempt))).await;
-            }
-        }
+    if workspace_outbox::get().is_none() {
+        info!("workspace match reporting off (set PHASE_WORKSPACE_URL to enable)");
     }
 }
 
 /// Queue the workspace record for a session whose match has just ended.
 /// A no-op when reporting is off or the match is not one the workspace tracks.
 pub fn report_finished_match(session: &GameSession) {
-    let Some(queue) = QUEUE.get() else {
+    let Some(outbox) = workspace_outbox::get() else {
         return;
     };
     let ai_seat = |seat: PlayerId| session.ai_seats.contains(&seat);
@@ -124,7 +48,7 @@ pub fn report_finished_match(session: &GameSession) {
     ) else {
         return;
     };
-    let _ = queue.send(record);
+    outbox.add_match(&record);
 }
 
 /// The workspace `GameRecord` for a finished two-player match, or `None` when
@@ -195,8 +119,13 @@ pub(crate) fn match_record(
     if let Some(forfeit) = &state.match_forfeit_result {
         record["matchWinner"] = json!(forfeit.winner.0);
     }
-    // Sandbox tools could change the game state by hand: never count it.
-    if state.debug_mode {
+    // How much help the table gave (rehearsal / practice / review), so the
+    // workspace can split matchup numbers by it.
+    let assist = state.match_config.assist;
+    record["assist"] = json!(assist.workspace_name());
+    // Sandbox tools could change the game state by hand, and a review match
+    // is for trying other lines: never count either.
+    if state.debug_mode || assist == AssistMode::Review {
         record["downgradeTo"] = json!("exploration");
     }
     Some(record)
@@ -292,6 +221,22 @@ mod tests {
         assert!(record["recordId"].as_str().unwrap().starts_with("ABCD-3-"));
         assert!(record.get("downgradeTo").is_none());
         assert_eq!(record["format"], "standard");
+        assert_eq!(record["assist"], "practice");
+    }
+
+    #[test]
+    fn record_carries_the_assist_mode_and_review_never_counts() {
+        let mut rehearsal = finished_bo3();
+        rehearsal.match_config.assist = AssistMode::Rehearsal;
+        let record = match_record(&rehearsal, "A", None, &names(), |_| false).unwrap();
+        assert_eq!(record["assist"], "rehearsal");
+        assert!(record.get("downgradeTo").is_none());
+
+        let mut review = finished_bo3();
+        review.match_config.assist = AssistMode::Review;
+        let record = match_record(&review, "A", None, &names(), |_| false).unwrap();
+        assert_eq!(record["assist"], "review");
+        assert_eq!(record["downgradeTo"], "exploration");
     }
 
     #[test]

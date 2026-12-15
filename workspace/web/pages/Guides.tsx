@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.ts';
 import { transition, type GuideBranch, type Side } from '../../shared/guide.ts';
 import type { DeckLists, Entry } from '../../shared/decklist.ts';
-import { go, useApi, useToast } from '../ui.tsx';
+import { go, Hint, useApi, useToast } from '../ui.tsx';
 import type { DeckSummary, GuideView } from '../types.ts';
+import { isFocus } from '../../shared/model.ts';
 
 type GuideFull = GuideView & { lists: DeckLists };
 
@@ -13,9 +14,9 @@ const swapText = (ins: Entry[], outs: Entry[]) => (ins.length || outs.length ? [
 export function GuidesPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
   const guides = useApi<GuideView[]>('/guides');
-  const ours = (decks.data ?? []).filter((d) => d.kind === 'ours' && !d.archived);
+  const ours = (decks.data ?? []).filter((d) => !d.archived && d.latest).sort((a, b) => Number(isFocus(b)) - Number(isFocus(a)) || a.name.localeCompare(b.name));
   const deck = ours.find((d) => d.id === id) ?? ours[0];
-  if (decks.data && !ours.length) return <><h1>Sideboarding</h1><div className="card empty">Import one of our decks first.</div></>;
+  if (decks.data && !ours.length) return <><h1>Sideboarding</h1><div className="card empty">Import a deck first.</div></>;
   if (!deck || !guides.data) return <h1>Sideboarding</h1>;
   const forDeck = guides.data.filter((g) => g.deck?.id === deck.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const current = forDeck.find((g) => g.deckVersionId === deck.latest?.id);
@@ -63,7 +64,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
     } catch (e: any) { toast(e.message); }
   };
   useEffect(() => () => { void flush.current(); }, []);
-  const opponents = useApi<DeckSummary[]>('/decks').data?.filter((d) => d.kind === 'gauntlet').map((d) => d.name) ?? [];
+  const opponents = useApi<DeckSummary[]>('/decks').data?.filter((d) => !d.archived && d.id !== data?.deck?.id).map((d) => d.name) ?? [];
   if (!data) return null;
   const branches = data.branches;
   const b = branches.find((x) => x.id === sel) ?? branches[0];
@@ -101,7 +102,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
         </div>
         <div className="grow" />
         {!ro && <button className="btn" onClick={add}>Add matchup</button>}
-        <button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unfreeze' : 'Freeze'}</button>
+        <Hint tip={ro ? 'Allow edits again. Packets keep the copy they were made with.' : 'Lock the guide so it can go in an event packet.'}><button className="btn" onClick={() => freeze(!ro)}>{ro ? 'Unfreeze' : 'Freeze'}</button></Hint>
       </div>
       <div className="row">
         <nav className="list" aria-label="Matchups" style={{ maxWidth: 260 }}>
@@ -116,7 +117,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
             <div className="bar" style={{ gap: 8 }}>
               <input className="input grow" list="opponents" aria-label="Opponent" placeholder="Opponent" value={b.opponent} disabled={ro} onChange={(e) => update({ opponent: e.target.value })} />
               <select className="select" aria-label="Play or draw" value={b.side} disabled={ro} onChange={(e) => update({ side: e.target.value as Side })}><option value="either">Play or draw</option><option value="play">On the play</option><option value="draw">On the draw</option></select>
-              <input className="input" style={{ width: 160 }} aria-label="Condition" placeholder="Condition" value={b.condition ?? ''} disabled={ro} onChange={(e) => update({ condition: e.target.value || undefined })} />
+              <Hint tip="When this plan applies, such as 'if they show Duress'."><input className="input" style={{ width: 160 }} aria-label="Condition" placeholder="Condition" value={b.condition ?? ''} disabled={ro} onChange={(e) => update({ condition: e.target.value || undefined })} /></Hint>
             </div>
             <div className="row" style={{ gap: 32 }}>
               <SwapList title="In" pool={data.lists.side} entries={b.ins} ro={ro} onChange={(ins) => update({ ins })} />
@@ -124,10 +125,10 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
             </div>
             <textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={2} placeholder="Notes" aria-label="Notes" value={b.note ?? ''} disabled={ro} onChange={(e) => update({ note: e.target.value || undefined })} />
             <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }} className="bar">
-              <select className="select" aria-label="Coming from" value={from} onChange={(e) => setFrom(e.target.value)}>
+              <Hint tip="See the swaps from game 1's list, or from another plan if you're already boarded."><select className="select" aria-label="Coming from" value={from} onChange={(e) => setFrom(e.target.value)}>
                 <option value="">From game 1</option>
                 {branches.filter((x) => x.id !== b.id).map((x) => <option key={x.id} value={x.id}>From {branchLabel(x)}</option>)}
-              </select>
+              </select></Hint>
               {t && <span>{swapText(t.ins, t.outs)}</span>}
               <div className="grow" />
               {br && <span className="small muted">{br.size} cards</span>}

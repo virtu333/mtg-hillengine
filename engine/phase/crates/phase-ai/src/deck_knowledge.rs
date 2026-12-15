@@ -200,10 +200,25 @@ pub fn unknown_hidden_pool(
     let Some(pool) = state.deck_pool_of(player) else {
         return Vec::new();
     };
+    unknown_hidden_pool_from(state, player, known_ids, &pool.current_main)
+}
+
+/// [`unknown_hidden_pool`] against a decklist the observer assumes (fork: a
+/// closed-decklist hypothesis, `crate::hand_reading`) instead of the seat's
+/// registered one. Public cards the list does not contain are skipped.
+pub fn unknown_hidden_pool_from(
+    state: &GameState,
+    player: PlayerId,
+    known_ids: &HashSet<ObjectId>,
+    main: &[DeckEntry],
+) -> Vec<CardFace> {
+    let Some(pool) = state.deck_pool_of(player) else {
+        return Vec::new();
+    };
 
     // Working multiset of remaining deck cards keyed by DeckCardKey.
     let mut counts: HashMap<DeckCardKey, u32> = HashMap::new();
-    for entry in pool.current_main.iter() {
+    for entry in main.iter() {
         if entry.count == 0 {
             continue;
         }
@@ -250,7 +265,7 @@ pub fn unknown_hidden_pool(
     // Expand back to card faces in decklist order (deterministic pre-shuffle).
     // Zero a key after emitting so two entries sharing a key can't double-emit.
     let mut faces = Vec::new();
-    for entry in pool.current_main.iter() {
+    for entry in main.iter() {
         if entry.count == 0 {
             continue;
         }
@@ -262,6 +277,30 @@ pub fn unknown_hidden_pool(
         counts.insert(key, 0);
     }
     faces
+}
+
+/// Fork (hand reading): names of the cards from `player`'s deck the whole
+/// table has seen, in public zones or revealed (CR 400.2, CR 701.20a).
+pub fn public_card_names(
+    state: &GameState,
+    player: PlayerId,
+    known_ids: &HashSet<ObjectId>,
+) -> Vec<String> {
+    let Some(pool) = state.deck_pool_of(player) else {
+        return Vec::new();
+    };
+    let mut seen: HashSet<ObjectId> = HashSet::new();
+    public_account_object_ids(state, player, pool)
+        .into_iter()
+        .chain(known_ids.iter().copied())
+        .filter(|id| seen.insert(*id))
+        .filter_map(|id| state.objects.get(&id))
+        .filter(|object| {
+            object.is_represented_by_a_card()
+                && pool_holder(state, object.owner) == Some(pool.player)
+        })
+        .map(|object| object.name.clone())
+        .collect()
 }
 
 fn deck_entry_key(entry: &DeckEntry) -> DeckCardKey {

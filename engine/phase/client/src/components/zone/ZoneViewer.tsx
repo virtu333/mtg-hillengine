@@ -22,6 +22,8 @@ import {
   isLibraryCardRevealedToViewer,
 } from "../../viewmodel/gameStateView.ts";
 import { CASTABLE_AFFORDANCE_ACTIVE } from "../../viewmodel/castableAffordance.ts";
+import { knownCardsIn, knownCardsToDraw } from "../../viewmodel/knownCards.ts";
+import { useAssist } from "../../config/assist.ts";
 import {
   collectObjectActions,
   isManaObjectAction,
@@ -74,6 +76,7 @@ export function ZoneViewer({
   const dispatchAction = useGameDispatch();
   const canActForWaitingState = useCanActForWaitingState();
   const viewerId = usePlayerId();
+  const keepKnownCards = useAssist().features.knownCards;
   const zoneIds = useMemo(
     () => getPlayerZoneIds(gameState, zone, playerId),
     [gameState, playerId, zone],
@@ -83,12 +86,19 @@ export function ZoneViewer({
     if (!objects) return [];
     const resolved = zoneIds.map((id) => objects[id]).filter(Boolean) as GameObject[];
     // The library viewer shows only the cards whose identities Rust projected
-    // for this viewer, top-first. Unrevealed cards are omitted entirely.
+    // for this viewer, top-first. Unrevealed cards are omitted entirely. When
+    // the match doesn't keep known cards (a rehearsal), a card remembered from
+    // an earlier look is left out too, the same rule as the table's piles.
     if (zone === "library") {
-      return resolved.filter((obj) => isLibraryCardRevealedToViewer(gameState, obj.id, viewerId));
+      const shown = new Set(
+        knownCardsToDraw(knownCardsIn(gameState, zoneIds, playerId, "library", viewerId), keepKnownCards).map(
+          (card) => card.id,
+        ),
+      );
+      return resolved.filter((obj) => isLibraryCardRevealedToViewer(gameState, obj.id, viewerId) && shown.has(obj.id));
     }
     return resolved;
-  }, [objects, zoneIds, zone, gameState, viewerId, playerId]);
+  }, [objects, zoneIds, zone, gameState, viewerId, playerId, keepKnownCards]);
 
   const hasPriority = waitingFor?.type === "Priority" && canActForWaitingState;
 
@@ -135,10 +145,17 @@ export function ZoneViewer({
   );
 
   const zoneLabel = t(ZONE_TITLE_KEYS[zone]);
+  const libraryPositionLabel = (index: number) =>
+    index === 0 ? t("zone.libraryTop") : t("zone.libraryFromTop", { count: index + 1, ordinal: true });
 
   return (
     <ModalPanelShell
-      title={t("zone.zoneTitle", { zone: t(ZONE_TITLE_KEYS[zone]), count: cards.length })}
+      // A library counts every card in it, seen or not: the viewer below shows
+      // only the ones this viewer may see.
+      title={t("zone.zoneTitle", {
+        zone: t(ZONE_TITLE_KEYS[zone]),
+        count: zone === "library" ? zoneIds.length : cards.length,
+      })}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
       maxWidthClassName="max-w-5xl"
@@ -150,7 +167,9 @@ export function ZoneViewer({
       <div className="flex min-h-0 flex-1 flex-col px-2 pb-2 lg:px-6 lg:pb-6">
         {cards.length === 0 ? (
           <p className="py-8 text-center text-sm italic text-gray-600">
-            {t("zone.noCardsIn", { zone: t(ZONE_TITLE_LOWER_KEYS[zone]) })}
+            {zone === "library" && zoneIds.length > 0
+              ? t("zone.noVisibleCards")
+              : t("zone.noCardsIn", { zone: t(ZONE_TITLE_LOWER_KEYS[zone]) })}
           </p>
         ) : (
           <ScrollableCardStrip stripClassName="zone-viewer-strip">
@@ -209,6 +228,7 @@ export function ZoneViewer({
                     },
                   )}
                   hiddenFromViewer={isHiddenFromViewer}
+                  positionLabel={zone === "library" ? libraryPositionLabel(zoneIds.indexOf(obj.id)) : undefined}
                   showTimeCounter={zone === "exile" && !isHiddenFromViewer}
                   debugInteractionMode={debugInteractionMode}
                   onOpenDebugMenu={(launcher, x, y) => {
@@ -252,6 +272,7 @@ function ZoneCard({
   canDelve,
   castTitle,
   hiddenFromViewer,
+  positionLabel,
   showTimeCounter,
   debugInteractionMode,
   onOpenDebugMenu,
@@ -265,6 +286,8 @@ function ZoneCard({
   canDelve: boolean;
   castTitle: string;
   hiddenFromViewer: boolean;
+  /** Where a library card sits, so a deeper card is never read as the top. */
+  positionLabel?: string;
   showTimeCounter: boolean;
   debugInteractionMode: boolean;
   onOpenDebugMenu: (
@@ -320,6 +343,11 @@ function ZoneCard({
           let see the real card. */}
       <CardImage {...objectImageProps(obj)} size="normal" sleeve={sleeve} faceDown={hiddenFromViewer} />
       <AbilityChoiceRing objectId={hiddenFromViewer ? null : obj.id} />
+      {positionLabel && (
+        <span className="pointer-events-none absolute inset-x-0 bottom-1 z-20 mx-auto w-max rounded-full bg-black/75 px-2 py-0.5 text-xs font-semibold text-white">
+          {positionLabel}
+        </span>
+      )}
       {showTimeCounter && timeCounter && (
         <CounterTooltip
           type={timeCounter.counter}
