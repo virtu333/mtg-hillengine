@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { loadWsSession } from "../../services/multiplayerSession.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
+import { MulliganNotes } from "./MulliganNotes.tsx";
 
 /** The workspace's loss reasons (workspace/shared/model.ts LOSS_REASONS); the workspace checks them. */
 const LOSS_REASONS = ["Matchup", "Correct lines", "Sideboarding", "Op deck familiarity", "Mana utilization", "Mulligans and draws"];
@@ -129,6 +130,7 @@ export function GameNotes({ matchKey, game, lost }: GameNotesProps) {
       <span className={`tt-notes-status${status === "failed" ? " bad" : ""}`} aria-live="polite">
         {status === "saving" ? "Saving…" : status === "saved" ? "Saved to the workspace" : status === "failed" ? "Couldn't save. Keep this screen open and try again." : ""}
       </span>
+      <MulliganNotes matchKey={matchKey} game={game} />
     </div>
   );
 }

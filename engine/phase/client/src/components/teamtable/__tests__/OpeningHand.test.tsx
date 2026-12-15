@@ -1,0 +1,289 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { GameObject, WaitingFor } from "../../../adapter/types.ts";
+import { useGameStore } from "../../../stores/gameStore.ts";
+import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
+import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
+import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
+import { MulliganNotes } from "../MulliganNotes.tsx";
+import { OpeningPrompt } from "../OpeningPrompt.tsx";
+import { type OpeningCapture, type OpeningView, stepCapture } from "../openingHand.ts";
+
+vi.mock("../../../game/dispatch.ts", () => ({ dispatchAction: () => Promise.resolve() }));
+vi.mock("../GameNotes.tsx", async (orig) => ({
+  ...(await orig<typeof import("../GameNotes.tsx")>()),
+  gameNotesKey: () => "ABCD-3",
+}));
+// Card art is not what these tests look at.
+vi.mock("../../card/CardImage.tsx", () => ({ CardImage: ({ cardName }: { cardName: string }) => <span>{cardName}</span> }));
+
+const POOL = ["Island", "Mountain", "Opt", "Swiftspear", "Lightning Strike", "Play with Fire", "Negate"];
+
+/** A small seeded generator, so a failure prints a seed that reproduces it. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+
+describe("reading the opening hand", () => {
+  it("records every seven and the bottom cards for any London sequence, however the screen re-renders", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const r = rng(seed);
+      const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+      const mulligans = Math.floor(r() * 5);
+      const sevens = Array.from({ length: mulligans + 1 }, () => Array.from({ length: 7 }, () => pick(POOL)));
+      const kept = sevens[mulligans];
+      const order = [...kept.keys()].sort(() => r() - 0.5);
+      const bottom = order.slice(0, mulligans).map((i) => kept[i]);
+      const after = kept.filter((_, i) => !order.slice(0, mulligans).includes(i));
+
+      // A reload partway through the mulligans starts watching late.
+      const start = r() < 0.2 ? Math.floor(r() * (mulligans + 1)) : 0;
+      const views: OpeningView[] = [];
+      for (let m = start; m <= mulligans; m++) {
+        const renders = 1 + Math.floor(r() * 3);
+        for (let k = 0; k < renders; k++) views.push({ kind: "decide", mulligans: m, hand: sevens[m], free: false });
+        if (r() < 0.3) views.push({ kind: "wait" });
+      }
+      if (mulligans > 0) views.push({ kind: "decide", mulligans, hand: kept, free: false }); // choosing the bottom cards
+      views.push({ kind: "after", hand: after, fresh: true }, { kind: "after", hand: after, fresh: false });
+
+      let c: OpeningCapture | undefined;
+      for (const v of views) c = stepCapture(c, 1, v);
+      expect(c, `seed ${seed}`).toMatchObject({ game: 1, from: start, seen: sevens.slice(start) });
+      expect([...(c?.bottom ?? [])].sort(), `seed ${seed}`).toEqual([...bottom].sort());
+      expect(c?.lost, `seed ${seed}`).toBeUndefined();
+    }
+  });
+
+  it("sends nothing when the hand on the table no longer matches the kept seven", () => {
+    let c = stepCapture(undefined, 1, { kind: "decide", mulligans: 0, hand: POOL, free: false });
+    c = stepCapture(c, 1, { kind: "after", hand: ["Island", "Island"], fresh: true });
+    expect(c?.lost).toBe(true);
+    expect(c?.bottom).toBeNull();
+    // A kept seven with no mulligan can't have lost a card to the bottom (first seen after a reload, mid-game).
+    let d = stepCapture(undefined, 1, { kind: "decide", mulligans: 0, hand: POOL, free: false });
+    d = stepCapture(d, 1, { kind: "after", hand: POOL.slice(1), fresh: true });
+    expect(d?.lost).toBe(true);
+  });
+
+  it("sends nothing when the bottom count isn't what the mulligans owe, or the page reloaded after play began", () => {
+    const sevenB = ["Swiftspear", "Swiftspear", "Opt", "Island", "Mountain", "Mountain", "Negate"];
+    const muld = () => {
+      const c = stepCapture(undefined, 1, { kind: "decide", mulligans: 0, hand: POOL, free: false });
+      return stepCapture(c, 1, { kind: "decide", mulligans: 1, hand: sevenB, free: false });
+    };
+    // Kept six but the hand shows seven less two (a land played and a card drawn since).
+    expect(stepCapture(muld(), 1, { kind: "after", hand: sevenB.slice(2), fresh: true })?.lost).toBe(true);
+    // Or still holds all seven, with one owed.
+    expect(stepCapture(muld(), 1, { kind: "after", hand: sevenB, fresh: true })?.lost).toBe(true);
+    // Reloaded mid-game: the hand is the kept seven less a played Island, which looks like a bottom.
+    const later = stepCapture(muld(), 1, { kind: "after", hand: sevenB.filter((n) => n !== "Island"), fresh: false });
+    expect(later?.lost).toBe(true);
+    expect(later?.bottom).toBeNull();
+  });
+
+  it("owes one card fewer after a free first mulligan", () => {
+    let c = stepCapture(undefined, 1, { kind: "decide", mulligans: 0, hand: POOL, free: true });
+    c = stepCapture(c, 1, { kind: "decide", mulligans: 1, hand: [...POOL].reverse(), free: true });
+    expect(stepCapture(c, 1, { kind: "after", hand: [...POOL].reverse(), fresh: true })?.bottom).toEqual([]);
+  });
+
+  it("replaces a seven redrawn at the same count (Serum Powder) instead of counting it as a mulligan", () => {
+    const powdered = ["Negate", "Negate", "Opt", "Opt", "Island", "Island", "Mountain"];
+    let c = stepCapture(undefined, 1, { kind: "decide", mulligans: 0, hand: POOL, free: false });
+    c = stepCapture(c, 1, { kind: "decide", mulligans: 1, hand: POOL.slice().reverse(), free: false });
+    c = stepCapture(c, 1, { kind: "decide", mulligans: 1, hand: powdered, free: false });
+    expect(c?.seen).toEqual([POOL, powdered]);
+  });
+
+  it("starts over for the next game and ignores the screens before the first decision", () => {
+    expect(stepCapture(undefined, 1, { kind: "after", hand: POOL, fresh: true })).toBeUndefined();
+    let c = stepCapture(undefined, 1, { kind: "decide", mulligans: 0, hand: POOL, free: false });
+    c = stepCapture(c, 1, { kind: "after", hand: POOL, fresh: true });
+    expect(c?.bottom).toEqual([]);
+    expect(stepCapture(c, 2, { kind: "after", hand: POOL, fresh: true })).toBeUndefined();
+    const g2 = stepCapture(c, 2, { kind: "decide", mulligans: 0, hand: [...POOL].reverse(), free: false });
+    expect(g2).toMatchObject({ game: 2, seen: [[...POOL].reverse()], bottom: null });
+  });
+});
+
+function card(id: number, name: string): GameObject {
+  return buildGameObject({ id, card_id: id, zone: "Hand", name, timestamp: id });
+}
+
+function table(hand: [number, string][], waitingFor: WaitingFor, game = 1) {
+  const objects = Object.fromEntries(hand.map(([id, name]) => [id, card(id, name)]));
+  const state = buildGameState({
+    players: [buildPlayer({ id: 0, hand: hand.map(([id]) => id) }), buildPlayer({ id: 1 })],
+    objects,
+    waiting_for: waitingFor,
+    game_number: game,
+  });
+  useGameStore.setState({ gameMode: "online", gameState: state, waitingFor, legalActions: [] });
+}
+
+const decide = (mulligans: number, phase: "Declare" | "BottomCards" = "Declare"): WaitingFor => ({
+  type: "MulliganDecision",
+  data: {
+    pending: [
+      { player: 0, mulligan_count: mulligans, phase: phase === "Declare" ? { type: "Declare" } : { type: "BottomCards", count: mulligans, then: { type: "Keep" } } },
+      { player: 1, mulligan_count: 0, phase: { type: "Declare" } },
+    ],
+    free_first_mulligan: false,
+  },
+});
+const opponentStillDeciding: WaitingFor = {
+  type: "MulliganDecision",
+  data: { pending: [{ player: 1, mulligan_count: 0, phase: { type: "Declare" } }], free_first_mulligan: false },
+};
+
+const first: [number, string][] = [[1, "Island"], [2, "Island"], [3, "Island"], [4, "Island"], [5, "Island"], [6, "Mountain"], [7, "Mountain"]];
+const second: [number, string][] = [[11, "Swiftspear"], [12, "Swiftspear"], [13, "Opt"], [14, "Island"], [15, "Mountain"], [16, "Mountain"], [17, "Negate"]];
+
+describe("opening hands on the team table", () => {
+  const answer = (url: string, _init?: RequestInit) => Promise.resolve(new Response(url.includes("?key=") ? "[]" : "{}", { status: 200 }));
+  const fetchMock = vi.fn(answer);
+  beforeEach(() => {
+    sessionStorage.clear();
+    fetchMock.mockClear();
+    fetchMock.mockImplementation(answer);
+    vi.stubGlobal("fetch", fetchMock);
+    useMultiplayerStore.setState({ activePlayerId: 0 });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const puts = () =>
+    fetchMock.mock.calls.filter(([url, init]) => url === "/api/auth/opening-hands" && init?.method === "PUT").map(([, init]) => JSON.parse(String(init?.body)));
+  const props = { opponent: 1, opponentName: "Ana", hold: false };
+
+  it("sends the player's own sevens and bottom card once the hand is kept, and only once", async () => {
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    table(second, decide(1));
+    rerender(<OpeningPrompt {...props} />);
+    table(second, decide(1, "BottomCards"));
+    rerender(<OpeningPrompt {...props} />);
+    expect(puts()).toEqual([]);
+    // Negate went to the bottom; Ana is still deciding.
+    table(second.filter(([id]) => id !== 17), opponentStillDeciding);
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    table(second.filter(([id]) => id !== 17), { type: "Priority", data: { player: 0 } } as WaitingFor);
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    expect(puts()).toEqual([
+      { key: "ABCD-3", game: 1, mulligans: 0, seen: [first.map(([, n]) => n), second.map(([, n]) => n)], bottom: ["Negate"] },
+    ]);
+  });
+
+  it("waits for the server to give this player a seat before reading a hand", async () => {
+    useMultiplayerStore.setState({ activePlayerId: null });
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    table(first, { type: "Priority", data: { player: 0 } } as WaitingFor);
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    expect(puts()).toEqual([]);
+  });
+
+  it("sends nothing after a reload once play has started", async () => {
+    sessionStorage.setItem("tt-opening:ABCD-3", JSON.stringify({ 1: { game: 1, from: 0, seen: [second.map(([, n]) => n)], bottom: null } }));
+    table(second.filter(([id]) => id !== 14), { type: "Priority", data: { player: 0 } } as WaitingFor);
+    await act(async () => {
+      render(<OpeningPrompt {...props} />);
+    });
+    expect(puts()).toEqual([]);
+  });
+
+  it("does not try again after the workspace refuses the hand", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("{}", { status: 400 })));
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    for (let turn = 0; turn < 3; turn++) {
+      table(first, { type: "Priority", data: { player: turn % 2 } } as WaitingFor);
+      await act(async () => {
+        rerender(<OpeningPrompt {...props} />);
+      });
+    }
+    expect(puts()).toHaveLength(1);
+  });
+
+  it("sends nothing outside team games", async () => {
+    table(first, decide(0));
+    useGameStore.setState({ gameMode: "ai" });
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    table(first, { type: "Priority", data: { player: 0 } } as WaitingFor);
+    useGameStore.setState({ gameMode: "ai" });
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    expect(puts()).toEqual([]);
+    expect(screen.queryByText("Add mulligan notes")).toBeNull();
+  });
+
+  it("takes a mulligan note at the decision", async () => {
+    vi.useFakeTimers();
+    table(first, decide(0));
+    render(<OpeningPrompt {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add mulligan notes" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Mulligan notes" }), { target: { value: "No spells, ship it." } });
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(puts()).toEqual([{ key: "ABCD-3", game: 1, note: "No spells, ship it." }]);
+  });
+});
+
+describe("mulligan notes after a game", () => {
+  const row = { game: 2, mulligans: 0, seen: [first.map(([, n]) => n), second.map(([, n]) => n)], bottom: ["Negate"], note: "", later: false, dismissed: false, filed: false };
+  let server: typeof row;
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") server = { ...server, ...JSON.parse(String(init.body)) };
+    return new Response(JSON.stringify(url.includes("?key=") ? [server] : server), { status: 200 });
+  });
+  beforeEach(() => {
+    server = { ...row };
+    fetchMock.mockClear();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  const sent = () => fetchMock.mock.calls.filter(([, i]) => i?.method === "PUT").map(([, i]) => JSON.parse(String(i?.body)));
+
+  it("shows the kept hand and offers notes, Later and Dismiss", async () => {
+    render(<MulliganNotes matchKey="ABCD-3" game={2} />);
+    expect(await screen.findByText(/Kept 6 after a mulligan/)).toBeInTheDocument();
+    expect(screen.getByTitle("Negate (bottom)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(await screen.findByText("On the deck's Hands tab for later")).toBeInTheDocument();
+    expect(sent()).toEqual([{ key: "ABCD-3", game: 2, later: true }]);
+  });
+
+  it("goes away for this game on Dismiss", async () => {
+    const { container } = render(<MulliganNotes matchKey="ABCD-3" game={2} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(sent()).toEqual([{ key: "ABCD-3", game: 2, dismissed: true }]);
+  });
+
+  it("opens with the note written at the mulligan", async () => {
+    server = { ...row, note: "Ship the Islands." };
+    render(<MulliganNotes matchKey="ABCD-3" game={2} />);
+    expect(await screen.findByDisplayValue("Ship the Islands.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
+  });
+});
