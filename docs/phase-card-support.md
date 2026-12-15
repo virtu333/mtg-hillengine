@@ -321,7 +321,12 @@ group; the rest are listed below.
   allows only the warp cast from the graveyard (CR 702.185a, 118.9b). Warp
   stays hand-only otherwise: a permission that leaves the method open
   (Muldrotha, Lurrus) casts a graveyard warp card for its printed cost only
-  (outside review, Dec 15). Hand and
+  (outside review, Dec 15). `KeywordKind::casts_only_from_hand` lists the
+  hand-only methods (warp, fuse); the check for open permissions reads it.
+  An audit of the other alternative costs found no other leak: blitz and
+  bestow work from any zone by the rules, and dash, evoke, impending, sneak
+  and web-slinging are only offered from the hand today (a known gap, since
+  the rules allow them under Muldrotha). Hand and
   graveyard warps both pay {B} and 2 life; paying your last 2 life is allowed
   and loses the game (CR 119.4). The card is exiled at the next end step and
   may be cast from exile on a later turn. The card-data shape of every Warp

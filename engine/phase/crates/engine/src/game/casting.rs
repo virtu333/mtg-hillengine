@@ -6409,14 +6409,14 @@ impl GraveyardPermissionSource<'_> {
     /// authorized by this permission? A permission that requires a method
     /// authorizes only that method.
     ///
-    /// CR 702.185a: Warp lets a card be cast "from your hand" for its warp
-    /// cost, so a graveyard warp cast needs a permission that names warp
+    /// CR 702.185a + CR 702.102a: a method limited to the hand (warp, fuse; see
+    /// `KeywordKind::casts_only_from_hand`) needs a permission that names it
     /// ("You may cast this card from your graveyard using its warp ability."
     /// — Timeline Culler). A permission that leaves the method open (Muldrotha,
-    /// Lurrus) authorizes only methods that work from any zone, not warp.
+    /// Lurrus) authorizes only methods that work from any zone.
     fn admits_cast_method(&self, method: Option<KeywordKind>) -> bool {
-        if method == Some(KeywordKind::Warp) {
-            return self.required_cast_keyword == Some(KeywordKind::Warp);
+        if method.is_some_and(KeywordKind::casts_only_from_hand) {
+            return self.required_cast_keyword == method;
         }
         self.required_cast_keyword
             .is_none_or(|required| Some(required) == method)
