@@ -61,9 +61,12 @@ function useStage(ref: React.RefObject<HTMLDivElement | null>, rail = 0) {
   // the table shrinks rather than get narrower than it was drawn: below that the
   // step strip runs into the event line.
   const minW = rail > 0 ? DESIGN_W : MIN_W;
-  let scale = box.h / DESIGN_H;
-  if (box.w / scale - rail < minW) scale = box.w / (minW + rail);
-  return { scale, width: box.w / scale - rail, height: box.h / scale };
+  // A container not laid out yet (a background tab) measures 0×0: draw at design size until it is.
+  const w = box.w > 0 ? box.w : DESIGN_W;
+  const h = box.h > 0 ? box.h : DESIGN_H;
+  let scale = h / DESIGN_H;
+  if (w / scale - rail < minW) scale = w / (minW + rail);
+  return { scale, width: w / scale - rail, height: h / scale };
 }
 
 const LOG_DEFAULT_KEY = "phase-team-table-log-default";
@@ -145,11 +148,24 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     return () => window.removeEventListener("keydown", onKey, true);
   }, [openPanel, setOpenPanel]);
 
-  // "!" opens the problem report, wherever the pointer is. Not while typing.
+  // A press anywhere outside the open panel closes it, on cards and rows too.
+  // A panel's own toggle button opens and closes it itself.
   useEffect(() => {
-    if (!canReport()) return;
+    if (!openPanel) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest(".tt-menu, .tt-sheet, [aria-expanded]")) return;
+      setOpenPanel(null);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [openPanel, setOpenPanel]);
+
+  // "!" opens the problem report, wherever the pointer is. Not while typing.
+  // Checked per press: the profile that allows reports can arrive after the table mounts.
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "!" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== "!" || e.ctrlKey || e.metaKey || e.altKey || !canReport()) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       e.preventDefault();
@@ -211,9 +227,6 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
       <div
         className="tt-stage"
         style={{ left: rail * stage.scale, width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && openPanel) setOpenPanel(null);
-        }}
       >
         <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
         <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
