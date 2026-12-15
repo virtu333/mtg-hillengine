@@ -985,7 +985,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   const reading = mountEvents(app, { store, isAdmin, reader: events });
-  mountHands(app, { store, cards, isAdmin });
+  const { fileTableHands } = mountHands(app, { store, cards, isAdmin });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
@@ -1601,6 +1601,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     m.bDeckId = b.deckId;
     applyGameNotes(m);
     store.put('matches', m);
+    fileTableHands(m);
     const s = store.get<Session>('sessions', sessionId)!;
     return { created: !existing, matchId: m.id, sessionId, counts: m.complete && matchMode(m, new Map([[s.id, s]])) !== 'exploration' };
   }
