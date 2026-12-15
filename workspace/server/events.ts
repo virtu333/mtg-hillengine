@@ -11,9 +11,10 @@ import type { Context, Hono } from 'hono';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { FORMATS } from '../shared/legality.ts';
+import { matchResult } from '../shared/analytics.ts';
 import { questionScore, type Deck, type DeckVersion, type Match, type Packet, type PinChange, type Player, type Question, type Session } from '../shared/model.ts';
 import {
-  DEFAULT_READING, ENTRIES, EVENT_KINDS, EVENT_SEED, eventPlan, SEED_FIELDS, seedHash, isDate, readCost, similarEvents,
+  DEFAULT_READING, ENTRIES, EVENT_KINDS, EVENT_SEED, eventPlan, testingWindow, SEED_FIELDS, seedHash, isDate, readCost, similarEvents,
   type EventDraft, type EventRead, type EventResult, type Going, type Qualification, type ReadingSettings, type TourEvent,
 } from '../shared/events.ts';
 import { AuthError } from './auth.ts';
@@ -272,21 +273,83 @@ export function mountEvents(app: Hono, ctx: Ctx) {
         sessions: store.all<Session>('sessions'), versionDeck: new Map(versions.map((v) => [v.id, v.deckId])), today: today(),
       })
       : null;
-    const packets = store.all<Packet>('packets').filter((p) => p.eventId === e.id);
-    const latest = new Map<string, Packet>();
-    for (const p of packets) if ((latest.get(p.lineage)?.release ?? 0) < p.release) latest.set(p.lineage, p);
-    const decks = new Map(store.all<Deck>('decks').map((d) => [d.id, d]));
-    const vById = new Map(versions.map((v) => [v.id, v]));
-    const lists = [...latest.values()].map((p) => {
-      const v = vById.get(p.deckVersionId);
-      const d = v && decks.get(v.deckId);
-      return { id: p.id, pilot: p.pilot, release: p.release, createdAt: p.createdAt, deck: d?.name ?? '', deckId: d?.id, versionId: p.deckVersionId, version: v ? `${v.variant ? `${v.variant} · ` : ''}v${v.number}` : '', guide: !!p.guideSnapshot };
-    });
-    const questions = store.all<Question>('questions').filter((q) => q.status === 'open' || q.status === 'testing')
-      .map((q) => ({ id: q.id, title: q.title, score: questionScore(q) })).sort((a, b) => b.score - a.score).slice(0, 5);
+    const lists = eventLists(e, versions);
+    // Questions needed for this event first, then the team's other open questions.
+    const questions = store.all<Question>('questions').filter((q) => (q.status === 'open' || q.status === 'testing') && (!q.eventId || q.eventId === e.id))
+      .map((q) => ({ id: q.id, title: q.title, score: questionScore(q), forEvent: q.eventId === e.id }))
+      .sort((a, b) => Number(b.forEvent) - Number(a.forEvent) || b.score - a.score).slice(0, 6);
     const qualified = store.all<Qualification>('qualifications').filter((q) => q.eventIds.includes(e.id)).map((q) => q.player);
     const session = eventSession(e)?.id ?? null;
     return c.json({ event: e, plan, lists, questions, qualified: [...new Set(qualified)], session });
+  });
+
+  /**
+   * Each pilot's list for the event: the variants started for it ("Start my list"), and finals
+   * (packets) marked for it, matched by pilot and deck. Older finals with no variant get a row too.
+   */
+  const eventLists = (e: TourEvent, versions: DeckVersion[]) => {
+    const decks = new Map(store.all<Deck>('decks').map((d) => [d.id, d]));
+    const vById = new Map(versions.map((v) => [v.id, v]));
+    const label = (v?: DeckVersion) => (v ? `${v.variant ? `${v.variant} · ` : ''}v${v.number}` : '');
+    const finals = new Map<string, Packet>();
+    for (const p of store.all<Packet>('packets')) if (p.eventId === e.id && (finals.get(p.lineage)?.release ?? 0) < p.release) finals.set(p.lineage, p);
+    const rows: { key: string; pilot: string; deck: string; deckId?: string; variant?: string; versionId?: string; version: string; final?: { id: string; lineage: string; versionId: string; version: string; current: boolean; guide: boolean } }[] = [];
+    const used = new Set<string>();
+    for (const first of versions.filter((v) => v.eventId === e.id && v.variant)) {
+      const line = versions.filter((v) => v.deckId === first.deckId && v.variant === first.variant).sort((x, y) => y.number - x.number);
+      const tip = line[0];
+      const pilot = first.createdBy ?? '';
+      const f = [...finals.values()].filter((p) => p.pilot === pilot && vById.get(p.deckVersionId)?.deckId === first.deckId).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+      if (f) used.add(f.lineage);
+      rows.push({
+        key: first.id, pilot, deck: decks.get(first.deckId)?.name ?? '', deckId: first.deckId, variant: first.variant, versionId: tip.id, version: label(tip),
+        ...(f ? { final: { id: f.id, lineage: f.lineage, versionId: f.deckVersionId, version: label(vById.get(f.deckVersionId)), current: f.deckVersionId === tip.id, guide: !!f.guideSnapshot } } : {}),
+      });
+    }
+    for (const f of finals.values()) {
+      if (used.has(f.lineage)) continue;
+      const v = vById.get(f.deckVersionId);
+      rows.push({
+        key: f.id, pilot: f.pilot, deck: (v && decks.get(v.deckId)?.name) ?? '', deckId: v?.deckId, versionId: v?.id, version: label(v),
+        final: { id: f.id, lineage: f.lineage, versionId: f.deckVersionId, version: label(v), current: true, guide: !!f.guideSnapshot },
+      });
+    }
+    return rows.sort((x, y) => x.pilot.localeCompare(y.pilot) || x.deck.localeCompare(y.deck));
+  };
+
+  /**
+   * A deck's events, for its Events tab: upcoming events in its format that the team plans for
+   * (or that have a list on this deck), with the deck's games in the testing window, and past
+   * events where someone played it.
+   */
+  app.get('/api/decks/:id/events', (c) => {
+    const deck = store.get<Deck>('decks', c.req.param('id'));
+    if (!deck) throw fail(404, 'Deck not found.');
+    const t = today();
+    const versions = store.all<DeckVersion>('versions');
+    const mine = new Set(versions.filter((v) => v.deckId === deck.id).map((v) => v.id));
+    const matches = store.all<Match>('matches');
+    const sessions = store.all<Session>('sessions');
+    const input = { decks: store.all<Deck>('decks'), pins: store.all<PinChange>('pins'), matches, sessions, versionDeck: new Map(versions.map((v) => [v.id, v.deckId])), today: t };
+    const events = store.all<TourEvent>('events').map(view).filter((e) => e.format === deck.format).sort((a, b) => a.start.localeCompare(b.start));
+    const upcoming = events.filter((e) => e.end >= t).flatMap((e) => {
+      const lists = eventLists(e, versions).filter((l) => l.deckId === deck.id);
+      if (!lists.length && !e.target && !Object.keys(e.people).length) return [];
+      const row = eventPlan(e, input).rows.find((r) => r.deckId === deck.id);
+      return [{ id: e.id, name: e.name, start: e.start, end: e.end, target: !!e.target, people: e.people, window: testingWindow(e), lists, focusFrom: row?.spans[0]?.[0], games: row?.games ?? 0, record: { w: row?.wins ?? 0, l: row?.losses ?? 0, d: row?.draws ?? 0 } }];
+    }).slice(0, 6);
+    const past = events.filter((e) => e.end < t).reverse().flatMap((e) => {
+      const results = (e.results ?? []).filter((r) => r.deckId === deck.id).map((r) => ({ player: r.player, record: r.record, finish: r.finish }));
+      const s = sessions.find((x) => x.eventId === e.id);
+      const rounds = s ? matches.filter((m) => m.sessionId === s.id && m.complete && mine.has(m.aVersionId)) : [];
+      for (const p of new Set(rounds.map((m) => m.aPlayer ?? ''))) {
+        if (!p || results.some((r) => r.player === p)) continue;
+        const rs = rounds.filter((m) => m.aPlayer === p).map(matchResult);
+        results.push({ player: p, record: `${rs.filter((r) => r === 'a').length}–${rs.filter((r) => r === 'b').length}`, finish: '' });
+      }
+      return results.length ? [{ id: e.id, name: e.name, start: e.start, end: e.end, results }] : [];
+    }).slice(0, 10);
+    return c.json({ upcoming, past });
   });
 
   /** The session that holds an event's rounds: one per event, in the event's format. */

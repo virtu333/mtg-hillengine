@@ -62,6 +62,8 @@ export interface DeckVersion extends DeckLists {
   source: 'arena' | 'mtgo' | 'text' | 'edit' | 'engine';
   /** Name of the variant this version belongs to. Unset for the deck's main line. */
   variant?: string;
+  /** Set on the first version of a variant started for an event's list ("Start my list"). */
+  eventId?: Id;
   createdBy?: string;
   createdAt: string;
 }
@@ -312,6 +314,8 @@ export interface Question {
   /** Captain's manual placement: lower comes first. Requires a reason. */
   captainRank?: number;
   captainReason?: string;
+  /** The tracked event the answer is needed for (shared/events.ts). */
+  eventId?: Id;
   createdAt: string;
 }
 

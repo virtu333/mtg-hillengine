@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api.ts';
-import { Explainer, Modal, Term, useApi, useToast } from '../ui.tsx';
+import { Explainer, fmtDate, Modal, Term, useApi, useToast } from '../ui.tsx';
 import { usePlay } from '../play.tsx';
 import type { Question } from '../types.ts';
+import type { TourEvent } from '../../shared/events.ts';
 import { useMe } from '../auth.tsx';
 
 type Q = Question & { score: number; matchCount?: number };
@@ -14,6 +15,13 @@ export function QuestionsPage() {
   const [edit, setEdit] = useState<Q | 'new' | null>(null);
   const play = usePlay();
   const game = useApi<{ game?: string | null }>('/meta').data?.game;
+  const events = useApi<TourEvent[]>('/events');
+  const byId = new Map((events.data ?? []).map((e) => [e.id, e]));
+  // "St. Louis · lists Jan 15": the date the answer is needed by.
+  const neededFor = (id?: string) => {
+    const e = id ? byId.get(id) : undefined;
+    return e ? <a className="ev-need" href={`#/events/${e.id}`} onClick={(x) => x.stopPropagation()}>{e.name.replace(/^SCG CON\s+/i, '')} · {e.listsDue ? `lists ${fmtDate(e.listsDue)}` : fmtDate(e.start)}</a> : null;
+  };
   return (
     <>
       <div className="bar"><h1>Questions</h1><div className="grow" /><button className="btn primary" onClick={() => setEdit('new')}>Ask a question</button></div>
@@ -25,7 +33,7 @@ export function QuestionsPage() {
       {!!data?.length && (
         <div className="card scroll" style={{ padding: '8px 20px', maxWidth: 960 }}>
           <table className="t stack">
-            <thead><tr><th>Question</th><th style={{ width: '13%' }}>Owner</th><th style={{ width: '12%' }}>Matches</th><th style={{ width: '10%' }}><Term tip="Chance it changes the decision, times the cost of getting it wrong, divided by hours. Highest first.">Priority</Term></th><th style={{ width: '12%' }}>Status</th><th style={{ width: 70 }} /></tr></thead>
+            <thead><tr><th>Question</th><th style={{ width: '18%' }}>Needed for</th><th style={{ width: '11%' }}>Owner</th><th style={{ width: '12%' }}>Matches</th><th style={{ width: '10%' }}><Term tip="Chance it changes the decision, times the cost of getting it wrong, divided by hours. Highest first.">Priority</Term></th><th style={{ width: '12%' }}>Status</th><th style={{ width: 70 }} /></tr></thead>
             <tbody>
               {data.map((q) => {
                 const done = q.status === 'answered' || q.status === 'dropped';
@@ -36,7 +44,7 @@ export function QuestionsPage() {
                       {done ? q.answer && <div className="small">{q.answer}</div> : q.decision && <div className="small muted">Decides: {q.decision}</div>}
                       {q.captainRank !== undefined && !done && <div className="small muted">Moved up: {q.captainReason}</div>}
                     </td>
-                    <td>{q.owner}</td><td data-label="Matches">{q.matchCount || ''}</td><td data-label="Priority">{done ? '' : q.score.toFixed(1)}</td><td>{STATUS[q.status]}</td>
+                    <td>{neededFor(q.eventId)}</td><td>{q.owner}</td><td data-label="Matches">{q.matchCount || ''}</td><td data-label="Priority">{done ? '' : q.score.toFixed(1)}</td><td>{STATUS[q.status]}</td>
                     <td>{!done && game && <button className="btn small" onClick={(e) => { e.stopPropagation(); play({ questionId: q.id }); }}>Play</button>}</td>
                   </tr>
                 );
@@ -45,24 +53,24 @@ export function QuestionsPage() {
           </table>
         </div>
       )}
-      {edit && <QuestionForm q={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); }} />}
+      {edit && <QuestionForm q={edit === 'new' ? undefined : edit} events={events.data ?? []} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); }} />}
     </>
   );
 }
 
-function QuestionForm({ q, onClose, onDone }: { q?: Q; onClose: () => void; onDone: () => void }) {
+function QuestionForm({ q, events, onClose, onDone }: { q?: Q; events: TourEvent[]; onClose: () => void; onDone: () => void }) {
   const me = useMe();
   const [f, setF] = useState({
     title: q?.title ?? '', decision: q?.decision ?? '', owner: q?.owner ?? (q ? '' : me?.name ?? ''),
     pChange: String(Math.round((q?.pChange ?? 0.3) * 100)), cost: q?.cost ?? 3, hours: String(q?.hours ?? 2),
-    status: q?.status ?? 'open', answer: q?.answer ?? '', pinned: q?.captainRank !== undefined, captainReason: q?.captainReason ?? '',
+    status: q?.status ?? 'open', answer: q?.answer ?? '', eventId: q?.eventId ?? '', pinned: q?.captainRank !== undefined, captainReason: q?.captainReason ?? '',
   });
   const [err, setErr] = useState('');
   const toast = useToast();
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const save = async () => {
     setErr('');
-    const body: Record<string, unknown> = { title: f.title, decision: f.decision, owner: f.owner, pChange: Number(f.pChange) / 100, cost: f.cost, hours: Number(f.hours), status: f.status, answer: f.answer };
+    const body: Record<string, unknown> = { title: f.title, decision: f.decision, owner: f.owner, pChange: Number(f.pChange) / 100, cost: f.cost, hours: Number(f.hours), status: f.status, answer: f.answer, eventId: f.eventId };
     try {
       if (q) {
         body.captainRank = f.pinned ? (q.captainRank ?? 1) : null;
@@ -79,7 +87,13 @@ function QuestionForm({ q, onClose, onDone }: { q?: Q; onClose: () => void; onDo
   return (
     <Modal title={q ? 'Question' : 'Ask a question'} onClose={onClose}>
       <label className="field">Question<input className="input" value={f.title} onChange={(e) => set({ title: e.target.value })} autoFocus={!q} /></label>
-      <label className="field">Decision it informs<input className="input" value={f.decision} onChange={(e) => set({ decision: e.target.value })} /></label>
+      <div className="bar">
+        <label className="field grow">Decision it informs<input className="input" value={f.decision} onChange={(e) => set({ decision: e.target.value })} /></label>
+        <label className="field" style={{ width: 220 }}>Needed for<select className="select" value={f.eventId} onChange={(e) => set({ eventId: e.target.value })}>
+          <option value="">No event</option>
+          {events.filter((e) => e.id === f.eventId || e.target || Object.keys(e.people).length).map((e) => <option key={e.id} value={e.id}>{e.name}, {fmtDate(e.start)}</option>)}
+        </select></label>
+      </div>
       <div className="bar">
         <label className="field grow">Owner<input className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} /></label>
         <label className="field" style={{ width: 110 }}><span><Term tip="How likely testing is to change the decision.">Changes it %</Term></span><input className="input" inputMode="numeric" value={f.pChange} onChange={(e) => set({ pChange: e.target.value })} /></label>
