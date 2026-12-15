@@ -2192,6 +2192,18 @@ pub struct ThisTurnChanges {
     /// color") where the permanent's keywords hold the resolved one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<KeywordKind>,
+    /// CR 511.3: of `keywords`, the kinds every grant of which ends with
+    /// combat rather than the turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords_until_combat: Vec<KeywordKind>,
+    /// CR 613.4: how far the effects that end this turn or with combat move
+    /// its power: power now minus power without them. `None` when power
+    /// isn't among `changed`, or it has no power without them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_change: Option<i32>,
+    /// The same for toughness.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toughness_change: Option<i32>,
 }
 
 /// A characteristic an effect ending this turn changed.
@@ -2268,6 +2280,7 @@ fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurn
         return (None, false);
     };
     let mut changes = ThisTurnChanges::default();
+    let mut combat_keywords: Vec<KeywordKind> = Vec::new();
     let mut lost_all_abilities = false;
     for effect_ref in attribution.by_layer.values().flatten() {
         let Some(Attributed {
@@ -2281,12 +2294,16 @@ fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurn
         if matches!(modification, ContinuousModification::RemoveAllAbilities) {
             lost_all_abilities = true;
         }
-        if !matches!(
-            duration,
-            Some(Duration::UntilEndOfTurn | Duration::UntilEndOfCombat)
-        ) {
-            continue;
-        }
+        let until_combat = match duration {
+            Some(Duration::UntilEndOfTurn) => false,
+            Some(Duration::UntilEndOfCombat) => true,
+            _ => continue,
+        };
+        let keywords = if until_combat {
+            &mut combat_keywords
+        } else {
+            &mut changes.keywords
+        };
         let changed: &[ThisTurnChange] = match modification {
             ContinuousModification::AddPower { .. }
             | ContinuousModification::SetPower { .. }
@@ -2315,18 +2332,18 @@ fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurn
             }
             ContinuousModification::RemoveAllAbilities => &[ThisTurnChange::LostAbilities],
             ContinuousModification::AddKeyword { keyword } => {
-                push_kind(&mut changes.keywords, keyword.kind());
+                push_kind(keywords, keyword.kind());
                 &[]
             }
             ContinuousModification::AddDynamicKeyword { kind, .. } => {
-                push_kind(&mut changes.keywords, kind.with_value(0).kind());
+                push_kind(keywords, kind.with_value(0).kind());
                 &[]
             }
             // CR 608.2d: the keyword its source chose, as the layer pass reads it.
             ContinuousModification::AddChosenKeyword => {
                 if let Some(source) = state.objects.get(&source) {
                     for keyword in source.chosen_keywords() {
-                        push_kind(&mut changes.keywords, keyword.kind());
+                        push_kind(keywords, keyword.kind());
                     }
                 }
                 &[]
@@ -2335,10 +2352,59 @@ fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurn
         };
         changes.changed.extend_from_slice(changed);
     }
+    // A kind also granted until end of turn stays until then.
+    for kind in combat_keywords {
+        if !changes.keywords.contains(&kind) {
+            changes.keywords.push(kind);
+            changes.keywords_until_combat.push(kind);
+        }
+    }
     changes.changed.sort_unstable();
     changes.changed.dedup();
     let changes = (!changes.changed.is_empty() || !changes.keywords.is_empty()).then_some(changes);
     (changes, lost_all_abilities)
+}
+
+/// CR 613.4 + CR 514.2: which way the effects that end this turn or with
+/// combat moved each listed permanent's power and toughness. A lasting change
+/// (counters, an Aura, an anthem) can point the other way, so this compares
+/// against one layer pass over a copy of the game without those effects, not
+/// against the printed numbers. Runs only while such an effect changes power
+/// or toughness. `authority` is the unfiltered game, so the pass sees every
+/// effect; only the permanents already listed get a number.
+fn fill_this_turn_pt_changes(
+    authority: &GameState,
+    changes: &mut HashMap<ObjectId, ThisTurnChanges>,
+) {
+    let moves_pt = |c: &ThisTurnChanges| {
+        c.changed
+            .iter()
+            .any(|c| matches!(c, ThisTurnChange::Power | ThisTurnChange::Toughness))
+    };
+    if !changes.values().any(moves_pt) {
+        return;
+    }
+    let mut without = authority.clone();
+    without.transient_continuous_effects.retain(|effect| {
+        !matches!(
+            effect.duration,
+            Duration::UntilEndOfTurn | Duration::UntilEndOfCombat
+        )
+    });
+    crate::game::layers::mark_layers_full(&mut without);
+    crate::game::layers::flush_layers(&mut without);
+    for (id, change) in changes.iter_mut().filter(|(_, c)| moves_pt(c)) {
+        let (Some(now), Some(before)) = (authority.objects.get(id), without.objects.get(id)) else {
+            continue;
+        };
+        let delta = |now: Option<i32>, before: Option<i32>| Some(now? - before?);
+        if change.changed.contains(&ThisTurnChange::Power) {
+            change.power_change = delta(now.power, before.power);
+        }
+        if change.changed.contains(&ThisTurnChange::Toughness) {
+            change.toughness_change = delta(now.toughness, before.toughness);
+        }
+    }
 }
 
 /// CR 810.9a: collect living pool members once, sharing the exact-sum authority.
@@ -2581,6 +2647,7 @@ fn derive_views_with_authority(
     views.copied_permanents.sort_unstable();
     views.cant_be_blocked.sort_unstable();
     views.lost_all_abilities.sort_unstable();
+    fill_this_turn_pt_changes(authority, &mut views.this_turn_changes);
     // CR 502.3: the same set the untap step holds back, asked per controller.
     let mut doesnt_untap: BTreeSet<ObjectId> = BTreeSet::new();
     for player in &state.players {
