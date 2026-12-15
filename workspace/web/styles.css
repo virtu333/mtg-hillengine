@@ -52,6 +52,7 @@ button:disabled { cursor: default; opacity: .5; }
 .list > a, .list > button { display: flex; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 8px; color: var(--ink); text-decoration: none; background: transparent; border: none; text-align: left; }
 .list .on { background: var(--surface); font-weight: 600; }
 .list .group { font-size: 12px; color: var(--muted); padding: 16px 14px 6px; }
+.focus-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 8px; vertical-align: middle; }
 
 table.t { border-collapse: separate; border-spacing: 0; width: 100%; }
 .t th, .t td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
