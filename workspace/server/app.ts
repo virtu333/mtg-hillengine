@@ -195,6 +195,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     return ['W', 'U', 'B', 'R', 'G'].filter((col) => n.has(col)).map((col) => ({ color: col, cards: n.get(col)! }));
   };
+  /** Every card in a list with its main and side copies, for finding decks by card on the Decks page. */
+  const cardCounts = (lists?: DeckLists): [string, number, number][] => {
+    const n = new Map<string, [number, number]>();
+    for (const [zone, i] of [['main', 0], ['side', 1]] as const) {
+      for (const e of lists?.[zone] ?? []) { const x = n.get(e.name) ?? [0, 0]; x[i] += e.qty; n.set(e.name, x); }
+    }
+    return [...n].map(([name, [m, sd]]) => [name, m, sd]);
+  };
   const versionView = (v: DeckVersion, deck: Deck) => {
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), diff: parent ? diffDecks(parent, v) : [] };
@@ -273,7 +281,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const latest = latestOf(d.id);
       const lv = latest && versionView(latest, d);
       const onLatest = latest ? matches.filter((m) => m.aVersionId === latest.id || m.bVersionId === latest.id).length : 0;
-      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message }, matchesOnLatest: onLatest, colors: colorsOf(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant! })) };
+      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message }, matchesOnLatest: onLatest, colors: colorsOf(latest), cards: cardCounts(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant! })) };
     });
     return c.json(decks);
   });

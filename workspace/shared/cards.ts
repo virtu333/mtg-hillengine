@@ -16,12 +16,23 @@ export interface CardInfo {
   /** Set code and collector number of Scryfall's chosen printing, for Arena export. */
   set?: string;
   collectorNumber?: string;
+  /** Colors of mana it can make (W, U, B, R, G), from Scryfall's produced_mana. Unset if none. */
+  produces?: string;
+  /** For a land that searches for another land: the land types it can find ("Plains", "Island"...) or "basic". */
+  fetches?: string[];
+  /** A modal double-faced card: either face can be played. With "// Land" in its type line, it can be a land. */
+  mdfc?: true;
 }
+
+/** Bump when CardInfo gains fields the sync writes, so servers re-sync an older cards.json. */
+export const CARD_SCHEMA = 2;
 
 export type FormatId = 'standard' | 'pioneer' | 'modern';
 export type Legality = 'legal' | 'not_legal' | 'banned' | 'restricted';
 
 export interface CardDb {
+  /** CARD_SCHEMA of the sync that wrote it; unset before schema 2. */
+  schema?: number;
   /** ISO date the source file was published. */
   updatedAt: string;
   cards: CardInfo[];
