@@ -7526,6 +7526,17 @@ pub(super) fn apply_clause_continuation(
             }
         }
         ContinuationAst::SearchResultClauseHandled => {}
+        ContinuationAst::OutsideGameOpponentChoosesOne => {
+            if let Some(previous) = defs.last_mut() {
+                if let Effect::SearchOutsideGame {
+                    opponent_chooses_one,
+                    ..
+                } = &mut *previous.effect
+                {
+                    *opponent_chooses_one = true;
+                }
+            }
+        }
         ContinuationAst::ExileSearchResultFaceDown => {
             if let Some(previous) = defs.last_mut() {
                 previous.face_down_in_exile = ExileConcealment::FaceDown;
@@ -8851,6 +8862,7 @@ pub(super) fn continuation_absorbs_current(
         ContinuationAst::RevealedRemainder { .. } => true,
         ContinuationAst::ChooseFromExile { .. } => true,
         ContinuationAst::SearchRevealResult => true,
+        ContinuationAst::OutsideGameOpponentChoosesOne => true,
         ContinuationAst::SearchResultClauseHandled => true,
         ContinuationAst::ExileSearchResultFaceDown => true,
         ContinuationAst::PutChoiceRemainderOnBottom => true,
@@ -10817,6 +10829,21 @@ pub(super) fn parse_followup_continuation_ast_with_search_destination(
         Effect::SearchLibrary { .. } if is_search_result_reveal_clause(&lower) => {
             Some(ContinuationAst::SearchRevealResult)
         }
+        // CR 608.2d: only a multi-card reveal of distinctly named cards leaves
+        // "one of them" for an opponent to choose.
+        Effect::SearchOutsideGame {
+            distinct_names: true,
+            reveal: true,
+            ..
+        } if all_consuming((
+            tag::<_, _, OracleError<'_>>("an opponent chooses one of them"),
+            opt(tag(".")),
+        ))
+        .parse(lower.trim())
+        .is_ok() =>
+        {
+            Some(ContinuationAst::OutsideGameOpponentChoosesOne)
+        }
         Effect::RevealHand { .. }
             if nom_primitives::scan_contains(&lower, "card from it")
                 || nom_primitives::scan_contains(&lower, "card from among")
@@ -11560,7 +11587,11 @@ pub(super) fn parse_followup_continuation_ast_with_search_destination(
             ..
         } if matches!(
             lower.trim(),
-            "put that card into your hand" | "put it into your hand"
+            "put that card into your hand"
+                | "put it into your hand"
+                // Extrapolate the Impossible names the subject after an
+                // opponent's pick: "You put that card into your hand."
+                | "you put that card into your hand"
         ) =>
         {
             Some(ContinuationAst::SearchResultClauseHandled)

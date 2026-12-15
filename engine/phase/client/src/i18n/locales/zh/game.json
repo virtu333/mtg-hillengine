@@ -826,6 +826,10 @@
     "outsideGame": {
       "subtitleExact": "选择{{count}}张",
       "subtitleUpTo": "至多选择{{count}}张",
+      "revealTitle": "从备牌中展示",
+      "revealSubtitle": "展示{{count}}张名称不同的牌",
+      "opponentPickTitle": "选择对手获得的牌",
+      "opponentPickSubtitle": "另一张牌留在其备牌中",
       "title": "从备牌中选择"
     },
     "pair": {

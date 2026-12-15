@@ -2620,7 +2620,8 @@ fn modification_rides_a_trick(modification: &ContinuousModification) -> bool {
             | ContinuousModification::RemoveSupertype { .. }
             | ContinuousModification::AddCounterOnEnter { .. }
             | ContinuousModification::SetStartingLoyalty { .. }
-            | ContinuousModification::RemoveManaCost => false,
+            | ContinuousModification::RemoveManaCost
+            | ContinuousModification::AddCopiedCountersOnEnter => false,
         }
 }
 

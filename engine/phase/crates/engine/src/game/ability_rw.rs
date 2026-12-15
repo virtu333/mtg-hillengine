@@ -3271,7 +3271,8 @@ fn legacy_continuous_modification(m: &ContinuousModification) -> bool {
         | ContinuousModification::AddSupertype { .. }
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => false,
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => false,
     }
 }
 

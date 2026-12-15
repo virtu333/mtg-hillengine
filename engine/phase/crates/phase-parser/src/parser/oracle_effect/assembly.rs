@@ -4028,7 +4028,7 @@ pub(crate) fn assemble_effect_chain_with_provenance(
                     .to_ascii_lowercase(),
             );
         if clause_ir.is_optional
-            && !matches!(&clause_ir.parsed.effect, Effect::SearchOutsideGame { .. })
+            && !outside_game_count_carries_may(&clause_ir.parsed.effect)
             && !matches!(
                 &clause_ir.parsed.effect,
                 Effect::GrantCastingPermission { .. }
@@ -4169,7 +4169,7 @@ pub(crate) fn assemble_effect_chain_with_provenance(
                     subject_anchored_optional_actor(&def, ActorBindingWindow::ThisResolution);
             }
         }
-        if matches!(&clause_ir.parsed.effect, Effect::SearchOutsideGame { .. }) {
+        if outside_game_count_carries_may(&clause_ir.parsed.effect) {
             def.optional = false;
             def.optional_for = None;
             // CR 608.2d: no gate opens, so no announcer exists. Inert at runtime
@@ -5704,7 +5704,7 @@ pub(crate) fn assemble_effect_chain_with_provenance(
     // with ~" pick as the host's last chosen card (Koh, the Face Stealer).
     append_remember_card_to_standalone_exiled_choice(&mut result);
     fold_search_choose_type_conditional_destination(&mut result);
-    if matches!(&*result.effect, Effect::SearchOutsideGame { .. }) {
+    if outside_game_count_carries_may(&result.effect) {
         result.optional = false;
         result.optional_for = None;
     }
@@ -8578,4 +8578,11 @@ mod arena_tests {
         });
         assert_eq!(declared, Some(Some(token_clause)));
     }
+}
+
+/// CR 701.23j: an up-to outside-game choice carries its "you may" in the count
+/// (choosing none is the decline). An exact count ("you may reveal exactly two
+/// cards …", Extrapolate the Impossible) cannot, so its "may" stays a gate.
+fn outside_game_count_carries_may(effect: &Effect) -> bool {
+    matches!(effect, Effect::SearchOutsideGame { count, .. } if count.is_up_to())
 }

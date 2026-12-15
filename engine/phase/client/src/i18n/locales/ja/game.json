@@ -1690,7 +1690,11 @@
     "outsideGame": {
       "title": "サイドボードから選択",
       "subtitleExact": "{{count}}枚を選択",
-      "subtitleUpTo": "最大{{count}}枚を選択"
+      "subtitleUpTo": "最大{{count}}枚を選択",
+      "revealTitle": "サイドボードから公開",
+      "revealSubtitle": "異なる名前のカードを{{count}}枚公開",
+      "opponentPickTitle": "相手が得るカードを選択",
+      "opponentPickSubtitle": "もう一方のカードはサイドボードに残ります"
     },
     "chooseFromZone": {
       "title": "カードを選択",

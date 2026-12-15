@@ -221,7 +221,7 @@ Standard is now at 5,048 of 5,473 names. Card data changed for one card
 
 Everything else that doesn't fully work appears in three lists or fewer.
 
-## Outside review: payment undo, required picks, Weight Room (Dec 14)
+## Outside review fixes (Dec 14)
 
 An outside reviewer tested Phase against 1,211 Standard lists from 40 events
 (Nov 20 to Dec 13) and filed reproduced failures. This round fixes the first
@@ -252,9 +252,26 @@ group; the rest are listed below.
   "That creature" after a player-subject trigger that just made a creature is
   that creature (CR 608.2c). Tests: `team_weight_room.rs` and parser tests.
 
-Still open from the review: Extrapolate the Impossible (sideboard wish),
-Dominion Saboteur (copy with counters), Foggy Swamp Visions, Oscorp Industries,
-Open Communications, Timeline Culler, Dr. Leonard "Bones" McCoy, Dragonhawk,
+- **Extrapolate the Impossible**: the reveal was unimplemented, so the spell
+  did nothing. The caster now reveals exactly two sideboard cards with
+  different names (CR 201.2, 400.11a), an opponent picks one of them, and only
+  that card comes into the caster's hand; the other stays in the sideboard
+  (CR 608.2d). With fewer than two names available nothing happens.
+  `SearchOutsideGame` gained `distinct_names` and `opponent_chooses_one`;
+  `WaitingFor::OutsideGameChoice` gained `distinct_names` and `pick_step`, and
+  the opponent's pick is public. The client modal shows "Reveal From
+  Sideboard" / "Choose the Card They Get" (new keys in all 9 locales). An
+  exact-count outside-game reveal now keeps its "you may" as a yes/no gate.
+  Tests: `team_extrapolate.rs` and parser tests.
+- **Dominion Saboteur**: the line failed to parse, so it was a vanilla 3/3. The
+  copy now drops legendary and enters with the same number and kinds of
+  counters as the copied permanent (CR 707.9b, 122.6, 614.1c), via a new copy
+  exception `ContinuousModification::AddCopiedCountersOnEnter` that is expanded
+  from the chosen copy source at entry. Tests: `team_dominion_saboteur.rs` and
+  a parser test.
+
+Still open from the review: Foggy Swamp Visions, Oscorp Industries, Open
+Communications, Timeline Culler, Dr. Leonard "Bones" McCoy, Dragonhawk,
 Captain Jean-Luc Picard, Overlord of the Hauntwoods and Sunken Citadel.
 
 ## Keeping up with upstream

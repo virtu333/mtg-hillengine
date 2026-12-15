@@ -931,7 +931,8 @@ fn modification_can_add_keyword_kind(
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => {
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => {
             // The exhaustive list catches a NEW variant at compile time; this
             // assertion catches an EXISTING listed variant later admitted by
             // `supports_off_zone_keyword_query` without being classified above.
