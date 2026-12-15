@@ -24,6 +24,7 @@ use engine::types::log::{LogCategory, LogSegment};
 use engine::types::mana::{ManaColor, ManaType, ManaUnit};
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
+use engine::types::zones::Zone;
 use phase_ai::auto_play::{run_ai_actions, run_ai_actions_bounded, run_driver_loop, DriverExit};
 use phase_ai::choose_action;
 use phase_ai::config::{create_config, AiConfig, AiDifficulty, Platform};
@@ -2790,7 +2791,6 @@ fn dandan_shared_pile_ai_pair_both_act_and_draw() {
 fn ai_survives_combat_with_mirris_one_blocker_cap() {
     use engine::database::CardDatabase;
     use engine::game::scenario_db::GameScenarioDbExt;
-    use engine::types::zones::Zone;
 
     let db = CardDatabase::from_integration_fixture_cached().expect("integration card fixture");
     let mut scenario = GameScenario::new();
@@ -2849,7 +2849,6 @@ fn ai_survives_combat_with_mirris_one_blocker_cap() {
 fn ai_spends_mirris_one_blocker_on_the_lethal_attacker() {
     use engine::database::CardDatabase;
     use engine::game::scenario_db::GameScenarioDbExt;
-    use engine::types::zones::Zone;
 
     let db = CardDatabase::from_integration_fixture_cached().expect("integration card fixture");
     let mut scenario = GameScenario::new();
@@ -2908,7 +2907,6 @@ fn ai_spends_mirris_one_blocker_on_the_lethal_attacker() {
 fn ai_blocks_both_attackers_with_one_rat_to_avoid_lethal_poison() {
     use engine::database::CardDatabase;
     use engine::game::scenario_db::GameScenarioDbExt;
-    use engine::types::zones::Zone;
 
     let db = CardDatabase::from_integration_fixture_cached().expect("integration card fixture");
     let mut scenario = GameScenario::new();
@@ -2975,7 +2973,6 @@ fn ai_blocks_both_attackers_with_one_rat_to_avoid_lethal_poison() {
 fn ai_blocks_double_strike_attacker_to_avoid_lethal_toxic() {
     use engine::database::CardDatabase;
     use engine::game::scenario_db::GameScenarioDbExt;
-    use engine::types::zones::Zone;
 
     let db = CardDatabase::from_integration_fixture_cached().expect("integration card fixture");
     let mut scenario = GameScenario::new();
@@ -3117,11 +3114,12 @@ fn harmonize_does_not_tap_the_pumped_attacker_before_combat() {
             .with_mana_cost(red.clone())
             .with_color(vec![ManaColor::Red])
             .from_oracle_text_with_keywords(&["Harmonize"], WILD_RIDE);
-        scenario
+        let harmonized = scenario
             .add_spell_to_graveyard(P0, "Wild Ride", false)
             .with_mana_cost(red)
             .with_color(vec![ManaColor::Red])
-            .from_oracle_text_with_keywords(&["Harmonize"], WILD_RIDE);
+            .from_oracle_text_with_keywords(&["Harmonize"], WILD_RIDE)
+            .id();
         for _ in 0..5 {
             scenario.add_land_to_library_top(P0, "Mountain");
             scenario.add_land_to_library_top(P1, "Island");
@@ -3138,6 +3136,19 @@ fn harmonize_does_not_tap_the_pumped_attacker_before_combat() {
         let config = create_config(difficulty, Platform::Native);
         let run = run_own_turn_through_combat(&mut runner, &config);
 
+        assert!(
+            run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::CastSpell { object_id, .. } if *object_id == harmonized
+            )),
+            "{difficulty:?}: reach: Wild Ride is harmonized: {:?}",
+            run.actions
+        );
+        assert_eq!(
+            runner.state().objects[&harmonized].zone,
+            Zone::Exile,
+            "{difficulty:?}: the harmonized Wild Ride resolved and was exiled"
+        );
         assert!(
             !run.actions.contains(&GameAction::HarmonizeTap {
                 creature_id: Some(battlemage)
@@ -3210,6 +3221,66 @@ fn convoke_does_not_tap_a_ready_attacker_when_lands_pay() {
         assert!(
             run.attacked_with.contains(&bear),
             "{difficulty:?}: never attacked with the bear: {:?}",
+            run.actions
+        );
+    }
+}
+
+/// The other side of the convoke rule above: with one land short, the ready
+/// creature is the only way to finish the cost, so the gate must still let the
+/// bot convoke with it. Refusing it here would strand the cast mid-payment and
+/// end in a cancelled cast.
+#[test]
+fn convoke_still_taps_a_ready_creature_when_lands_fall_short() {
+    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        for _ in 0..3 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        let bear = scenario.add_creature(P0, "Ready Bear", 3, 3).id();
+        let giant = scenario
+            .add_creature_to_hand(P0, "Convoke Giant", 6, 6)
+            .with_mana_cost(engine::types::mana::ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 3,
+            })
+            .with_color(vec![ManaColor::Green])
+            .from_oracle_text_with_keywords(&["Convoke"], "Convoke")
+            .id();
+        for _ in 0..5 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Island");
+        }
+        let mut runner = scenario.build();
+        {
+            let state = runner.state_mut();
+            state.turn_number = 6;
+            state.active_player = P0;
+            state.priority_player = P0;
+            state.waiting_for = WaitingFor::Priority { player: P0 };
+        }
+
+        let config = create_config(difficulty, Platform::Native);
+        let run = run_own_turn_through_combat(&mut runner, &config);
+
+        assert!(
+            !run.actions.contains(&GameAction::CancelCast),
+            "{difficulty:?}: cancelled a cast it could pay: {:?}",
+            run.actions
+        );
+        assert!(
+            run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::TapForConvoke { object_id, .. } if *object_id == bear
+            )),
+            "{difficulty:?}: never convoked with the bear: {:?}",
+            run.actions
+        );
+        assert_eq!(
+            runner.state().objects[&giant].zone,
+            Zone::Battlefield,
+            "{difficulty:?}: the convoke creature resolved: {:?}",
             run.actions
         );
     }

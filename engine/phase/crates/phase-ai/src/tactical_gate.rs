@@ -334,10 +334,30 @@ fn spends_pending_attacker(state: &GameState, ai_player: PlayerId, creature: Obj
         && engine::game::combat::attacker_declaration_pending_for(state, creature)
 }
 
+/// A copy of `state` in which every creature of the AI's that can still attack
+/// this turn is tapped, so an affordability check run on it can't pay with
+/// them: not by convoke or improvise, and not through their own mana abilities.
+fn with_pending_attackers_tapped(state: &GameState, ai_player: PlayerId) -> GameState {
+    let attackers: Vec<ObjectId> = state
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|&id| spends_pending_attacker(state, ai_player, id))
+        .collect();
+    let mut sim = state.clone();
+    for id in attackers {
+        if let Some(object) = sim.objects.get_mut(&id) {
+            object.tapped = true;
+        }
+    }
+    sim
+}
+
 /// CR 702.180a + CR 601.2h: whether the harmonize cost can be paid without
 /// tapping a creature that could still attack: either by declining the tap and
-/// paying the full cost with mana, or by tapping a creature that can't attack
-/// this turn anyway and paying the reduced rest.
+/// paying the full cost, or by tapping a creature that can't attack this turn
+/// anyway and paying the reduced rest. Ready attackers are tapped in the copy
+/// checked, so neither path counts them as mana.
 fn harmonize_payable_without_spending_an_attacker(
     state: &GameState,
     ai_player: PlayerId,
@@ -345,8 +365,9 @@ fn harmonize_payable_without_spending_an_attacker(
     eligible_creatures: &[ObjectId],
 ) -> bool {
     let source = pending_cast.object_id;
+    let sim = with_pending_attackers_tapped(state, ai_player);
     if engine::game::casting::can_pay_cost_after_auto_tap(
-        state,
+        &sim,
         ai_player,
         source,
         &pending_cast.cost,
@@ -357,14 +378,14 @@ fn harmonize_payable_without_spending_an_attacker(
         .iter()
         .filter(|&&other| !spends_pending_attacker(state, ai_player, other))
         .any(|&other| {
-            let Some(power) = state.objects.get(&other).and_then(|o| o.power) else {
+            let Some(power) = sim.objects.get(&other).and_then(|o| o.power) else {
                 return false;
             };
             let reduced = engine::game::casting::reduce_harmonize_cost_for_creature_power(
                 &pending_cast.cost,
                 power.max(0) as u32,
             );
-            let mut tapped = state.clone();
+            let mut tapped = sim.clone();
             if let Some(object) = tapped.objects.get_mut(&other) {
                 object.tapped = true;
             }
@@ -372,21 +393,29 @@ fn harmonize_payable_without_spending_an_attacker(
         })
 }
 
-/// CR 702.51a + CR 601.2h: whether the rest of a convoke spell's cost can be
-/// paid by the player's mana sources alone, so no creature has to be tapped.
+/// CR 702.51a + CR 601.2h: whether the unpaid rest of a convoke spell's cost
+/// can be paid without tapping any creature that could still attack. The
+/// remainder already has the floating mana taken off, so the copy checked has
+/// an empty pool (the same mana is not counted twice) and its ready attackers
+/// tapped (they can't convoke or make mana). Creatures that can't attack may
+/// still convoke in it.
 fn convoke_remainder_payable_without_tapping(state: &GameState, ai_player: PlayerId) -> bool {
     let Some(pending_cast) = state.pending_cast.as_deref() else {
         return false;
     };
-    engine::game::casting::pending_cast_remaining_mana_cost(state, ai_player).is_some_and(
-        |remaining| {
-            engine::game::casting::can_pay_cost_after_auto_tap(
-                state,
-                ai_player,
-                pending_cast.object_id,
-                &remaining,
-            )
-        },
+    let Some(remaining) = engine::game::casting::pending_cast_remaining_mana_cost(state, ai_player)
+    else {
+        return false;
+    };
+    let mut sim = with_pending_attackers_tapped(state, ai_player);
+    if let Some(player) = sim.players.iter_mut().find(|p| p.id == ai_player) {
+        player.mana_pool.clear();
+    }
+    engine::game::casting::can_pay_cost_after_auto_tap(
+        &sim,
+        ai_player,
+        pending_cast.object_id,
+        &remaining,
     )
 }
 
