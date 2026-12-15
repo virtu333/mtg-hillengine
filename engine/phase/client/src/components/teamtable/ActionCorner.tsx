@@ -80,9 +80,22 @@ export const BUTTON_SETTLE_MS = 400;
  * row still count as two.
  */
 /**
+ * What Enter presses: the main button while it shows a decision (attackers,
+ * blockers). `before` runs only when the press is taken (not settling, not
+ * disabled), just before it is sent. Returns whether it was taken.
+ */
+let confirmMain: ((before?: () => void) => boolean) | null = null;
+export function pressMainConfirm(before?: () => void): boolean {
+  return confirmMain?.(before) ?? false;
+}
+
+/**
  * mtg-hillengine fork: a pass button (`pass`) can also be pressed and held,
  * like Space: it fills over HOLD_MS, and a full hold starts a held pass
- * instead of the click. A decision button (`confirm`) is what Enter presses.
+ * instead of the click. A pointer press that began on a pass button clicks
+ * only if it ended as a tap on the window it began on: a press that became a
+ * held pass, or outlived its window (the button may now say "No attacks"),
+ * sends nothing. A decision button (`confirm`) is what Enter presses.
  */
 function MainButton({ text, go, onClick, disabled, pass = false, confirm = false }: {
   text: string;
@@ -95,11 +108,28 @@ function MainButton({ text, go, onClick, disabled, pass = false, confirm = false
   const prompt = useGameStore((s) => s.waitingFor);
   const filling = usePassPress((s) => s.since != null) && pass;
   const changedAt = useRef(0);
-  // Set when a press on the button became a held pass: the click that ends it is not a pass too.
-  const heldPass = useRef(false);
+  // How the last pointer press ended, if it began on a pass button: the click that follows obeys it.
+  const pressEnded = useRef<"tap" | "dropped" | null>(null);
+  const pressedAsPass = useRef(false);
   useEffect(() => {
     changedAt.current = performance.now();
   }, [text, prompt]);
+  const settled = () => performance.now() - changedAt.current >= BUTTON_SETTLE_MS;
+  const send = useRef<(before?: () => void) => boolean>(() => false);
+  send.current = (before) => {
+    if (disabled || !settled() || !onClick) return false;
+    before?.();
+    onClick();
+    return true;
+  };
+  useEffect(() => {
+    if (!confirm) return;
+    const fire = (before?: () => void) => send.current(before);
+    confirmMain = fire;
+    return () => {
+      if (confirmMain === fire) confirmMain = null;
+    };
+  }, [confirm]);
   return (
     <button
       type="button"
@@ -107,26 +137,26 @@ function MainButton({ text, go, onClick, disabled, pass = false, confirm = false
       data-main-button=""
       data-confirm={confirm ? "" : undefined}
       style={filling ? ({ "--tt-hold-ms": `${HOLD_MS}ms` } as React.CSSProperties) : undefined}
-      onPointerDown={pass ? (e) => {
+      onPointerDown={(e) => {
         if (e.button !== 0) return;
-        heldPass.current = false;
-        if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
-        beginPassPress(e.shiftKey);
-      } : undefined}
-      onPointerUp={pass ? () => {
-        heldPass.current = endPassPress() === "held";
-      } : undefined}
-      onPointerLeave={pass ? cancelPassPress : undefined}
-      onPointerCancel={pass ? cancelPassPress : undefined}
+        pressedAsPass.current = pass;
+        pressEnded.current = null;
+        if (pass && settled()) beginPassPress(e.shiftKey, "pointer");
+      }}
+      onPointerUp={() => {
+        if (pressedAsPass.current) pressEnded.current = endPassPress("pointer");
+      }}
+      onPointerLeave={() => cancelPassPress("pointer")}
+      onPointerCancel={() => cancelPassPress("pointer")}
       // A long press on touch opens no context menu.
       onContextMenu={pass ? (e) => e.preventDefault() : undefined}
-      onClick={() => {
-        if (heldPass.current) {
-          heldPass.current = false;
-          return;
-        }
-        if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
-        onClick?.();
+      onClick={(e) => {
+        const ended = pressEnded.current;
+        const fromPassPress = pressedAsPass.current && e.detail > 0;
+        pressEnded.current = null;
+        pressedAsPass.current = false;
+        if (fromPassPress && ended !== "tap") return;
+        send.current();
       }}
       disabled={disabled}
     >

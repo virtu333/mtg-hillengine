@@ -14,7 +14,7 @@ import type { GameState, PlayerId } from "../adapter/types.ts";
  * - "stack" run (started with something on the stack): the stack empties, or
  *   an object that was not on it at the start appears (a response, a trigger).
  * - "turn" run (started on an empty stack): an object the player doesn't
- *   control is on top of the stack (they acted), or the turn ends.
+ *   control is on the stack (they acted), or the turn ends.
  * - "always" run ("pass the turn, even if they act"): the turn ends.
  * - either: the game asks the player anything but priority (attackers,
  *   blockers, a target, a choice). A pass never answers those.
@@ -63,8 +63,14 @@ export function passRunCovers(run: PassRun, state: GameState, me: PlayerId, deci
   }
   if (state.turn_number !== run.turn) return false;
   if (run.kind === "always") return true;
-  const top = state.stack[state.stack.length - 1];
-  return top == null || top.controller === me;
+  // Anything of theirs on the stack, on top or under the player's own trigger, means they acted.
+  return state.stack.every((entry) => entry.controller === me);
+}
+
+/** Whether a run is going and covers this state's priority window for `me` (no decision pending). */
+export function passRunCoversNow(state: GameState, me: PlayerId): boolean {
+  const { run } = usePassRun.getState();
+  return run != null && passRunCovers(run, state, me, false);
 }
 
 /**

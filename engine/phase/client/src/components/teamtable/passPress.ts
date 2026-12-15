@@ -36,11 +36,16 @@ export function mayPassNow(): boolean {
 /** What the main button draws while a press is held: its fill. */
 export const usePassPress = create<{ since: number | null }>(() => ({ since: null }));
 
+/** Where a press came from: Space, or a press on the main button. */
+export type PressSource = "key" | "pointer";
+
 interface Press {
+  source: PressSource;
   window: string;
+  /** The prompt object pressed on: any new prompt (every engine commit makes one) stops a hold. */
+  prompt: unknown;
   shift: boolean;
   timer: ReturnType<typeof setTimeout>;
-  held: boolean;
 }
 
 let press: Press | null = null;
@@ -51,25 +56,29 @@ function clear(): void {
   if (usePassPress.getState().since !== null) usePassPress.setState({ since: null });
 }
 
-/** Starts a press on the window on screen. Does nothing unless this client may pass it. */
-export function beginPassPress(shift: boolean): void {
+/**
+ * Starts a press on the window on screen. Does nothing unless this client may
+ * pass it. A new press replaces any other, from either source.
+ */
+export function beginPassPress(shift: boolean, source: PressSource): void {
   clear();
   if (!mayPassNow()) return;
-  const window = priorityWindowKey(useGameStore.getState());
+  const start = useGameStore.getState();
   const current: Press = {
-    window,
+    source,
+    window: priorityWindowKey(start),
+    prompt: start.waitingFor,
     shift,
-    held: false,
     timer: setTimeout(() => {
       if (press !== current) return;
       const store = useGameStore.getState();
-      if (priorityWindowKey(store) !== current.window || !mayPassNow() || !store.gameState) {
-        clear();
-        return;
-      }
-      current.held = true;
-      usePassPress.setState({ since: null });
+      // A key release the decision-input guard swallowed (the prompt changed
+      // under the press) never reaches endPassPress: the changed prompt drops it here.
+      const same = store.waitingFor === current.prompt && priorityWindowKey(store) === current.window;
+      clear();
+      if (!same || !mayPassNow() || !store.gameState) return;
       // The game loop passes this window, and every one after it the run covers.
+      // The press is over: its release passes nothing more.
       usePassRun.getState().start(current.shift ? "always" : passRunKindFor(store.gameState), store.gameState);
     }, HOLD_MS),
   };
@@ -78,20 +87,20 @@ export function beginPassPress(shift: boolean): void {
 }
 
 /**
- * Ends the press. "tap": let go before the hold, on the window it was pressed
- * in, which this client may still pass. "held": the hold already started a run.
- * "dropped": no press, or the window moved on.
+ * Ends `source`'s press. "tap": let go before the hold, on the window it was
+ * pressed in, which this client may still pass. "dropped": anything else (no
+ * press of this source, the hold already started a run, the window moved on).
  */
-export function endPassPress(): "tap" | "held" | "dropped" {
+export function endPassPress(source: PressSource): "tap" | "dropped" {
   const current = press;
+  if (!current || current.source !== source) return "dropped";
   clear();
-  if (!current) return "dropped";
-  if (current.held) return "held";
   if (priorityWindowKey(useGameStore.getState()) !== current.window || !mayPassNow()) return "dropped";
   return "tap";
 }
 
-/** Drops a press without acting (focus lost, pointer left the button). */
-export function cancelPassPress(): void {
+/** Drops a press without acting: focus lost, or (for `source`) the pointer left the button. */
+export function cancelPassPress(source?: PressSource): void {
+  if (!press || (source && press.source !== source)) return;
   clear();
 }

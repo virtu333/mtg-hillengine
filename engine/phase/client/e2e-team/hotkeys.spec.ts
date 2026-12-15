@@ -78,7 +78,7 @@ async function bensTurn(t: Table): Promise<number> {
 }
 
 test.describe("passing with Space", () => {
-  test("a tap passes once; a held press that sees the window change passes nothing more", async ({ browser }) => {
+  test("Space passes once, when it is let go", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
@@ -86,7 +86,12 @@ test.describe("passing with Space", () => {
       await twoSpellsForBen(t);
       const ana = hostKeepsPassing(t, async () => host.state!.stack.length === 0);
       await page.waitForTimeout(SETTLE);
-      await page.keyboard.press(" ");
+      // Down: nothing yet (a press is answered on release, so it can become a hold).
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(300);
+      expect(host.state!.stack).toHaveLength(2);
+      expect(host.waitingSeat()).toBe(t.me);
+      await page.keyboard.up(" ");
       // One pass: Pyretic Ritual resolves, Ana passes again, and Ben is asked about the other one.
       await host.until("one spell resolved", () => host.state!.stack.length === 1 && host.waitingSeat() === t.me);
       await page.waitForTimeout(1_000);
@@ -138,6 +143,30 @@ test.describe("passing with Space", () => {
       expect(host.state!.stack).toHaveLength(1);
       expect(host.waitingSeat()).toBe(t.me);
       await expect(mainButton(guest.page, "Resolve")).toBeVisible();
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("a long press on Resolve does what holding Space does, and its release sends nothing more", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await twoSpellsForBen(t);
+      const ana = hostKeepsPassing(t, async () => host.state!.stack.length === 0);
+      await page.waitForTimeout(SETTLE);
+      const resolve = mainButton(page, "Resolve");
+      const box = (await resolve.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(800);
+      await page.mouse.up();
+      await host.until("the stack resolved", () => host.state!.stack.length === 0, 15_000);
+      await page.waitForTimeout(1_000);
+      await ana.stop();
+      expect(host.state!.phase).toBe("PreCombatMain");
+      expect(host.state!.active_player).toBe(host.player);
     } finally {
       await closeTable(t);
     }
@@ -236,6 +265,8 @@ test.describe("deciding and other keys", () => {
       const before = await focused.getAttribute("aria-pressed");
       await page.keyboard.press(" ");
       await expect(focused).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true");
+      // Long enough for a pass to have reached the server, had one been sent.
+      await page.waitForTimeout(1_000);
       expect(host.state!.phase).toBe("PreCombatMain");
       expect(host.waitingSeat()).toBe(t.me);
       await page.keyboard.press("s");
@@ -256,6 +287,8 @@ test.describe("deciding and other keys", () => {
       await expect(keys).toContainText("Hold Space");
       await page.keyboard.press("Escape");
       await expect(keys).toBeHidden();
+      await page.waitForTimeout(1_000);
+      expect(t.host.state!.phase).toBe("PreCombatMain");
       expect(t.host.waitingSeat()).toBe(t.me);
     } finally {
       await closeTable(t);

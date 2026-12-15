@@ -18,7 +18,7 @@ import {
   copyGameStateDebugSnapshot,
   exportAuthoritativeGameStateZip,
 } from "../services/gameStateExport";
-import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
+import { pressMainConfirm, setFullControl } from "../components/teamtable/ActionCorner.tsx";
 import { PROMPT_SETTLE_MS } from "../components/teamtable/promptClick.ts";
 import { togglePriorityHold, usePriorityHold } from "../game/priorityHold.ts";
 import { usePassRun } from "../game/passRun.ts";
@@ -235,6 +235,7 @@ export function useKeyboardShortcuts({
           e.preventDefault();
           // mtg-hillengine fork: the team table has its own keys sheet.
           if (teamTable) {
+            if (waitingFor?.type === "GameOver") break;
             const table = useTableStore.getState();
             table.setOpenPanel(table.openPanel === "keys" ? null : "keys");
             break;
@@ -246,7 +247,7 @@ export function useKeyboardShortcuts({
         case "S":
           // mtg-hillengine fork: S opens and closes the team table's Stops.
           if (!teamTable || e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
-          if (isSpectatorModeNow()) break;
+          if (isSpectatorModeNow() || waitingFor?.type === "GameOver") break;
           e.preventDefault();
           {
             const table = useTableStore.getState();
@@ -269,7 +270,7 @@ export function useKeyboardShortcuts({
             e.preventDefault();
             if (e.ctrlKey || e.metaKey || e.altKey) break;
             const settling = performance.now() - windowOpenedAt < PROMPT_SETTLE_MS;
-            if (!settling) beginPassPress(e.shiftKey);
+            if (!settling) beginPassPress(e.shiftKey, "key");
           } else if (waitingFor?.type === "Priority" && getCanActForWaitingState()) {
             // Space stays claimed so it cannot activate a focused button instead.
             e.preventDefault();
@@ -299,13 +300,12 @@ export function useKeyboardShortcuts({
           // next priority, so the player can act after their own spell.
           if (teamTable) {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) break;
-            const confirm = document.querySelector<HTMLButtonElement>("[data-main-button][data-confirm]");
-            if (!confirm || confirm.disabled) break;
-            if (e.shiftKey && !holdsFullControl(usePreferencesStore.getState())) {
+            // The stop is armed only if the button takes the press.
+            pressMainConfirm(() => {
+              if (!e.shiftKey || holdsFullControl(usePreferencesStore.getState())) return;
               const hold = usePriorityHold.getState();
               if (!hold.armed && hold.active == null) togglePriorityHold();
-            }
-            confirm.click();
+            });
             break;
           }
           // Toggle auto-pass: if the engine says a request can be cancelled,
@@ -536,7 +536,7 @@ export function useKeyboardShortcuts({
     const keyupHandler = (e: KeyboardEvent) => {
       // mtg-hillengine fork: the team table's Space acts when let go: a tap
       // passes the window it was pressed in, if that window is still open.
-      if (e.key === " " && endPassPress() === "tap") {
+      if (e.key === " " && endPassPress("key") === "tap") {
         e.preventDefault();
         void dispatchAction({ type: "PassPriority" });
       }

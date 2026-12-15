@@ -139,10 +139,12 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
   // (a game on this device). Neither where table help is off.
   const setTakeback = useTableStore((s) => s.setTakeback);
   const takebacks = assistFeatures.takebacks;
+  const gameOver = useGameStore((s) => s.waitingFor?.type === "GameOver");
   useEffect(() => {
+    if (gameOver) return;
     setTakeback(onRequestTakeback ?? (takebacks ? () => void undoLastAction() : null));
     return () => setTakeback(null);
-  }, [onRequestTakeback, takebacks, setTakeback]);
+  }, [onRequestTakeback, takebacks, setTakeback, gameOver]);
 
   // Escape closes whatever small panel is open, and only that: it is caught
   // before the game's own shortcuts, which would also cancel a cast or an
