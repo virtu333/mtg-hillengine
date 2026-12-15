@@ -7,7 +7,7 @@
  *
  * Signal colours (gold, blue, teal, orange, red, violet exile, ash graveyard)
  * are never used for decoration, and every board keeps them readable: see
- * __tests__/boardContrast.test.ts.
+ * __tests__/BoardThemes.test.tsx.
  */
 
 export type BoardId = "felt" | "grid" | "temple" | "night" | "forest";

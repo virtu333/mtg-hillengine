@@ -66,6 +66,27 @@ test.describe("board themes", () => {
       const page = t.guest.page;
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      // Count sound sources the page starts and never stops: a room left playing shows here.
+      await page.evaluate(() => {
+        const w = window as unknown as { __live: number };
+        w.__live = 0;
+        const proto = AudioScheduledSourceNode.prototype;
+        const start = proto.start;
+        const stop = proto.stop;
+        const stopped = new WeakSet<object>();
+        proto.start = function (this: AudioScheduledSourceNode, ...args: number[]) {
+          w.__live++;
+          return start.apply(this, args as []);
+        };
+        proto.stop = function (this: AudioScheduledSourceNode, ...args: number[]) {
+          if (!stopped.has(this)) {
+            stopped.add(this);
+            w.__live--;
+          }
+          return stop.apply(this, args as []);
+        };
+      });
+      const live = () => page.evaluate(() => (window as unknown as { __live: number }).__live);
       await pickBoard(page, "Night sky");
       const motion = page.getByRole("group", { name: "Motion" });
       const running = () => page.evaluate(() =>
@@ -83,10 +104,16 @@ test.describe("board themes", () => {
       const sound = page.getByRole("menuitemcheckbox", { name: /Board sound/ });
       await sound.click();
       await expect(sound).toHaveAttribute("aria-checked", "true");
-      // Switching boards with the sound on rebuilds the room's sound; back to Felt, it stops.
-      await page.getByRole("menuitemradio", { name: "Forest", exact: true }).click();
+      await expect.poll(live).toBeGreaterThan(0);
+      // Switching boards with the sound on rebuilds the room; back to Felt, nothing is left playing.
+      for (let i = 0; i < 3; i++) {
+        await page.getByRole("menuitemradio", { name: "Forest", exact: true }).click();
+        await page.getByRole("menuitemradio", { name: "Grid", exact: true }).click();
+      }
+      await expect.poll(live).toBeGreaterThan(0);
       await page.getByRole("menuitemradio", { name: "Felt", exact: true }).click();
       await expect(page.getByRole("menuitemcheckbox", { name: /Board sound/ })).toHaveCount(0);
+      await expect.poll(live).toBe(0);
       expect(errors).toEqual([]);
     } finally {
       await closeTable(t);
