@@ -13,6 +13,8 @@ const SAVE_DELAY_MS = 800;
 const LOAD_RETRY_MS = [3000, 10000, 30000];
 /** How long a read of the saved note may take before it is tried again. */
 const READ_TIMEOUT_MS = 8000;
+/** How long a save may take before it counts as failed (and is tried again). */
+const SAVE_TIMEOUT_MS = 10000;
 
 /**
  * The workspace's key for this match: game code and server generation, the
@@ -62,15 +64,21 @@ interface GameNotesProps {
   lost: boolean;
 }
 
+type SaveStatus = "" | "saving" | "saved" | "failed" | "signin";
+
+/** Orders this page's saves and reads of notes: a read asked after a save was answered already has it. */
+let clock = 0;
+
 /**
  * What this page last wrote for each game. The notes box remounts when the
- * player presses Ready in sideboarding; the saved copy it reads then can
- * arrive before the save that just left, so this page's own text wins.
+ * player presses Ready in sideboarding; the saved copy it reads then can be
+ * older than the save that just left, so this page's own text wins while it
+ * is unsent or was answered after the read was asked (`acked`).
  * `unsent` stays until a save of it succeeds: a box that closed before its
  * text went (or after a failed save) sends it when it closes, and again from
  * the next box.
  */
-const written = new Map<string, { note?: string; reason?: string; unsent?: boolean }>();
+const written = new Map<string, { note?: string; reason?: string; unsent?: boolean; acked?: number }>();
 
 /** A save of `body` succeeded: what this page wrote is sent, unless it changed since. */
 function markSent(body: string): void {
@@ -79,8 +87,81 @@ function markSent(body: string): void {
   const ours = written.get(id);
   if (!ours?.unsent) return;
   if ((ours.note === undefined || ours.note === sent.note) && (ours.reason === undefined || ours.reason === sent.lossReason)) {
-    written.set(id, { ...ours, unsent: false });
+    written.set(id, { ...ours, unsent: false, acked: ++clock });
   }
+}
+
+/** The box showing each game's notes, told how that game's saves went. */
+const shown = new Map<string, (status: SaveStatus) => void>();
+
+/**
+ * The save in flight for each game, and the newest body waiting behind it.
+ * One save per game at a time, whichever box sent it (Ready remounts the box),
+ * so an older save can't land after a newer one.
+ */
+const inFlight = new Map<string, { next: string | null; keepalive: boolean }>();
+
+/** Save `body` once the game's save in flight (if any) is answered. */
+function putNotes(id: string, body: string, keepalive: boolean): void {
+  const busy = inFlight.get(id);
+  if (busy) {
+    busy.next = body;
+    busy.keepalive ||= keepalive;
+    return;
+  }
+  const slot: { next: string | null; keepalive: boolean } = { next: null, keepalive: false };
+  inFlight.set(id, slot);
+  void saved(id, body, sendNotes(body, keepalive)).finally(() => {
+    inFlight.delete(id);
+    if (slot.next) putNotes(id, slot.next, slot.keepalive);
+  });
+}
+
+/** Save `body` now, past any save in flight: the page is going away. */
+function putNotesNow(id: string, body: string): void {
+  void saved(id, body, sendNotes(body, true));
+}
+
+function sendNotes(body: string, keepalive: boolean): Promise<Response> {
+  const abort = new AbortController();
+  const request = fetch("/api/auth/game-notes", {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body,
+    keepalive,
+    signal: abort.signal,
+  });
+  return within(request, SAVE_TIMEOUT_MS, abort);
+}
+
+/** Tells the box on screen how a save went. */
+function saved(id: string, body: string, request: Promise<Response>): Promise<void> {
+  return request.then(
+    (r) => {
+      if (!r.ok) {
+        shown.get(id)?.(r.status === 401 ? "signin" : "failed");
+        return;
+      }
+      markSent(body);
+      // Saved only once everything this page wrote is in: a newer edit can be
+      // waiting behind this save.
+      shown.get(id)?.(written.get(id)?.unsent ? "saving" : "saved");
+    },
+    () => shown.get(id)?.("failed"),
+  );
+}
+
+/** `request`, or a rejection after `ms` (aborting it): a request that never answers must not hold things up. */
+function within<T>(request: Promise<T>, ms: number, abort: AbortController): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(new Error("timed out"));
+    }, ms);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }
 
 /** The workspace's answer to a read when the session has signed out. */
@@ -99,10 +180,11 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
   const id = `${matchKey}#${game}`;
   const [note, setNote] = useState(() => written.get(id)?.note ?? "");
   const [reason, setReason] = useState(() => written.get(id)?.reason ?? "");
-  const [status, setStatus] = useState<"" | "saving" | "saved" | "failed" | "signin">("");
-  // The saved copy is read: until then the note box takes no typing, so a note
-  // can't replace one the player hasn't seen (a slow read or a failed one).
-  const [readOk, setReadOk] = useState(false);
+  const [status, setStatus] = useState<SaveStatus>("");
+  // The saved copy is read ("ok"): until then the note box takes no typing, so
+  // a note can't replace one the player hasn't seen (a slow read or a failed one).
+  const [readState, setReadState] = useState<"loading" | "failed" | "signin" | "ok">("loading");
+  const readOk = readState === "ok";
   // Nothing is sent until the saved copy is in or can't be read. A reason
   // picked before then wins over the saved one.
   const loaded = useRef(false);
@@ -114,45 +196,9 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The save still waiting for its delay; sent at once if the screen goes away.
   const pending = useRef<string | null>(null);
-  // One save at a time, so an older save can't land after a newer one: the
-  // newest body waiting behind it goes next.
-  const inFlight = useRef(false);
-  const queued = useRef<string | null>(null);
-  // The box has closed: what is still to go is sent so it outlives the page.
-  const closed = useRef(false);
-  const send = (body: string, keepalive = false) =>
-    fetch("/api/auth/game-notes", {
-      method: "PUT",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body,
-      keepalive,
-    });
-  const flush = (body: string) => {
-    if (inFlight.current) {
-      queued.current = body;
-      return;
-    }
-    inFlight.current = true;
-    send(body, closed.current)
-      .then((r) => {
-        if (!r.ok) {
-          setStatus(r.status === 401 ? "signin" : "failed");
-          return;
-        }
-        markSent(body);
-        // Saved only once everything this page wrote is in: a newer edit can
-        // be waiting behind this save.
-        setStatus(written.get(id)?.unsent ? "saving" : "saved");
-      })
-      .catch(() => setStatus("failed"))
-      .finally(() => {
-        inFlight.current = false;
-        const next = queued.current;
-        queued.current = null;
-        if (next) flush(next);
-      });
-  };
+  // After a failed save, what this page wrote is sent again on a timer.
+  const saveRetry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saveFailures = useRef(0);
   // What a save sends now. The note goes once the saved copy is read, or when
   // this page wrote one (only possible after a read); the reason goes once
   // read, or when picked here. The workspace keeps a field a save leaves out.
@@ -173,13 +219,14 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
   };
   const schedule = () => {
     clearTimeout(timer.current);
+    clearTimeout(saveRetry.current);
     const body = saveBody();
     pending.current = body;
     if (!body) return;
     setStatus("saving");
     timer.current = setTimeout(() => {
       pending.current = null;
-      flush(body);
+      putNotes(id, body, false);
     }, SAVE_DELAY_MS);
   };
   const edit = (field: "note" | "reason", value: string) => {
@@ -197,22 +244,25 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
   useEffect(() => {
     let live = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    let readTimer: ReturnType<typeof setTimeout> | undefined;
     let abort: AbortController | undefined;
     loaded.current = false;
     read.current = false;
-    setReadOk(false);
-    // `saved` is the saved copy (undefined: none yet); `ok` is false when it couldn't be read.
-    const finish = (saved: { note: string; lossReason?: string } | undefined, ok: boolean) => {
+    setReadState("loading");
+    // `saved` is the saved copy (undefined: none yet); `ok` is false when it
+    // couldn't be read. `askedAt` orders the read against this page's saves.
+    const finish = (saved: { note: string; lossReason?: string } | undefined, ok: boolean, askedAt: number) => {
       if (!live) return;
       loaded.current = true;
       read.current = ok;
-      setReadOk(ok);
-      // Per field: this mount's edit, else this page's last write, else the saved copy.
+      // Per field: this mount's edit, else this page's last write if the read
+      // can be older than it, else the saved copy.
       const ours = written.get(id);
+      const oursWins = !!ours && (ours.unsent || (ours.acked ?? 0) > askedAt);
       const next = {
-        note: edited.current.note ? current.current.note : (ours?.note ?? saved?.note ?? current.current.note),
-        reason: edited.current.reason ? current.current.reason : (ours?.reason ?? saved?.lossReason ?? current.current.reason),
+        note: edited.current.note ? current.current.note : ((oursWins ? ours.note : undefined) ?? saved?.note ?? ours?.note ?? current.current.note),
+        reason: edited.current.reason
+          ? current.current.reason
+          : ((oursWins ? ours.reason : undefined) ?? saved?.lossReason ?? ours?.reason ?? current.current.reason),
       };
       current.current = next;
       setNote(next.note);
@@ -222,85 +272,100 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
     };
     const load = (attempt: number) => {
       abort = new AbortController();
-      const signal = abort.signal;
+      const askedAt = ++clock;
       const reading = fetch(`/api/auth/game-notes?key=${encodeURIComponent(matchKey)}`, {
         credentials: "same-origin",
         headers: { accept: "application/json" },
-        signal,
+        signal: abort.signal,
       }).then((r) => {
         if (r.status === 401) throw new SignedOut();
         if (!r.ok) throw new Error(`notes read ${r.status}`);
         return r.json() as Promise<unknown>;
       });
       // A read that never answers would keep the box shut: give up on it and try again.
-      const timeout = new Promise<never>((_, reject) => {
-        readTimer = setTimeout(() => {
-          abort?.abort();
-          reject(new Error("notes read timed out"));
-        }, READ_TIMEOUT_MS);
-      });
-      Promise.race([reading, timeout])
+      within(reading, READ_TIMEOUT_MS, abort)
         .then((rows) => {
           if (!Array.isArray(rows)) throw new Error("notes read: not a list");
           if (!live) return;
-          setStatus((s) => (s === "signin" ? "" : s));
-          finish((rows as { game: number; note: string; lossReason?: string }[]).find((r) => r.game === game), true);
+          setReadState("ok");
+          finish((rows as { game: number; note: string; lossReason?: string }[]).find((r) => r.game === game), true, askedAt);
         })
         .catch((err: unknown) => {
           if (!live) return;
-          if (err instanceof SignedOut) setStatus("signin");
+          setReadState(err instanceof SignedOut ? "signin" : "failed");
           // A picked reason saves meanwhile; the note waits for the saved copy.
-          if (!loaded.current) finish(undefined, false);
+          if (!loaded.current) finish(undefined, false, askedAt);
           retry = setTimeout(() => load(attempt + 1), LOAD_RETRY_MS[Math.min(attempt, LOAD_RETRY_MS.length - 1)]);
-        })
-        .finally(() => clearTimeout(readTimer));
+        });
     };
     load(0);
     return () => {
       live = false;
       clearTimeout(retry);
-      clearTimeout(readTimer);
       abort?.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- schedule reads refs; reload only for another game
   }, [matchKey, game, id]);
 
   useEffect(() => {
-    // The page is closing (or going into the back/forward cache): send what is
-    // still to go now, as a request that outlives the page.
-    const onPageHide = () => {
-      clearTimeout(timer.current);
-      const body = pending.current ?? queued.current ?? (written.get(id)?.unsent ? saveBody() : null);
-      pending.current = null;
-      queued.current = null;
-      if (body) void send(body, true).then((r) => r.ok && markSent(body)).catch(() => {});
+    // How this game's saves went. After a failure (or a sign-out) what this
+    // page wrote goes again on a timer, the newest text by then.
+    const report = (next: SaveStatus) => {
+      setStatus(next);
+      if (next === "failed" || next === "signin") {
+        clearTimeout(saveRetry.current);
+        const wait = LOAD_RETRY_MS[Math.min(saveFailures.current, LOAD_RETRY_MS.length - 1)];
+        saveFailures.current += 1;
+        saveRetry.current = setTimeout(() => {
+          const body = pending.current ? null : written.get(id)?.unsent ? saveBody() : null;
+          if (body) putNotes(id, body, false);
+        }, wait);
+      } else if (next === "saved") {
+        saveFailures.current = 0;
+      }
     };
-    window.addEventListener("pagehide", onPageHide);
-    return () => {
-      window.removeEventListener("pagehide", onPageHide);
-      closed.current = true;
+    shown.set(id, report);
+    // The page is hidden or closing (a phone may not say which): send what is
+    // still to go now, as a request that outlives the page.
+    const onHide = (e: Event) => {
+      if (e.type === "visibilitychange" && document.visibilityState !== "hidden") return;
       clearTimeout(timer.current);
+      const body = pending.current ?? (written.get(id)?.unsent ? saveBody() : null);
+      pending.current = null;
+      if (body) putNotesNow(id, body);
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onHide);
+      if (shown.get(id) === report) shown.delete(id);
+      clearTimeout(timer.current);
+      clearTimeout(saveRetry.current);
       // The save waiting for its delay, or what this page wrote and couldn't
       // send yet (a reason picked before the read, a failed save).
       const body = pending.current ?? (written.get(id)?.unsent ? saveBody() : null);
       pending.current = null;
-      if (body) flush(body);
+      if (body) putNotes(id, body, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reads refs; mount and unmount only
   }, []);
 
   const statusLine =
-    status === "signin"
+    status === "signin" || readState === "signin"
       ? "Sign in to the workspace to save notes."
       : status === "failed"
-        ? "Couldn't save. Keep this screen open and try again."
-        : !readOk
+        ? "Couldn't save. Trying again…"
+        : readState === "loading"
           ? "Loading your saved note…"
-          : status === "saving"
-            ? "Saving…"
-            : status === "saved"
-              ? "Saved to the workspace"
-              : "";
+          : readState === "failed"
+            ? "Couldn't load your saved note. Trying again…"
+            : status === "saving"
+              ? "Saving…"
+              : status === "saved"
+                ? "Saved to the workspace"
+                : "";
+  const bad = status === "failed" || status === "signin" || readState === "failed" || readState === "signin";
 
   return (
     <div className="tt-notes">
@@ -334,7 +399,7 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
           </div>
         </div>
       )}
-      <span className={`tt-notes-status${status === "failed" || status === "signin" ? " bad" : ""}`} aria-live="polite">
+      <span className={`tt-notes-status${bad ? " bad" : ""}`} aria-live="polite">
         {statusLine}
       </span>
     </div>

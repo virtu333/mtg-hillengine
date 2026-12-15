@@ -17,39 +17,59 @@ interface Put {
   lossReason?: string;
 }
 
-/** The workspace: the GET answers when the test says so; PUTs are recorded (and fail with `putOk: false`). */
-function workspace(saved: { game: number; note: string; lossReason?: string }[], { putOk = true } = {}) {
-  let answer: (rows: unknown) => void = () => {};
+type Row = { game: number; note: string; lossReason?: string };
+
+/** A successful PUT on the workspace's rows: a field left out keeps what is saved (as the server does). */
+function applyPut(rows: Row[], put: Put): void {
+  const row = rows.find((r) => r.game === put.game);
+  const next = { game: put.game, note: put.note ?? row?.note ?? "", lossReason: put.lossReason ?? row?.lossReason };
+  if (row) Object.assign(row, next);
+  else rows.push(next);
+}
+
+/**
+ * The workspace: the GET answers when the test says so; PUTs are recorded (and
+ * fail with `putOk: false`). With `stale`, a read answers with the rows as
+ * they were before any save (one that reached the server ahead of a save).
+ */
+function workspace(saved: Row[], { putOk = true, stale = false } = {}) {
+  const rows = saved.map((r) => ({ ...r }));
+  let answer: () => void = () => {};
   const puts: Put[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn((_url: string, init?: RequestInit) => {
       if (init?.method === "PUT") {
-        puts.push(JSON.parse(init.body as string) as Put);
-        return Promise.resolve({ ok: putOk });
+        const put = JSON.parse(init.body as string) as Put;
+        puts.push(put);
+        if (putOk) applyPut(rows, put);
+        return Promise.resolve({ ok: putOk, status: putOk ? 200 : 502 });
       }
       return new Promise((resolve) => {
-        answer = () => resolve({ ok: true, json: () => Promise.resolve(saved) });
+        answer = () => resolve({ ok: true, status: 200, json: () => Promise.resolve(stale ? saved : rows.map((r) => ({ ...r }))) });
       });
     }),
   );
-  return { puts, load: () => answer(saved) };
+  return { puts, load: () => answer() };
 }
 
 /** The workspace mid-deploy: the first read of the saved notes fails with a 502, later reads work. */
-function flakyWorkspace(saved: { game: number; note: string; lossReason?: string }[]) {
+function flakyWorkspace(saved: Row[]) {
+  const rows = saved.map((r) => ({ ...r }));
   const puts: Put[] = [];
   let reads = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn((_url: string, init?: RequestInit) => {
       if (init?.method === "PUT") {
-        puts.push(JSON.parse(init.body as string) as Put);
-        return Promise.resolve({ ok: true });
+        const put = JSON.parse(init.body as string) as Put;
+        puts.push(put);
+        applyPut(rows, put);
+        return Promise.resolve({ ok: true, status: 200 });
       }
       reads += 1;
       return Promise.resolve(
-        reads === 1 ? { ok: false, status: 502 } : { ok: true, json: () => Promise.resolve(saved) },
+        reads === 1 ? { ok: false, status: 502 } : { ok: true, status: 200, json: () => Promise.resolve(rows.map((r) => ({ ...r }))) },
       );
     }),
   );
@@ -112,6 +132,7 @@ describe("game notes", () => {
     render(<GameNotes matchKey="ABCD-13" game={1} lost />);
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+    expect(screen.getByText("Couldn't load your saved note. Trying again…")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "new" } });
     await act(async () => vi.advanceTimersByTimeAsync(4000));
     expect(ws.reads()).toBe(2);
@@ -122,7 +143,7 @@ describe("game notes", () => {
   // Ready in sideboarding remounts the notes box; the saved copy it reads can
   // arrive before the save that just left.
   it("keeps what was just typed when the box remounts before the save lands", async () => {
-    const ws = workspace([]);
+    const ws = workspace([], { stale: true });
     const first = render(<GameNotes matchKey="EFGH-1" game={1} lost={false} />);
     await act(async () => {
       ws.load();
@@ -130,6 +151,7 @@ describe("game notes", () => {
     });
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     first.unmount();
+    expect(ws.puts).toEqual([{ key: "EFGH-1", game: 1, note: "Flooded.", lossReason: "" }]);
 
     render(<GameNotes matchKey="EFGH-1" game={1} lost={false} />);
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
@@ -397,5 +419,181 @@ describe("game notes", () => {
       .map(([, init]) => JSON.parse(init?.body as string) as Put);
     // Game one's edit went to game one, at once as the box changed; game two got nothing.
     expect(notes).toEqual([{ key: "ABCD-21", game: 1, note: "game one, edited", lossReason: "" }]);
+  });
+
+  /** PUTs wait for the test to answer them (`answer(i, ok)`, or a status); reads answer with `rows` at once. */
+  function heldSaves(rows: Row[] = []) {
+    const puts: Put[] = [];
+    const answers: ((ok: boolean | number) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "PUT") {
+          puts.push(JSON.parse(init.body as string) as Put);
+          return new Promise((resolve) =>
+            answers.push((ok) => resolve(typeof ok === "number" ? { ok: ok < 400, status: ok } : { ok, status: ok ? 200 : 502 })),
+          );
+        }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(rows) });
+      }),
+    );
+    const answer = async (i: number, ok: boolean | number = true) => {
+      await act(async () => {
+        answers[i](ok);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    };
+    return { puts, answer };
+  }
+
+  // Second fresh review: each box kept its own queue, so a box closed by Ready
+  // sent its last text after the next box had saved newer text.
+  it("keeps one save at a time for the game across a remount", async () => {
+    const ws = heldSaves();
+    const first = render(<GameNotes matchKey="ABCD-22" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "v1" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    // v1 is out and slow; v2 is typed and Ready closes the box at once.
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "v2" } });
+    first.unmount();
+
+    render(<GameNotes matchKey="ABCD-22" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByRole("textbox")).toHaveValue("v2");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "v3" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1"]);
+
+    await ws.answer(0);
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v3"]);
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    await ws.answer(1);
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    await act(async () => vi.advanceTimersByTimeAsync(60000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v3"]);
+  });
+
+  // Same review: a save that never answered held every later save behind it.
+  it("gives up on a save that never answers and tries again with the latest text", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-23" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "v1" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "v2" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1"]);
+
+    // v1 never answers: after the timeout v2 goes, and fails too.
+    await act(async () => vi.advanceTimersByTimeAsync(10000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2"]);
+    await ws.answer(1, false);
+    expect(screen.getByText("Couldn't save. Trying again…")).toBeInTheDocument();
+
+    // Tried again on a timer (the second failure in a row waits 10 s), with no typing.
+    await act(async () => vi.advanceTimersByTimeAsync(9000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2"]);
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2", "v2"]);
+    await ws.answer(2);
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  it("asks to sign in when a save is refused, and saves once signed in again", async () => {
+    const ws = heldSaves();
+    render(<GameNotes matchKey="ABCD-24" game={1} lost={false} />);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    await ws.answer(0, 401);
+    expect(screen.getByText("Sign in to the workspace to save notes.")).toBeInTheDocument();
+
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(ws.puts).toHaveLength(2);
+    await ws.answer(1);
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  // Same review: this page's last write always won over the saved copy, so a
+  // newer note saved elsewhere stayed hidden and the next keystroke replaced it.
+  it("shows a newer note saved elsewhere when the box opens again", async () => {
+    const ws = workspace([]);
+    const { unmount } = render(<GameNotes matchKey="ABCD-25" game={1} lost={false} />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "From the table." } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts).toHaveLength(1);
+    unmount();
+
+    // Edited on another device since.
+    const later = workspace([{ game: 1, note: "From the phone." }]);
+    render(<GameNotes matchKey="ABCD-25" game={1} lost={false} />);
+    await act(async () => {
+      later.load();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("From the phone.");
+    expect(later.puts).toEqual([]);
+  });
+
+  it("sends the waiting save at once when the page is hidden", async () => {
+    const ws = workspace([]);
+    render(<GameNotes matchKey="ABCD-26" game={1} lost={false} />);
+    await act(async () => {
+      ws.load();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    visibility.mockRestore();
+    expect(ws.puts).toEqual([{ key: "ABCD-26", game: 1, note: "Flooded.", lossReason: "" }]);
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(ws.puts).toHaveLength(1);
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  // A read asked before a save was answered can be older than the save: this
+  // page's text wins even though the save has since landed.
+  it("keeps this page's text over a read asked before its save landed", async () => {
+    const puts: Put[] = [];
+    let answerPut: () => void = () => {};
+    let answerRead: () => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "PUT") {
+          puts.push(JSON.parse(init.body as string) as Put);
+          return new Promise((resolve) => (answerPut = () => resolve({ ok: true, status: 200 })));
+        }
+        // The server answered the read before the save reached it: the note as it was.
+        return new Promise(
+          (resolve) => (answerRead = () => resolve({ ok: true, status: 200, json: () => Promise.resolve([{ game: 1, note: "Flood" }]) })),
+        );
+      }),
+    );
+    const first = render(<GameNotes matchKey="ABCD-27" game={1} lost={false} />);
+    await act(async () => {
+      answerRead();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
+    first.unmount();
+    expect(puts).toHaveLength(1);
+
+    render(<GameNotes matchKey="ABCD-27" game={1} lost={false} />);
+    await act(async () => {
+      answerPut();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      answerRead();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
   });
 });
