@@ -35,7 +35,7 @@ pub struct DelayedTriggerView {
     pub text: String,
     /// A few words for a mark on the card or plate: "Exile at end step".
     pub label: String,
-    /// CR 603.7c: it fires at a set step and takes the objects it acts on off
+    /// CR 603.7: it fires at a set step and takes the objects it acts on off
     /// the battlefield then (warp's end-step exile, unearth, a "sacrifice it at
     /// the beginning of the next end step"). The table draws such a permanent
     /// as leaving. A trigger waiting on an event ("when it dies") is not one.
@@ -141,7 +141,10 @@ pub fn delayed_trigger_label(
 
 /// Whether a delayed trigger fires at a set step and its effect moves the
 /// objects it acts on out of the battlefield.
-fn removes_from_battlefield(condition: &DelayedTriggerCondition, ability: &ResolvedAbility) -> bool {
+fn removes_from_battlefield(
+    condition: &DelayedTriggerCondition,
+    ability: &ResolvedAbility,
+) -> bool {
     let at_a_step = match condition {
         DelayedTriggerCondition::AtNextPhase { .. }
         | DelayedTriggerCondition::AtNextPhaseForPlayer { .. }

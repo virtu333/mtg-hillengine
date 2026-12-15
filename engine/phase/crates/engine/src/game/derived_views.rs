@@ -1007,6 +1007,21 @@ pub struct DerivedViews {
     /// Keyed by recipient ObjectId; absent when no such grant is active.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub temporary_cant_be_blocked: HashMap<ObjectId, Option<ObjectId>>,
+    /// CR 514.2: what effects that end this turn (in the cleanup step, or at
+    /// end of combat) changed about each battlefield permanent: Giant Growth's
+    /// +3/+3, a "gains flying until end of turn", Act of Treason's control, a
+    /// crewed Vehicle being a creature. The table marks these apart from
+    /// lasting changes. Absent for a permanent with none.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub this_turn_changes: HashMap<ObjectId, ThisTurnChanges>,
+    /// CR 613.1f: battlefield permanents an applied effect strips of all
+    /// abilities (Turn to Frog, Humility), whether it ends this turn or not.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lost_all_abilities: Vec<ObjectId>,
+    /// CR 502.3: battlefield permanents that their controller's next untap
+    /// step won't untap (a "doesn't untap" effect or static).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub doesnt_untap: Vec<ObjectId>,
     /// CR 509.1b: battlefield creatures with a currently applicable bare
     /// `CantBeBlocked` static. This is the semantic display authority; the
     /// temporary map above remains attribution for tooltip text only.
@@ -2165,6 +2180,128 @@ fn temporary_cant_be_blocked_source(
     })
 }
 
+/// CR 514.2: see `DerivedViews::this_turn_changes`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThisTurnChanges {
+    /// Each changed characteristic once, in `ThisTurnChange` order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<ThisTurnChange>,
+    /// Keywords granted until end of turn or end of combat, in the order the
+    /// layer pass applied them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<Keyword>,
+}
+
+/// A characteristic an effect ending this turn changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum ThisTurnChange {
+    Power,
+    Toughness,
+    /// It is a creature only until the effect ends (a crewed Vehicle, an
+    /// animated land).
+    Creature,
+    /// Its controller changes back when the effect ends (Act of Treason).
+    Control,
+    /// It has no abilities until the effect ends (Turn to Frog).
+    LostAbilities,
+}
+
+/// The modification an attribution entry points at, if it still resolves.
+fn attributed_modification<'a>(
+    state: &'a GameState,
+    effect_ref: &EffectRef,
+) -> Option<(&'a ContinuousModification, Option<&'a Duration>)> {
+    match *effect_ref {
+        EffectRef::Transient { id, mod_index } => {
+            let effect = state
+                .transient_continuous_effects
+                .iter()
+                .find(|effect| effect.id == id)?;
+            if !crate::game::layers::transient_effect_is_live(state, effect) {
+                return None;
+            }
+            Some((effect.modifications.get(mod_index)?, Some(&effect.duration)))
+        }
+        EffectRef::Static {
+            source,
+            def_index,
+            mod_index,
+        } => {
+            let definition = state
+                .objects
+                .get(&source)?
+                .static_definitions
+                .get(def_index)?;
+            Some((definition.modifications.get(mod_index)?, None))
+        }
+    }
+}
+
+/// CR 514.2 + CR 613.1: read one permanent's attribution from the last layer
+/// pass. Returns the this-turn changes (if any) and whether some applied
+/// effect removed all its abilities.
+fn this_turn_changes(state: &GameState, object_id: ObjectId) -> (Option<ThisTurnChanges>, bool) {
+    let Some(attribution) = state.attribution.get(&object_id) else {
+        return (None, false);
+    };
+    let mut changes = ThisTurnChanges::default();
+    let mut lost_all_abilities = false;
+    for effect_ref in attribution.by_layer.values().flatten() {
+        let Some((modification, duration)) = attributed_modification(state, effect_ref) else {
+            continue;
+        };
+        if matches!(modification, ContinuousModification::RemoveAllAbilities) {
+            lost_all_abilities = true;
+        }
+        if !matches!(
+            duration,
+            Some(Duration::UntilEndOfTurn | Duration::UntilEndOfCombat)
+        ) {
+            continue;
+        }
+        let changed: &[ThisTurnChange] = match modification {
+            ContinuousModification::AddPower { .. }
+            | ContinuousModification::SetPower { .. }
+            | ContinuousModification::SetDynamicPower { .. }
+            | ContinuousModification::SetPowerDynamic { .. }
+            | ContinuousModification::AddDynamicPower { .. } => &[ThisTurnChange::Power],
+            ContinuousModification::AddToughness { .. }
+            | ContinuousModification::SetToughness { .. }
+            | ContinuousModification::SetDynamicToughness { .. }
+            | ContinuousModification::SetToughnessDynamic { .. }
+            | ContinuousModification::AddDynamicToughness { .. } => &[ThisTurnChange::Toughness],
+            ContinuousModification::SwitchPowerToughness => {
+                &[ThisTurnChange::Power, ThisTurnChange::Toughness]
+            }
+            ContinuousModification::AddType {
+                core_type: CoreType::Creature,
+            } => &[ThisTurnChange::Creature],
+            ContinuousModification::SetCardTypes { core_types }
+                if core_types.contains(&CoreType::Creature) =>
+            {
+                &[ThisTurnChange::Creature]
+            }
+            ContinuousModification::ChangeController
+            | ContinuousModification::ChangeControllerToDesignation { .. } => {
+                &[ThisTurnChange::Control]
+            }
+            ContinuousModification::RemoveAllAbilities => &[ThisTurnChange::LostAbilities],
+            ContinuousModification::AddKeyword { keyword } => {
+                if !changes.keywords.contains(keyword) {
+                    changes.keywords.push(keyword.clone());
+                }
+                &[]
+            }
+            _ => &[],
+        };
+        changes.changed.extend_from_slice(changed);
+    }
+    changes.changed.sort_unstable();
+    changes.changed.dedup();
+    let changes = (!changes.changed.is_empty() || !changes.keywords.is_empty()).then_some(changes);
+    (changes, lost_all_abilities)
+}
+
 /// CR 810.9a: collect living pool members once, sharing the exact-sum authority.
 fn life_views(state: &GameState) -> (BTreeMap<PlayerId, i32>, Vec<SharedLifeView>) {
     let mut individual = BTreeMap::new();
@@ -2358,6 +2495,13 @@ fn derive_views_with_authority(
         if let Some(source_id) = temporary_cant_be_blocked_source(state, obj_id) {
             views.temporary_cant_be_blocked.insert(obj_id, source_id);
         }
+        let (changes, lost_all_abilities) = this_turn_changes(state, obj_id);
+        if let Some(changes) = changes {
+            views.this_turn_changes.insert(obj_id, changes);
+        }
+        if lost_all_abilities {
+            views.lost_all_abilities.push(obj_id);
+        }
         // CR 709.5b + CR 708.2a: publish a Room's two halves for the unlock
         // offer. Room-ness is this caller's gate — `effective_room_halves` is a
         // pure projection and does not check it (see its doc).
@@ -2397,6 +2541,21 @@ fn derive_views_with_authority(
     // answer.
     views.copied_permanents.sort_unstable();
     views.cant_be_blocked.sort_unstable();
+    views.lost_all_abilities.sort_unstable();
+    // CR 502.3: the same set the untap step holds back, asked per controller.
+    let mut doesnt_untap: BTreeSet<ObjectId> = BTreeSet::new();
+    for player in &state.players {
+        doesnt_untap.extend(crate::game::turns::untap_excluded_ids(state, player.id));
+    }
+    views.doesnt_untap = doesnt_untap
+        .into_iter()
+        .filter(|id| {
+            state
+                .objects
+                .get(id)
+                .is_some_and(|obj| obj.zone == Zone::Battlefield)
+        })
+        .collect();
 
     if let crate::types::game_state::WaitingFor::ChooseLegend { candidates, .. } =
         &state.waiting_for

@@ -2760,12 +2760,25 @@ export type StackPaidFactView =
   | { type: "Convoked"; data: { count: number } };
 
 /** Mirrors `engine::game::delayed_text::DelayedTriggerView`. */
+/** A characteristic an effect ending this turn changed. */
+export type ThisTurnChange = "Power" | "Toughness" | "Creature" | "Control" | "LostAbilities";
+
+/** CR 514.2: see `DerivedViews.this_turn_changes`. */
+export interface ThisTurnChanges {
+  changed?: ThisTurnChange[];
+  /** Keywords granted until end of turn or end of combat. */
+  keywords?: Keyword[];
+}
+
 export interface DelayedTriggerView {
   source_name: string;
   controller: PlayerId;
   objects?: ObjectId[];
   text: string;
   label: string;
+  /** CR 603.7: it fires at a set step and takes its objects off the
+   *  battlefield then (warp's end-step exile, unearth). Omitted when false. */
+  removes_from_battlefield?: boolean;
 }
 
 export interface TriggerContextDisplay {
@@ -5111,6 +5124,16 @@ export interface DerivedViews {
    * shows the badge without naming an unavailable source.
   */
   temporary_cant_be_blocked?: Record<string, ObjectId | null>;
+  /**
+   * CR 514.2: what effects ending this turn (cleanup or end of combat)
+   * changed about each battlefield permanent, keyed by ObjectId-as-string.
+   * Absent for a permanent with none.
+   */
+  this_turn_changes?: Record<string, ThisTurnChanges>;
+  /** CR 613.1f: battlefield permanents an applied effect strips of all abilities. */
+  lost_all_abilities?: ObjectId[];
+  /** CR 502.3: battlefield permanents their controller's next untap step won't untap. */
+  doesnt_untap?: ObjectId[];
 
   /** Engine-classified recipients of an applicable bare CantBeBlocked static. */
   cant_be_blocked?: ObjectId[];

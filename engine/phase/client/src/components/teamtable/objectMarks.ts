@@ -1,7 +1,15 @@
 import { useCallback, useMemo } from "react";
 
 import { HIDDEN_CARD_NAME } from "../../adapter/types.ts";
-import type { ChosenAttribute, DelayedTriggerView, GameState, ObjectId, PlayerId } from "../../adapter/types.ts";
+import type {
+  ChosenAttribute,
+  DelayedTriggerView,
+  GameState,
+  Keyword,
+  ObjectId,
+  PlayerId,
+  ThisTurnChange,
+} from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getPlayerDisplayName } from "../../stores/multiplayerStore.ts";
 import { shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
@@ -14,25 +22,66 @@ import { getKeywordDisplayText } from "../../viewmodel/keywordProps.ts";
  * whether it is a copy or a token copy, a prepared spell waiting in exile,
  * cards exiled with it, and a pending delayed trigger on it (warp's end-step
  * exile, earthbend's return). `tags` are a few words drawn on the card;
- * `notes` are the full lines for the hover preview. All of it is read from
- * engine state and engine-derived views.
+ * `notes` are the full lines for the hover preview; `look` is what the card's
+ * frame draws (a violet edge for leaving, a sleeve for borrowed). All of it is
+ * read from engine state and engine-derived views.
  */
 export interface ObjectMarks {
   tags: string[];
   notes: string[];
+  look: CardLook;
 }
 
-const NONE: ObjectMarks = { tags: [], notes: [] };
+/** States a battlefield card draws on itself, read from the engine's views. */
+export interface CardLook {
+  /** A delayed trigger takes it off the battlefield at a set step (warp, unearth). */
+  leaving: boolean;
+  /** Someone other than its owner controls it. */
+  borrowed: boolean;
+  /** What an effect ending this turn changed (P/T, creature, control, abilities). */
+  thisTurn: readonly ThisTurnChange[];
+  /** Keywords it has until the end of the turn. */
+  briefKeywords: readonly Keyword[];
+  /** An effect has taken all its abilities. */
+  lostAbilities: boolean;
+  /** Its controller's next untap step won't untap it. */
+  doesntUntap: boolean;
+}
+
+export const PLAIN_LOOK: CardLook = {
+  leaving: false,
+  borrowed: false,
+  thisTurn: [],
+  briefKeywords: [],
+  lostAbilities: false,
+  doesntUntap: false,
+};
+
+const NONE: ObjectMarks = { tags: [], notes: [], look: PLAIN_LOOK };
 
 export function buildObjectMarks(gameState: GameState | null | undefined): Map<ObjectId, ObjectMarks> {
   const marks = new Map<ObjectId, ObjectMarks>();
   if (!gameState) return marks;
+  const entryFor = (id: ObjectId): ObjectMarks => {
+    let entry = marks.get(id);
+    if (!entry) {
+      entry = { tags: [], notes: [], look: PLAIN_LOOK };
+      marks.set(id, entry);
+    }
+    return entry;
+  };
   const add = (id: ObjectId, tag: string | null, note: string | null) => {
-    const entry = marks.get(id) ?? { tags: [], notes: [] };
+    const entry = entryFor(id);
     if (tag && !entry.tags.includes(tag)) entry.tags.push(tag);
     if (note && !entry.notes.includes(note)) entry.notes.push(note);
-    marks.set(id, entry);
   };
+  const setLook = (id: ObjectId, change: Partial<CardLook>) => {
+    const entry = entryFor(id);
+    entry.look = { ...entry.look, ...change };
+  };
+  const derived = gameState.derived;
+  const lostAll = new Set(derived?.lost_all_abilities ?? []);
+  const doesntUntap = new Set(derived?.doesnt_untap ?? []);
   const copied = new Set(gameState.derived?.copied_permanents ?? []);
   const preparedCopies = new Map<ObjectId, string>();
   for (const obj of Object.values(gameState.objects)) {
@@ -63,10 +112,39 @@ export function buildObjectMarks(gameState: GameState | null | undefined): Map<O
       });
       add(id, exiled.length === 1 ? `Exiled: ${names[0]}` : `Exiled: ${exiled.length} cards`, `Exiled with this: ${names.join(", ")}.`);
     }
+    const changes = derived?.this_turn_changes?.[String(id)];
+    const borrowed = obj.owner !== obj.controller;
+    if (changes || borrowed || lostAll.has(id) || doesntUntap.has(id)) {
+      setLook(id, {
+        borrowed,
+        thisTurn: changes?.changed ?? [],
+        briefKeywords: changes?.keywords ?? [],
+        lostAbilities: lostAll.has(id),
+        doesntUntap: doesntUntap.has(id),
+      });
+    }
+    if (borrowed) {
+      const owner = getPlayerDisplayName(obj.owner, undefined, "seat");
+      const back = changes?.changed?.includes("Control") ? " It goes back at the end of the turn." : "";
+      add(id, null, `${owner} owns it.${back}`);
+    }
+    if (lostAll.has(id)) {
+      add(id, null, changes?.changed?.includes("LostAbilities") ? "No abilities until the end of the turn." : "It has no abilities.");
+    }
+    if (doesntUntap.has(id)) add(id, null, "It doesn't untap during its controller's next untap step.");
+    if (obj.phase_status?.status === "PhasedOut") add(id, null, "Phased out: treated as though it doesn't exist until its controller's next untap step.");
   }
-  for (const trigger of gameState.derived?.delayed_triggers ?? []) {
+  for (const trigger of derived?.delayed_triggers ?? []) {
     for (const id of trigger.objects ?? []) {
-      if (gameState.objects[id]?.zone === "Battlefield") add(id, trigger.label, trigger.text);
+      if (gameState.objects[id]?.zone !== "Battlefield") continue;
+      // A permanent leaving at a set step draws a violet edge instead of a
+      // tag; the hover still says what happens and when.
+      if (trigger.removes_from_battlefield) {
+        add(id, null, trigger.text);
+        setLook(id, { leaving: true });
+      } else {
+        add(id, trigger.label, trigger.text);
+      }
     }
   }
   return marks;
@@ -143,5 +221,15 @@ export function plateDelayedTriggers(
 
 /** Marks that split a pile: cards that differ in them are not the same card. */
 export function marksSignature(marks: ObjectMarks): string {
-  return marks.tags.join("|");
+  const look = marks.look;
+  if (look === PLAIN_LOOK) return marks.tags.join("|");
+  const flags = [
+    look.leaving ? "leaving" : "",
+    look.borrowed ? "borrowed" : "",
+    look.lostAbilities ? "lost" : "",
+    look.doesntUntap ? "untap" : "",
+    ...look.thisTurn,
+    ...look.briefKeywords.map((kw) => JSON.stringify(kw)),
+  ].filter(Boolean);
+  return [...marks.tags, ...flags].join("|");
 }

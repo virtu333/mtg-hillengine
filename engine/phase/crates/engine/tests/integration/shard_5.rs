@@ -314,6 +314,7 @@ mod targeted_player_up_to_library_shuffle;
 mod targets_only_counts_different_targets;
 mod tataru_taru;
 mod tchaka_venerable_king;
+mod team_card_states;
 mod team_dominion_saboteur;
 mod team_extrapolate;
 mod team_game_winners;

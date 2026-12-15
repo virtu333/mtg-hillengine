@@ -1,11 +1,25 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, Keyword, ManaCost, ObjectId } from "../../adapter/types.ts";
+import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { ManaCostSymbols } from "../mana/ManaCostSymbols.tsx";
-import { computePTDisplay, formatCounterType, shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
+import { formatCounterType, shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
 import { getKeywordDisplayText, isGrantedKeyword, sortKeywords } from "../../viewmodel/keywordProps.ts";
 import { CardFace } from "./CardFace.tsx";
+import { AbilityStack, CoinStack } from "./CardCoins.tsx";
+import {
+  PILE_STEP,
+  abilityCoins,
+  counterCoins,
+  hasKeyword,
+  pileFanWidth,
+  pileUnder,
+  ptLook,
+  shieldOf,
+  showsCantAttackYet,
+} from "./cardStates.ts";
+import { type CardLook, PLAIN_LOOK } from "./objectMarks.ts";
 import { blockedNote } from "./cardNotes.ts";
 import { movedTooRecently } from "./settle.ts";
 import { useTableStore } from "./tableStore.ts";
@@ -14,8 +28,15 @@ export type CardSize = "sm" | "md" | "hd" | "lg" | "xl";
 /** Highlights and positions; "up" and "down" slide a card toward the middle (attacking, blocking). */
 export type CardMark = "tgt" | "pick" | "pay" | "can" | "dim" | "atk" | "src" | "up" | "down";
 
-/** Layout width a card takes in a row, tapped or not (tapped cards rotate in place). */
-export function cardLayoutWidth(size: CardSize, tapped: boolean): number {
+/**
+ * Layout width a card takes in a row, tapped or not (tapped cards rotate in
+ * place), plus the fan of a pile of `count`.
+ */
+export function cardLayoutWidth(size: CardSize, tapped: boolean, count = 1): number {
+  return cardBoxWidth(size, tapped) + pileFanWidth(count);
+}
+
+function cardBoxWidth(size: CardSize, tapped: boolean): number {
   switch (size) {
     case "sm":
       return tapped ? 108 : 78;
@@ -58,18 +79,13 @@ export function grantedKeywords(badges: readonly Keyword[], base: readonly Keywo
     .map(getKeywordDisplayText);
 }
 
-function counterChips(obj: GameObject): string[] {
+/** Word chips that aren't counters: a Class's level, your own face-down card. */
+function statusChips(obj: GameObject): string[] {
   const chips: string[] = [];
   // CR 716.3: a Class's level. CR 708.2: your own face-down permanent is drawn
   // face up for you; the mark says the opponent sees a 2/2 back.
   if (obj.class_level != null) chips.push(`Level ${obj.class_level}`);
   if (obj.face_down && !shouldRenderCardBack(obj)) chips.push("Face down");
-  for (const [type, n] of Object.entries(obj.counters)) {
-    if (!n || n <= 0 || type === "loyalty") continue;
-    if (type === "P1P1") chips.push(`+${n}`);
-    else if (type === "M1M1") chips.push(`−${n}`);
-    else chips.push(`${n} ${type}`);
-  }
   return chips;
 }
 
@@ -82,8 +98,10 @@ interface TableCardProps {
   members?: readonly ObjectId[];
   marks?: readonly CardMark[];
   chip?: string | null;
-  /** Lasting marks drawn on the card ("Exile at end step", "Island", "Copy"). */
+  /** Lasting marks drawn on the card ("Island", "Copy", "Return at end step"). */
   tags?: readonly string[];
+  /** States the card's frame draws (leaving, borrowed, changed this turn). Battlefield only. */
+  look?: CardLook;
   /** Extra preview lines (how auto-pay would pay, why it can't be cast…). */
   note?: string[];
   /** What casting it costs now, when that isn't the printed cost (hand cards). */
@@ -137,6 +155,7 @@ export const TableCard = memo(function TableCard({
   marks = [],
   chip,
   tags,
+  look = PLAIN_LOOK,
   note,
   cost,
   bare = false,
@@ -155,21 +174,31 @@ export const TableCard = memo(function TableCard({
   // mid-click never turns into a play the player didn't aim at.
   const pressedOn = useRef<{ id: ObjectId; waitingFor: unknown } | null>(null);
   const tapped = obj.tapped && !bare;
-  const pt = bare ? null : computePTDisplay(obj);
+  const pt = bare ? null : ptLook(obj, look);
   const loyalty = !bare && pt == null && obj.loyalty != null ? obj.loyalty : null;
-  const chips = bare ? [] : counterChips(obj);
+  const chips = bare ? [] : statusChips(obj);
   const badges = useGameStore((s) =>
     bare ? NO_KEYWORDS : (s.gameState?.derived?.battlefield_keyword_badges?.[String(obj.id)] ?? NO_KEYWORDS),
   );
   const gained = useMemo(() => grantedKeywords(badges, obj.base_keywords ?? NO_KEYWORDS), [badges, obj.base_keywords]);
+  const coins = useMemo(() => (bare ? [] : counterCoins(obj, look)), [bare, obj, look]);
+  const abilities = useMemo(() => (bare ? [] : abilityCoins(obj, badges, look)), [bare, obj, badges, look]);
+  const cantAttackYet = useGameStore((s) => !bare && showsCantAttackYet(obj, s.gameState?.active_player, s.gameState?.phase));
+  const viewer = usePlayerId();
+  const keywords = obj.keywords ?? NO_KEYWORDS;
+  const shield = bare ? null : shieldOf(keywords);
+  const steel = !bare && hasKeyword(keywords, "Indestructible");
+  const phasedOut = !bare && obj.phase_status?.status === "PhasedOut";
+  const under = bare ? 0 : pileUnder(count);
 
   const onEnter = useCallback(() => {
     const gainedLine = gained.length ? [`Has ${gained.join(", ")} (not printed on the card).`] : [];
+    const sickLine = cantAttackYet ? ["It came in this turn, so it can't attack yet."] : [];
     const store = useGameStore.getState();
     const blocked = blockedNote(obj, store.gameState?.objects, store.activationBlockReasons[String(obj.id)]);
-    peek(obj.id, [...statNote(obj), ...gainedLine, ...blocked, ...(note ?? [])]);
+    peek(obj.id, [...statNote(obj), ...gainedLine, ...sickLine, ...blocked, ...(note ?? [])]);
     onHoverChange?.(obj.id, true);
-  }, [peek, obj, note, gained, onHoverChange]);
+  }, [peek, obj, note, gained, cantAttackYet, onHoverChange]);
   const onLeave = useCallback(() => {
     unpeek(obj.id);
     onHoverChange?.(obj.id, false);
@@ -182,16 +211,20 @@ export const TableCard = memo(function TableCard({
     "tt-card",
     `tt-${size}`,
     tapped ? "tt-tapped" : "",
-    count > 1 ? "tt-stk" : "",
+    count > 1 ? (under > 0 ? "tt-pile" : "tt-stk") : "",
     selected ? "tt-sel" : "",
+    !bare && look.borrowed ? "tt-borrowed" : "",
+    cantAttackYet ? "tt-sick" : "",
+    phasedOut ? "tt-phased" : "",
     ...marks.map((m) => `tt-${m}`),
   ].filter(Boolean).join(" ");
+  const cardStyle = under > 0 ? { ...style, ["--tt-fan" as string]: `${under * PILE_STEP}px` } : style;
 
   return (
     <button
       type="button"
       className={classes}
-      style={style}
+      style={cardStyle}
       aria-label={obj.name}
       data-object-id={obj.id}
       data-motion-members={members && members.length > 1 ? members.join(" ") : undefined}
@@ -227,19 +260,46 @@ export const TableCard = memo(function TableCard({
       onFocus={onEnter}
       onBlur={onLeave}
     >
+      {Array.from({ length: under }, (_, i) => (
+        // Copies of a pile fan out to the right under the top card; a tapped
+        // card is turned, so its fan is written in the card's own frame.
+        <span
+          key={`u${i}`}
+          className="tt-und"
+          style={{ transform: tapped ? `translate(0, ${-(under - i) * PILE_STEP}px)` : `translate(${(under - i) * PILE_STEP}px, 0)` }}
+        >
+          <CardFace obj={obj} size={faceSize} />
+        </span>
+      ))}
+      {!bare && look.borrowed && <span className={obj.owner === viewer ? "tt-sleeve tt-sleeve-near" : "tt-sleeve"} />}
       <CardFace obj={obj} size={faceSize} />
+      {/* Violet: it leaves at the end of the turn (mist over the art), or goes back to its owner then. */}
+      {!bare && look.leaving && <span className="tt-fxw"><span className="tt-mist" /></span>}
+      {!bare && (look.leaving || look.thisTurn.includes("Control")) && <span className="tt-glint" />}
+      {!bare && look.lostAbilities && <span className="tt-mute" />}
+      {shield?.shield && (
+        <span className="tt-fxw">
+          <span className={shield.color ? `tt-hexl tt-pro-${shield.color}` : "tt-hexl"} />
+          <span className="tt-sheen" />
+        </span>
+      )}
+      {(steel || shield?.shield) && (
+        <span className={["tt-edge", steel ? "tt-steel" : shield?.color ? `tt-shield tt-pro-${shield.color}` : "tt-shield"].join(" ")} />
+      )}
       {pt && (
-        <span className="tt-pt">
-          <span className={pt.powerColor === "green" ? "up" : pt.powerColor === "red" ? "down" : undefined}>{pt.power}</span>
+        <span className={["tt-pt", pt.ring ? "tt-brief" : "", pt.big ? "tt-big" : "", pt.dim ? "tt-pt-dim" : ""].filter(Boolean).join(" ")}>
+          <span className={pt.powerClass || undefined}>{pt.power}</span>
           /
-          <span className={pt.toughnessColor === "green" ? "up" : pt.toughnessColor === "red" ? "down" : undefined}>{pt.toughness}</span>
+          <span className={pt.toughnessClass || undefined}>{pt.toughness}</span>
         </span>
       )}
       {loyalty != null && <span className="tt-pt">{loyalty}</span>}
+      {!bare && obj.damage_marked > 0 && <span className="tt-dmg" title={`${obj.damage_marked} damage this turn`}>{obj.damage_marked}</span>}
+      <CoinStack coins={coins} below={chips.length} />
+      <AbilityStack coins={abilities} />
       {chips.map((c, i) => (
         <span key={c} className="tt-ctr" style={i > 0 ? { top: 22 + i * 20 } : undefined}>{c}</span>
       ))}
-      {gained.length > 0 && <span className="tt-kw">{gained.join(" · ")}</span>}
       {tags && tags.length > 0 && (
         <span className="tt-tags">
           {tags.map((tag) => <span key={tag} className="tt-tag">{tag}</span>)}

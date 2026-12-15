@@ -22,6 +22,7 @@ import { RevealReceipt } from "./RevealReceipt.tsx";
 import { Hand, OpponentHand } from "./Hand.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
+import { useMotionLevel } from "./motion/prefs.ts";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
 import { SearchPrompt } from "./SearchPrompt.tsx";
@@ -197,12 +198,14 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
     const lead = mine === theirs ? `${mine}–${theirs}` : mine > theirs ? `You lead ${mine}–${theirs}` : `${oppName} leads ${theirs}–${mine}`;
     return `Game ${gameNumber} · ${lead}`;
   })();
+  const motionLevel = useMotionLevel();
   const acting = display.actors;
 
   if (!gameState) return <div ref={ref} className="tt" />;
 
   return (
-    <div ref={ref} className="tt" data-team-table="">
+    // Card-state effects (a leaving card's glint, a hexproof sheen) hold still below full motion.
+    <div ref={ref} className="tt" data-team-table="" data-motion={motionLevel}>
       {readOpen && (
         <div className="tt-read-dock" style={{ height: stage.height, transform: `scale(${stage.scale})` }}>
           <ReadRail opponent={opponent} me={me} oppName={oppName} height={stage.height} />

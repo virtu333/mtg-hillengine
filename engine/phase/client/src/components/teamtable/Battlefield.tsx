@@ -235,7 +235,7 @@ interface RowProps {
 const ATTACH_PEEK = 18;
 
 function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown }: RowProps) {
-  const widths = slots.map((s) => cardLayoutWidth(size, s.obj.tapped && s.kind === "card"));
+  const widths = slots.map((s) => (s.kind === "card" ? cardLayoutWidth(size, s.obj.tapped, s.count) : cardLayoutWidth(size, false)));
   const gap = fittedGap(widths, width);
   const placed: Placed[] = [];
   let x = 0;
@@ -264,6 +264,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
             marks={marks}
             chip={chip}
             tags={lasting.tags}
+            look={lasting.look}
             note={lasting.notes}
             movedAt={movedAt.get(aimKey(slot))}
             style={attached.length === 0 ? layer(i) : undefined}
@@ -299,6 +300,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
                   marks={m.marks}
                   chip={m.chip}
                   tags={attLasting.tags}
+                  look={attLasting.look}
                   note={attLasting.notes}
                   movedAt={movedAt.get(aimKey(slot))}
                   style={{ position: "absolute", left: 0, top: peekDown ? offset : -offset, zIndex: 0 }}
@@ -380,14 +382,16 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
 
   const landSlots = useMemo<Slot[]>(() => {
     if (!gameState) return [];
+    const pileSignature = (id: ObjectId) => marksSignature(objectMarks(id)) + (payIds.has(id) ? "|pay" : "");
     const piles = view.lands
       .flatMap((group) => {
         const members = group.ids.map((id) => gameState.objects[id]).filter((o): o is GameObject => o != null && o.attached_to == null);
         // Cards that differ in a lasting mark (a chosen land type, a pending
-        // trigger) are not the same card: each mark gets its own pile.
+        // trigger) are not the same card: each mark gets its own pile. The
+        // ones a payment will tap lift out into their own pile.
         const bySignature = new Map<string, GameObject[]>();
         for (const member of members) {
-          const signature = marksSignature(objectMarks(member.id));
+          const signature = pileSignature(member.id);
           bySignature.set(signature, [...(bySignature.get(signature) ?? []), member]);
         }
         return [...bySignature.entries()].map(([sig, pile]) => ({
@@ -403,14 +407,14 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
     const tokens = gameState.battlefield
       .map((id) => gameState.objects[id])
       .filter((o): o is GameObject => o != null && o.controller === playerId && isPiledToken(o));
-    const tokenSlots = tokenPiles(tokens, (id) => marksSignature(objectMarks(id))).map((pile) => ({
+    const tokenSlots = tokenPiles(tokens, pileSignature).map((pile) => ({
       slot: { kind: "card" as const, obj: pile.obj, count: pile.memberIds.length, memberIds: pile.memberIds, sig: pile.sig },
       name: pile.obj.name,
       tapped: pile.obj.tapped,
     }));
     const ordered = [...orderLandPiles(piles), ...orderLandPiles(tokenSlots)].map(({ slot }) => slot);
     return openPilesWhereIdentityMatters(ordered, singledOut, gameState.objects);
-  }, [gameState, view, objectMarks, playerId, singledOut]);
+  }, [gameState, view, objectMarks, playerId, singledOut, payIds]);
 
   const marksFor = (ids: ObjectId[]) => {
     const marks: CardMark[] = [];

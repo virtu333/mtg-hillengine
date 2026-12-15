@@ -213,6 +213,8 @@ fn warp_end_step_exile_is_listed_and_named_when_it_triggers() {
             view.text
         );
         assert!(view.text.contains("warp"), "{}", view.text);
+        // The table draws the Riddler as leaving at the end of the turn.
+        assert!(view.removes_from_battlefield, "{view:?}");
     }
 
     // When it triggers, its stack row says what it does.
@@ -229,4 +231,40 @@ fn warp_end_step_exile_is_listed_and_named_when_it_triggers() {
         description.starts_with("Exile Quantum Riddler"),
         "{description}"
     );
+}
+
+/// Flickerwisp's "return that card at the beginning of the next end step" is a
+/// delayed trigger too, but it brings a card back: the table must not draw
+/// anything as leaving because of it.
+#[test]
+fn a_delayed_return_is_not_drawn_as_leaving() {
+    let Some(db) = shared_card_db() else { return };
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let bears = scenario.add_real_card(P1, "Grizzly Bears", Zone::Battlefield, db);
+    let wisp = scenario.add_real_card(P0, "Flickerwisp", Zone::Hand, db);
+    scenario.with_mana_pool(
+        P0,
+        pool(&[ManaType::White, ManaType::White, ManaType::Colorless]),
+    );
+    let mut runner = scenario.build();
+    cast(&mut runner, wisp, false, false, None);
+    for _ in 0..20 {
+        match &runner.state().waiting_for {
+            WaitingFor::TriggerTargetSelection { .. } => {
+                runner
+                    .act(GameAction::SelectTargets {
+                        targets: vec![TargetRef::Object(bears)],
+                    })
+                    .expect("Flickerwisp targets the Bears");
+            }
+            _ if runner.state().stack.is_empty() => break,
+            _ => runner.resolve_top(),
+        }
+    }
+    assert_eq!(runner.state().objects[&wisp].zone, Zone::Battlefield);
+    assert_eq!(runner.state().objects[&bears].zone, Zone::Exile);
+    let views = derive_views(runner.state(), Some(P1)).delayed_triggers;
+    assert_eq!(views.len(), 1, "the return waits: {views:?}");
+    assert!(!views[0].removes_from_battlefield, "{:?}", views[0]);
 }
