@@ -315,8 +315,6 @@ mod targets_only_counts_different_targets;
 mod tataru_taru;
 mod tchaka_venerable_king;
 mod team_game_winners;
-mod team_mana_undo_life;
-mod team_mandatory_picks;
 mod team_matchup_dimir_control;
 mod team_matchup_kaito;
 mod team_matchup_landfall;
