@@ -1,7 +1,7 @@
 //! What each seat is told when a hand or a library top is shown: the scenarios
 //! from the team table information audit (Duress, Deep-Cavern Bat, Mishra's
-//! Bauble, Courser of Kruphix), played on real cards through the production
-//! pipeline. Each test checks the rules outcome, the prompt's display context
+//! Bauble, Courser of Kruphix, scry, Stock Up, Subtlety), played on real cards
+//! through the production pipeline. Each test checks the rules outcome, the prompt's display context
 //! and, per viewer, which card identities the projection carries — the chooser
 //! must see every card they are entitled to, and no other seat or spectator
 //! may learn a private look.
@@ -11,11 +11,12 @@
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
 use engine::game::visibility::{filter_state_for_unseated_viewer, filter_state_for_viewer};
-use engine::types::actions::GameAction;
+use engine::types::actions::{GameAction, LibraryTopArrangement};
 use engine::types::game_state::{
     ChosenCardFate, GameState, HandExposure, RevealHandChoice, WaitingFor,
 };
 use engine::types::identifiers::ObjectId;
+use engine::types::log::{LogImportance, LogSegment};
 use engine::types::mana::{ManaType, ManaUnit};
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
@@ -296,6 +297,10 @@ fn mishras_bauble_shows_the_top_to_the_activator_only() {
     drive(&mut runner);
     let activator = filter_state_for_viewer(runner.state(), P0);
     assert_eq!(seen(&activator, &[top]), vec![top], "A saw B's top card");
+    assert!(
+        !activator.objects[&top].display_known_to_every_seat,
+        "a private look is not marked as known to both players"
+    );
     let target = filter_state_for_viewer(runner.state(), P1);
     assert!(
         seen(&target, &[top]).is_empty(),
@@ -374,4 +379,224 @@ fn courser_of_kruphix_top_is_public() {
     assert_eq!(runner.state().objects[&top].zone, Zone::Hand, "B drew it");
     let opponent = filter_state_for_viewer(runner.state(), P0);
     assert_eq!(seen(&opponent, &[top]), vec![top]);
+}
+
+/// Pass priority (aiming any trigger at `target`) until `stop` matches the
+/// prompt, and return it.
+fn pass_until(
+    runner: &mut GameRunner,
+    target: Option<TargetRef>,
+    stop: impl Fn(&WaitingFor) -> bool,
+) -> WaitingFor {
+    for _ in 0..40 {
+        let waiting = runner.state().waiting_for.clone();
+        if stop(&waiting) {
+            return waiting;
+        }
+        let action = match &waiting {
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::TriggerTargetSelection { .. } | WaitingFor::TargetSelection { .. } => {
+                GameAction::ChooseTarget {
+                    target: target.clone(),
+                }
+            }
+            other => panic!("unexpected prompt {other:?}"),
+        };
+        runner
+            .act(action)
+            .unwrap_or_else(|error| panic!("at {waiting:?}: {error:?}"));
+    }
+    panic!("never reached the prompt: {:?}", runner.state().waiting_for);
+}
+
+/// A library of six different basics for `player`, so positions are easy to
+/// tell apart.
+fn varied_library(scenario: &mut GameScenario, player: PlayerId) {
+    for name in ["Forest", "Mountain", "Plains", "Swamp", "Island", "Wastes"] {
+        add(scenario, player, name, Zone::Library);
+    }
+}
+
+/// CR 701.22a: scry puts the bottom pile "in any order", so the scrying player
+/// names it (Preordain, both cards to the bottom, the first one lowest). The
+/// scrying player keeps knowing both cards down there; the opponent learns
+/// nothing.
+#[test]
+fn scry_bottom_order_is_the_players_and_they_keep_knowing_the_cards() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    varied_library(&mut scenario, P0);
+    for _ in 0..6 {
+        add(&mut scenario, P1, "Island", Zone::Library);
+    }
+    let preordain = add(&mut scenario, P0, "Preordain", Zone::Hand);
+    let mut runner = build(scenario);
+    give_mana(&mut runner, P0, ManaType::Blue, 1);
+
+    runner.cast(preordain).commit();
+    let WaitingFor::ScryChoice { cards, .. } = pass_until(&mut runner, None, |w| {
+        matches!(w, WaitingFor::ScryChoice { .. })
+    }) else {
+        unreachable!()
+    };
+    let (first, second) = (cards[0], cards[1]);
+
+    // Every looked-at card must be placed.
+    let partial = runner.act(GameAction::ArrangeLibraryTop {
+        arrangements: vec![LibraryTopArrangement {
+            holder: P0,
+            top: vec![],
+            bottom: vec![first],
+        }],
+    });
+    assert!(
+        partial.is_err(),
+        "an arrangement that drops a card is refused"
+    );
+
+    runner
+        .act(GameAction::ArrangeLibraryTop {
+            arrangements: vec![LibraryTopArrangement {
+                holder: P0,
+                top: vec![],
+                bottom: vec![second, first],
+            }],
+        })
+        .expect("scry arrangement");
+    let library: Vec<_> = runner.state().players[0].library.iter().copied().collect();
+    assert_eq!(&library[library.len() - 2..], &[second, first]);
+
+    let scryer = filter_state_for_viewer(runner.state(), P0);
+    assert_eq!(seen(&scryer, &[first, second]), vec![first, second]);
+    let opponent = filter_state_for_viewer(runner.state(), P1);
+    assert!(seen(&opponent, &[first, second]).is_empty());
+}
+
+/// Stock Up: "put two of them into your hand and the rest on the bottom of
+/// your library in any order" — the player orders the three on the bottom.
+#[test]
+fn stock_up_lets_the_player_order_the_rest_on_the_bottom() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    varied_library(&mut scenario, P0);
+    add(&mut scenario, P0, "Island", Zone::Library);
+    for _ in 0..6 {
+        add(&mut scenario, P1, "Island", Zone::Library);
+    }
+    let stock_up = add(&mut scenario, P0, "Stock Up", Zone::Hand);
+    let mut runner = build(scenario);
+    give_mana(&mut runner, P0, ManaType::Blue, 3);
+
+    runner.cast(stock_up).commit();
+    let WaitingFor::DigChoice { cards, .. } = pass_until(&mut runner, None, |w| {
+        matches!(w, WaitingFor::DigChoice { .. })
+    }) else {
+        unreachable!()
+    };
+    assert_eq!(cards.len(), 5);
+    runner
+        .act(GameAction::SelectCards {
+            cards: vec![cards[0], cards[1]],
+        })
+        .expect("keep two");
+
+    let WaitingFor::DigRestSplitChoice {
+        player,
+        cards: rest,
+        top_count,
+        bottom_count,
+        ..
+    } = runner.state().waiting_for.clone()
+    else {
+        panic!(
+            "expected the bottom order prompt, got {:?}",
+            runner.state().waiting_for
+        );
+    };
+    assert_eq!(player, P0);
+    assert_eq!((top_count, bottom_count), (0, 3));
+    let mut expected_rest = cards[2..].to_vec();
+    expected_rest.sort();
+    let mut offered = rest.clone();
+    offered.sort();
+    assert_eq!(offered, expected_rest);
+
+    let chosen = vec![rest[2], rest[0], rest[1]];
+    runner
+        .act(GameAction::SelectCards {
+            cards: chosen.clone(),
+        })
+        .expect("bottom order");
+    let library: Vec<_> = runner.state().players[0].library.iter().copied().collect();
+    assert_eq!(&library[library.len() - 3..], chosen.as_slice());
+    for kept in &cards[..2] {
+        assert_eq!(runner.state().objects[kept].zone, Zone::Hand);
+    }
+}
+
+/// Subtlety: B's creature spell goes on top of B's library. Both players
+/// watched it go there, so both know it on top (and the log says where it
+/// went), and A still knows it once B draws it.
+#[test]
+fn subtlety_puts_the_spell_on_top_where_both_players_know_it() {
+    let mut scenario = new_scenario();
+    let sailor = add(&mut scenario, P1, "Spectral Sailor", Zone::Hand);
+    let subtlety = add(&mut scenario, P0, "Subtlety", Zone::Hand);
+    let mut runner = build(scenario);
+    give_mana(&mut runner, P1, ManaType::Blue, 1);
+    give_mana(&mut runner, P0, ManaType::Blue, 4);
+
+    // A passes in their main phase; B flashes in Spectral Sailor; A answers
+    // with Subtlety and aims its trigger at the Sailor.
+    runner.act(GameAction::PassPriority).expect("A passes");
+    runner.cast(sailor).commit();
+    runner.act(GameAction::PassPriority).expect("B passes");
+    runner.cast(subtlety).commit();
+    let waiting = pass_until(&mut runner, Some(TargetRef::Object(sailor)), |w| {
+        matches!(w, WaitingFor::TopOrBottomChoice { .. })
+    });
+    assert!(matches!(
+        waiting,
+        WaitingFor::TopOrBottomChoice { player, .. } if player == P1
+    ));
+
+    let before = runner.state().clone();
+    let result = runner
+        .act(GameAction::ChooseTopOrBottom { top: true })
+        .expect("B puts it on top");
+    assert_eq!(runner.state().players[1].library.front(), Some(&sailor));
+    for viewer in [P0, P1] {
+        let view = filter_state_for_viewer(runner.state(), viewer);
+        assert_eq!(
+            seen(&view, &[sailor]),
+            vec![sailor],
+            "P{} knows it",
+            viewer.0
+        );
+        assert!(
+            view.objects[&sailor].display_known_to_every_seat,
+            "P{} is told both players know it",
+            viewer.0
+        );
+    }
+    let entries = engine::game::log::resolve_log_entries(&result.events, &before, runner.state());
+    let placement = entries
+        .iter()
+        .find(|entry| {
+            entry.segments.iter().any(|segment| {
+                matches!(segment, LogSegment::Text(text) if text.contains("goes on top of its owner's library"))
+            })
+        })
+        .expect("a log line names where the spell went");
+    assert_eq!(placement.presentation.importance, LogImportance::Context);
+
+    // CR 121.1: B draws the Sailor; A watched it go on top, so A knows it.
+    pass_to_next_main(&mut runner);
+    assert_eq!(
+        runner.state().objects[&sailor].zone,
+        Zone::Hand,
+        "B drew it"
+    );
+    let opponent = filter_state_for_viewer(runner.state(), P0);
+    assert_eq!(seen(&opponent, &[sailor]), vec![sailor]);
 }

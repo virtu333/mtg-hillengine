@@ -2114,6 +2114,9 @@ export interface GameObject {
   /** Engine-projected identity visibility for the current viewer. Omitted/false
    *  means the display layer must not show this card's face or name. */
   display_visible_to_viewer?: boolean;
+  /** Fork: a hand or library card whose identity every seat knows (a card
+   *  Subtlety put on top while everyone watched). Projection-only. */
+  display_known_to_every_seat?: boolean;
   tapped: boolean;
   face_down: boolean;
   /** Set only while `face_down` is true; absent on older saves. */

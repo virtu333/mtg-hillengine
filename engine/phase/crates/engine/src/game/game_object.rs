@@ -919,6 +919,12 @@ pub struct GameObject {
     /// information permissions from reveal bookkeeping.
     #[serde(default, skip_serializing_if = "is_false")]
     pub display_visible_to_viewer: bool,
+    /// Fork (team table): viewer-projection flag, false on authoritative state.
+    /// Set on a library or hand card whose identity every seat knows (a card
+    /// Subtlety put on top while everyone watched), so the table can show it
+    /// as known to both players rather than as the viewer's private look.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub display_known_to_every_seat: bool,
 
     // Battlefield state
     pub tapped: bool,
@@ -2153,6 +2159,7 @@ fn _gameobject_partition_is_total(o: &GameObject) {
         controller: _,
         zone: _,
         display_visible_to_viewer: _,
+        display_known_to_every_seat: _,
         tapped: _,
         face_down: _,
         face_down_cause: _,
@@ -3574,6 +3581,7 @@ impl GameObject {
             controller: owner,
             zone,
             display_visible_to_viewer: false,
+            display_known_to_every_seat: false,
             tapped: false,
             face_down: false,
             face_down_cause: None,

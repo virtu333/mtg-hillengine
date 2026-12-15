@@ -113,6 +113,26 @@ fn casts_offered(r: &GameRunner, card: ObjectId) -> usize {
         .count()
 }
 
+/// CR 401.4 + CR 608.2d: "the rest on the bottom of your library in any
+/// order" asks for the bottom pile's order once it holds two or more cards.
+/// Answer it with the order the cards were offered in.
+fn order_rest_on_bottom(runner: &mut GameRunner, expected: usize) {
+    let WaitingFor::DigRestSplitChoice {
+        cards, top_count, ..
+    } = runner.state().waiting_for.clone()
+    else {
+        panic!(
+            "expected the bottom-order prompt, got {:?}",
+            runner.state().waiting_for
+        );
+    };
+    assert_eq!(top_count, 0, "nothing goes on top");
+    assert_eq!(cards.len(), expected, "the unkept cards go to the bottom");
+    runner
+        .act(GameAction::SelectCards { cards })
+        .expect("the bottom order must be accepted");
+}
+
 /// The Priority-empty halt: no second DigChoice, no DigBottomOrder, and the
 /// stack is empty — the spell fully resolved.
 fn assert_priority_empty(runner: &GameRunner) {
@@ -180,6 +200,7 @@ fn see_the_truth_hand_cast_keeps_one_and_bottoms_two() {
     runner
         .act(GameAction::SelectCards { cards: vec![kept] })
         .expect("keeping one of three must be accepted");
+    order_rest_on_bottom(&mut runner, 2);
 
     assert_priority_empty(&runner);
     runner.advance_until_stack_empty();
@@ -551,6 +572,7 @@ fn see_the_truth_copy_resolves_base_keep_per_resolution() {
                 dig_prompts += 1;
                 hand_sizes.push(runner.state().players[0].hand.len());
             }
+            WaitingFor::DigRestSplitChoice { .. } => order_rest_on_bottom(&mut runner, 2),
             other => panic!("unexpected prompt while resolving the copy: {other:?}"),
         }
     }

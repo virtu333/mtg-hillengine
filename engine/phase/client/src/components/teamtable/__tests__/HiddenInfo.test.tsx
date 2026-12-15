@@ -123,6 +123,19 @@ describe("known cards in hidden piles", () => {
     expect(library.classList.contains("tt-private")).toBe(false);
   });
 
+  it("shows a top both players watched go there (Subtlety) without the private mark", () => {
+    const sailor = { ...obj(4, "Spectral Sailor", "Library", true), display_known_to_every_seat: true };
+    const state = show({
+      players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1, library: [4, 5] })],
+      objects: { 4: sailor, 5: obj(5, "Hidden card", "Library", false) },
+    });
+    expect(knownPileCards(state, 1, "library")).toEqual([{ id: 4, index: 0, shared: true, shownNow: false }]);
+    render(<Piles playerId={1} whose="Their" top={0} onView={vi.fn()} />);
+
+    const library = screen.getByRole("button", { name: "Their library, 2 cards, Spectral Sailor on top" });
+    expect(library.classList.contains("tt-private")).toBe(false);
+  });
+
   it("keeps the library a plain count when no top is known", () => {
     show({
       players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1, library: [4, 5] })],

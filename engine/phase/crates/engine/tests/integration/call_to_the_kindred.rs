@@ -84,6 +84,17 @@ fn accept_look(runner: &mut GameRunner) -> WaitingFor {
     runner.state().waiting_for.clone()
 }
 
+/// CR 401.4 + CR 608.2d: "the rest on the bottom of your library in any
+/// order" asks for the order once two or more cards go there; answer with the
+/// order the cards were offered in.
+fn order_rest_on_bottom(runner: &mut GameRunner) {
+    if let WaitingFor::DigRestSplitChoice { cards, .. } = runner.state().waiting_for.clone() {
+        runner
+            .act(GameAction::SelectCards { cards })
+            .expect("order the rest on the bottom");
+    }
+}
+
 fn assert_resolved(runner: &GameRunner) {
     assert!(
         matches!(runner.state().waiting_for, WaitingFor::Priority { .. }),
@@ -137,6 +148,7 @@ fn accepted_look_puts_one_sharing_creature_and_bottoms_the_rest() {
             cards: vec![llanowar],
         })
         .expect("put Llanowar Elves");
+    order_rest_on_bottom(&mut runner);
 
     assert_resolved(&runner);
     assert_eq!(runner.state().objects[&llanowar].zone, Zone::Battlefield);
@@ -166,6 +178,7 @@ fn accepted_look_with_no_creature_put_bottoms_all_five() {
     runner
         .act(GameAction::SelectCards { cards: vec![] })
         .expect("put nothing");
+    order_rest_on_bottom(&mut runner);
 
     assert_resolved(&runner);
     let after = library_of(&runner, P1);
@@ -203,6 +216,7 @@ fn accepted_look_with_no_sharing_creature_bottoms_all_five() {
     runner
         .act(GameAction::SelectCards { cards: vec![] })
         .expect("put nothing");
+    order_rest_on_bottom(&mut runner);
 
     assert_resolved(&runner);
     let after = library_of(&runner, P1);
