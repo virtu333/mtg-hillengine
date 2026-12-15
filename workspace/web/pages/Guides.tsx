@@ -5,6 +5,7 @@ import type { DeckLists, Entry } from '../../shared/decklist.ts';
 import { go, Hint, useApi, useToast } from '../ui.tsx';
 import type { DeckSummary, GuideView } from '../types.ts';
 import { isFocus } from '../../shared/model.ts';
+import { GuideHands } from '../hands.tsx';
 
 type GuideFull = GuideView & { lists: DeckLists };
 
@@ -134,6 +135,7 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
               {br && <span className="small muted">{br.size} cards</span>}
               {!ro && <button className="link small" style={{ color: 'var(--bad)' }} onClick={remove}>Remove</button>}
             </div>
+            {data.deck && b.opponent.trim() && <GuideHands deckId={data.deck.id} branch={b} lists={data.lists} />}
           </section>
         )}
       </div>

@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /** A dialog. `sheet` opens it from the bottom on a phone, for flows used at a tournament. */
-export function Modal({ title, onClose, children, sheet }: { title: string; onClose: () => void; children: ReactNode; sheet?: boolean }) {
+export function Modal({ title, onClose, children, sheet, wide }: { title: string; onClose: () => void; children: ReactNode; sheet?: boolean; wide?: boolean }) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', on);
@@ -54,7 +54,7 @@ export function Modal({ title, onClose, children, sheet }: { title: string; onCl
   // On body, so a parent's stacking context (the sticky nav) can't put page content above it.
   return createPortal(
     <div className={`modal-bg${sheet ? ' sheet' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="bar"><h2>{title}</h2><div className="grow" /><button className="btn ghost small" onClick={onClose} aria-label="Close">Close</button></div>
         {children}
       </div>

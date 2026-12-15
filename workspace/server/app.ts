@@ -21,6 +21,7 @@ import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './fo
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
+import { mountHands } from './hands.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
 
 export interface AppOptions {
@@ -976,6 +977,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   });
   const adminOnly = (c: Parameters<typeof isAdmin>[0]) => { if (!isAdmin(c)) throw new HttpError(403, 'Admins only.'); };
   mountEvents(app, { store, isAdmin, reader: events });
+  mountHands(app, { store, cards, isAdmin });
   app.get('/api/decisions/:recordId/log', (c) => {
     adminOnly(c);
     const recordId = c.req.param('recordId');
