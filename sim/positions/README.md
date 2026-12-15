@@ -31,6 +31,7 @@ The positions say what the right play is. Most come from strategy articles, turn
 | `4c-green.pos` | 4c Control against Mono-Green Landfall with the real lists |
 | `4c-green-boards.pos` | 4c Control against Mono-Green Landfall on small boards, from an outside play study (`../results/2026-12-15-outside-play-study.md`) |
 | `4c-control-seat.pos` | 4c Control's own plays against Mono-Green Landfall, reduced from traced games by a second outside study (`../results/2026-12-15-control-seat-study.md`) |
+| `control-role.pos` | The plays a control deck's role adds to the rule policy, and where they stop (`../results/2026-12-15-control-role.md`) |
 
 Positions that use real lists use development decks only, never a held-out deck (`../README.md`, "Calibration").
 

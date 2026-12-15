@@ -1,0 +1,175 @@
+{
+  "tool": {
+    "name": "hillsim",
+    "version": "0.1.0"
+  },
+  "engine": {
+    "name": "antikythera",
+    "version": "9fe597d881de46a29920a405e09e22cc9cd2c149"
+  },
+  "label": "exploratory simulation",
+  "board": "none",
+  "studies": [
+    {
+      "id": "f2ef5dfc0bc5527c",
+      "a": {
+        "name": "dimir-control",
+        "hash": "f22170cfd24b",
+        "pilot": "skilled",
+        "list": "# dimir-control: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-dimir-control-woe). Metagame share 4.8%.\n# The site's featured list for the archetype, not a specific player's.\n2 Bitter Triumph\n2 Cavern of Souls\n2 Deadly Cover-Up\n4 Deceit\n1 Emeritus of Ideation\n4 Gloomlake Verge\n1 M.O.D.O.K.\n3 Multiversal Passage\n4 Requiting Hex\n3 Restless Reef\n3 Salt Vampire\n3 Seasoned Cryomancer\n3 Shipwreck Marsh\n1 Sphinx of False Conclusions\n4 Superior Spider-Man\n3 Swamp\n3 The Theorist, Jace Beleren\n1 The Unicomplex\n2 Three Steps Ahead\n2 Uldaros Theorix\n3 Undercity Sewers\n2 Vraska's Final Mercy\n4 Watery Grave\n\nsideboard\n2 Day of Black Sun\n1 Disdainful Stroke\n2 Duress\n1 Emeritus of Ideation\n1 Engineered Explosives\n2 Flashfreeze\n1 Harvester of Misery\n1 M.O.D.O.K.\n1 Negate\n3 Spell Snare\n",
+        "unverified": [
+          {
+            "name": "The Unicomplex",
+            "status": "unchecked"
+          },
+          {
+            "name": "Vraska's Final Mercy",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "b": {
+        "name": "mono-green-landfall",
+        "hash": "0cabbae6f93f",
+        "pilot": "skilled",
+        "list": "# mono-green-landfall: MTGGoldfish Standard archetype page, paper, fetched 2026-12-14\n# (https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe). Metagame share 6.1%.\n# The site's featured list for the archetype, not a specific player's.\n3 Ba Sing Se\n2 Bushwhack\n4 Carnivorous Cultivator\n4 Earthbender Ascension\n4 Elven Passage\n1 Escape Tunnel\n4 Fabled Passage\n14 Forest\n4 Icetill Explorer\n4 Llanowar Elves\n2 Lumbering Worldwagon\n3 Mightform Harmonizer\n3 Mossborn Hydra\n4 Sapling Nursery\n4 Sazh's Chocobo\n\nsideboard\n3 Defend the Rider\n4 Hard-Hitting Question\n3 Karn, Argent Defender\n1 Mossborn Hydra\n2 Sandman, Shifting Scoundrel\n2 Test of Courage\n",
+        "unverified": [
+          {
+            "name": "Bushwhack",
+            "status": "unchecked"
+          },
+          {
+            "name": "Llanowar Elves",
+            "status": "tested",
+            "note": "supporting card in 88 passing scenarios"
+          },
+          {
+            "name": "Lumbering Worldwagon",
+            "status": "unchecked"
+          }
+        ]
+      },
+      "base_seed": 210939534119817,
+      "pairs": 1,
+      "unit": "game1",
+      "games": {
+        "w": 1,
+        "l": 1,
+        "d": 0
+      },
+      "win_rate": {
+        "p": 0.5,
+        "lo": 0.0,
+        "hi": 1.0
+      },
+      "unresolved_range": [
+        0.5,
+        0.5
+      ],
+      "on_play": {
+        "w": 1,
+        "l": 0,
+        "d": 0
+      },
+      "on_draw": {
+        "w": 0,
+        "l": 1,
+        "d": 0
+      },
+      "game1": {
+        "w": 1,
+        "l": 1,
+        "d": 0
+      },
+      "post_board": null,
+      "matches": null,
+      "match_points": null,
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "mean_turns": 19.0,
+      "label": "exploratory simulation",
+      "caveats": [
+        "No pilot passes the calibration check against public matchup results yet: read win rates as rough.",
+        "Game 1 only: no sideboards and no match points.",
+        "5 cards across the two decks are not verified."
+      ],
+      "digest": "118b50ded3a8e5c03850be2ec22dc8574b18c6ece4160814067b1d2ead109406",
+      "replay_check": "skipped (--replay-pairs 0)",
+      "seconds": 0.714434674
+    }
+  ],
+  "controls": [
+    {
+      "deck": "dimir-control",
+      "hash": "f22170cfd24b",
+      "pilot": "skilled",
+      "unit": "game1",
+      "games": 1200,
+      "seat0": {
+        "w": 610,
+        "l": 590,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.5083333333333333,
+        "lo": 0.4800656628501835,
+        "hi": 0.5365478185247748
+      },
+      "on_play": {
+        "w": 627,
+        "l": 573,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.5225,
+        "lo": 0.4942117325427523,
+        "hi": 0.5506446671696351
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "4b0a4eee4515863dd77a079bea5f0104a3c0cf87268319b5ad555785ec570f78"
+    },
+    {
+      "deck": "mono-green-landfall",
+      "hash": "0cabbae6f93f",
+      "pilot": "skilled",
+      "unit": "game1",
+      "games": 1200,
+      "seat0": {
+        "w": 597,
+        "l": 603,
+        "d": 0
+      },
+      "seat0_rate": {
+        "p": 0.4975,
+        "lo": 0.4692633412270326,
+        "hi": 0.5257526143604798
+      },
+      "on_play": {
+        "w": 742,
+        "l": 458,
+        "d": 0
+      },
+      "on_play_rate": {
+        "p": 0.6183333333333333,
+        "lo": 0.5905105458754267,
+        "hi": 0.6454008896489811
+      },
+      "unresolved": {
+        "unfinished": 0,
+        "engine_errors": 0,
+        "samples": []
+      },
+      "pass": true,
+      "digest": "2ba9f01cceb7e3ebd02337aca53355f947b8ac2f19279a09ebfe48a8d02b8ee4"
+    }
+  ],
+  "seconds": 285.707413058
+}
