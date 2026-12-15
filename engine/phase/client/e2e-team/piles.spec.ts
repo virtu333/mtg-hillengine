@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { browserPassesUntil, cardShowing, closeTable, create, expect, knownBug, sandboxGame, setPhase } from "./harness/game";
+import { browserPassesUntil, cardShowing, closeTable, create, expect, sandboxGame, setPhase } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -34,7 +34,6 @@ test.describe("piles of identical permanents", () => {
       await cardShowing(page, forests[0]).click();
       await expect(page.getByRole("button", { name: "Sacrifice (1/2)" })).toBeVisible();
       await page.waitForTimeout(600);
-      knownBug("a pile click always picks its first card (playing-cards thread)");
       await cardShowing(page, forests[1]).click();
       await expect(page.getByRole("button", { name: "Sacrifice (2/2)" })).toBeVisible();
       await page.getByRole("button", { name: "Sacrifice (2/2)" }).click();

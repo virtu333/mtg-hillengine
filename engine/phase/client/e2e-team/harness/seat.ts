@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 /**
  * A seat played over the real wire protocol, without a browser: the
  * opponent in tests where only one side's clicks matter, and the host of
@@ -7,6 +11,21 @@
 
 type Json = Record<string, unknown>;
 // The wire types live in the client's generated adapter types; the harness keeps them loose.
+const CLIENT_BUILD = join(dirname(fileURLToPath(import.meta.url)), "../../dist/build.json");
+
+/**
+ * The built client's commit. The server refuses a join between seats on
+ * different builds, so the protocol seat presents itself as the browser's
+ * build (they differ when the client and server were built at different commits).
+ */
+function browserBuild(): string | null {
+  try {
+    return (JSON.parse(readFileSync(CLIENT_BUILD, "utf8")) as { build?: string }).build ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export type GameAction = { type: string; data?: unknown };
 export type GameState = Json & {
   waiting_for: { type: string; data?: Json };
@@ -90,7 +109,7 @@ export class ProtocolSeat {
           const hello = msg.data as Json;
           this.send({
             type: "ClientHello",
-            data: { client_version: "e2e", build_commit: String(hello.build_commit), protocol_version: hello.protocol_version },
+            data: { client_version: "e2e", build_commit: browserBuild() ?? String(hello.build_commit), protocol_version: hello.protocol_version },
           });
           // The server drops a socket that stays silent past its budget; ping as the client does.
           const beat = (hello.heartbeat as { ping_interval_ms?: number } | undefined)?.ping_interval_ms ?? 5_000;

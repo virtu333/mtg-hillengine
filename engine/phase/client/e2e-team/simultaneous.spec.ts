@@ -3,7 +3,7 @@ import fc from "fast-check";
 
 import { ProtocolSeat, copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
-import { knownBug, nextCode } from "./harness/game";
+import { nextCode } from "./harness/game";
 
 /*
  * Simultaneous decisions (mulligans) over the real server, two protocol seats.
@@ -57,7 +57,6 @@ test("a second Mulligan sent against the old hand's revision is refused", async 
     const old = a.revision;
     a.act(MULLIGAN, old);
     await a.until("the first mulligan", () => count(a, a.player) === 1);
-    knownBug("simultaneous answers skip the stale-revision guard (fixed by PR 107)");
     a.act(MULLIGAN, old);
     await new Promise((r) => setTimeout(r, 1_000));
     expect(count(a, a.player)).toBe(1);
@@ -89,7 +88,6 @@ test("schedules of late and repeated mulligans never take more mulligans than ha
   // however late they arrive, a player's mulligan count never exceeds the
   // number of distinct hands their Mulligans were meant for.
   const step = fc.record({ who: fc.constantFrom<"a" | "b">("a", "b"), lag: fc.nat({ max: 3 }), wait: fc.boolean() });
-  knownBug("simultaneous answers skip the stale-revision guard (fixed by PR 107)");
   await fc.assert(
     fc.asyncProperty(fc.array(step, { minLength: 2, maxLength: 8 }), async (steps) => {
       const pair = await openingPair();

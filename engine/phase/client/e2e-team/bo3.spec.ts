@@ -30,6 +30,12 @@ function sideboarding(t: Table): boolean {
 
 /** The host finishes its side of sideboarding: the play/draw choice if it has it, then its deck unchanged. */
 async function hostBoards(t: Table, playFirst = true): Promise<void> {
+  // Answer against a revision that already has Ben's Ready in it: the server
+  // refuses sideboarding answers made before the other seat's change.
+  await t.host.until("Ben's Ready", () => {
+    const wf = t.host.state?.waiting_for;
+    return wf?.type !== "BetweenGamesSideboard" || !(wf.data as { pending: Array<{ player: number }> }).pending.some((e) => e.player === t.me);
+  });
   const choose = t.host.legal.find((a) => a.type === "ChoosePlayDraw" && (a.data as { play_first: boolean }).play_first === playFirst);
   if (choose) await t.host.play(choose);
   const submit = t.host.legal.find((a) => a.type === "SubmitSideboard");
@@ -122,7 +128,6 @@ test.describe("between games", () => {
       t.host.send({ type: "ConcedeMatch" });
       await expect(page.getByText(/You won the match/)).toBeVisible();
       await expect(page.getByText(/conceded/)).toBeVisible();
-      knownBug("concession during sideboarding shows a game score and notes for game 2 (fixed by PR 107)");
       await expect(page.getByText(/Notes on game 2/)).toHaveCount(0);
       await expect(page.getByRole("textbox", { name: /Notes on game 1/ })).toBeVisible();
     } finally {
