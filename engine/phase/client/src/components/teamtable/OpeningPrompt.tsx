@@ -5,6 +5,7 @@ import { dispatchAction } from "../../game/dispatch.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { TableCard } from "./TableCard.tsx";
+import { usePromptClickGuard } from "./promptClick.ts";
 
 interface OpeningPromptProps {
   opponent: PlayerId;
@@ -72,12 +73,15 @@ function Waiting({ text }: { text: string }) {
 
 function Send({ action, className, children }: { action: GameAction; className: string; children: React.ReactNode }) {
   const [sent, setSent] = useState(false);
+  // The second click of a double-click on Mulligan would land on the next hand.
+  const fresh = usePromptClickGuard();
   return (
     <button
       type="button"
       className={`tt-btn ${className}`}
       disabled={sent}
-      onClick={() => {
+      onClick={(event) => {
+        if (!fresh(event)) return;
         setSent(true);
         void dispatchAction(action).finally(() => setSent(false));
       }}
@@ -153,6 +157,7 @@ function BottomCards({ count, excluded, oppLine }: { count: number; excluded?: O
   const objects = useGameStore((s) => s.gameState?.objects);
   const [bottom, setBottom] = useState<ObjectId[]>([]);
   const [sent, setSent] = useState(false);
+  const fresh = usePromptClickGuard();
   const handKey = hand?.join(",") ?? "";
   useEffect(() => {
     setBottom([]);
@@ -169,8 +174,8 @@ function BottomCards({ count, excluded, oppLine }: { count: number; excluded?: O
     else if (count === 1) setBottom([id]);
   };
   const ready = bottom.length === count;
-  const done = () => {
-    if (!ready || sent) return;
+  const done = (event: { detail: number }) => {
+    if (!ready || sent || !fresh(event)) return;
     setSent(true);
     void dispatchAction({ type: "SelectCards", data: { cards: bottom } }).finally(() => setSent(false));
   };
