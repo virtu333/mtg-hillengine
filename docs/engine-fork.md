@@ -113,6 +113,16 @@ greedy` results can differ from upstream's; random-agent results don't.
 
 Measurements are in `harness/results/match-2026-12-13.txt`.
 
+**Condition counts stop early (2026-12-15).** `GameState::condition_now`
+counted every permanent matching a filter ("if you control a Forest",
+"two or more other lands") even when the answer was already settled.
+It now stops at the number the comparison needs. The filter has no side
+effects, so games are the same: every hillsim study digest on the
+development decks is unchanged, at one and four threads. It was the
+costliest part of the legal-move check in hillsim's lookaheads (about a
+fifth of game time before, a twelfth after). A one-function patch;
+upstream can take it as is.
+
 ## Not done
 
 - Engine choices that belong to the player (crew and saddle creatures,

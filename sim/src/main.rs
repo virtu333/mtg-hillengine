@@ -414,9 +414,14 @@ fn real_main() -> Result<(), String> {
     if !guides.is_empty() && (unit != "bo3" || mode != board::Mode::Guides) {
         eprintln!("hillsim: --guides is only used with --unit bo3 and --board guides; ignoring it");
     }
-    if let Some(n) = threads {
-        rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
-    }
+    // A worker waiting on its own games steals other pairings' games and
+    // plays them inside its wait, so games can run nested on one stack:
+    // give the workers room (0 threads means all cores).
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads.unwrap_or(0))
+        .stack_size(64 << 20)
+        .build_global()
+        .map_err(|e| e.to_string())?;
     // Engine panics are caught and counted per game; keep stderr quiet.
     std::panic::set_hook(Box::new(|_| {}));
 

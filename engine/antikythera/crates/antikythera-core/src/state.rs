@@ -8371,7 +8371,7 @@ impl GameState {
                     })
                 })
             }
-            C::YouControlAtMost { filter, n } => count(filter, you, *n as usize + 1) <= *n as usize,
+            C::YouControlAtMost { filter, n } => count(filter, you, (*n as usize).saturating_add(1)) <= *n as usize,
             C::YouControlEach(filters) => filters.iter().all(|f| count(f, you, 1) > 0),
             C::DefenderControls {
                 filter,
