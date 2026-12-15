@@ -741,3 +741,248 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-read-note > span { font-size: 11px; color: var(--tt-muted); }
 .tt-read-note p { margin: 2px 0 0; font-size: 12.5px; color: var(--tt-text-2); }
 .tt-read-open { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+
+/* ── Card states (design board "Card states", 2026-12-15) ──
+   Drawn with child spans, never ::before/::after on the card (hand cards use
+   ::after for their hover bridge). What each state is comes from the engine. */
+.tt {
+  /* Shared with the casting-from-exile trays: violet = exile / leaves at the end of the turn. */
+  --tt-exile-edge: #8a7fb8;
+  --tt-exile-fill: #1a1726;
+  --tt-exile-text: #c9c2e8;
+  --tt-yard-edge: #8c8272;
+  --tt-yard-fill: #221e19;
+  --tt-yard-text: #d8cfc0;
+  --tt-brief-ring: 0 0 0 2px var(--tt-exile-fill), 0 0 0 3.5px var(--tt-exile-edge);
+}
+@property --tt-drift { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes tt-drift { to { --tt-drift: 360deg; } }
+@keyframes tt-swirl { to { transform: rotate(360deg); } }
+@keyframes tt-sweep { 0% { transform: translateX(0); } 55%, 100% { transform: translateX(420%); } }
+
+/* Effects over the art, clipped to the card. */
+.tt-fxw { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; pointer-events: none; z-index: 1; }
+
+/* Leaves at the end of the turn: a violet edge with a slow glint, violet mist over the art. */
+.tt-glint {
+  position: absolute;
+  inset: -3px;
+  border-radius: 7px;
+  padding: 2.5px;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(from var(--tt-drift), rgba(138, 127, 184, 0.55) 0deg, rgba(138, 127, 184, 0.55) 10deg, #f1edff 50deg, rgba(138, 127, 184, 0.55) 64deg, rgba(138, 127, 184, 0.55) 190deg, #f1edff 230deg, rgba(138, 127, 184, 0.55) 244deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  box-shadow: 0 0 16px rgba(138, 127, 184, 0.45);
+  animation: tt-drift 6s linear infinite;
+}
+.tt-mist {
+  position: absolute;
+  inset: -45%;
+  background:
+    radial-gradient(circle at 34% 38%, rgba(190, 175, 255, 0.34), rgba(190, 175, 255, 0) 22%),
+    radial-gradient(circle at 66% 60%, rgba(140, 125, 230, 0.3), rgba(140, 125, 230, 0) 26%),
+    radial-gradient(circle at 50% 50%, rgba(138, 127, 184, 0.12), rgba(138, 127, 184, 0) 60%);
+  animation: tt-swirl 16s linear infinite;
+}
+.tt-fxw:has(> .tt-mist) { box-shadow: inset 0 0 16px 2px rgba(138, 127, 184, 0.55); }
+
+/* Hexproof, shroud, protection: a faint lattice with a slow shine; protection tints it. */
+.tt-hexl {
+  position: absolute;
+  inset: 0;
+  opacity: 0.24;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.8'%3E%3Cpath d='M6 0L12 3.46L12 10.39L6 13.86L0 10.39L0 3.46ZM6 13.86L6 20.8' fill='none' stroke='%23D8F3FF' stroke-width='.8'/%3E%3C/svg%3E");
+  background-size: 11px 19px;
+}
+.tt-hexl.tt-pro-red { opacity: 0.3; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.8'%3E%3Cpath d='M6 0L12 3.46L12 10.39L6 13.86L0 10.39L0 3.46ZM6 13.86L6 20.8' fill='none' stroke='%23FFB4A6' stroke-width='.8'/%3E%3C/svg%3E"); }
+.tt-hexl.tt-pro-white { opacity: 0.3; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.8'%3E%3Cpath d='M6 0L12 3.46L12 10.39L6 13.86L0 10.39L0 3.46ZM6 13.86L6 20.8' fill='none' stroke='%23FFF6D8' stroke-width='.8'/%3E%3C/svg%3E"); }
+.tt-hexl.tt-pro-blue { opacity: 0.3; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.8'%3E%3Cpath d='M6 0L12 3.46L12 10.39L6 13.86L0 10.39L0 3.46ZM6 13.86L6 20.8' fill='none' stroke='%23A6CCFF' stroke-width='.8'/%3E%3C/svg%3E"); }
+.tt-hexl.tt-pro-black { opacity: 0.34; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.8'%3E%3Cpath d='M6 0L12 3.46L12 10.39L6 13.86L0 10.39L0 3.46ZM6 13.86L6 20.8' fill='none' stroke='%23C9B8D8' stroke-width='.8'/%3E%3C/svg%3E"); }
+.tt-hexl.tt-pro-green { opacity: 0.3; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.8'%3E%3Cpath d='M6 0L12 3.46L12 10.39L6 13.86L0 10.39L0 3.46ZM6 13.86L6 20.8' fill='none' stroke='%23B8F0B4' stroke-width='.8'/%3E%3C/svg%3E"); }
+.tt-sheen {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 50%;
+  background: linear-gradient(100deg, rgba(220, 245, 255, 0), rgba(220, 245, 255, 0.3), rgba(220, 245, 255, 0));
+  animation: tt-sweep 5s ease-in-out infinite;
+}
+/* Edges: pale for hexproof, tinted for protection, steel for indestructible. */
+.tt-edge { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 1; }
+.tt-shield { box-shadow: 0 0 0 1.5px rgba(190, 235, 255, 0.55), 0 0 12px rgba(160, 220, 255, 0.35); }
+.tt-shield.tt-pro-red { box-shadow: 0 0 0 1.5px rgba(255, 160, 140, 0.6), 0 0 12px rgba(255, 120, 100, 0.35); }
+.tt-shield.tt-pro-white { box-shadow: 0 0 0 1.5px rgba(255, 246, 216, 0.6), 0 0 12px rgba(255, 240, 200, 0.35); }
+.tt-shield.tt-pro-blue { box-shadow: 0 0 0 1.5px rgba(166, 204, 255, 0.6), 0 0 12px rgba(120, 170, 255, 0.35); }
+.tt-shield.tt-pro-black { box-shadow: 0 0 0 1.5px rgba(201, 184, 216, 0.6), 0 0 12px rgba(150, 120, 180, 0.35); }
+.tt-shield.tt-pro-green { box-shadow: 0 0 0 1.5px rgba(184, 240, 180, 0.6), 0 0 12px rgba(120, 220, 120, 0.35); }
+.tt-steel { box-shadow: 0 0 0 2px #d5dae1, 0 0 0 3.5px #4a4f57, 0 0 12px rgba(220, 226, 235, 0.35); }
+
+/* Lost its abilities: the text box is shaded. */
+.tt-mute {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 43%;
+  border-radius: 0 0 5px 5px;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgba(12, 12, 12, 0.8) 0 6px, rgba(12, 12, 12, 0.68) 6px 12px);
+}
+
+/* Borrowed: the owner's sleeve shows around the card (yours blue, theirs brown). */
+.tt-borrowed { isolation: isolate; }
+.tt-sleeve {
+  position: absolute;
+  inset: -5px;
+  border-radius: 8px;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(135deg, #a8774c 0%, #6e4a2e 35%, #6e4a2e 70%, #a8774c 100%);
+}
+.tt-sleeve.tt-sleeve-near { background: linear-gradient(135deg, #5c7fc0 0%, #1e2c4a 35%, #1e2c4a 70%, #5c7fc0 100%); }
+
+/* Can't attack yet: the art goes quiet until it can. */
+.tt-sick .tt-face img { filter: saturate(0.35) brightness(0.82); }
+
+/* Phased out: an afterimage. */
+.tt-card.tt-phased { box-shadow: none; background: transparent; cursor: default; }
+.tt-phased > .tt-face { opacity: 0.3; filter: saturate(0.4); }
+.tt-phased > .tt-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(111, 168, 255, 0.35);
+  background: linear-gradient(180deg, rgba(111, 168, 255, 0.08), rgba(111, 168, 255, 0.16));
+}
+
+/* P/T. Lasting change: a colored number. Changed this turn: the number is
+   filled in, the pill rings violet, and grows when a number moved by 3+. */
+.tt-pt .fup, .tt-pt .fdown { color: #fff; border-radius: 3px; padding: 0 4px; }
+.tt-pt .fup { background: #2f7a45; }
+.tt-pt .fdown { background: #b3261e; }
+.tt-pt.tt-brief { box-shadow: var(--tt-brief-ring); }
+.tt-pt:has(.fup, .fdown) { padding: 1px 3px; }
+.tt-pt.tt-big { font-size: 18px; line-height: 22px; right: -10px; bottom: -10px; padding: 2px 3px; box-shadow: var(--tt-brief-ring), 0 3px 8px rgba(0, 0, 0, 0.55); }
+.tt-tapped .tt-pt.tt-big { top: 2px; right: -12px; }
+/* Not a creature right now (a Vehicle nobody crewed): its numbers fade. */
+.tt-pt.tt-pt-dim { opacity: 0.45; }
+
+/* Counters as coins down the left edge, one per kind; ability coins down the right. */
+.tt-coins, .tt-abil {
+  position: absolute;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+.tt-coins { left: -8px; }
+.tt-abil { right: -8px; top: 22px; align-items: flex-end; gap: 5px; }
+.tt-coin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.tt-coin-plus { background: radial-gradient(circle at 35% 30%, #4fa066, #2a6b3c); }
+.tt-coin-minus { background: radial-gradient(circle at 35% 30%, #c4534a, #7e2620); }
+.tt-coin-keyword, .tt-coin-other { background: radial-gradient(circle at 35% 30%, #fffdf5, #d9d1bd); color: #1b1d1a; }
+.tt-coin-stun { background: radial-gradient(circle at 35% 30%, #9aa3a8, #5c6469); }
+.tt-coin-lock { background: radial-gradient(circle at 35% 30%, #edeff2, #aeb6bf); color: #1b1d1a; }
+.tt-coin-lock > i::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--tt-red);
+  transform: rotate(-45deg);
+}
+.tt-coin i, .tt-abc i { font-size: 13px; font-style: normal; }
+.tt-coin b {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: #17181c;
+  color: #fff;
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  padding: 0 2px;
+}
+.tt-abc {
+  height: 22px;
+  min-width: 22px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  background: radial-gradient(circle at 35% 30%, #f4fbff, #b9d3de);
+  color: #163040;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.tt-abc-cost { padding: 0 6px 0 4px; }
+.tt-abc.tt-brief { box-shadow: var(--tt-brief-ring), 0 2px 3px rgba(0, 0, 0, 0.6); }
+/* Coins stay upright on a tapped card, clear of the P/T pill (its top-right
+   corner on screen is the card's top-left). */
+.tt-tapped .tt-coin, .tt-tapped .tt-abc { rotate: -90deg; }
+.tt-tapped .tt-abil { top: 50px; }
+.tt-tapped .tt-dmg { top: -10px; right: auto; left: -10px; rotate: -90deg; }
+/* A crowded card shows only its right part: its counter coins move there. */
+.tt-crowd .tt-card:not(.tt-tapped) .tt-coins { left: auto; right: -8px; }
+.tt-crowd .tt-card:not(.tt-tapped) .tt-coins + .tt-abil { top: auto; bottom: 26px; }
+
+/* Piles: real copies fanned to the right under the top card, up to three. */
+.tt-pile { isolation: isolate; }
+/* A copy is part of the card: a click on it is a click on the pile. */
+.tt-und {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  z-index: -1;
+  background: #111;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  transition: translate 0.12s ease-out;
+}
+.tt-und .tt-face { filter: brightness(0.78); }
+.tt-row > .tt-pile { margin-right: var(--tt-fan, 0px); }
+.tt-row > .tt-sm.tt-tapped.tt-pile { margin-right: calc(15px + var(--tt-fan, 0px)); }
+.tt-row > .tt-md.tt-tapped.tt-pile { margin-right: calc(20px + var(--tt-fan, 0px)); }
+.tt-pile .tt-cnt { z-index: 4; }
+/* While you pay, the lands that will tap lift with a teal ring: the whole
+   pile, or the copies of it that will tap. */
+.tt-row > .tt-sm.tt-pay { translate: 0 -12px; }
+.tt-pay .tt-und, .tt-und.tt-und-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
+.tt-und.tt-und-pay { translate: 0 -12px; }
+/* The highlight ring, drawn again above the card's own states. */
+.tt-ring { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 2; box-shadow: inherit; }
+
+/* Below full motion nothing moves; the edges stay. */
+.tt:not([data-motion="full"]) .tt-glint { animation: none; background: rgba(176, 166, 226, 0.9); }
+.tt:not([data-motion="full"]) .tt-mist { animation: none; }
+.tt:not([data-motion="full"]) .tt-sheen { display: none; }
