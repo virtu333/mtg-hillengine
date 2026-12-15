@@ -36,6 +36,8 @@ export interface Deck {
   focus?: boolean;
   /** Share of the metagame, 0..1. Used to weight matchups. */
   fieldShare?: number;
+  /** The MTGGoldfish archetype whose share this deck takes in a meta refresh (server/meta.ts). */
+  metaSlug?: string;
   archived?: boolean;
   createdAt: string;
 }
