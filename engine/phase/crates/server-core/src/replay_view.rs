@@ -18,6 +18,7 @@ use std::sync::Arc;
 
 use engine::database::CardDatabase;
 use engine::game::concealment::{conceal_hidden_identities, concealed_json};
+use engine::game::derived_views::derive_filtered_views;
 use engine::game::{filter_state_for_viewer, filter_state_for_viewer_showing_hands};
 use engine::types::game_state::{ActionResult, GameState};
 use engine::types::player::PlayerId;
@@ -201,8 +202,20 @@ impl FrameVisitor {
             ReplayHands::Seat => filter_state_for_viewer(state, seat),
             ReplayHands::Both => filter_state_for_viewer_showing_hands(state, seat),
         };
-        conceal_hidden_identities(state, &mut projection, Some(seat));
-        concealed_json(&projection).unwrap_or(Value::Null)
+        // The table reads the engine's presentation views (stack rows, the
+        // turn, storm) from `derived`, as on the live wire: computed beside
+        // the authoritative state, then relabelled like the board.
+        let mut derived = derive_filtered_views(state, &projection, Some(seat));
+        let concealment = conceal_hidden_identities(state, &mut projection, Some(seat));
+        concealment.relabel_derived(&mut derived);
+        let mut board = concealed_json(&projection).unwrap_or(Value::Null);
+        if let Value::Object(fields) = &mut board {
+            let derived = concealment
+                .while_serializing(|| serde_json::to_value(&derived))
+                .unwrap_or(Value::Null);
+            fields.insert("derived".to_string(), derived);
+        }
+        board
     }
 
     fn push(&mut self, step: ReplayStep, state: Option<&GameState>) {
