@@ -19,6 +19,7 @@ import {
   exportAuthoritativeGameStateZip,
 } from "../services/gameStateExport";
 import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
+import { PROMPT_SETTLE_MS } from "../components/teamtable/promptClick.ts";
 import { togglePriorityHold } from "../game/priorityHold.ts";
 
 function isActivationKey(key: string): boolean {
@@ -93,6 +94,25 @@ export function useKeyboardShortcuts({
     const suppressedKeys = new Set<string>();
     let mounted = true;
     let tapping = false;
+
+    // mtg-hillengine fork: when the current priority window opened. On the
+    // team table a Space press this soon after a new window (a new spell on
+    // the stack, a new step) was meant for the window before it: two quick
+    // presses under one Resolve must not also pass on the next spell. A
+    // window is its prompt plus the stack, so unrelated state updates that
+    // repeat the same prompt don't restart the wait.
+    const windowKey = (s: ReturnType<typeof useGameStore.getState>): string => {
+      const stack = s.gameState?.stack ?? [];
+      return `${JSON.stringify(s.waitingFor)}|${stack.length}|${stack[stack.length - 1]?.id ?? ""}`;
+    };
+    let seenWindow = windowKey(useGameStore.getState());
+    let windowOpenedAt = Number.NEGATIVE_INFINITY;
+    const unsubscribeWindow = useGameStore.subscribe((s) => {
+      const key = windowKey(s);
+      if (key === seenWindow) return;
+      seenWindow = key;
+      windowOpenedAt = performance.now();
+    });
 
     const handler = (e: KeyboardEvent) => {
       // Don't fire shortcuts when typing in input fields
@@ -213,7 +233,9 @@ export function useKeyboardShortcuts({
             // Space stays claimed so it cannot activate a focused button instead.
             e.preventDefault();
             // Same one answer as the pass buttons: nothing is sent while the pass is withheld.
-            if (!isPassWithheld(useGameStore.getState())) dispatchAction({ type: "PassPriority" });
+            const settling = document.documentElement.hasAttribute("data-team-table")
+              && performance.now() - windowOpenedAt < PROMPT_SETTLE_MS;
+            if (!settling && !isPassWithheld(useGameStore.getState())) dispatchAction({ type: "PassPriority" });
           } else if (
             document.documentElement.hasAttribute("data-team-table")
             && (waitingFor?.type === "DeclareAttackers" || waitingFor?.type === "DeclareBlockers")
@@ -451,6 +473,7 @@ export function useKeyboardShortcuts({
     window.addEventListener("blur", blurHandler);
     window.addEventListener("keydown", handler);
     return () => {
+      unsubscribeWindow();
       mounted = false;
       window.removeEventListener("keydown", captureHeldKeyHandler, true);
       window.removeEventListener("keydown", handler);
