@@ -6,7 +6,7 @@
  * A simulator report (sim/ in the repo, `hillsim run`) holds one study per pairing and an
  * identical-list control per deck. POST it as-is to /api/ingest/sim.
  */
-import type { Deck, Id } from './model.ts';
+import { isFocus, type Deck, type Id } from './model.ts';
 import type { Record3 } from './stats.ts';
 import { FORMATS } from './legality.ts';
 
@@ -216,6 +216,6 @@ export function buildSimMatrix(decks: Deck[], versions: { id: Id; deckId: Id }[]
     put(a, b, false);
     put(b, a, true);
   }
-  const ids = [...rows.keys()].map((id) => dById.get(id)!).sort((x, y) => (x.kind === y.kind ? x.name.localeCompare(y.name) : x.kind === 'ours' ? -1 : 1));
+  const ids = [...rows.keys()].map((id) => dById.get(id)!).sort((x, y) => (isFocus(x) === isFocus(y) ? x.name.localeCompare(y.name) : isFocus(x) ? -1 : 1));
   return { rows: ids.map((deck) => ({ deck, cells: rows.get(deck.id)! })), columns: ids, pilots, pilot: chosen };
 }

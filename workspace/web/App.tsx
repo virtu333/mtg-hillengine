@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, setAuthHandler } from './api.ts';
 import { Login, MeCtx, ProfilePage, type AuthMeta, type Me } from './auth.tsx';
-import { ToastProvider, useRoute } from './ui.tsx';
+import { TipProvider, ToastProvider, useHint, useRoute } from './ui.tsx';
 import { DecksPage } from './pages/Decks.tsx';
 import { SessionsPage } from './pages/Sessions.tsx';
 import { MatchupsPage } from './pages/Matchups.tsx';
@@ -13,12 +13,12 @@ import { ReviewPage } from './pages/Review.tsx';
 
 // Sideboard guides live on each deck's page; #/sideboarding still works for old links.
 const PAGES = [
-  ['decks', 'Decks'],
-  ['sessions', 'Matches'],
-  ['matchups', 'Matchups'],
-  ['questions', 'Questions'],
-  ['packets', 'Events'],
-  ['review', 'Review'],
+  ['decks', 'Decks', 'Every deck: the ones we focus on first, then the rest of the meta.'],
+  ['sessions', 'Matches', 'Every match the team plays, grouped into sessions.'],
+  ['matchups', 'Matchups', 'How the focus decks do against the field.'],
+  ['questions', 'Questions', 'What the team is testing to find out, most useful first.'],
+  ['packets', 'Events', 'What each pilot takes to a tournament: the 75, the guide, notes.'],
+  ['review', 'Review', 'Teammates say what they would do at a moment from a recorded game.'],
 ] as const;
 
 export function App() {
@@ -44,12 +44,13 @@ export function App() {
   return (
     <MeCtx.Provider value={{ me, meta, refresh }}>
       <ToastProvider>
+       <TipProvider>
        <PlayProvider>
         <div className="shell">
           <nav className="nav" aria-label="Main">
             <div className="brand">Clayton's Wizards</div>
             {meta.game && <PlayLink />}
-            {PAGES.map(([key, label]) => <a key={key} href={`#/${key}`} className={page === key || (key === 'decks' && page === 'sideboarding') ? 'on' : ''}>{label}</a>)}
+            {PAGES.map(([key, label, tip]) => <NavLink key={key} href={`#/${key}`} on={page === key || (key === 'decks' && page === 'sideboarding')} tip={tip}>{label}</NavLink>)}
             <div className="grow" />
             <a href="#/profile" className={page === 'profile' ? 'on' : ''}>{me?.name ?? (me?.legacy ? 'Profile' : 'Sign in')}</a>
           </nav>
@@ -67,9 +68,16 @@ export function App() {
           </main>
         </div>
        </PlayProvider>
+       </TipProvider>
       </ToastProvider>
     </MeCtx.Provider>
   );
+}
+
+/** A nav link that says what its page is for after a moment's hover. */
+function NavLink({ href, on, tip, children }: { href: string; on: boolean; tip: string; children: string }) {
+  const { props, hide } = useHint(tip, { place: 'right', delay: 450 });
+  return <a href={href} className={on ? 'on' : ''} {...props} onClick={hide}>{children}</a>;
 }
 
 /** Opens the Play sheet on the game an invite link named, once signed in. */
