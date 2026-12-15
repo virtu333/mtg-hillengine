@@ -213,6 +213,7 @@ test.describe("open decklists", () => {
       await expect(dialog.getByRole("button", { name: "Ready" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Their list" })).toHaveCount(0);
       // Nor does what the server sends either seat carry the other's list.
+      expect(poolOf(t, t.host.player)?.match_registered_main?.length, "Ana's own lists arrive").toBeGreaterThan(0);
       expect(poolOf(t, t.me)?.match_registered_main ?? []).toHaveLength(0);
     } finally {
       await closeTable(t);

@@ -365,8 +365,10 @@ function TeamStartFlow() {
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
+    // A goldfish has no list to show.
+    const listsParam = opponent === "goldfish" ? "" : `&lists=${decklists.toLowerCase()}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}&lists=${decklists.toLowerCase()}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}${listsParam}`,
       { replace: true, state: { formatConfig } },
     );
   }, [navigate, opponent, matchType, params, assist, decklists]);

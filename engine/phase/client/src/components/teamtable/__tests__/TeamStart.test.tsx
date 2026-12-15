@@ -89,6 +89,16 @@ describe("team start page", () => {
     expect(where.textContent).toMatch(/^\/game\/[0-9a-f-]+\?mode=ai&difficulty=Goldfish&format=Standard&players=2&match=bo1$/);
   });
 
+  it("carries open or closed lists into a bot game's match", async () => {
+    show("vs=bot&match=bo3");
+    expect((await screen.findByTestId("where")).textContent).toMatch(/&match=bo3&lists=open$/);
+  });
+
+  it("closed lists stay closed in a bot game", async () => {
+    show("vs=bot&match=bo3&lists=closed");
+    expect((await screen.findByTestId("where")).textContent).toMatch(/&match=bo3&lists=closed$/);
+  });
+
   describe("the list the workspace picked", () => {
     const feed = (versionId: string) => ({
       id: "team-decks",

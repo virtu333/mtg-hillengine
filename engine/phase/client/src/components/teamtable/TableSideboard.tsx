@@ -308,7 +308,10 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
             type="button"
             className={showTheirs ? "tt-sb-theirs on" : "tt-sb-theirs"}
             aria-pressed={showTheirs}
-            onClick={() => setShowTheirs((v) => !v)}
+            onClick={() => {
+              setPeek(null);
+              setShowTheirs((v) => !v);
+            }}
           >
             Their list
           </button>
