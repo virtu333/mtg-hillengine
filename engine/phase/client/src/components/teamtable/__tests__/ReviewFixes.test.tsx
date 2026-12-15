@@ -143,6 +143,12 @@ describe("team table review fixes", () => {
       expect(button).toBeEnabled();
       fireEvent.click(button);
       expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [] } });
+
+      act(() => show({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [3], valid_block_targets: { 3: [9] } } }));
+      expect(screen.getByRole("button", { name: "No blocks" })).toBeDisabled();
+      now += EMPTY_DECLARATION_SETTLE_MS;
+      await act(async () => vi.advanceTimersByTimeAsync(EMPTY_DECLARATION_SETTLE_MS));
+      expect(screen.getByRole("button", { name: "No blocks" })).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }

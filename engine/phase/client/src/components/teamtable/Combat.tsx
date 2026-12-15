@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { AttackTarget, GameState, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
@@ -97,9 +97,10 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
   const promptAt = useRef(Number.NEGATIVE_INFINITY);
   const seenPrompt = useRef(promptKey);
   // While a click is still ignored, the button shows it (dimmed) rather than
-  // looking ready and doing nothing.
+  // looking ready and doing nothing. A layout effect, so the new prompt's
+  // first paint is already dimmed.
   const [settling, setSettling] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (seenPrompt.current !== promptKey) {
       seenPrompt.current = promptKey;
       promptAt.current = performance.now();

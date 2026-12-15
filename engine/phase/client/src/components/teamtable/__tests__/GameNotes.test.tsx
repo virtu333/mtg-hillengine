@@ -91,6 +91,8 @@ describe("game notes", () => {
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(ws.reads()).toBe(1);
 
+    // The note box waits for the saved note: a note typed now would replace it unseen.
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
     fireEvent.click(screen.getByRole("button", { name: "Mulligans and draws" }));
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(ws.puts).toEqual([{ key: "ABCD-12", game: 1, lossReason: "Mulligans and draws" }]);
@@ -99,9 +101,23 @@ describe("game notes", () => {
     await act(async () => vi.advanceTimersByTimeAsync(3000));
     expect(ws.reads()).toBe(2);
     expect(screen.getByRole("textbox")).toHaveValue("Kept a one-lander");
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly");
     expect(screen.getByRole("button", { name: "Mulligans and draws" })).toHaveAttribute("aria-pressed", "true");
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(ws.puts.at(-1)).toEqual({ key: "ABCD-12", game: 1, note: "Kept a one-lander", lossReason: "Mulligans and draws" });
+  });
+
+  it("holds a note typed before a failed read until the saved note is read", async () => {
+    const ws = flakyWorkspace([{ game: 1, note: "old", lossReason: "Matchup" }]);
+    render(<GameNotes matchKey="ABCD-13" game={1} lost />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "new" } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(ws.puts).toEqual([]);
+
+    await act(async () => vi.advanceTimersByTimeAsync(4000));
+    expect(ws.reads()).toBe(2);
+    expect(screen.getByRole("textbox")).toHaveValue("new");
+    expect(ws.puts).toEqual([{ key: "ABCD-13", game: 1, note: "new", lossReason: "Matchup" }]);
   });
 
   it("keeps what was typed before the saved note loads", async () => {
