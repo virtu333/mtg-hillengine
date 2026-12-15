@@ -2566,10 +2566,13 @@ export function GameProvider({
                     id: gameId,
                     mode: "ai",
                     difficulty: difficulty ?? "Medium",
+                    // Keep each seat's chosen deck and dealt deck name (saved at setup).
                     aiSeats: deckList
-                      ? nativeAiSeatsFromDeckList(deckList).map((seat) => ({
-                          difficulty: seat.difficulty,
-                        }))
+                      ? nativeAiSeatsFromDeckList(deckList).map((seat, index) => {
+                          const prior = loadActiveGame();
+                          const priorSeat = prior?.id === gameId ? prior.aiSeats?.[index] : undefined;
+                          return priorSeat ? { ...priorSeat, difficulty: seat.difficulty } : { difficulty: seat.difficulty };
+                        })
                       : undefined,
                     formatConfig,
                     nativeSession: session,
