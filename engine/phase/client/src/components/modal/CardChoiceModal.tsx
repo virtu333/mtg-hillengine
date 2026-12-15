@@ -1105,6 +1105,22 @@ function OutsideGameModal({ data }: { data: OutsideGameChoice["data"] }) {
   );
 }
 
+function sumManaValue(objects: Record<string, GameObject>, ids: ObjectId[]): number {
+  return ids.reduce((total, id) => total + (objects[id] ? manaValueOfObject(objects[id]) : 0), 0);
+}
+
+function totalManaValueAllows(comparator: string, total: number, value: number): boolean {
+  switch (comparator) {
+    case "LE":
+      return total <= value;
+    case "LT":
+      return total < value;
+    default:
+      // Other comparators are checked by the engine on submission.
+      return true;
+  }
+}
+
 function outsideGameChoiceKey(data: OutsideGameChoice["data"]) {
   const choicesKey = data.choices
     .map((entry) => `${entryKey(entry)}:${entry.count}`)
@@ -1134,6 +1150,11 @@ function ChooseFromZoneModal({ data }: { data: ChooseFromZoneChoice["data"] }) {
             selectionRule.categories,
           );
         case "TotalManaValue":
+          return totalManaValueAllows(
+            selectionRule.comparator,
+            sumManaValue(objects, selectedIds),
+            selectionRule.value,
+          );
         case "SharesQualities":
           // The engine validates the selected set on submission.
           return true;
@@ -1174,7 +1195,7 @@ function ChooseFromZoneModal({ data }: { data: ChooseFromZoneChoice["data"] }) {
 
   if (!objects) return null;
 
-  const subtitle =
+  const countLine =
     selectionRule?.type === "DistinctCardTypes"
       ? t("cardChoice.chooseFromZone.subtitleDistinctCardTypes", {
           count: data.count,
@@ -1182,10 +1203,21 @@ function ChooseFromZoneModal({ data }: { data: ChooseFromZoneChoice["data"] }) {
       : data.up_to
         ? t("cardChoice.chooseFromZone.subtitleUpTo", { count: data.count })
         : t("cardChoice.chooseFromZone.subtitleExact", { count: data.count });
+  // Lively Dirge: "total mana value 4 or less" is part of the choice, so the
+  // running total sits beside the count.
+  const manaValueLine =
+    selectionRule?.type === "TotalManaValue" && selectionRule.comparator === "LE"
+      ? t("cardChoice.chooseFromZone.manaValueTotal", {
+          total: sumManaValue(objects, selectedIds),
+          value: selectionRule.value,
+        })
+      : null;
+  const subtitle = manaValueLine ? `${countLine} · ${manaValueLine}` : countLine;
+  const sourceName = objects[data.source_id]?.name;
 
   return (
     <ChoiceOverlay
-      title={t("cardChoice.chooseFromZone.title")}
+      title={sourceName ?? t("cardChoice.chooseFromZone.title")}
       subtitle={subtitle}
       footer={<ConfirmButton onClick={handleConfirm} disabled={!canConfirm} />}
     >

@@ -551,6 +551,7 @@
     },
     "chooseFromZone": {
       "subtitleDistinctCardTypes": "至多选择{{count}}张牌张类别各不相同的牌",
+      "manaValueTotal": "总法术力值 {{total}} / {{value}}",
       "subtitleExact_one": "选择{{count}}张牌",
       "subtitleExact_other": "选择{{count}}张牌",
       "subtitleUpTo_one": "至多选择{{count}}张牌",
@@ -1361,7 +1362,9 @@
   "counterRemoval": {
     "removeLabel": "移除",
     "subtitle": "{{source}}有{{count}}个可用。剩余：{{remaining}}",
-    "title": "移除{{counter}}指示物"
+    "title": "移除{{counter}}指示物",
+    "exactSubtitle_one": "选择要从{{source}}上移除的指示物。",
+    "exactSubtitle_other": "选择要从{{source}}上移除的{{count}}个指示物。"
   },
   "counterTooltip": {
     "descriptions": {
@@ -2175,7 +2178,11 @@
     "description": "此法术力异能需要牺牲一个永久物。",
     "sacrifice": "牺牲",
     "title": "选择一个法术力来源",
-    "unknownSource": "法术力来源"
+    "unknownSource": "法术力来源",
+    "paysLife": "支付{{count}}点生命",
+    "paysLifeVariable": "支付生命",
+    "dealsDamage": "对你造成{{count}}点伤害",
+    "dealsDamageVariable": "对你造成伤害"
   },
   "mayTriggerAutoChoice": {
     "accept": "是",

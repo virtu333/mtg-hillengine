@@ -25,7 +25,11 @@
     "baseOutputVariable": "Base amount determined on activation",
     "sacrifice": "Sacrifice",
     "back": "Back to mana payment",
-    "unknownSource": "Mana source"
+    "unknownSource": "Mana source",
+    "paysLife": "Pay {{count}} life",
+    "paysLifeVariable": "Pay life",
+    "dealsDamage": "{{count}} damage to you",
+    "dealsDamageVariable": "Deals damage to you"
   },
   "comboShortcut": {
     "declareTitle": "Loop Shortcut",
@@ -1752,7 +1756,8 @@
       "subtitleExact_other": "Choose {{count}} cards",
       "subtitleUpTo_one": "Choose up to {{count}} card",
       "subtitleUpTo_other": "Choose up to {{count}} cards",
-      "subtitleDistinctCardTypes": "Choose up to {{count}} cards with distinct card types"
+      "subtitleDistinctCardTypes": "Choose up to {{count}} cards with distinct card types",
+      "manaValueTotal": "Total mana value {{total}} / {{value}}"
     },
     "pair": {
       "title": "Choose Soulbond Partner",
@@ -2938,7 +2943,9 @@
   "counterRemoval": {
     "title": "Remove {{counter}} counters",
     "subtitle": "{{source}} has {{count}} available. Remaining: {{remaining}}",
-    "removeLabel": "Remove"
+    "removeLabel": "Remove",
+    "exactSubtitle_one": "Choose which counter to remove from {{source}}.",
+    "exactSubtitle_other": "Choose {{count}} counters to remove from {{source}}."
   },
   "coinFlip": {
     "keep": {

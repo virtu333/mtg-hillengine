@@ -76,7 +76,7 @@ position "Stock Up takes the sweeper when the board is lost without it" {
   source outside review of PR 69 (card choice ignores the board); 4c Control against Mono-Green Landfall
   why At 8 life against eight power, Day of Judgment is the one card of the five that matters, and seven lands cast Stock Up and then the sweeper in the same turn. Jeskai Revelation costs more and does not save the game.
   life A 8
-  battlefield A: "Hallowed Fountain", "Sacred Foundry", 2 "Steam Vents", "Plains", "Island", "Great Hall of the Biblioplex"
+  battlefield A: 2 "Hallowed Fountain", "Sacred Foundry", 2 "Steam Vents", "Plains", "Island"
   hand A: "Stock Up"
   rest A: ../../harness/decks/meta-2026-12-14/4c-control.txt
   top A: "Jeskai Revelation", "Together as One", "Day of Judgment", "Consult the Star Charts", "Steam Vents"

@@ -25,7 +25,11 @@
     "baseOutputVariable": "Podstawowa ilość ustalana przy aktywacji",
     "sacrifice": "Poświęć",
     "back": "Wróć do płatności many",
-    "unknownSource": "Źródło many"
+    "unknownSource": "Źródło many",
+    "paysLife": "Pay {{count}} life",
+    "paysLifeVariable": "Pay life",
+    "dealsDamage": "{{count}} damage to you",
+    "dealsDamageVariable": "Deals damage to you"
   },
   "comboShortcut": {
     "declareTitle": "Loop Shortcut",
@@ -1703,7 +1707,8 @@
       "subtitleExact_other": "Wybierz {{count}} kart",
       "subtitleUpTo_one": "Wybierz do {{count}} karty",
       "subtitleUpTo_other": "Wybierz do {{count}} kart",
-      "subtitleDistinctCardTypes": "Wybierz do {{count}} kart o odrębnych typach kart"
+      "subtitleDistinctCardTypes": "Wybierz do {{count}} kart o odrębnych typach kart",
+      "manaValueTotal": "Łączna wartość many {{total}} / {{value}}"
     },
     "pair": {
       "title": "Wybierz partnera Soulbond",
@@ -2897,7 +2902,9 @@
   "counterRemoval": {
     "title": "Remove {{counter}} counters",
     "subtitle": "{{source}} has {{count}} available. Remaining: {{remaining}}",
-    "removeLabel": "Remove"
+    "removeLabel": "Remove",
+    "exactSubtitle_one": "Choose which counter to remove from {{source}}.",
+    "exactSubtitle_other": "Choose {{count}} counters to remove from {{source}}."
   },
   "coinFlip": {
     "keep": {

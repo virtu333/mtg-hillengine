@@ -156,3 +156,105 @@ pub fn run(pool: &Arc<CardPool>, decks: &[DeckIn], o: &Options) -> (String, Stri
     );
     (value::write(&fit, pool, o.min_seen, &header), summary)
 }
+
+// ----- positions for the strategic model -----
+
+pub struct DumpOptions<'a> {
+    pub pilot: &'a str,
+    /// Games per pair of decks (mirrors included).
+    pub games: u32,
+    pub seed: u64,
+    /// Percent of a player's own main-phase decisions taken at random:
+    /// the games then go through positions the pilot would not choose,
+    /// which is what a model has to tell apart.
+    pub explore: u32,
+}
+
+/// Columns of a dumped row before the inputs: game, the deck of the
+/// player on turn, the other deck, turn, whether the player on turn won.
+pub const DUMP_HEAD: usize = 5;
+
+/// One game for the strategic model: a row at the start of each turn.
+fn dump_game(pool: &Arc<CardPool>, decks: [&DeckIn; 2], ids: [usize; 2], o: &DumpOptions, game: u32, seed: u64) -> Vec<f32> {
+    use antikythera_core::decision::{Choice, DecisionKind};
+    use antikythera_core::turn::Step;
+    let config = GameConfig { decks: vec![decks[0].md.main.clone(), decks[1].md.main.clone()], starting_life: 20, seed, logging: false, ..GameConfig::default() };
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut engine = Engine::new(pool.clone(), &config);
+        let mut agents = [pilot::by_name(o.pilot, mix(seed ^ 1)).expect("pilot checked"), pilot::by_name(o.pilot, mix(seed ^ 2)).expect("pilot checked")];
+        let mut rows: Vec<(u8, u32, [f32; crate::strat::N])> = Vec::new();
+        let mut last_turn = 0u32;
+        let mut steps = 0u32;
+        let mut rng = mix(seed ^ 0xe7);
+        let winner = loop {
+            let d = match engine.current() {
+                StepResult::Over(GameResult::Win { winner }) => break Some(winner.0),
+                StepResult::Over(GameResult::Draw) => break None,
+                StepResult::Decision(d) => d.clone(),
+            };
+            if steps >= MAX_DECISIONS {
+                break None;
+            }
+            steps += 1;
+            let state = engine.state();
+            if state.turn_number != last_turn && state.turn_number >= 1 {
+                last_turn = state.turn_number;
+                rows.push((state.active_player.0, state.turn_number, crate::strat::features(state, state.active_player)));
+            }
+            let own_main = d.kind == DecisionKind::PriorityAction && state.active_player == d.player && state.stack.is_empty() && matches!(state.step, Step::PrecombatMain | Step::PostcombatMain);
+            rng = mix(rng);
+            let c = if own_main && rng % 100 < u64::from(o.explore) {
+                // Anything but a bare mana ability.
+                let open: Vec<usize> = (0..d.options.len())
+                    .filter(|i| !matches!(&d.options[*i], Choice::Activate { ability, .. } if matches!(state.pool.ability(*ability), antikythera_core::card::AbilityDef::Activated(a) if a.is_mana_ability())))
+                    .collect();
+                rng = mix(rng);
+                open.get((rng % open.len().max(1) as u64) as usize).and_then(|i| u32::try_from(*i).ok()).unwrap_or(0)
+            } else {
+                agents[d.player.index()].choose_in(&engine, &d)
+            };
+            if engine.step(c).is_err() {
+                break None;
+            }
+        };
+        let Some(w) = winner else { return Vec::new() };
+        let mut out = Vec::with_capacity(rows.len() * (DUMP_HEAD + crate::strat::N));
+        for (active, turn, f) in rows {
+            let a = usize::from(active);
+            out.extend([game as f32, ids[a] as f32, ids[1 - a] as f32, turn as f32, f32::from(u8::from(active == w))]);
+            out.extend(f);
+        }
+        out
+    }));
+    run.unwrap_or_default()
+}
+
+/// Play every pair of decks and return the rows (`DUMP_HEAD` columns and
+/// the inputs, as f32) with a line saying what was played.
+pub fn dump(pool: &Arc<CardPool>, decks: &[DeckIn], o: &DumpOptions) -> (Vec<f32>, String) {
+    let mut jobs: Vec<(usize, usize, u32)> = Vec::new();
+    for i in 0..decks.len() {
+        for j in i..decks.len() {
+            for g in 0..o.games {
+                jobs.push((i, j, g));
+            }
+        }
+    }
+    let games: Vec<Vec<f32>> = jobs
+        .par_iter()
+        .enumerate()
+        .map(|(n, (i, j, g))| {
+            let seed = mix(o.seed ^ ((*i as u64) << 40) ^ ((*j as u64) << 20) ^ u64::from(*g));
+            // Seats swap from game to game.
+            let (a, b) = if g % 2 == 0 { (*i, *j) } else { (*j, *i) };
+            // The game's number carries the run's seed so that runs can be put together.
+            let id = (o.seed % 512) as u32 * 32768 + (n as u32 % 32768);
+            dump_game(pool, [&decks[a], &decks[b]], [a, b], o, id, seed)
+        })
+        .collect();
+    let width = DUMP_HEAD + crate::strat::N;
+    let played = games.iter().filter(|g| !g.is_empty()).count();
+    let rows: Vec<f32> = games.into_iter().flatten().collect();
+    let summary = format!("{} decks, {} games each pairing ({played} finished), pilot {}, {}% of own main-phase decisions at random, seed {}; {} positions of {} columns", decks.len(), o.games, o.pilot, o.explore, o.seed, rows.len() / width, width);
+    (rows, summary)
+}

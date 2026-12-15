@@ -7,6 +7,7 @@ import { effectiveStackPressure } from "../../utils/stackThroughput";
 import { currentPass, needsBoundPass } from "../../viewmodel/passAdmission";
 import { shouldAutoPass } from "../autoPass";
 import { isAutomaticPassHeld } from "../automaticPassHold";
+import { endPriorityHold, holdsPriorityWindow } from "../priorityHold.ts";
 import { dispatchAction } from "../dispatch";
 import { createAIController, type AISeatBinding } from "./aiController";
 import { createStaleStateWatchdog } from "../staleStateWatchdog";
@@ -107,13 +108,19 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
       return null;
     }
     const actor = getPlayerId();
+    let key: string | null;
     if (!needsBoundPass(store)) {
-      return JSON.stringify([store.gameSessionGeneration, actor, store.lastCommittedSeq]);
+      key = JSON.stringify([store.gameSessionGeneration, actor, store.lastCommittedSeq]);
+    } else {
+      const pass = currentPass(store, actor);
+      key = pass?.response.type === "choose"
+        ? JSON.stringify([store.gameSessionGeneration, actor, pass.interactionId, pass.response.data.choiceId])
+        : null;
     }
-    const pass = currentPass(store, actor);
-    return pass?.response.type === "choose"
-      ? JSON.stringify([store.gameSessionGeneration, actor, pass.interactionId, pass.response.data.choiceId])
-      : null;
+    // mtg-hillengine fork: the player asked to stop here ("Stop at my next
+    // priority"). Asked only for a pass that would really be sent.
+    if (key !== null && holdsPriorityWindow(gameState)) return null;
+    return key;
   }
 
   function onWaitingForChanged(): void {
@@ -231,6 +238,8 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
 
   function stop(): void {
     active = false;
+    // A hold belongs to one game.
+    endPriorityHold();
 
     staleStateWatchdog.stop();
     clearAutoPassTimeout();

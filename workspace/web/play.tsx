@@ -114,6 +114,30 @@ export function LobbyStrip() {
   );
 }
 
+/**
+ * One lobby game, kept fresh while the join view is open. An invite link can beat the host's game tab:
+ * the game is "opening" until that tab checks in, so look again soon then, and slowly otherwise.
+ * The next look is set only once the last answer is in, so a slow answer is never dropped for a newer request.
+ */
+function useLobbyGame(id: string | undefined) {
+  const [state, setState] = useState<{ id?: string; data?: LobbyEntry; error?: string }>({});
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    let timer: number | undefined;
+    let opening = false;
+    const look = () => {
+      api<LobbyEntry>(`/lobby/${id}`)
+        .then((data) => { if (live) { opening = data.state === 'opening'; setState({ id, data }); } })
+        .catch((e: any) => { if (live) setState((s) => (s.id === id ? { ...s, error: e.message } : { id, error: e.message })); })
+        .finally(() => { if (live) timer = window.setTimeout(look, opening ? JOIN_OPENING_POLL_MS : LOBBY_POLL_MS); });
+    };
+    look();
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [id]);
+  return state.id === id ? state : {};
+}
+
 type Q = Question & { score: number; matchCount?: number };
 
 function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }) {
@@ -138,16 +162,9 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
   // The game to join, fresh: an invite link may name one that has started since.
-  const joining = useApi<LobbyEntry>(joinId ? `/lobby/${joinId}` : null);
+  const joining = useLobbyGame(joinId);
   const target = joinId ? joining.data : undefined;
-  // An invite link can beat the host's game tab: the game is "opening" until that tab checks in. Look again soon.
-  const reloadJoining = joining.reload;
   const opening = target?.state === 'opening';
-  useEffect(() => {
-    if (!joinId) return;
-    const timer = window.setInterval(reloadJoining, opening ? JOIN_OPENING_POLL_MS : LOBBY_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [joinId, opening, reloadJoining]);
 
   useEffect(() => { lobby.refresh(); }, [lobby.refresh]);
 

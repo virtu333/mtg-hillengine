@@ -25,7 +25,11 @@
     "baseOutputVariable": "Quantidade base determinada na ativação",
     "sacrifice": "Sacrificar",
     "back": "Voltar ao pagamento de mana",
-    "unknownSource": "Fonte de mana"
+    "unknownSource": "Fonte de mana",
+    "paysLife": "Pay {{count}} life",
+    "paysLifeVariable": "Pay life",
+    "dealsDamage": "{{count}} damage to you",
+    "dealsDamageVariable": "Deals damage to you"
   },
   "comboShortcut": {
     "declareTitle": "Loop Shortcut",
@@ -1703,7 +1707,8 @@
       "subtitleExact_other": "Escolha {{count}} cartas",
       "subtitleUpTo_one": "Escolha até {{count}} carta",
       "subtitleUpTo_other": "Escolha até {{count}} cartas",
-      "subtitleDistinctCardTypes": "Escolha até {{count}} cartas com tipos de carta distintos"
+      "subtitleDistinctCardTypes": "Escolha até {{count}} cartas com tipos de carta distintos",
+      "manaValueTotal": "Valor de mana total {{total}} / {{value}}"
     },
     "pair": {
       "title": "Escolher Parceiro de Vínculo Espiritual",
@@ -2897,7 +2902,9 @@
   "counterRemoval": {
     "title": "Remove {{counter}} counters",
     "subtitle": "{{source}} has {{count}} available. Remaining: {{remaining}}",
-    "removeLabel": "Remove"
+    "removeLabel": "Remove",
+    "exactSubtitle_one": "Choose which counter to remove from {{source}}.",
+    "exactSubtitle_other": "Choose {{count}} counters to remove from {{source}}."
   },
   "coinFlip": {
     "keep": {

@@ -5,6 +5,7 @@ import { useGameStore } from "../stores/gameStore";
 import { currentPassTurn } from "../viewmodel/passAdmission";
 import { holdAutomaticPass } from "./automaticPassHold";
 import { dispatchAction, dispatchPassTurnInteraction } from "./dispatch";
+import { endPriorityHold } from "./priorityHold.ts";
 
 /**
  * The raw Pass turn request: pass to the end of the current turn, with no
@@ -29,6 +30,8 @@ const END_OF_TURN_REQUEST: AutoPassRequest = { type: "UntilTurnBoundary", until:
  * mode sends the raw request.
  */
 export async function dispatchPassTurn(): Promise<void> {
+  // mtg-hillengine fork: passing the turn replaces a "stop at my next priority" hold.
+  endPriorityHold();
   const mode = effectivePriorityPassingMode();
   if (mode !== "SkipLowUseWindows") {
     await dispatchAction({ type: "SetAutoPass", data: { mode: END_OF_TURN_REQUEST } });

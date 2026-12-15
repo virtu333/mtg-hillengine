@@ -4,7 +4,19 @@ import { useTranslation } from "react-i18next";
 import type { ModalChoice } from "../../adapter/types.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { ManaCostSymbols } from "../mana/ManaCostSymbols.tsx";
 import { DialogShell } from "./DialogShell.tsx";
+
+/** Whether `part` fits inside `whole`, counting repeats (both sorted). */
+function subMultiset(part: number[], whole: number[]): boolean {
+  const left = [...whole];
+  for (const value of part) {
+    const at = left.indexOf(value);
+    if (at < 0) return false;
+    left.splice(at, 1);
+  }
+  return true;
+}
 
 export function ModeChoiceModal() {
   const { t } = useTranslation(["game", "common"]);
@@ -29,6 +41,17 @@ export function ModeChoiceModal() {
     [isModeChoice, waitingFor],
   );
   const isMyChoice = isModeChoice && canActForWaitingState;
+  // The engine lists every mode set it will accept as a SelectModes action
+  // (Spree: only the sets whose added costs can be paid). When it lists them,
+  // a mode that fits no listed set can't be added and confirm waits for one.
+  const legalActions = useGameStore((s) => s.legalActions);
+  const legalSets: number[][] = useMemo(
+    () =>
+      legalActions
+        .filter((action) => action.type === "SelectModes")
+        .map((action) => [...(action as { data: { indices: number[] } }).data.indices].sort((a, b) => a - b)),
+    [legalActions],
+  );
 
   // CR 700.2i: pawprint points-budget selection math. When `mode_pawprints` is
   // non-empty the modal is a budget modal: `max_choices` is the point budget
@@ -98,9 +121,14 @@ export function ModeChoiceModal() {
 
   if (!isModeChoice || !isMyChoice || !modal) return null;
 
+  const selectedKey = [...selected].sort((a, b) => a - b).join(",");
   const canConfirm =
     selected.length >= modal.min_choices &&
-    (isBudget ? spent <= budget : selected.length <= modal.max_choices);
+    (isBudget ? spent <= budget : selected.length <= modal.max_choices) &&
+    (legalSets.length === 0 || legalSets.some((set) => set.join(",") === selectedKey));
+  const fitsLegalSet = (index: number) =>
+    legalSets.length === 0
+    || legalSets.some((set) => subMultiset([...selected, index].sort((a, b) => a - b), set));
   // A pawprint budget modal (budget 5, min weight 1) is never a single-choice
   // dispatch; only a genuine 1-of-1 count modal collapses to immediate dispatch.
   const isSingleChoice = !isBudget && modal.min_choices === 1 && modal.max_choices === 1;
@@ -175,7 +203,10 @@ export function ModeChoiceModal() {
             // a non-repeat modal, where the row toggles it back off).
             const budgetBlocked = isBudget && !canAdd(index) && !(isSelected && !modal.allow_repeat_modes);
             const isUnavailable = unavailableModes.includes(index);
-            const isDisabled = isUnavailable || budgetBlocked;
+            const togglingOff = isSelected && !modal.allow_repeat_modes;
+            const illegalAdd = !togglingOff && !isSingleChoice && !fitsLegalSet(index);
+            const isDisabled = isUnavailable || budgetBlocked || illegalAdd;
+            const modeCost = modal.mode_costs?.[index];
             return (
               <button
                 key={index}
@@ -201,6 +232,9 @@ export function ModeChoiceModal() {
                   <span className="mr-2 inline-flex items-center justify-center rounded-full bg-amber-300/20 px-2 py-0.5 text-xs font-semibold text-amber-100">
                     {"{P}".repeat(weight)}
                   </span>
+                )}
+                {modeCost && (
+                  <ManaCostSymbols cost={modeCost} size="xs" className="mr-2 inline-flex items-center gap-0.5 align-middle" />
                 )}
                 <span className={`font-semibold ${isDisabled ? "text-slate-500" : "text-white"}`}>{desc}</span>
                 {isUnavailable && (

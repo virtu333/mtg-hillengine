@@ -812,6 +812,27 @@ export interface MatchScore {
   draws: number;
 }
 
+/** Mirrors the engine's `MatchGameResult`: one finished game of the match. */
+export interface MatchGameResult {
+  game_number: number;
+  starting_player: PlayerId;
+  /** null for a drawn game. */
+  winner: PlayerId | null;
+  turns: number;
+}
+
+/**
+ * Mirrors the engine's `MatchForfeitResult`. The engine raises the winner's
+ * `match_score` to 2 on a forfeit, so the games actually played come from
+ * `match_games` plus the game in progress (phase-server workspace_ingest.rs).
+ */
+export interface MatchForfeitResult {
+  winner: PlayerId;
+  forfeiting_player: PlayerId;
+  cause: "MatchConcede" | "HostKick" | "DisconnectedForfeit";
+  between_games?: boolean;
+}
+
 /** Mirrors the engine's `DeckSection`: the deck-list field a printing annotates.
  *  `"unknown"` is a section a newer peer sent that this build does not know. */
 export type DeckSection =
@@ -2211,6 +2232,10 @@ export interface GameObject {
    * only when true; the frontend does not read it (display only).
    */
   is_copy?: boolean;
+  /** Prepared (Strixhaven prepare cards): its prepare-spell copy waits in exile. Present only when true. */
+  prepared?: boolean;
+  /** On the prepare-spell copy in exile (or on the stack): the permanent it was prepared from. */
+  prepared_copy_source?: ObjectId | null;
   /**
    * CR 701.42a / CR 730.2: which keyword built this merged permanent (mirrors the
    * engine's `merge_kind`). Present only on a merged permanent. `"Meld"` marks a
@@ -3527,7 +3552,7 @@ export type WaitingFor =
   | { type: "AssignBlockerDamage"; data: { player: PlayerId; blocker_id: ObjectId; total_damage: number; attackers: ObjectId[] } }
   | { type: "DistributeAmong"; data: { player: PlayerId; total: number; targets: TargetRef[]; unit: DistributionUnit; scope?: DistributionScope } }
   | { type: "MoveCountersDistribution"; data: { player: PlayerId; source_id: ObjectId; counter_type?: CounterType | null; available: [CounterType, number][]; destinations: ObjectId[]; pending_effect: unknown } }
-  | { type: "RemoveCountersChoice"; data: { player: PlayerId; source_id: ObjectId; counter_type?: CounterType | null; available: [CounterType, number][]; max_total?: number | null; pending_effect: unknown } }
+  | { type: "RemoveCountersChoice"; data: { player: PlayerId; source_id: ObjectId; counter_type?: CounterType | null; available: [CounterType, number][]; max_total?: number | null; exact?: boolean; pending_effect: unknown } }
   | { type: "ChooseFromZoneChoice"; data: { player: PlayerId; prior_choices?: PublicZoneChoice[]; cards: ObjectId[]; count: number; up_to?: boolean; constraint?: ChooseFromZoneConstraint | null; source_id: ObjectId; reciprocal_role?: "Produce" | "Consume" | null } }
   | { type: "BeholdChoice"; data: { player: PlayerId; choices: ObjectId[] } }
   | { type: "EmpowerJaceChoice"; data: { player: PlayerId; source_id: ObjectId; choices: ObjectId[]; count: number } }
@@ -5573,6 +5598,8 @@ export interface GameState {
   match_config?: MatchConfig;
   match_phase?: MatchPhase;
   match_score?: MatchScore;
+  match_forfeit_result?: MatchForfeitResult;
+  match_games?: MatchGameResult[];
   game_number?: number;
   current_starting_player?: PlayerId;
   next_game_chooser?: PlayerId | null;

@@ -20247,6 +20247,7 @@ fn apply_non_priority_pass_action(
                 source_id,
                 available,
                 max_total,
+                exact,
                 pending_effect,
                 ..
             },
@@ -20259,6 +20260,7 @@ fn apply_non_priority_pass_action(
                 *source_id,
                 available,
                 *max_total,
+                *exact,
                 pending_effect,
             )
             .map_err(|err| EngineError::InvalidAction(err.to_string()))?;
