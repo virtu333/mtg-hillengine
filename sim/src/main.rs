@@ -9,6 +9,7 @@ mod compare;
 mod diag;
 mod eval;
 mod policy;
+mod positions;
 mod profile;
 mod search;
 mod train;
@@ -163,6 +164,47 @@ enum Cmd {
         boarded: u32,
         #[arg(long, default_value = "value-weights.tsv")]
         out: PathBuf,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Play test positions and say where the pilot made the right play
+    /// (`positions/README.md`).
+    Positions {
+        /// Position files, or directories of `.pos` files.
+        #[arg(required = true, num_args = 1..)]
+        paths: Vec<PathBuf>,
+        /// The pilot in the seat under test.
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        /// The pilot in the other seat, where a position doesn't script it.
+        #[arg(long, default_value = "skilled")]
+        foe: String,
+        /// Seeds each position is played on.
+        #[arg(long, default_value_t = 5)]
+        seeds: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Play the seat with a guide that makes the wanted plays: a
+        /// position the guide fails asks for something that can't be done.
+        #[arg(long)]
+        check: bool,
+        /// Only positions whose name contains this.
+        #[arg(long)]
+        only: Option<String>,
+        /// Also print what the pilot did where it passed.
+        #[arg(long)]
+        verbose: bool,
+        /// Also print what each lookahead of a skilled pilot weighed (use
+        /// with --only, --seeds 1 and --threads 1).
+        #[arg(long)]
+        explain: bool,
+        /// Print the board each position starts from and play nothing:
+        /// what the engine made of the setup lines.
+        #[arg(long)]
+        show: bool,
+        /// Write the results as JSON.
+        #[arg(long)]
+        out: Option<PathBuf>,
         #[arg(long)]
         threads: Option<usize>,
     },
@@ -373,6 +415,36 @@ fn real_main() -> Result<(), String> {
             std::fs::write(&out, text).map_err(|e| format!("{}: {e}", out.display()))?;
             println!("{summary}");
             println!("wrote {} ({:.1}s)", out.display(), start.elapsed().as_secs_f64());
+            return Ok(());
+        }
+        Cmd::Positions { paths, pilot, foe, seeds, seed, check, only, verbose, explain, show, out, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            search::EXPLAIN.store(explain, std::sync::atomic::Ordering::Relaxed);
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            pilot::check(&pilot, &pool)?;
+            pilot::check(&foe, &pool)?;
+            let mut all = positions::load(&paths)?;
+            if let Some(o) = &only {
+                all.retain(|p| p.name.contains(o.as_str()));
+                if all.is_empty() {
+                    return Err(format!("no position is named like \"{o}\""));
+                }
+            }
+            if show {
+                return positions::show(&pool, &all, seed);
+            }
+            let seat = if check { positions::Seat::Guide } else { positions::Seat::Pilot(&pilot) };
+            let report = positions::run(&pool, &all, &seat, &foe, seeds, seed);
+            positions::print(&report, verbose);
+            if let Some(path) = out {
+                let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                std::fs::write(&path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+            if check && report.always != report.positions {
+                return Err("the guide could not make the wanted play in every position".into());
+            }
             return Ok(());
         }
         Cmd::Cards { decks } => {

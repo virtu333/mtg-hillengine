@@ -1,0 +1,63 @@
+# Mulligans: which seven to keep.
+
+position "keep three lands and a curve" {
+  principle mulligans
+  source Reid Duke, Level One (mulligans)
+  why Three lands, plays on turns one to four.
+  mulligan
+  hand A: 3 "Forest", "Llanowar Elves", "Grizzly Bears", "Centaur Courser", "Rumbling Baloth"
+  library A: 21 "Forest", 32 "Grizzly Bears"
+  want keep
+}
+
+position "one land on the play goes back" {
+  principle mulligans
+  source Reid Duke, Level One (mulligans)
+  why One land needs two more in the first two draws to do anything, on the play with one draw fewer.
+  mulligan
+  hand A: "Forest", "Llanowar Elves", 2 "Grizzly Bears", 2 "Centaur Courser", "Rumbling Baloth"
+  library A: 23 "Forest", 30 "Grizzly Bears"
+  want mulligan
+}
+
+position "six lands and one spell go back" {
+  principle mulligans
+  source Reid Duke, Level One (mulligans)
+  why One spell is not a hand.
+  mulligan
+  hand A: 6 "Forest", "Rumbling Baloth"
+  library A: 18 "Forest", 35 "Grizzly Bears"
+  want mulligan
+}
+
+position "two lands and cheap spells on the draw are a keep" {
+  principle mulligans
+  source Reid Duke, Level One (mulligans)
+  why Everything costs one to three, two of the cards make mana, and the draw step comes a turn sooner.
+  mulligan
+  hand A: 2 "Forest", 2 "Llanowar Elves", 2 "Grizzly Bears", "Centaur Courser"
+  library A: 22 "Forest", 31 "Grizzly Bears"
+  start turn 1 B
+  want keep
+}
+
+position "two lands under a hand of expensive spells go back" {
+  principle mulligans
+  judgement
+  source Reid Duke, Level One (mulligans)
+  why Nothing in the hand is cast before the fourth land, and the hand has two.
+  mulligan
+  hand A: 2 "Forest", 2 "Colossal Dreadmaw", "Craw Wurm", 2 "Rumbling Baloth"
+  library A: 22 "Forest", 31 "Grizzly Bears"
+  want mulligan
+}
+
+position "lands of the wrong colour go back" {
+  principle mulligans
+  source Reid Duke, Level One (mulligans)
+  why Three Plains cast none of the red spells in the hand.
+  mulligan
+  hand A: 3 "Plains", 2 "Shock", "Hill Giant", "Goblin Piker"
+  library A: 12 "Mountain", 12 "Plains", 29 "Hill Giant"
+  want mulligan
+}

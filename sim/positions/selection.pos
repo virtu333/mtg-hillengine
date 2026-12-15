@@ -1,0 +1,114 @@
+# Card selection: which cards to take, keep or put away.
+
+position "Stock Up takes the land that turns the sweeper on" {
+  principle card selection
+  source outside take on strategy writing (no lookahead inside Stock Up); Reid Duke, Level One (card advantage)
+  why Three lands and Day of Judgment in hand against three creatures: the fourth land is the card that matters, and there is none in hand.
+  life A 14
+  battlefield A: 2 "Plains", "Island"
+  hand A: "Day of Judgment", "Stock Up"
+  library A: "Plains", "Cancel", "Divination", "Serra Angel", "Opt", 10 "Island", 10 "Plains", 10 "Cancel"
+  battlefield B: "Centaur Courser", "Grizzly Bears", "Hill Giant", 4 "Forest"
+  hand B: "Forest", "Grizzly Bears"
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 6 A precombat_main
+  want cast "Stock Up"
+  want choose "Plains"
+}
+
+position "Stock Up takes spells when the lands are already there" {
+  principle card selection
+  source Reid Duke, Level One (card advantage)
+  why Seven lands on the table and two more in hand: another land is worth nothing next to Serra Angel and Day of Judgment.
+  battlefield A: 4 "Plains", 3 "Island"
+  hand A: "Stock Up", "Plains", "Island"
+  library A: "Plains", "Island", "Day of Judgment", "Serra Angel", "Plains", 10 "Island", 10 "Plains", 10 "Cancel"
+  battlefield B: "Centaur Courser", "Grizzly Bears", 5 "Forest"
+  hand B: "Forest", "Grizzly Bears"
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 14 A precombat_main
+  want cast "Stock Up"
+  avoid choose "Plains"
+  avoid choose "Island"
+}
+
+position "scry the land away when flooded" {
+  principle card selection
+  source Reid Duke, Level One (card advantage)
+  why Seven lands on the table and two in hand. A tenth is the worst card the library holds.
+  battlefield A: 4 "Island", 3 "Plains"
+  hand A: "Opt", "Island", "Plains"
+  library A: "Island", 10 "Serra Angel", 10 "Cancel", 10 "Island"
+  battlefield B: 5 "Forest"
+  hand B: "Forest", "Grizzly Bears"
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 14 A precombat_main
+  until turn 15
+  want cast "Opt"
+  want bottom "Island"
+}
+
+position "scry the land to the top when short" {
+  principle card selection
+  source Reid Duke, Level One (card advantage)
+  why Two lands, no land in hand and a hand of four- and five-drops: the Plains is the card to draw.
+  battlefield A: 2 "Island"
+  hand A: "Opt", "Serra Angel", "Air Elemental", "Cancel"
+  library A: "Plains", 10 "Serra Angel", 10 "Cancel", 10 "Island", 10 "Plains"
+  battlefield B: 2 "Forest"
+  hand B: "Forest", "Grizzly Bears"
+  library B: 20 "Forest", 20 "Grizzly Bears"
+  start turn 5 A precombat_main
+  until turn 6
+  want cast "Opt"
+  avoid bottom "Plains"
+}
+
+position "fetch the basic for the colour the hand is missing" {
+  principle card selection
+  source Reid Duke, Level One (mana)
+  why Wind Drake needs blue and the only blue source is the one Evolving Wilds finds.
+  battlefield A: "Evolving Wilds", "Forest"
+  hand A: "Wind Drake", "Grizzly Bears", "Forest"
+  library A: 10 "Island", 10 "Forest", 20 "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Mountain", "Hill Giant"
+  library B: 20 "Mountain", 20 "Hill Giant"
+  start turn 5 A precombat_main
+  until turn 6
+  want activate "Evolving Wilds"
+  want choose "Island"
+}
+
+position "Duress takes the sweeper when the board is winning" {
+  principle card selection
+  source outside review of PR 69 (card choice ignores the board); Reid Duke, Level One (threats and answers)
+  why Three creatures win in two attacks unless Day of Judgment resolves. Pacifism stops one of them and Divination none.
+  life B 12
+  battlefield A: 3 "Centaur Courser", 2 "Swamp", 2 "Forest"
+  hand A: "Duress"
+  library A: 10 "Swamp", 10 "Forest", 20 "Centaur Courser"
+  battlefield B: 3 "Plains", 2 "Island"
+  hand B: "Divination", "Day of Judgment", "Pacifism", "Plains"
+  library B: 10 "Plains", 10 "Island", 10 "Divination", 10 "Pacifism"
+  start turn 9 A precombat_main
+  want cast "Duress"
+  want choose "Day of Judgment"
+}
+
+position "scry away the card that does nothing on this board" {
+  principle card selection
+  source outside review of PR 69 (card choice ignores the board); Reid Duke, Level One (card selection)
+  why Shock kills neither Dreadmaw and they are at 20. The next card has to be the sweeper, so Shock goes to the bottom.
+  life A 14
+  battlefield A: 2 "Island", 2 "Plains", 2 "Mountain"
+  hand A: "Opt"
+  library A: "Shock", "Day of Judgment", 10 "Island", 10 "Plains", 10 "Mountain", 4 "Opt", 4 "Shock"
+  battlefield B: 2 "Colossal Dreadmaw", 6 "Forest"
+  hand B: "Forest"
+  library B: 20 "Forest", 20 "Colossal Dreadmaw"
+  start turn 12 A precombat_main
+  until turn 13
+  foe pass
+  want bottom "Shock"
+}
