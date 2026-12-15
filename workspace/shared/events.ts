@@ -62,6 +62,8 @@ export interface TourEvent {
   addedBy?: string;
   /** Seeded events carry their seed key so the seed never adds them twice. */
   seedKey?: string;
+  /** The seeded fields as last seeded. While they still match, a newer seed may update the event. */
+  seedHash?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -243,16 +245,28 @@ export function eventPlan(
  * RC main events need an invite; the convention around them is open.
  */
 export const EVENT_SEED: Omit<TourEvent, 'id' | 'people' | 'createdAt' | 'updatedAt'>[] = [
-  { seedKey: 'scgcon-minneapolis-2027', name: 'SCG CON Minneapolis', start: '2027-01-08', end: '2027-01-10', kind: 'national', format: '', place: 'Minneapolis, MN', entry: 'open', notes: '', link: 'https://scgcon.starcitygames.com/event/scg-con-minneapolis-2027/' },
+  // Spotlight Series (open, two days) and Regional Championships in North America.
+  { seedKey: 'scgcon-minneapolis-2027', name: 'Magic Spotlight: Star Trek', start: '2027-01-09', end: '2027-01-10', time: '9:00 AM', kind: 'national', format: 'limited', place: 'SCG CON, Minneapolis, MN', entry: 'open', notes: 'Sealed, then two drafts on day 2. $100. Top 8 get Pro Tour invites.', link: 'https://scgcon.starcitygames.com/event/scg-con-minneapolis-2027/' },
   { seedKey: 'scgcon-st-louis-2027', name: 'SCG CON St. Louis', start: '2027-01-22', end: '2027-01-24', kind: 'national', format: 'standard', place: 'America’s Center, St. Louis, MO', entry: 'invite', notes: 'Regional Championship. Top finishers are invited to the Pro Tour at MagicCon: Tokyo.', link: 'https://scgcon.starcitygames.com/event/scg-con-st-louis-2027/', target: true },
   { seedKey: 'f2f-toronto-2027-01', name: 'F2F Tour Toronto', start: '2027-01-23', end: '2027-01-24', kind: 'national', format: '', place: 'Toronto, ON', entry: 'open', notes: '' },
   { seedKey: 'scgcon-san-diego-2027', name: 'SCG CON San Diego', start: '2027-02-05', end: '2027-02-07', kind: 'national', format: 'standard', place: 'San Diego, CA', entry: 'invite', notes: 'Regional Championship.', link: 'https://scgcon.starcitygames.com/event/scg-con-san-diego-2027/' },
   { seedKey: 'f2f-vancouver-2027-rc', name: 'F2F Tour Vancouver', start: '2027-02-05', end: '2027-02-07', kind: 'national', format: 'standard', place: 'Vancouver, BC', entry: 'invite', notes: 'Regional Championship (Canada).' },
-  { seedKey: 'pt-nauctis-2027', name: 'Pro Tour Nauctis', start: '2027-02-26', end: '2027-02-28', kind: 'national', format: '', place: 'MagicCon: Detroit, MI', entry: 'invite', notes: 'Pro Tour.' },
-  { seedKey: 'spotlight-nauctis-toronto-2027', name: 'Magic Spotlight: Nauctis', start: '2027-03-19', end: '2027-03-21', kind: 'national', format: '', place: 'Toronto, ON', entry: 'open', notes: 'Spotlight Series, at the F2F Tour weekend.' },
+  { seedKey: 'spotlight-nauctis-toronto-2027', name: 'Magic Spotlight: Nauctis', start: '2027-03-20', end: '2027-03-21', kind: 'national', format: 'limited', place: 'F2F Tour, Toronto, ON', entry: 'open', notes: 'Top 8 get Pro Tour invites.', link: 'https://f2ftour.com/' },
   { seedKey: 'scgcon-louisville-2027', name: 'SCG CON Louisville', start: '2027-04-16', end: '2027-04-18', kind: 'national', format: 'pioneer', place: 'Louisville, KY', entry: 'invite', notes: 'Regional Championship.', link: 'https://scgcon.starcitygames.com/event/scg-con-louisville/' },
-  { seedKey: 'scgcon-seattle-2027', name: 'SCG CON Seattle', start: '2027-04-23', end: '2027-04-25', kind: 'national', format: '', place: 'Seattle, WA', entry: 'open', notes: '' },
-  { seedKey: 'pt-tokyo-2027', name: 'Pro Tour Tokyo', start: '2027-05-14', end: '2027-05-16', kind: 'national', format: 'standard', place: 'MagicCon: Tokyo, Japan', entry: 'invite', notes: 'Pro Tour. Invites come from the January–February Standard RCs.' },
-  { seedKey: 'scgcon-richmond-2027', name: 'SCG CON Richmond', start: '2027-05-21', end: '2027-05-23', kind: 'national', format: 'pioneer', place: 'Richmond, VA', entry: 'invite', notes: 'Regional Championship.' },
-  { seedKey: 'scgcon-hartford-2027', name: 'SCG CON Hartford', start: '2027-06-11', end: '2027-06-13', kind: 'national', format: '', place: 'Hartford, CT', entry: 'open', notes: '' },
+  { seedKey: 'scgcon-seattle-2027', name: 'Magic Spotlight: Marvel Darkhold Destiny', start: '2027-04-24', end: '2027-04-25', kind: 'national', format: 'modern', place: 'SCG CON, Seattle, WA', entry: 'open', notes: 'Top 8 get Pro Tour invites.' },
+  { seedKey: 'scgcon-richmond-2027', name: 'SCG CON Richmond', start: '2027-05-22', end: '2027-05-24', kind: 'national', format: 'pioneer', place: 'Richmond, VA', entry: 'invite', notes: 'Regional Championship.' },
+  { seedKey: 'scgcon-hartford-2027', name: 'Magic Spotlight: Kamigawa Titanbreach', start: '2027-06-12', end: '2027-06-13', kind: 'national', format: 'limited', place: 'SCG CON, Hartford, CT', entry: 'open', notes: 'Top 8 get Pro Tour invites.' },
+  { seedKey: 'spotlight-titanbreach-montreal-2027', name: 'Magic Spotlight: Kamigawa Titanbreach', start: '2027-07-24', end: '2027-07-25', kind: 'national', format: 'limited', place: 'F2F Tour, Montreal, QC', entry: 'open', notes: 'Top 8 get Pro Tour invites.', link: 'https://f2ftour.com/' },
+  { seedKey: 'spotlight-team-dc-2027', name: 'Magic Spotlight: Team Limited', start: '2027-08-14', end: '2027-08-15', kind: 'national', format: 'limited', place: 'SCG CON, Washington, DC', entry: 'open', notes: 'Three-player teams. Top 4 teams get Pro Tour invites.' },
+  { seedKey: 'spotlight-zhalfir-dfw-2027', name: 'Magic Spotlight: Zhalfir', start: '2027-10-23', end: '2027-10-24', kind: 'national', format: 'pioneer', place: 'SCG CON, Dallas–Fort Worth, TX', entry: 'open', notes: 'Top 8 get Pro Tour invites.' },
+  // Invitation only: Pro Tours, Limited Championship, Worlds.
+  { seedKey: 'pt-nauctis-2027', name: 'Pro Tour Nauctis', start: '2027-02-26', end: '2027-02-28', kind: 'national', format: 'modern', place: 'MagicCon, Detroit, MI', entry: 'invite', notes: 'Modern and Nauctis draft.' },
+  { seedKey: 'pt-tokyo-2027', name: 'Pro Tour Tokyo', start: '2027-05-14', end: '2027-05-16', kind: 'national', format: 'standard', place: 'MagicCon, Tokyo, Japan', entry: 'invite', notes: 'Standard and draft. Invites come from the January–February Standard RCs.' },
+  { seedKey: 'limited-championship-2027', name: 'Limited Championship', start: '2027-06-18', end: '2027-06-20', kind: 'national', format: 'limited', place: 'Minneapolis, MN', entry: 'invite', notes: '' },
+  { seedKey: 'pt-las-vegas-2027', name: 'Pro Tour Las Vegas', start: '2027-08-27', end: '2027-08-29', kind: 'national', format: 'standard', place: 'Las Vegas, NV', entry: 'invite', notes: 'Standard and draft.' },
+  { seedKey: 'worlds-2027', name: 'World Championship', start: '2027-12-03', end: '2027-12-05', kind: 'national', format: 'standard', place: 'Amsterdam, Netherlands', entry: 'invite', notes: 'Standard and draft.' },
 ];
+
+/** The seeded fields of an event, as a string, to tell whether anyone has edited it since. */
+export const SEED_FIELDS = ['name', 'start', 'end', 'time', 'kind', 'format', 'place', 'entry', 'link', 'notes'] as const;
+export const seedHash = (e: Partial<TourEvent>) => JSON.stringify(SEED_FIELDS.map((k) => e[k] ?? ''));
