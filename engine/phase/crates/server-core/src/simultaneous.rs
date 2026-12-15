@@ -17,8 +17,9 @@ use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 
 use engine::types::game_state::{
-    GameState, MulliganDecisionEntry, MulliganDecisionPhase, MulliganDeclaration,
-    MulliganDeclarationKind, PendingMulliganAction, SideboardPendingEntry, WaitingFor,
+    GameState, MulliganBottomEntry, MulliganDecisionEntry, MulliganDecisionPhase,
+    MulliganDeclaration, MulliganDeclarationKind, PendingMulliganAction, SideboardPendingEntry,
+    WaitingFor,
 };
 use engine::types::player::PlayerId;
 
@@ -80,7 +81,10 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
                 2u8.hash(&mut h);
                 mulligan_count.hash(&mut h);
                 free_reveals_taken.hash(&mut h);
-                matches!(kind, MulliganDeclarationKind::FreeReveal).hash(&mut h);
+                match kind {
+                    MulliganDeclarationKind::Regular => 0u8.hash(&mut h),
+                    MulliganDeclarationKind::FreeReveal => 1u8.hash(&mut h),
+                }
             }
             hash_hand(state, player, &mut h);
         }
@@ -89,7 +93,7 @@ pub fn decision_fingerprint(state: &GameState, player: PlayerId) -> Option<u64> 
             pending
                 .iter()
                 .find(|e| e.player == player)
-                .map(|e| e.count)
+                .map(|MulliganBottomEntry { player: _, count }| count)
                 .hash(&mut h);
             hash_hand(state, player, &mut h);
         }
