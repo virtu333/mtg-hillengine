@@ -706,7 +706,7 @@ impl GameSession {
     /// the same decision now (`simultaneous`).
     pub fn decision_unchanged_since(&self, player: PlayerId, expected: u64) -> bool {
         self.simultaneous
-            .unchanged_since(&self.state, player, expected)
+            .unchanged_since(&self.state, player, expected, self.state_revision)
     }
 
     pub fn ai_driver_fault(&self) -> Option<&AiDriverFault> {
@@ -14228,5 +14228,59 @@ mod tests {
         };
         session.advance_state_revision();
         assert!(!session.decision_unchanged_since(PlayerId(0), kept));
+    }
+
+    /// A Bo3 boarding window walked through real actions, each followed by
+    /// the revision bump the server makes. An answer sent before the player
+    /// changed their mind and changed it back is out of date, though the
+    /// decision in front of them looks the same again.
+    #[test]
+    fn answers_from_before_a_changed_mind_are_out_of_date_while_boarding() {
+        use engine::types::match_config::{DeckCardCount, MatchType};
+
+        let (mgr, code, host, guest) = setup_two_player_game();
+        let mut session = mgr.try_session(&code).unwrap();
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        session.state = scenario.build().state().clone();
+        seed_deck_pools(&mut session);
+        session.state.match_config.match_type = MatchType::Bo3;
+        bind_fresh_interaction_session(&mut session.state, &code);
+
+        let act = |session: &mut GameSession, token: &str, action: GameAction| {
+            session.handle_action(token, action).unwrap();
+            session.advance_state_revision()
+        };
+        let play = |play_first| GameAction::ChoosePlayDraw { play_first };
+        let keep = || GameAction::SubmitSideboard {
+            main: vec![DeckCardCount {
+                name: "Forest".into(),
+                count: 10,
+            }],
+            sideboard: vec![],
+        };
+        act(&mut session, &host, GameAction::Concede { player_id: P0 });
+        assert_eq!(
+            session.state.waiting_for.variant_name(),
+            "BetweenGamesSideboard"
+        );
+
+        // Play, Draw, Play: a Draw sent while the first Play showed is late.
+        let played = act(&mut session, &host, play(true));
+        act(&mut session, &host, play(false));
+        let replayed = act(&mut session, &host, play(true));
+        assert!(!session.decision_unchanged_since(P0, played));
+        assert!(session.decision_unchanged_since(P0, replayed));
+
+        // Ready, Withdraw, Ready, Withdraw: a Ready sent before the second
+        // round is late although the guest faces the same open board.
+        act(&mut session, &guest, keep());
+        let withdrawn = act(&mut session, &guest, GameAction::WithdrawSideboard);
+        act(&mut session, &guest, keep());
+        let withdrawn_again = act(&mut session, &guest, GameAction::WithdrawSideboard);
+        assert!(!session.decision_unchanged_since(P1, withdrawn));
+        assert!(session.decision_unchanged_since(P1, withdrawn_again));
+        // The guest's answers never touched the host's decision.
+        assert!(session.decision_unchanged_since(P0, replayed));
     }
 }

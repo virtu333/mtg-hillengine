@@ -174,16 +174,37 @@ impl DecisionHistory {
     }
 
     /// Whether an answer from `player` made against revision `expected` may
-    /// apply to `state`: only when their decision then is the one they face now.
-    pub fn unchanged_since(&self, state: &GameState, player: PlayerId, expected: u64) -> bool {
+    /// apply to `state` at revision `current`: only when every revision from
+    /// `expected` through `current` is recorded and shows them the decision
+    /// they face now. Comparing only the two ends would let a delayed answer
+    /// through after the player changed their mind and changed it back
+    /// (Ready, Withdraw, then an old Ready; Play, Draw, Play, then an old Draw).
+    pub fn unchanged_since(
+        &self,
+        state: &GameState,
+        player: PlayerId,
+        expected: u64,
+        current: u64,
+    ) -> bool {
         let Some(now) = decision_fingerprint(state, player) else {
             return false;
         };
-        self.seen
-            .iter()
-            .find(|(r, _)| *r == expected)
-            .and_then(|(_, marks)| marks.iter().find(|(p, _)| *p == player))
-            .is_some_and(|(_, then)| *then == now)
+        if expected > current {
+            return false;
+        }
+        let mut recorded: u64 = 0;
+        for (revision, marks) in &self.seen {
+            if *revision < expected || *revision > current {
+                continue;
+            }
+            match marks.iter().find(|(p, _)| *p == player) {
+                Some((_, then)) if *then == now => recorded += 1,
+                _ => return false,
+            }
+        }
+        // Revisions are recorded once each, so a full count means none in
+        // the span is missing.
+        recorded == current - expected + 1
     }
 }
 
@@ -227,7 +248,7 @@ mod tests {
         // Player 0 keeps: revision 6, player 1's decision is untouched.
         mulligans(&mut state, &[(p1, 0)]);
         history.observe(&state, 6);
-        assert!(history.unchanged_since(&state, p1, 5));
+        assert!(history.unchanged_since(&state, p1, 5, 6));
     }
 
     #[test]
@@ -243,8 +264,8 @@ mod tests {
         deal(&mut state, p0, 300);
         mulligans(&mut state, &[(p0, 1)]);
         history.observe(&state, 6);
-        assert!(!history.unchanged_since(&state, p0, 5));
-        assert!(history.unchanged_since(&state, p0, 6));
+        assert!(!history.unchanged_since(&state, p0, 5, 6));
+        assert!(history.unchanged_since(&state, p0, 6, 6));
     }
 
     #[test]
@@ -255,11 +276,12 @@ mod tests {
         mulligans(&mut state, &[(p0, 0)]);
         let mut history = DecisionHistory::default();
         history.observe(&state, 5);
-        assert!(!history.unchanged_since(&state, p0, 4));
+        assert!(!history.unchanged_since(&state, p0, 4, 5));
+        assert!(!history.unchanged_since(&state, p0, 6, 5));
 
         state.waiting_for = WaitingFor::Priority { player: p0 };
         history.observe(&state, 6);
-        assert!(!history.unchanged_since(&state, p0, 5));
+        assert!(!history.unchanged_since(&state, p0, 5, 6));
     }
 
     #[test]
@@ -287,7 +309,7 @@ mod tests {
             kind: MulliganDeclarationKind::Regular,
         });
         history.observe(&state, 6);
-        assert!(history.unchanged_since(&state, p0, 5));
+        assert!(history.unchanged_since(&state, p0, 5, 6));
     }
 
     #[test]
@@ -327,7 +349,79 @@ mod tests {
 
         state.deck_pools = vec![pool("Swamp")];
         history.observe(&state, 6);
-        assert!(!history.unchanged_since(&state, p0, 5));
-        assert!(history.unchanged_since(&state, p0, 6));
+        assert!(!history.unchanged_since(&state, p0, 5, 6));
+        assert!(history.unchanged_since(&state, p0, 6, 6));
+    }
+
+    fn boarding(state: &mut GameState, chooser: Option<PlayerId>) {
+        state.waiting_for = WaitingFor::BetweenGamesSideboard {
+            pending: vec![
+                SideboardPendingEntry {
+                    player: PlayerId(0),
+                    min_main_deck_size: 60,
+                    max_sideboard_size: Some(15),
+                },
+                SideboardPendingEntry {
+                    player: PlayerId(1),
+                    min_main_deck_size: 60,
+                    max_sideboard_size: Some(15),
+                },
+            ],
+            game_number: 2,
+            score: Default::default(),
+            play_draw_chooser: chooser,
+        };
+    }
+
+    #[test]
+    fn a_delayed_ready_after_a_withdraw_is_stale() {
+        let p0 = PlayerId(0);
+        let mut state = GameState::new_two_player(7);
+        boarding(&mut state, None);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+
+        // Ready at 5 applies (6), Withdraw at 6 applies (7): the player faces
+        // the same open board as at 5, but a Ready sent at 5 is out of date.
+        state.sideboard_submitted.push(p0);
+        history.observe(&state, 6);
+        state.sideboard_submitted.clear();
+        history.observe(&state, 7);
+        assert!(!history.unchanged_since(&state, p0, 5, 7));
+        assert!(history.unchanged_since(&state, p0, 7, 7));
+    }
+
+    #[test]
+    fn a_delayed_draw_does_not_override_a_final_play() {
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let mut state = GameState::new_two_player(7);
+        boarding(&mut state, Some(p0));
+        state.next_game_play_first = Some(true);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+
+        // Draw (6), then Play again (7): a Draw sent at 5 must not land now.
+        state.next_game_play_first = Some(false);
+        history.observe(&state, 6);
+        state.next_game_play_first = Some(true);
+        history.observe(&state, 7);
+        assert!(!history.unchanged_since(&state, p0, 5, 7));
+
+        // The other player's Ready in between never makes p0's answer stale.
+        state.sideboard_submitted.push(p1);
+        history.observe(&state, 8);
+        assert!(history.unchanged_since(&state, p0, 7, 8));
+    }
+
+    #[test]
+    fn a_revision_missing_from_the_span_keeps_the_guard_strict() {
+        let p0 = PlayerId(0);
+        let mut state = GameState::new_two_player(7);
+        boarding(&mut state, None);
+        let mut history = DecisionHistory::default();
+        history.observe(&state, 5);
+        history.observe(&state, 7);
+        assert!(!history.unchanged_since(&state, p0, 5, 7));
+        assert!(history.unchanged_since(&state, p0, 7, 7));
     }
 }
