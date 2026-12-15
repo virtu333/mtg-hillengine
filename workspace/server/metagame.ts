@@ -25,6 +25,8 @@ const RETRY = 5 * 60_000;
 const EVENTS_SHOWN = 6;
 /** Team-added events and reads count toward names for this long. */
 const OTHER_DAYS = 120;
+/** The Deck names badge counts unmatched names with at least this share. */
+const BADGE_SHARE = 0.01;
 
 const fail = (status: number, msg: string) => new AuthError(status, msg);
 const bad = (msg: string) => fail(400, msg);
@@ -177,7 +179,8 @@ export function mountMetagame(app: Hono, ctx: Ctx) {
       challenge: challenge ? { name: challenge.event.name, date: challenge.event.date, players: challenge.event.players, lists: challenge.field!.reduce((n, r) => n + r.count, 0) } : null,
       rows: built.rows,
       other: built.otherShare,
-      unmatched: built.unmatched.length,
+      /** Names worth a teammate's time: 1% or more on their site. The Deck names page lists them all. */
+      unmatched: built.unmatched.filter((u) => u.share >= BADGE_SHARE).length,
       events,
       reads: numbers.filter((n) => n.kind === 'read').slice(0, 8),
     });

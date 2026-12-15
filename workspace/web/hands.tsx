@@ -146,7 +146,6 @@ function DeckNotes({ deckId, notes, editing, setEditing, onSaved }: { deckId: st
 interface DealDeck { cards: string[]; plan: { ins: Entry[]; outs: Entry[] } | null }
 
 function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionView; cards: Cards; opponents: string[]; knownTags: string[]; onSaved: () => void; extra: React.ReactNode }) {
-  const toast = useToast();
   const [opp, setOpp] = useState('unknown');
   const [side, setSide] = useState<Side>('play');
   const [game, setGame] = useState<1 | 2>(1);
@@ -157,7 +156,7 @@ function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionVi
   const [saved, setSaved] = useState<Hand | null>(null);
   const [busy, setBusy] = useState(false);
   const deck = deal.data?.cards;
-  const fresh = () => { setSaved(null); setBottoming(false); setBottom([]); setSeen(deck && deck.length >= 7 ? [dealSeven(deck, random)] : []); };
+  const fresh = () => { setSaveError(''); setSaved(null); setBottoming(false); setBottom([]); setSeen(deck && deck.length >= 7 ? [dealSeven(deck, random)] : []); };
   // A new deck (another version, or another plan after sideboarding) starts a new hand.
   const deckKey = deck?.join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,12 +165,13 @@ function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionVi
   const mulls = seen.length - 1;
   const seven = seen.at(-1) ?? [];
   const lands = seven.filter(isLandIn(cards)).length;
+  const [saveError, setSaveError] = useState('');
   const save = async (bottomNames: string[]) => {
-    setBusy(true);
+    setBusy(true); setSaveError('');
     try {
       const h = await api<Hand>('/hands', { body: { versionId: v.id, opponent: opp, side, game, mulligans: 0, seen, kept: true, bottom: bottomNames, source: 'dealt' } });
       setSaved(h); setBottoming(false); onSaved();
-    } catch (e: any) { toast(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setSaveError(e.message); } finally { setBusy(false); }
   };
   const keep = () => (mulls ? setBottoming(true) : save([]));
   const mulligan = () => { if (deck && mulls < MAX_MULLIGANS) setSeen([...seen, dealSeven(deck, random)]); };
@@ -210,6 +210,7 @@ function Deal({ v, cards, opponents, knownTags, onSaved, extra }: { v: VersionVi
               <button className="btn primary" disabled={busy || bottom.length !== mulls} onClick={() => save(bottom.map((i) => seven[i]))}>Done</button>
             </div>
           )}
+          {!saved && saveError && <div className="bad small" role="alert">{saveError} Your hand is still here.</div>}
           {saved && <HandPanel key={saved.id} hand={saved} cards={cards} knownTags={knownTags} onChange={(h) => { setSaved(h); onSaved(); }} onDelete={() => { onSaved(); fresh(); }} next={fresh} />}
         </>
       )}
@@ -277,7 +278,7 @@ function HandPanel({ hand, cards, knownTags, onChange, onDelete, next }: { hand:
 
 // ---------- all hands ----------
 
-const SOURCES: [Hand['source'], string][] = [['dealt', 'Dealt here'], ['added', 'Added from games']];
+const SOURCES: [Hand['source'], string][] = [['dealt', 'Dealt here'], ['added', 'Added from games'], ['game', 'Team games']];
 
 function AllHands({ hands, cards, knownTags, onChange, extra }: { hands: Hand[]; cards: Cards; knownTags: string[]; onChange: () => void; extra: React.ReactNode }) {
   const [opp, setOpp] = useState('any');
@@ -285,12 +286,14 @@ function AllHands({ hands, cards, knownTags, onChange, extra }: { hands: Hand[];
   const [who, setWho] = useState('any');
   const [tag, setTag] = useState('any');
   const [srcs, setSrcs] = useState<Hand['source'][]>(['dealt', 'added', 'game']);
+  const [laterOnly, setLaterOnly] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const key = (o: string) => (!o.trim() || o.trim().toLowerCase() === 'unknown' ? 'unknown' : o.trim().toLowerCase());
   const opps = [...new Map(hands.map((h) => [key(h.opponent), h.opponent])).entries()].sort(([a, x], [b, y]) => (a === 'unknown' ? 1 : 0) - (b === 'unknown' ? 1 : 0) || x.localeCompare(y));
   const players = [...new Set(hands.map((h) => h.player).filter(Boolean))] as string[];
   const tags = [...new Set(hands.flatMap((h) => h.tags))];
-  const shown = hands.filter((h) => (opp === 'any' || key(h.opponent) === opp) && (side === 'any' || h.side === side) && (who === 'any' || h.player === who) && (tag === 'any' || h.tags.includes(tag)) && srcs.includes(h.source));
+  const shown = hands.filter((h) => (opp === 'any' || key(h.opponent) === opp) && (side === 'any' || h.side === side) && (who === 'any' || h.player === who) && (tag === 'any' || h.tags.includes(tag)) && srcs.includes(h.source) && (!laterOnly || h.later));
+  const laterCount = hands.filter((h) => h.later).length;
   const stats = handStats(shown, isLandIn(cards));
   const openHand = hands.find((h) => h.id === open);
   if (!hands.length) return <><div className="bar" style={{ gap: 8 }}><div className="grow" />{extra}</div><div className="empty">No hands yet. Deal some, or add one from a game.</div></>;
@@ -319,6 +322,7 @@ function AllHands({ hands, cards, knownTags, onChange, extra }: { hands: Hand[];
       </div>
       <div className="bar" style={{ gap: 6 }}>
         {SOURCES.map(([s, label]) => <button key={s} type="button" className={`tag ${srcs.includes(s) ? 'on' : ''}`} aria-pressed={srcs.includes(s)} onClick={() => setSrcs(srcs.includes(s) ? srcs.filter((x) => x !== s) : [...srcs, s])}>{label}</button>)}
+        {(laterCount > 0 || laterOnly) && <button type="button" className={`tag ${laterOnly ? 'on' : ''}`} aria-pressed={laterOnly} onClick={() => setLaterOnly(!laterOnly)}>Notes later ({laterCount})</button>}
       </div>
       <div className="row" style={{ gap: 32, alignItems: 'flex-start' }}>
         <StatTable title="Lands in the seven" rows={stats.byLands} keptLabel="Kept" bars />
@@ -333,9 +337,9 @@ function AllHands({ hands, cards, knownTags, onChange, extra }: { hands: Hand[];
               <span className="bar" style={{ gap: 8, alignItems: 'baseline' }}>
                 <strong className={h.kept ? '' : 'warn'}>{h.kept ? `Kept ${keptSize(h)}` : `Mulliganed ${keptSize(h)}`}</strong>
                 <span>{whereLabel(h)}</span>
-                <span className="small muted">{[h.player, new Date(h.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), h.source === 'added' ? 'from a game' : '', h.won === undefined ? '' : h.won ? 'won' : 'lost'].filter(Boolean).join(' · ')}</span>
+                <span className="small muted">{[h.player, new Date(h.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), h.source === 'added' ? 'from a game' : h.source === 'game' ? 'team game' : '', h.won === undefined ? '' : h.won ? 'won' : 'lost'].filter(Boolean).join(' · ')}</span>
               </span>
-              {h.note && <span className="small">{h.note}</span>}
+              {h.note ? <span className="small">{h.note}</span> : h.later && <span className="small warn">Notes later</span>}
               {(h.tags.length > 0 || h.inGuide || !!h.answers?.length) && (
                 <span className="small muted">{[h.tags.join(', '), h.inGuide ? 'In the guide' : '', h.answers?.length ? `Team: ${h.answers.filter((a) => a.kept).length} keep, ${h.answers.filter((a) => !a.kept).length} mulligan` : ''].filter(Boolean).join(' · ')}</span>
               )}

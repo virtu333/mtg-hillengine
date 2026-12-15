@@ -13,6 +13,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { startBackups } from './backups.ts';
 import { META_FORMATS, weeklyDue, type MetaRefresh } from './meta.ts';
 import type { Deck } from '../shared/model.ts';
+import type { CardGapFile } from '../shared/cardGaps.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = process.env.DATA_DIR ?? path.join(root, 'data');
@@ -24,9 +25,17 @@ const backupHours = Number(process.env.BACKUP_HOURS ?? 24);
 if (backupHours > 0) startBackups(store, { dir: process.env.BACKUP_DIR ?? path.join(dataDir, 'backups'), hours: backupHours, keep: Math.max(1, Number(process.env.BACKUP_KEEP ?? 14) || 14) });
 const cards = loadCards(process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json'));
 // Starting decks, added once. A failure here should not keep the workspace down.
-if (process.env.SEED_DECKS !== '0') {
-  try { seedDecks(store, cards, path.join(root, 'seed', 'standard-meta.json')); } catch (e) { console.error('Starting decks not loaded:', e); }
-}
+// Other formats' starting decks are added when an admin turns their games on, and on later starts
+// while they stay on (new lists in a manifest go in then).
+const seedFormat = (format: string) => {
+  if (process.env.SEED_DECKS === '0') return undefined;
+  try { return seedDecks(store, cards, path.join(root, 'seed', `${format}-meta.json`)); } catch (e) { console.error(`Starting decks (${format}) not loaded:`, e); return undefined; }
+};
+seedFormat('standard');
+for (const f of store.get<{ id: string; formats: string[] }>('settings', 'playFormats')?.formats ?? []) seedFormat(f);
+// Cards the game client may not play right (harness/card-trust/build_gaps.py).
+let cardGaps: Record<string, string> | undefined;
+try { cardGaps = (JSON.parse(readFileSync(path.join(root, 'seed', 'card-gaps.json'), 'utf8')) as CardGapFile).cards; } catch { console.warn('No card gap list: decks show no "may not work right" line.'); }
 const env = (k: string) => process.env[k]?.trim() || undefined;
 // The big North American events, added once each.
 try { const r = seedEvents(store); if (r.added.length || r.updated.length) console.log(`Events: added ${r.added.length}, updated ${r.updated.length}.`); } catch (e) { console.error('Events not seeded:', e); }
@@ -53,6 +62,7 @@ const app = createApp({
   // Blind review asks the Phase server to replay logs. Its PHASE_WORKSPACE_TOKEN is the team password.
   phase: { url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD') },
   meta: { seedUrls },
+  cardGaps, seedFormat,
   // Reading pasted event links and screenshots. Off without a key; spend limits are in the app.
   events: env('ANTHROPIC_API_KEY') ? { client: new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') }), model: env('EVENT_READER_MODEL') } : undefined,
 });

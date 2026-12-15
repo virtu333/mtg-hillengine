@@ -23,6 +23,7 @@ import {
   readFullTerminalResult,
 } from "../adapter/ws-adapter";
 import { audioManager } from "../audio/AudioManager";
+import { isTeamMode } from "../config/teamMode";
 import type { NativeAiSeat, WsAdapterEvent } from "../adapter/ws-adapter";
 import {
   ACTIVE_DECK_KEY,
@@ -116,7 +117,6 @@ import { useMultiplayerStore } from "../stores/multiplayerStore";
 import { fetchSpectatorTicket } from "../stores/teamProfile";
 import { teamProfileName } from "../stores/teamIdentity";
 import { rememberGameCode, seatBelongsTo } from "../components/teamtable/gameAddress";
-import { isTeamMode } from "../config/teamMode";
 import { useMultiplayerDraftStore, type DraftMatchPodReturn } from "../stores/multiplayerDraftStore";
 import { isCoherentUnresolvedDraftStage, matchPayload } from "../stores/draftStore";
 import {
@@ -159,8 +159,12 @@ function setupRandomAvatars(playerCount: number, seed: string, preservePlayerNam
   const names = new Map<number, string>();
   const playerAvatars = new Map<number, PlayerAvatarIdentity>();
   names.set(0, "You");
+  // A team deployment calls its bots "Bot": a bot named after a planeswalker
+  // ("Jace") reads like the Jace planeswalker it may have on the battlefield.
+  const botName = (playerId: number) =>
+    isTeamMode() ? (playerCount > 2 ? `Bot ${playerId}` : "Bot") : null;
   for (const [playerId, avatar] of avatars.entries()) {
-    if (playerId > 0) names.set(playerId, avatar.name);
+    if (playerId > 0) names.set(playerId, botName(playerId) ?? avatar.name);
     playerAvatars.set(playerId, { kind: "card", cardName: avatar.cardName });
   }
   useMultiplayerStore.setState(

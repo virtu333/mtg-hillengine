@@ -1,6 +1,6 @@
 import { cloneElement, createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { api } from './api.ts';
+import { api, isTransient } from './api.ts';
 
 /** Hash router: "#/decks/abc" -> ["decks", "abc"]. */
 export function useRoute(): string[] {
@@ -15,20 +15,69 @@ export function useRoute(): string[] {
 }
 export const go = (...parts: string[]) => { window.location.hash = '/' + parts.map(encodeURIComponent).join('/'); };
 
-/** Fetch on mount and when `deps` change. Returns data, error, and a reload function. */
+/**
+ * Loads that failed for a reason a retry may fix (a deploy, a dropped connection) and are waiting
+ * to try again. While any are, the page shows one line saying so, with a Retry.
+ */
+const retrying = new Map<number, () => void>();
+const retryListeners = new Set<() => void>();
+const setRetrying = (key: number, retry: (() => void) | null) => {
+  if (retry) retrying.set(key, retry); else if (!retrying.delete(key)) return;
+  retryListeners.forEach((l) => l());
+};
+let lastKey = 0;
+/** Waits between automatic retries: 2 s, 4 s, 8 s, then every 15 s. */
+const retryWait = (attempt: number) => Math.min(15_000, 2_000 * 2 ** attempt);
+
+/**
+ * Fetch on mount and when `deps` change. Returns data, error, and a reload function.
+ * While it reloads, `data` keeps the last answer. A failure a retry may fix (5xx, no answer)
+ * leaves `error` unset, keeps the last data, and tries again after a wait that starts only
+ * once the failed reply is in, so requests never pile up; <ConnectionLine> tells the user.
+ */
 export function useApi<T>(path: string | null, deps: unknown[] = []) {
   const [data, setData] = useState<T | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [n, setN] = useState(0);
+  const [key] = useState(() => ++lastKey);
+  const attempt = useRef(0);
   useEffect(() => {
-    if (!path) { setData(undefined); return; }
+    if (!path) { setData(undefined); setRetrying(key, null); return; }
     let live = true;
-    api<T>(path).then((d) => { if (live) { setData(d); setError(undefined); } }).catch((e) => live && setError(e.message));
-    return () => { live = false; };
+    let timer: number | undefined;
+    api<T>(path).then((d) => {
+      if (!live) return;
+      attempt.current = 0;
+      setData(d); setError(undefined); setRetrying(key, null);
+    }).catch((e) => {
+      if (!live) return;
+      if (!isTransient(e)) { attempt.current = 0; setError(e.message); setRetrying(key, null); return; }
+      const again = () => { window.clearTimeout(timer); setN((x) => x + 1); };
+      timer = window.setTimeout(again, retryWait(attempt.current++));
+      setRetrying(key, again);
+    });
+    return () => { live = false; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, n, ...deps]);
+  useEffect(() => () => setRetrying(key, null), [key]);
   const reload = useCallback(() => setN((x) => x + 1), []);
   return { data, error, reload, setData };
+}
+
+/** One line while loads are failing and being retried. */
+export function ConnectionLine() {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump((x) => x + 1);
+    retryListeners.add(on);
+    return () => { retryListeners.delete(on); };
+  }, []);
+  if (!retrying.size) return null;
+  return (
+    <div className="card conn-line" role="status">
+      Couldn't reach the workspace. Trying again… <button className="link" onClick={() => [...retrying.values()].forEach((r) => r())}>Retry now</button>
+    </div>
+  );
 }
 
 const ToastCtx = createContext<(msg: string) => void>(() => {});
@@ -45,7 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /** A dialog. `sheet` opens it from the bottom on a phone, for flows used at a tournament. */
-export function Modal({ title, onClose, children, sheet, wide }: { title: string; onClose: () => void; children: ReactNode; sheet?: boolean; wide?: boolean }) {
+export function Modal({ title, onClose, children, sheet, wide, aside }: { title: string; onClose: () => void; children: ReactNode; sheet?: boolean; wide?: boolean; aside?: ReactNode }) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', on);
@@ -55,7 +104,7 @@ export function Modal({ title, onClose, children, sheet, wide }: { title: string
   return createPortal(
     <div className={`modal-bg${sheet ? ' sheet' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="bar"><h2>{title}</h2><div className="grow" /><button className="btn ghost small" onClick={onClose} aria-label="Close">Close</button></div>
+        <div className="bar"><h2>{title}</h2>{aside}<div className="grow" /><button className="btn ghost small" onClick={onClose} aria-label="Close">Close</button></div>
         {children}
       </div>
     </div>,

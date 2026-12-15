@@ -7,12 +7,13 @@ import { LOSS_REASONS, MODE_INFO, type Game, type Match, type Session, type Sess
 import { Explainer, fmtDate, go, Hint, Modal, Term, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
 import { useMe } from '../auth.tsx';
+import { useFormat } from '../format.tsx';
 import type { DeckSummary, Player, Question, VersionRef } from '../types.ts';
 
-type SessionRow = Session & { matchCount: number; completeCount: number };
+type SessionRow = Session & { matchCount: number; completeCount: number; formats?: string[] };
 const MODE_OPTIONS: [SessionMode, string][] = [['counted', 'Counted'], ['controlled', 'Controlled test'], ['ladder', 'Leagues and ladder'], ['tournament', 'Tournament'], ['rehearsal', 'Rehearsal'], ['exploration', 'Practice (not counted)']];
 /** Matches as the session endpoint returns them, with deck names filled in. */
-type MatchRow = Match & { aDeckName: string; bDeckName: string };
+type MatchRow = Match & { aDeckName: string; bDeckName: string; canChange?: boolean };
 
 export function SessionsPage({ id, sub }: { id?: string; sub?: string }) {
   if (id === 'event' && sub) return <SessionList eventId={sub} />;
@@ -24,7 +25,10 @@ function SessionList({ eventId }: { eventId?: string }) {
   const all = useApi<SessionRow[]>('/sessions');
   const ev = useApi<{ event: TourEvent }>(eventId ? `/events/${eventId}` : null, [eventId]).data?.event;
   const win = ev && testingWindow(ev);
-  const data = eventId ? (ev && all.data?.filter((s) => s.date >= win!.from && s.date <= win!.to && (!s.format || s.format === ev.format))) : all.data;
+  const { format } = useFormat();
+  // A session shows under its own format; one made by hand, under each format it has matches in (an empty one, under every format).
+  const inFormat = (s: SessionRow, f: string) => (s.format ? s.format === f : !s.formats?.length || s.formats.includes(f));
+  const data = eventId ? (ev && all.data?.filter((s) => s.date >= win!.from && s.date <= win!.to && inFormat(s, ev.format))) : all.data?.filter((s) => inFormat(s, format));
   const reload = all.reload;
   const versions = useApi<VersionRef[]>('/versions');
   const [creating, setCreating] = useState(false);
@@ -151,11 +155,11 @@ function SessionView({ id }: { id: string }) {
                       return <td key={i}>{g ? <>{g.winner === 'a' ? 'W' : g.winner === 'b' ? 'L' : 'D'} <span className="muted small">{g.aOnPlay ? 'play' : 'draw'}</span>{g.lossReason && <div className="small muted">{g.lossReason}</div>}</> : ''}</td>;
                     })}
                     <td><strong className={r === 'a' ? 'good' : r === 'b' ? 'warn' : ''}>{a}–{b}</strong>{!m.complete && <div className="small muted">playing</div>}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{m.canChange !== false && <>
                       <button className="link small" onClick={() => setAdding(m)}>Edit</button>{' · '}
                       <Hint tip={m.modeOverride ? 'Put this match back into win rates.' : 'Keep this match, but leave it out of win rates.'}><button className="link small" onClick={() => exclude(m)}>{m.modeOverride ? 'Count' : "Don't count"}</button></Hint>{' · '}
                       <button className="link small" style={{ color: 'var(--bad)' }} onClick={() => remove(m)}>Delete</button>
-                    </td>
+                    </>}</td>
                   </tr>
                 );
               })}

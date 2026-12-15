@@ -7,6 +7,7 @@ import { ImportModal } from './Decks.tsx';
 import { shrink } from './Events.tsx';
 import { parseNumbers, SITE_LABEL, type MetaNumbers, type MetaRow, type NameMatch, type NameSite, type NumberKind, type NumberRow, type Opponent, type Rate, type Unmatched } from '../../shared/metagame.ts';
 import type { DeckSummary } from '../types.ts';
+import { useFormat as useNavFormat } from '../format.tsx';
 
 const FORMAT_KEY = 'cw.meta.format';
 const FORMATS = [['standard', 'Standard'], ['pioneer', 'Pioneer'], ['modern', 'Modern']] as const;
@@ -35,9 +36,17 @@ const span = (w: { from: string; to: string }) => {
   return a.split(' ')[0] === b.split(' ')[0] ? `${a}–${b.split(' ')[1]}` : `${a} – ${b}`;
 };
 
+/**
+ * The page's format. Its own picker covers every format with meta numbers; once the nav's format
+ * switch is showing, the two move together for the formats the switch has.
+ */
 function useFormat(): [string, (f: string) => void] {
+  const nav = useNavFormat();
+  const switching = nav.formats.length > 1;
   const [f, setF] = useState(() => { try { return localStorage.getItem(FORMAT_KEY) || 'standard'; } catch { return 'standard'; } });
-  return [f, (x) => { try { localStorage.setItem(FORMAT_KEY, x); } catch { /* storage blocked */ } setF(x); }];
+  const set = (x: string) => { try { localStorage.setItem(FORMAT_KEY, x); } catch { /* storage blocked */ } setF(x); };
+  useEffect(() => { if (switching) set(nav.format); }, [switching, nav.format]);
+  return [f, (x) => { set(x); if (switching && nav.formats.includes(x)) nav.setFormat(x); }];
 }
 
 export function MetagamePage({ id }: { id?: string }) {
