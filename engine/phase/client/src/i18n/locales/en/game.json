@@ -760,7 +760,13 @@
     "castFromZone": "Cast from {{zone}}: {{name}}",
     "activateFromZone": "Activate from {{zone}}: {{name}}",
     "viewCount": "View {{count}}",
-    "castableCount": "{{zone}} — {{count}} castable"
+    "castableCount": "{{zone}} — {{count}} castable",
+    "noVisibleCards": "None of these cards are visible to you",
+    "libraryTop": "Top",
+    "libraryFromTop_ordinal_one": "{{count}}st from top",
+    "libraryFromTop_ordinal_two": "{{count}}nd from top",
+    "libraryFromTop_ordinal_few": "{{count}}rd from top",
+    "libraryFromTop_ordinal_other": "{{count}}th from top"
   },
   "mana": {
     "free": "Free",
@@ -967,6 +973,8 @@
   },
   "targeting": {
     "choosePermanentToCopy": "Choose a permanent to copy",
+    "chooseGraveyardCardToCopy": "Choose a card in a graveyard to copy",
+    "chooseCardToCopy": "Choose a card to copy",
     "retargetCopySlot": "Retarget copy: slot {{current}} of {{total}}",
     "chooseTargetForCopySlot": "Choose target for copy: slot {{current}} of {{total}}",
     "chooseNewTargetForCopy": "Choose new target for copy",
@@ -1429,6 +1437,8 @@
     },
     "unlessPayment": {
       "defaultEffect": "Counter Unless You Pay",
+      "counterTitle": "{{source}}: pay, or {{target}} is countered",
+      "theSpell": "the spell",
       "defaultChooseCost": "Choose a cost",
       "title": "{{effect}} Unless You Pay",
       "titleChooseOne": "{{effect}} Unless You Pay One",
@@ -1603,7 +1613,8 @@
       "exileCount": "Exile ({{selected}}/{{count}})",
       "discardCount": "Discard ({{selected}}/{{count}})",
       "collectCount": "Collect ({{total}}/{{minimum}})",
-      "labelCount": "{{label}} ({{selected}}/{{count}})"
+      "labelCount": "{{label}} ({{selected}}/{{count}})",
+      "continue": "Continue"
     },
     "ringBearer": {
       "title": "Choose Ring-bearer",
@@ -1642,7 +1653,13 @@
       "badgeTop": "Top {{order}}",
       "badgeBottom": "Bottom",
       "hintSplit": "Drag to reorder · green cards go on top (leftmost is topmost), grey cards go on the bottom",
-      "hintSplitOrderOnly": "Drag or use the arrow buttons to reorder within each pile · another player chose which cards go on top"
+      "hintSplitOrderOnly": "Drag or use the arrow buttons to reorder within each pile · another player chose which cards go on top",
+      "destinationExile": "into exile",
+      "destinationGraveyard": "into the graveyard",
+      "subtitleExactStay_one": "Select {{count}} card",
+      "subtitleExactStay_other": "Select {{count}} cards",
+      "subtitleUpToStay_one": "Select up to {{count}} card",
+      "subtitleUpToStay_other": "Select up to {{count}} cards"
     },
     "reorder": {
       "moveEarlier": "Move {{card}} at position {{position}} earlier",
@@ -1659,7 +1676,30 @@
       "subtitleReveal": "Choose a card to reveal, or decline",
       "subtitleRevealAnyNumber": "Choose any number of cards to reveal",
       "subtitleChoose": "Choose a card",
-      "subtitleChooseCount": "Choose {{count}} cards"
+      "subtitleChooseCount": "Choose {{count}} cards",
+      "titleHand": "{{player}}'s hand",
+      "titleYourHand": "Your hand",
+      "sourceFallback": "This effect",
+      "onlyYouSee": " · Only you see these cards",
+      "subtitleNoneEligible": "{{source}}: no card can be chosen",
+      "subtitleMust_choose_one": "{{source}}: choose a card",
+      "subtitleMust_choose_other": "{{source}}: choose {{count}} cards",
+      "subtitleMust_discard_one": "{{source}}: choose a card to discard",
+      "subtitleMust_discard_other": "{{source}}: choose {{count}} cards to discard",
+      "subtitleMust_exile_one": "{{source}}: choose a card to exile",
+      "subtitleMust_exile_other": "{{source}}: choose {{count}} cards to exile",
+      "subtitleMay_choose_one": "{{source}}: you may choose a card",
+      "subtitleMay_choose_other": "{{source}}: you may choose {{count}} cards",
+      "subtitleMay_discard_one": "{{source}}: you may choose a card to discard",
+      "subtitleMay_discard_other": "{{source}}: you may choose {{count}} cards to discard",
+      "subtitleMay_exile_one": "{{source}}: you may choose a card to exile",
+      "subtitleMay_exile_other": "{{source}}: you may choose {{count}} cards to exile",
+      "confirm_discard": "Discard {{name}}",
+      "confirm_exile": "Exile {{name}}",
+      "confirmEmpty_discard": "Discard",
+      "confirmEmpty_exile": "Exile",
+      "notEligible": "Can't be chosen",
+      "unseenCard": "A card you haven't seen"
     },
     "search": {
       "title": "Search Library",
@@ -1698,7 +1738,11 @@
     "outsideGame": {
       "title": "Choose From Sideboard",
       "subtitleExact": "Choose {{count}}",
-      "subtitleUpTo": "Choose up to {{count}}"
+      "subtitleUpTo": "Choose up to {{count}}",
+      "revealTitle": "Reveal From Sideboard",
+      "revealSubtitle": "Reveal {{count}} with different names",
+      "opponentPickTitle": "Choose the Card They Get",
+      "opponentPickSubtitle": "The other card stays in their sideboard"
     },
     "chooseFromZone": {
       "title": "Choose Cards",
@@ -1902,6 +1946,18 @@
       "subtitle_one": "Exile {{count}} material to craft",
       "subtitle_other": "Exile {{count}} materials to craft",
       "subtitleRange": "Exile {{min}} to {{count}} materials to craft"
+    },
+    "exileAggregate": {
+      "title": "Exile cards",
+      "titleGraveyard": "Exile cards from your graveyard",
+      "subtitleCardTypes": "Exile cards with {{value}} or more card types among them",
+      "subtitleTotal": "Exile cards with a total of {{value}} or more",
+      "cardTypes": "{{count}} of {{value}} card types",
+      "total": "{{total}} of {{value}}"
+    },
+    "unknownCost": {
+      "title": "Can't pay this cost here",
+      "subtitle": "This cost ({{kind}}) has no picker yet. Cancel to take the spell back."
     },
     "exilePermanent": {
       "title": "Exile a permanent",

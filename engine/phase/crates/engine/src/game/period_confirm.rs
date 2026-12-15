@@ -5636,6 +5636,7 @@ mod tests {
             decline_runs_continuation: false,
             cardinality,
             pending_mana_ability: None,
+            hand_choice: None,
         };
         state
     }

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { cloneElement, createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { api } from './api.ts';
 
 /** Hash router: "#/decks/abc" -> ["decks", "abc"]. */
@@ -80,5 +80,105 @@ export function Explainer({ title, children }: { title: string; children: ReactN
       <div style={{ fontSize: 16, fontWeight: 500 }}>{title}</div>
       <div className="muted" style={{ lineHeight: 1.55, maxWidth: 560 }}>{children}</div>
     </div>
+  );
+}
+
+type Place = 'below' | 'right';
+interface TipState { text: string; x: number; y: number; place: Place }
+const TipCtx = createContext<(t: TipState | null) => void>(() => {});
+
+/** One floating tip for the whole app, drawn above modals. */
+export function TipProvider({ children }: { children: ReactNode }) {
+  const [tip, setTip] = useState<TipState | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!tip || !ref.current) { setPos(null); return; }
+    const w = ref.current.offsetWidth, h = ref.current.offsetHeight;
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    let left = tip.x, top = tip.y;
+    if (tip.place === 'below') left = Math.min(Math.max(8, tip.x - 12), vw - w - 8);
+    else top = tip.y - h / 2;
+    if (top + h > vh - 8) top = Math.max(8, vh - h - 8);
+    setPos({ left, top });
+  }, [tip]);
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(null);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => { window.removeEventListener('scroll', hide, true); window.removeEventListener('resize', hide); };
+  }, [tip]);
+  return (
+    <TipCtx.Provider value={setTip}>
+      {children}
+      {tip && <div ref={ref} className="tip" role="tooltip" id="tip" style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}>{tip.text}</div>}
+    </TipCtx.Provider>
+  );
+}
+
+/**
+ * Handlers that show `text` while the element is hovered or keyboard-focused.
+ * Spread them on any element: a button, a link, a select.
+ */
+export function useHint(text: string | undefined, { place = 'below', delay = 150 }: { place?: Place; delay?: number } = {}) {
+  const set = useContext(TipCtx);
+  const timer = useRef<number | undefined>(undefined);
+  const shown = useRef(false);
+  const show = useCallback((el: Element) => {
+    if (!text) return;
+    const r = el.getBoundingClientRect();
+    set(place === 'right' ? { text, x: r.right + 10, y: r.top + r.height / 2, place } : { text, x: r.left, y: r.bottom + 6, place });
+    shown.current = true;
+  }, [text, place, set]);
+  const hide = useCallback(() => {
+    window.clearTimeout(timer.current);
+    if (shown.current) { set(null); shown.current = false; }
+  }, [set]);
+  useEffect(() => hide, [hide]);
+  return {
+    show, hide, shown,
+    props: {
+      onPointerEnter: (e: RPointerEvent) => {
+        if (e.pointerType !== 'mouse') return;
+        const el = e.currentTarget;
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => show(el), delay);
+      },
+      onPointerLeave: (e: RPointerEvent) => { if (e.pointerType === 'mouse') hide(); },
+      onFocus: (e: FocusEvent) => { if (e.currentTarget.matches(':focus-visible')) show(e.currentTarget); },
+      onBlur: hide,
+      onKeyDown: (e: RKeyboardEvent) => { if (!shown.current) return; if (e.key === 'Escape') e.stopPropagation(); hide(); },
+    },
+  };
+}
+
+/** Hover or keyboard focus on the child (a button, a select) shows `tip`. The child's own pointer, focus and key handlers are replaced. */
+export function Hint({ tip, children }: { tip?: string; children: ReactElement<Record<string, unknown>> }) {
+  const { props } = useHint(tip);
+  return tip ? cloneElement(children, props) : children;
+}
+
+/** A word with a one-line explanation: dotted underline, shown on hover, focus or tap. */
+export function Term({ tip, children }: { tip: string; children: ReactNode }) {
+  const { show, hide, shown, props } = useHint(tip, { delay: 80 });
+  const ref = useRef<HTMLButtonElement>(null);
+  const pointer = useRef('mouse');
+  // A tap shows the tip until the next tap anywhere.
+  useEffect(() => {
+    const away = (e: PointerEvent) => { if (shown.current && e.pointerType !== 'mouse' && !ref.current?.contains(e.target as Node)) hide(); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [hide, shown]);
+  return (
+    <button ref={ref} type="button" className="term" {...props}
+      onPointerDown={(e) => { pointer.current = e.pointerType; }}
+      onClick={(e) => {
+        // Inside a label or a clickable row, the tap is for the tip only.
+        e.preventDefault(); e.stopPropagation();
+        if (pointer.current !== 'mouse' && shown.current) hide(); else show(e.currentTarget);
+      }}>
+      {children}<span className="sr-only">: {tip}</span>
+    </button>
   );
 }

@@ -1400,7 +1400,8 @@ fn redundancy_static_mode(modification: &ContinuousModification) -> Option<&Stat
         | ContinuousModification::RemoveSupertype { .. }
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
-        | ContinuousModification::RemoveManaCost => None,
+        | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter => None,
     }
 }
 

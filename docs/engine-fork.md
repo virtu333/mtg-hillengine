@@ -95,7 +95,8 @@ sideboarded, and the full `GameRecord`), game wins, and the match end.
 **Workspace mapping.** `antikythera_match::ingest::to_workspace` turns a
 match record into the body of the workspace's `POST /api/ingest/match`:
 engine `antikythera` with version `<engine>+cards.<hash prefix>`, a record
-id hashed from the match seed, decks, pilots and format, the registered 75 per seat, and
+id hashed from the match seed, decks, pilots and match length, the format
+(`--format`, default `standard`), the registered 75 per seat, and
 per game the seat on the play, the winner (null for a draw or the
 decision limit), turns, seed and end reason. An aborted match is sent as
 `complete: false` so it never counts. `aky match --workspace-out` writes
@@ -112,6 +113,16 @@ changes greedy games where such a spell comes up, so `aky sim --agent
 greedy` results can differ from upstream's; random-agent results don't.
 
 Measurements are in `harness/results/match-2026-12-13.txt`.
+
+**Condition counts stop early (2026-12-15).** `GameState::condition_now`
+counted every permanent matching a filter ("if you control a Forest",
+"two or more other lands") even when the answer was already settled.
+It now stops at the number the comparison needs. The filter has no side
+effects, so games are the same: every hillsim study digest on the
+development decks is unchanged, at one and four threads. It was the
+costliest part of the legal-move check in hillsim's lookaheads (about a
+fifth of game time before, a twelfth after). A one-function patch;
+upstream can take it as is.
 
 ## Not done
 

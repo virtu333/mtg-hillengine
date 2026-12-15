@@ -1,16 +1,20 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { GameObject, ManaType, ManaUnit, ObjectId, PlayerId } from "../../adapter/types.ts";
+import { useAssist } from "../../config/assist.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
-import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
+import { useCanActForWaitingState, usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { getWaitingForObjectChoiceIds, getWaitingForPlayerChoiceIds } from "../../viewmodel/gameStateView.ts";
 import { usePlayerDesignations } from "../../hooks/usePlayerDesignations.ts";
-import { groupManaPoolUnits } from "../../viewmodel/manaPoolGroups.ts";
+import { knownCardsToDraw, knownLibraryTop } from "../../viewmodel/knownCards.ts";
+import { groupManaPoolUnits, manaGroupTooltip } from "../../viewmodel/manaPoolGroups.ts";
 import { ManaSymbol } from "../mana/ManaSymbol.tsx";
 import { descriptionOf } from "../zone/CommandZone.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { clickObject } from "./objectClick.ts";
+import { plateDelayedTriggers } from "./objectMarks.ts";
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
@@ -89,13 +93,14 @@ const SHARD: Record<ManaType, string> = { White: "W", Blue: "U", Black: "B", Red
  * only be spent on some things gets a dotted ring; hover says what on.
  */
 function FloatingMana({ playerId }: { playerId: PlayerId }) {
+  const { t } = useTranslation("game");
   const units = useGameStore((s) => s.gameState?.players[playerId]?.mana_pool.mana ?? NO_MANA);
   const groups = useMemo(() => groupManaPoolUnits(units), [units]);
   if (groups.length === 0) return null;
   return (
     <div className="tt-pool" aria-label="Floating mana">
       {groups.map((g, i) => (
-        <span key={i} className={g.special ? "tt-pool-g special" : "tt-pool-g"} title={g.special ? "Restricted mana" : undefined}>
+        <span key={i} className={g.special ? "tt-pool-g special" : "tt-pool-g"} title={manaGroupTooltip(t, g)}>
           <ManaSymbol shard={SHARD[g.color]} size="sm" />
           {g.pipIds.length > 1 && <b>{g.pipIds.length}</b>}
         </span>
@@ -135,10 +140,19 @@ function PlayerMarks({ playerId }: { playerId: PlayerId }) {
     () => new Set<ObjectId>(canAct ? getWaitingForObjectChoiceIds(waitingFor) : []),
     [canAct, waitingFor],
   );
+  const gameState = useGameStore((s) => s.gameState);
+  const waits = useMemo(() => plateDelayedTriggers(gameState, playerId), [gameState, playerId]);
 
-  if (marks.length === 0) return null;
+  if (marks.length === 0 && waits.length === 0) return null;
   return (
     <div className="tt-pmarks">
+      {/* CR 603.7: delayed triggers this player is waiting on, from cards no longer on the battlefield. */}
+      {waits.map((wait, index) => (
+        <span key={`wait-${index}`} className="tt-pwait" title={wait.text} aria-label={wait.text}>
+          <b>{wait.source_name}</b>
+          {wait.label}
+        </span>
+      ))}
       {marks.map(({ obj, label, text }) => (
         <button
           key={obj.id}
@@ -165,32 +179,69 @@ interface PilesProps {
   onView: (zone: ZoneName, playerId: PlayerId, launcher: HTMLButtonElement) => void;
 }
 
-/** Library count, graveyard (top card), and exile once anything is there. */
+/**
+ * Library count, graveyard (top card), and exile once anything is there. A
+ * library top you know (Mishra's Bauble, Courser of Kruphix) lies face up on
+ * the library; a dashed gold edge means only you see it. A pile holding a card
+ * you can choose right now (Ghost Vacuum's targets) is ringed.
+ */
 export function Piles({ playerId, whose, top, onView }: PilesProps) {
-  const library = useGameStore((s) => s.gameState?.players[playerId]?.library.length ?? 0);
-  const graveyard = useGameStore((s) => s.gameState?.players[playerId]?.graveyard);
-  const exile = useGameStore((s) => s.gameState?.exile);
-  const objects = useGameStore((s) => s.gameState?.objects);
-  const gy = graveyard ?? [];
-  const ex = (exile ?? []).filter((id) => objects?.[id]?.owner === playerId);
+  const gameState = useGameStore((s) => s.gameState);
+  const waitingFor = useGameStore((s) => s.waitingFor);
+  const canAct = useCanActForWaitingState();
+  const peek = useTableStore((s) => s.peek);
+  const unpeek = useTableStore((s) => s.unpeek);
+  const library = gameState?.players[playerId]?.library.length ?? 0;
+  const objects = gameState?.objects;
+  const gy = gameState?.players[playerId]?.graveyard ?? NO_OBJECTS;
+  const ex = useMemo(
+    () => (gameState?.exile ?? NO_OBJECTS).filter((id) => objects?.[id]?.owner === playerId),
+    [gameState?.exile, objects, playerId],
+  );
+  const { features } = useAssist();
+  const viewer = usePlayerId();
+  // A top only this viewer saw (Mishra's Bauble) stays on the pile when the
+  // match keeps known cards; a top revealed to everyone always shows.
+  const knownTop = useMemo(() => {
+    const top = knownLibraryTop(gameState, playerId, viewer);
+    return top && knownCardsToDraw([top], features.knownCards).length > 0 ? top : null;
+  }, [gameState, playerId, viewer, features.knownCards]);
+  const topObj = knownTop ? objects?.[knownTop.id] : undefined;
+  const choices = useMemo(
+    () => new Set<ObjectId>(canAct ? getWaitingForObjectChoiceIds(waitingFor) : []),
+    [canAct, waitingFor],
+  );
+  const gyChoices = gy.filter((id) => choices.has(id)).length;
+  const exChoices = ex.filter((id) => choices.has(id)).length;
   const gyTop = gy.length ? objects?.[gy[gy.length - 1]] : undefined;
   const exTop = ex.length ? objects?.[ex[ex.length - 1] as ObjectId] : undefined;
+  const topNote = knownTop?.shared
+    ? `Top of ${whose.toLowerCase()} library. Both players see it.`
+    : `Top of ${whose.toLowerCase()} library. Only you see it.`;
   return (
     <div className="tt-piles" style={{ top }}>
       <button
         type="button"
-        className="tt-lib"
+        className={topObj ? `tt-lib tt-lib-top${knownTop?.shared ? "" : " tt-private"}` : "tt-lib"}
         data-motion-anchor={`library:${playerId}`}
-        aria-label={`${whose} library, ${library} cards`}
+        data-known-top={topObj?.name}
+        aria-label={
+          topObj
+            ? `${whose} library, ${library} cards, ${topObj.name} on top${knownTop?.shared ? "" : ", only you see it"}`
+            : `${whose} library, ${library} cards`
+        }
         onClick={(e) => onView("library", playerId, e.currentTarget)}
+        onMouseEnter={topObj ? () => peek(topObj.id, [topNote]) : undefined}
+        onMouseLeave={topObj ? () => unpeek(topObj.id) : undefined}
       >
-        {library}
+        {topObj && <CardFace obj={topObj} />}
+        <span>{library}</span>
       </button>
       <button
         type="button"
-        className="tt-gy"
+        className={gyChoices > 0 ? "tt-gy tt-tgt" : "tt-gy"}
         data-motion-anchor={`graveyard:${playerId}`}
-        aria-label={`${whose} graveyard, ${gy.length} cards`}
+        aria-label={`${whose} graveyard, ${gy.length} cards${gyChoices > 0 ? `, ${gyChoices} you can choose` : ""}`}
         onClick={(e) => onView("graveyard", playerId, e.currentTarget)}
       >
         {gyTop && <CardFace obj={gyTop} />}
@@ -199,9 +250,9 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
       {ex.length > 0 && (
         <button
           type="button"
-          className="tt-gy tt-ex"
+          className={exChoices > 0 ? "tt-gy tt-ex tt-tgt" : "tt-gy tt-ex"}
           data-motion-anchor={`exile:${playerId}`}
-          aria-label={`${whose} exile, ${ex.length} cards`}
+          aria-label={`${whose} exile, ${ex.length} cards${exChoices > 0 ? `, ${exChoices} you can choose` : ""}`}
           onClick={(e) => onView("exile", playerId, e.currentTarget)}
         >
           {exTop && <CardFace obj={exTop} />}

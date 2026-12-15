@@ -30,7 +30,7 @@ use antikythera_core::card::{AbilityDef, Keyword};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
 use antikythera_core::engine::Engine;
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameResult, GameState, Target};
+use antikythera_core::state::{GameResult, GameState, Target, Zone};
 
 use crate::eval;
 use crate::policy::{Policy, Timing, timing};
@@ -446,6 +446,8 @@ impl Skilled {
             cands.push(Cand::Hold(pass));
             prefer.push(-0.5);
         }
+        #[cfg(test)]
+        tests::SEEN.with(|seen| *seen.borrow_mut() = cands.clone());
         let values = self.evaluate(engine, d, &cands, self.cfg.samples);
         let k = self.best(&values, &prefer);
         self.explain(state, d, "what to do", &cands, &values, &prefer, k);
@@ -517,49 +519,69 @@ impl Skilled {
         u32::try_from(lands[k].0).ok()
     }
 
-    /// A decision inside an action (a target, a mode, a yes or no): try
-    /// each option, or the likeliest few of many.
-    fn inner(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
-        let state = engine.state();
-        let liked = self.policy_pick(state, d);
+    /// The options of a decision inside an action that are worth trying:
+    /// the policy's pick first, then the others, or the likeliest few of
+    /// many.
+    fn inner_options(state: &GameState, d: &Decision, liked: usize) -> Vec<usize> {
         let n = d.options.len();
-        let mut idx: Vec<usize> = if n <= 6 {
-            (0..n).collect()
-        } else {
-            match d.kind {
-                DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => {
-                    let scores = Policy::target_scores(state, d, spell, index);
-                    let mut order: Vec<usize> = (0..n).collect();
-                    order.sort_by(|a, b| scores[*b].partial_cmp(&scores[*a]).unwrap_or(std::cmp::Ordering::Equal));
-                    order.truncate(5);
-                    if let Some(done) = d.options.iter().position(|c| *c == Choice::Done)
-                        && !order.contains(&done) {
-                            order.push(done);
-                        }
-                    order
-                }
-                _ => vec![0, 1, 2, n - 3, n - 2, n - 1],
-            }
-        };
-        // The policy's pick first, so it stands for the options like it.
-        idx.retain(|i| *i != liked as usize);
-        idx.insert(0, liked as usize);
-        // Options that read the same are one option, unless they are
-        // permanents of different players.
-        let mut seen: Vec<(String, Option<PlayerId>)> = Vec::new();
-        idx.retain(|i| {
-            let whose = match &d.options[*i] {
-                Choice::Target(Target::Object(id)) => state.objects.get(*id).map(|o| o.controller),
+        // Options that are the same thing are one option: the same words
+        // for permanents of one player in the same state. Two tokens of a
+        // name are one option; a tapped one and an untapped one, or one
+        // with a counter and one without, are two.
+        let mut seen: Vec<(String, Option<(PlayerId, String)>)> = Vec::new();
+        let mut distinct = |i: usize| {
+            let what = match &d.options[i] {
+                Choice::Target(Target::Object(id)) => state.objects.get(*id).map(|o| (o.controller, Self::shape(state, *id))),
                 _ => None,
             };
-            let key = (d.describe_option(*i, state), whose);
+            let key = (d.describe_option(i, state), what);
             if seen.contains(&key) {
                 false
             } else {
                 seen.push(key);
                 true
             }
-        });
+        };
+        // The policy's pick first, so it stands for the options like it.
+        let mut idx: Vec<usize> = vec![liked];
+        distinct(liked);
+        let done = d.options.iter().position(|c| *c == Choice::Done).filter(|i| *i != liked);
+        let (rest, most): (Vec<usize>, usize) = match d.kind {
+            _ if n <= 6 => ((0..n).collect(), n),
+            DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => {
+                // Of many targets, the pick and the ones the policy likes
+                // most, five targets in all, and declining where it is
+                // offered. Declining comes last unless it is the pick, so
+                // among options that score alike a target goes first.
+                let scores = Policy::target_scores(state, d, spell, index);
+                let mut order: Vec<usize> = (0..n).filter(|i| Some(*i) != done).collect();
+                order.sort_by(|a, b| scores[*b].partial_cmp(&scores[*a]).unwrap_or(std::cmp::Ordering::Equal));
+                (order, if d.options[liked] == Choice::Done { 6 } else { 5 })
+            }
+            // Of many other options, the first and the last three beside
+            // the pick (and declining, should it be none of those).
+            _ => (vec![0, 1, 2, n - 3, n - 2, n - 1], 7),
+        };
+        for i in rest {
+            if idx.len() >= most {
+                break;
+            }
+            if i != liked && Some(i) != done && distinct(i) {
+                idx.push(i);
+            }
+        }
+        if let Some(done) = done {
+            idx.push(done);
+        }
+        idx
+    }
+
+    /// A decision inside an action (a target, a mode, a yes or no): try
+    /// each option, or the likeliest few of many.
+    fn inner(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let liked = self.policy_pick(state, d);
+        let idx = Self::inner_options(state, d, liked as usize);
         if idx.len() <= 1 {
             return None;
         }
@@ -570,6 +592,30 @@ impl Skilled {
         let k = self.best(&values, &prefer);
         self.explain(state, d, "a choice", &cands, &values, &prefer, k);
         u32::try_from(idx[k]).ok()
+    }
+
+    /// What tells two permanents of one name apart as targets: whether a
+    /// card or a token, size, keywords, whether tapped, damage, counters,
+    /// what is attached to it and what it is attached to, whether it came
+    /// under its controller's control this turn, and its part in combat.
+    fn shape(state: &GameState, id: ObjId) -> String {
+        let Some(o) = state.objects.get(id) else { return String::new() };
+        if o.zone != Zone::Battlefield {
+            return String::new();
+        }
+        let c = state.characteristics(id);
+        let size = c.as_ref().filter(|c| c.is_creature()).map_or(String::new(), |c| format!("{}/{}", c.power(), c.toughness()));
+        let keywords = c.as_ref().map_or(String::new(), |c| format!("{:?}", c.keywords));
+        let mut attached: Vec<&str> = [PlayerId(0), PlayerId(1)].into_iter().flat_map(|p| state.permanents_of(p)).filter(|a| state.objects[*a].attached_to == Some(id)).map(|a| state.name_of(a)).collect();
+        attached.sort_unstable();
+        let on = o.attached_to.map_or("", |host| state.name_of(host));
+        let fight = state.combat.as_ref().map_or("", |cb| match cb.attacker(id) {
+            Some(a) if a.blockers.is_empty() => "attacks",
+            Some(_) => "attacks, blocked",
+            None if cb.is_in_combat(id) => "blocks",
+            None => "",
+        });
+        format!("{:?} {size} {keywords} t{} d{} c{:?} a{attached:?} on {on} new{} {fight}", o.kind, o.tapped, o.damage, o.counters, !o.controlled_since_turn_start)
     }
 
     /// What the fast policy would choose, without recording it.
@@ -804,5 +850,202 @@ impl Agent for Skilled {
                     return c;
                 }
         self.policy.choose(engine.state(), d)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::sync::Arc;
+
+    use super::*;
+
+    thread_local! {
+        /// The candidates of the last priority decision this thread looked ahead at.
+        pub(super) static SEEN: RefCell<Vec<Cand>> = const { RefCell::new(Vec::new()) };
+    }
+
+    const A: PlayerId = PlayerId(0);
+
+    /// The position a scenario's setup lines describe.
+    fn position(setup: &str) -> Engine {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let text = format!("scenario \"lookahead\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
+        let sc = antikythera_scenario::parse(&text).expect("scenario parses");
+        antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
+    }
+
+    fn hand_pilot(budget: u32) -> Skilled {
+        Skilled::new(7, Config { scoring: Scoring::Hand, budget, ..Config::default() })
+    }
+
+    #[test]
+    fn best_takes_the_top_score_and_settles_ties_by_the_policy() {
+        let p = hand_pilot(10);
+        assert_eq!(p.tie(), TIE_HAND);
+        // A clear winner wins whatever the policy prefers.
+        assert_eq!(p.best(&[1.0, 2.0, 0.0], &[9.0, 0.0, 9.0]), 1);
+        // Within the tie of the best, the policy's favourite.
+        assert_eq!(p.best(&[1.0, 1.0 + TIE_HAND * 0.9, 0.5], &[0.0, -1.0, 5.0]), 0);
+        // Just outside the tie, the score decides.
+        assert_eq!(p.best(&[1.0, 1.0 + TIE_HAND * 1.1], &[5.0, 0.0]), 1);
+        // Equal scores and preferences: the first, so the order of candidates is the last word.
+        assert_eq!(p.best(&[0.3, 0.3, 0.3], &[1.0, 1.0, 1.0]), 0);
+        // A candidate that couldn't be tried (no sample) loses to any that was.
+        assert_eq!(p.best(&[f64::NEG_INFINITY, -5.0], &[9.0, 0.0]), 1);
+        // None tried: the policy's favourite.
+        assert_eq!(p.best(&[f64::NEG_INFINITY, f64::NEG_INFINITY], &[0.0, 1.0]), 1);
+    }
+
+    /// The first decision of player A in the position, and the pilot's
+    /// answer to it at priority.
+    fn first_priority(setup: &str) -> (Option<ChoiceId>, Vec<Cand>, Decision) {
+        let engine = position(setup);
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        assert_eq!(d.player.index(), 0, "player A decides first");
+        SEEN.with(|s| s.borrow_mut().clear());
+        let mut p = hand_pilot(10);
+        let c = p.priority(&engine, &d);
+        (c, SEEN.with(|s| s.borrow().clone()), d)
+    }
+
+    #[test]
+    fn keeping_the_mana_open_is_tried_only_with_a_fast_card_in_hand() {
+        // A flash creature in hand at its own main phase: passing, casting it, or holding the turn.
+        let (c, cands, d) = first_priority("  battlefield A: 2 \"Island\"\n  hand A: \"Floodpits Drowner\"\n  start turn 1 A precombat_main");
+        assert!(cands.iter().any(|c| matches!(c, Cand::Hold(_))), "{cands:?}");
+        assert!(matches!(cands[0], Cand::Option(i) if d.options[i] == Choice::Pass), "passing is the first candidate: {cands:?}");
+        assert!(c.is_some_and(|c| (c as usize) < d.options.len()));
+        // Only sorcery-speed cards: nothing to hold for.
+        let (_, cands, _) = first_priority("  battlefield A: 2 \"Forest\"\n  hand A: \"Grizzly Bears\"\n  start turn 1 A precombat_main");
+        assert!(!cands.is_empty(), "the bears are worth a look");
+        assert!(!cands.iter().any(|c| matches!(c, Cand::Hold(_))), "{cands:?}");
+    }
+
+    #[test]
+    fn the_budget_caps_lookaheads_and_the_policy_plays_on() {
+        for budget in [0, 2] {
+            let mut e = position("  battlefield A: 3 \"Island\", \"Grizzly Bears\"\n  battlefield B: 3 \"Forest\", \"Grizzly Bears\"\n  hand A: \"Floodpits Drowner\", \"Opt\"\n  hand B: \"Grizzly Bears\"\n  start turn 1 A precombat_main");
+            let mut pilots = [hand_pilot(budget), hand_pilot(budget)];
+            let mut steps = 0;
+            while let StepResult::Decision(d) = e.current() {
+                let d = d.clone();
+                let c = pilots[d.player.index()].choose_in(&e, &d);
+                e.step(c).expect("a legal choice");
+                steps += 1;
+                if e.state().turn_number > 4 || steps > 2000 {
+                    break;
+                }
+            }
+            assert!(steps > 20, "the game went on ({steps} decisions)");
+            for p in &pilots {
+                assert!(p.looks <= budget, "{} lookaheads with a budget of {budget}", p.looks);
+            }
+            if budget > 0 {
+                assert_eq!(pilots[0].looks, budget, "player A had more than {budget} decisions worth a look");
+            }
+            for p in &mut pilots {
+                p.quiet = true;
+            }
+        }
+    }
+
+    /// Play turn 1 with the named pilot in both seats.
+    fn play_turn(engine: &mut Engine, pilot: &str) {
+        let mut pilots = [crate::pilot::by_name(pilot, 5).expect("a pilot"), crate::pilot::by_name(pilot, 6).expect("a pilot")];
+        for _ in 0..300 {
+            let d = match engine.current() {
+                StepResult::Decision(d) if engine.state().turn_number == 1 => d.clone(),
+                _ => return,
+            };
+            let c = pilots[d.player.index()].choose_in(engine, &d);
+            engine.step(c).expect("a legal choice");
+        }
+        panic!("turn 1 did not end");
+    }
+
+    fn count(state: &GameState, name: &str) -> usize {
+        state.permanents_of(A).filter(|id| state.name_of(*id) == name).count()
+    }
+
+    /// Two creatures of one name are one target while they are alike and
+    /// two once they differ.
+    #[test]
+    fn same_named_targets_differ_by_their_state() {
+        let options = |bears: &str| {
+            let mut e = position(&format!("  battlefield A: \"Mountain\"\n  battlefield B: {bears}\n  hand A: \"Shock\"\n  start turn 1 A precombat_main"));
+            for _ in 0..20 {
+                let d = match e.current() {
+                    StepResult::Decision(d) => d.clone(),
+                    _ => panic!("no decision"),
+                };
+                if matches!(d.kind, DecisionKind::ChooseTarget { .. }) {
+                    return Skilled::inner_options(e.state(), &d, 0).len();
+                }
+                let c = d.options.iter().position(|c| matches!(c, Choice::Cast(_))).or_else(|| d.options.iter().position(|c| !matches!(c, Choice::Pass))).unwrap();
+                e.step(c as u32).expect("a legal choice");
+            }
+            panic!("Shock asked for no target");
+        };
+        // Either player, and the bears once or twice.
+        let alike = options("2 \"Grizzly Bears\"");
+        assert_eq!(options("\"Grizzly Bears\", \"Grizzly Bears\" tapped"), alike + 1);
+    }
+
+    /// Of many options the pick comes first, declining is kept, and the
+    /// count is held: five targets where there is no declining, and the
+    /// first and last three of other options beside the pick.
+    #[test]
+    fn many_options_keep_the_pick_and_the_end() {
+        let mut e = position(
+            "  battlefield A: \"Mountain\"\n  battlefield B: \"Grizzly Bears\", \"Hill Giant\", \"Craw Wurm\", \"Llanowar Elves\", \"Air Elemental\", \"Serra Angel\", \"Runeclaw Bear\"\n  hand A: \"Shock\"\n  start turn 1 A precombat_main",
+        );
+        let target = loop {
+            let d = match e.current() {
+                StepResult::Decision(d) => d.clone(),
+                _ => panic!("no decision"),
+            };
+            if matches!(d.kind, DecisionKind::ChooseTarget { .. }) {
+                break d;
+            }
+            let c = d.options.iter().position(|c| matches!(c, Choice::Cast(_))).or_else(|| d.options.iter().position(|c| !matches!(c, Choice::Pass))).unwrap();
+            e.step(c as u32).expect("a legal choice");
+        };
+        let n = target.options.len();
+        assert!(n > 6, "{n} targets");
+        for liked in [0, n - 1] {
+            let idx = Skilled::inner_options(e.state(), &target, liked);
+            assert_eq!(idx[0], liked);
+            assert_eq!(idx.len(), 5, "{idx:?}");
+        }
+        // With declining among them: the pick, four more and "done" last.
+        let mut with_done = target.clone();
+        with_done.options.push(Choice::Done);
+        let idx = Skilled::inner_options(e.state(), &with_done, 3);
+        assert_eq!((idx[0], idx.len(), idx.last()), (3, 6, Some(&n)), "{idx:?}");
+        // With declining as the pick: it first, and five targets.
+        let idx = Skilled::inner_options(e.state(), &with_done, n);
+        assert_eq!((idx[0], idx.len()), (n, 6), "{idx:?}");
+        assert!(idx[1..].iter().all(|i| *i < n));
+        // Nine values of X with the fifth picked: it, the first three and
+        // the last three.
+        let DecisionKind::ChooseTarget { spell, .. } = target.kind else { unreachable!() };
+        let x = Decision { player: target.player, kind: DecisionKind::ChooseX { spell }, options: (0..9).map(Choice::X).collect(), labels: Vec::new() };
+        assert_eq!(Skilled::inner_options(e.state(), &x, 4), vec![4, 0, 1, 2, 6, 7, 8]);
+    }
+
+    /// A creature that returns itself from the graveyard is brought back
+    /// when there is the mana and nothing better to do with it.
+    #[test]
+    fn a_creature_that_returns_itself_comes_back() {
+        let setup = "  battlefield A: 6 \"Forest\"\n  graveyard A: \"Sandman, Shifting Scoundrel\", \"Forest\"\n  start turn 1 A precombat_main";
+        for pilot in ["skilled", "skilled-fast"] {
+            let mut e = position(setup);
+            play_turn(&mut e, pilot);
+            assert_eq!(count(e.state(), "Sandman, Shifting Scoundrel"), 1, "{pilot}");
+        }
     }
 }

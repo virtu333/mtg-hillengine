@@ -128,6 +128,7 @@ export function useKeyboardShortcuts({
         gameSessionGeneration,
         pendingUndoId,
         viewerInteraction,
+        legalActions,
       } = useGameStore.getState();
       // CR 723.5: the engine publishes whether this viewer's CancelAutoPass
       // would withdraw a turn-boundary request (its own, or one it installed
@@ -301,6 +302,11 @@ export function useKeyboardShortcuts({
             if (activeSlot?.optional) {
               dispatch({ type: "ChooseTarget", data: { target: null } });
             }
+          } else if (legalActions.some((action) => action.type === "CancelCast")) {
+            // mtg-hillengine fork: CR 601.2 lets the caster back out until the
+            // cast is complete; whenever the engine offers CancelCast (cost
+            // pickers, optional costs), Escape takes it.
+            dispatch({ type: "CancelCast" });
           } else {
             uiState.clearSelectedCards();
           }

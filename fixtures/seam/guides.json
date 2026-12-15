@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "source": "workspace",
+  "format": "standard",
+  "exported_at": "2026-12-15T00:00:00.000Z",
+  "decks": [
+    {
+      "deck": "Izzet Prowess",
+      "kind": "ours",
+      "version": 1,
+      "version_id": "id-1",
+      "main": [
+        {
+          "name": "Monastery Swiftspear",
+          "qty": 4
+        },
+        {
+          "name": "Lightning Strike",
+          "qty": 4
+        },
+        {
+          "name": "Opt",
+          "qty": 4
+        },
+        {
+          "name": "Play with Fire",
+          "qty": 4
+        },
+        {
+          "name": "Island",
+          "qty": 22
+        },
+        {
+          "name": "Mountain",
+          "qty": 22
+        }
+      ],
+      "side": [
+        {
+          "name": "Negate",
+          "qty": 4
+        },
+        {
+          "name": "Abrade",
+          "qty": 4
+        },
+        {
+          "name": "Island",
+          "qty": 7
+        }
+      ],
+      "guide": {
+        "id": "id-2",
+        "frozen": true,
+        "updated_at": "2026-12-15T00:00:00.000Z",
+        "branches": [
+          {
+            "id": "u",
+            "opponent": "unknown",
+            "side": "either",
+            "ins": [
+              {
+                "name": "Negate",
+                "qty": 1
+              }
+            ],
+            "outs": [
+              {
+                "name": "Play with Fire",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "id": "p",
+            "opponent": "Izzet Control",
+            "side": "play",
+            "ins": [
+              {
+                "name": "Negate",
+                "qty": 2
+              }
+            ],
+            "outs": [
+              {
+                "name": "Play with Fire",
+                "qty": 2
+              }
+            ],
+            "note": "They have few creatures."
+          },
+          {
+            "id": "d",
+            "opponent": "Izzet Control",
+            "side": "draw",
+            "ins": [
+              {
+                "name": "Negate",
+                "qty": 3
+              }
+            ],
+            "outs": [
+              {
+                "name": "Play with Fire",
+                "qty": 3
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "opponent": "Izzet Control",
+            "side": "either",
+            "condition": "saw Abrade",
+            "ins": [
+              {
+                "name": "Abrade",
+                "qty": 2
+              }
+            ],
+            "outs": [
+              {
+                "name": "Opt",
+                "qty": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "deck": "Izzet Control",
+      "kind": "gauntlet",
+      "version": 1,
+      "version_id": "id-3",
+      "main": [
+        {
+          "name": "Monastery Swiftspear",
+          "qty": 4
+        },
+        {
+          "name": "Lightning Strike",
+          "qty": 4
+        },
+        {
+          "name": "Opt",
+          "qty": 4
+        },
+        {
+          "name": "Negate",
+          "qty": 4
+        },
+        {
+          "name": "Island",
+          "qty": 22
+        },
+        {
+          "name": "Mountain",
+          "qty": 22
+        }
+      ],
+      "side": [
+        {
+          "name": "Abrade",
+          "qty": 4
+        },
+        {
+          "name": "Island",
+          "qty": 7
+        }
+      ],
+      "guide": null
+    }
+  ]
+}

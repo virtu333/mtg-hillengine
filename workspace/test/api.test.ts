@@ -4,6 +4,7 @@ import { Store } from '../server/store.ts';
 import { cards, izzet } from './fixtures.ts';
 
 let app: ReturnType<typeof createApp>;
+let store: Store;
 const call = async (method: string, path: string, body?: unknown) => {
   const res = await app.request(path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
@@ -11,7 +12,7 @@ const call = async (method: string, path: string, body?: unknown) => {
   return { status: res.status, json };
 };
 
-beforeEach(() => { app = createApp({ store: new Store(':memory:'), cards }); });
+beforeEach(() => { store = new Store(':memory:'); app = createApp({ store, cards }); });
 
 async function setup() {
   const ours = (await call('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
@@ -47,7 +48,11 @@ describe('decks', () => {
     expect(izz.description).toBe('v2');
     expect(izz.main).toContainEqual({ count: 2, name: 'Negate' });
     expect(izz.colors).toEqual([]);
-    await call('POST', '/api/decks', { name: 'Izzet', text: izzet });
+    // A second deck of the same name can't be made any more, but older data may hold one.
+    expect((await call('POST', '/api/decks', { name: 'Izzet', text: izzet })).status).toBe(409);
+    const twin = { ...store.get<any>('decks', ours.deck.id), id: 'twin' };
+    store.put('decks', twin);
+    store.put('versions', { ...store.get<any>('versions', ours.version.id), id: 'twin-v1', deckId: 'twin' });
     expect((await call('GET', '/api/phase/feed')).json.decks.map((d: any) => d.name)).toContain('Izzet (team) 2');
     expect((await call('GET', '/api/phase/feed?format=__proto__')).status).toBe(400);
     await call('PATCH', `/api/decks/${ours.deck.id}`, { archived: true });

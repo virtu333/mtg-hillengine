@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion, Reorder, useDragControls } from "framer-motion";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 
@@ -10,6 +11,7 @@ import { useGameStore } from "../../../stores/gameStore";
 import { dispatchInteraction } from "../../../game/dispatch";
 import { getOpponentDisplayName } from "../../../stores/multiplayerStore";
 import { useGameDispatch } from "../../../hooks/useGameDispatch";
+import { usePlayerId } from "../../../hooks/usePlayerId";
 import { useHorizontalScroll } from "../../../hooks/useHorizontalScroll.ts";
 import { useInspectHoverProps } from "../../../hooks/useInspectHoverProps";
 import { ChoiceOverlay, ConfirmButton, ScrollableCardStrip } from "../ChoiceOverlay";
@@ -817,12 +819,7 @@ export function DigModal({ data }: { data: DigChoice["data"] }) {
     ? selected.size <= data.keep_count
     : selected.size === data.keep_count;
 
-  const destLabel =
-    data.kept_destination === "Library"
-      ? t("cardChoice.dig.destinationTop")
-      : data.kept_destination === "Battlefield"
-        ? t("cardChoice.dig.destinationBattlefield")
-        : t("cardChoice.dig.destinationHand");
+  const destLabel = digDestinationLabel(t, data.kept_destination);
 
   // The engine validates the kept set's total mana value on submission; the
   // modal only shows the printed budget.
@@ -831,18 +828,24 @@ export function DigModal({ data }: { data: DigChoice["data"] }) {
       ? data.constraint.value
       : null;
 
-  const title = isReorderOnly ? t("cardChoice.dig.titleReorder") : t("cardChoice.dig.title");
+  // The card doing the looking names the prompt (Siphon Insight, Stock Up).
+  const sourceName = data.source_id == null ? undefined : objects?.[data.source_id]?.name;
+  const title = sourceName ?? (isReorderOnly ? t("cardChoice.dig.titleReorder") : t("cardChoice.dig.title"));
   const subtitle = isReorderOnly
     ? t("cardChoice.dig.subtitleReorder", { count: data.cards.length })
-    : isUpTo
-      ? budget != null
-        ? t("cardChoice.dig.subtitleManaValueUpTo", {
-          count: data.keep_count,
-          value: budget,
-          destination: destLabel,
-        })
-        : t("cardChoice.dig.subtitleUpTo", { count: data.keep_count, destination: destLabel })
-      : t("cardChoice.dig.subtitleExact", { count: data.keep_count, destination: destLabel });
+    : destLabel == null
+      ? isUpTo
+        ? t("cardChoice.dig.subtitleUpToStay", { count: data.keep_count })
+        : t("cardChoice.dig.subtitleExactStay", { count: data.keep_count })
+      : isUpTo
+        ? budget != null
+          ? t("cardChoice.dig.subtitleManaValueUpTo", {
+            count: data.keep_count,
+            value: budget,
+            destination: destLabel,
+          })
+          : t("cardChoice.dig.subtitleUpTo", { count: data.keep_count, destination: destLabel })
+        : t("cardChoice.dig.subtitleExact", { count: data.keep_count, destination: destLabel });
   const confirmLabel = isReorderOnly
     ? t("cardChoice.buttons.confirmOrder", { selected: selected.size, count: data.keep_count })
     : t("cardChoice.buttons.confirmCount", { selected: selected.size, count: data.keep_count });
@@ -1061,10 +1064,61 @@ export function DigRestSplitModal({ data }: { data: DigRestSplitChoice["data"] }
   );
 }
 
+/**
+ * Where the kept cards of a dig go, as the subtitle's ending. Every zone is
+ * named (Siphon Insight exiles, it doesn't put the card into your hand). With
+ * no destination the kept cards stay put for a follow-up instruction, so the
+ * subtitle names none rather than guess one.
+ */
+export function digDestinationLabel(
+  t: TFunction<"game">,
+  zone: DigChoice["data"]["kept_destination"],
+): string | null {
+  switch (zone) {
+    case "Library":
+      return t("cardChoice.dig.destinationTop");
+    case "Battlefield":
+      return t("cardChoice.dig.destinationBattlefield");
+    case "Hand":
+      return t("cardChoice.dig.destinationHand");
+    case "Exile":
+      return t("cardChoice.dig.destinationExile");
+    case "Graveyard":
+      return t("cardChoice.dig.destinationGraveyard");
+    case "Stack":
+    case "Command":
+    case null:
+    case undefined:
+      return null;
+  }
+}
+
+type RevealHandContext = NonNullable<RevealChoice["data"]["hand_choice"]>;
+
+/**
+ * The action a hand choice takes on the chosen card, for button and subtitle
+ * text, from the engine's `chosen_card_fate`. `null` when the engine names none.
+ */
+export function revealChoiceVerb(context: RevealHandContext | null): "discard" | "exile" | null {
+  const fate = context?.chosen_card_fate;
+  if (!fate) return null;
+  if (fate.type === "Discard") return "discard";
+  return fate.data.zone === "Exile" ? "exile" : null;
+}
+
 export function RevealModal({ data }: { data: RevealChoice["data"] }) {
   const { t } = useTranslation("game");
   const dispatch = useGameDispatch();
   const objects = useGameStore((s) => s.gameState?.objects);
+  const viewer = usePlayerId();
+  const context = data.hand_choice ?? null;
+  const handOwner = context?.hand_owner ?? null;
+  const ownerHand = useGameStore((s) =>
+    handOwner == null ? undefined : s.gameState?.players[handOwner]?.hand,
+  );
+  const sourceName = useGameStore((s) =>
+    context == null ? undefined : s.gameState?.objects[context.source_id]?.name,
+  );
   const hoverProps = useInspectHoverProps();
   const [selected, setSelected] = useState<ObjectId[]>([]);
   const isOptional = data.optional === true;
@@ -1074,6 +1128,13 @@ export function RevealModal({ data }: { data: RevealChoice["data"] }) {
     data.cardinality === "AnyNumber" ? null : (data.cardinality?.Exactly.count ?? 1);
   const isAnyNumber = exactCount === null;
   const canConfirm = exactCount === null || selected.length === exactCount;
+  const eligible = new Set(data.cards);
+  // A choice from a revealed or looked-at hand shows the whole hand, in hand
+  // order: every card the engine lets this viewer see, with the eligible ones
+  // selectable. Cards the viewer can't see stay backs, so the hand size reads true.
+  const shown: ObjectId[] = context && ownerHand ? ownerHand : data.cards;
+  const verb = revealChoiceVerb(context);
+  const selectedNames = selected.map((id) => objects?.[id]?.name ?? "").filter(Boolean);
 
   const handleConfirm = useCallback(() => {
     dispatch({
@@ -1103,44 +1164,116 @@ export function RevealModal({ data }: { data: RevealChoice["data"] }) {
 
   if (!objects) return null;
 
+  const title = context
+    ? handOwner === viewer
+      ? t("cardChoice.reveal.titleYourHand")
+      : t("cardChoice.reveal.titleHand", { player: getOpponentDisplayName(handOwner!) })
+    : isOptional || isAnyNumber
+      ? t("cardChoice.reveal.titleReveal")
+      : t("cardChoice.reveal.titleOpponentHand");
+  const subtitle = context
+    ? handChoiceSubtitle()
+    : isAnyNumber
+      ? t("cardChoice.reveal.subtitleRevealAnyNumber")
+      : isOptional
+        ? t("cardChoice.reveal.subtitleReveal")
+        : exactCount === 1
+          ? t("cardChoice.reveal.subtitleChoose")
+          : t("cardChoice.reveal.subtitleChooseCount", { count: exactCount });
+
+  function handChoiceSubtitle(): string {
+    const source = sourceName ?? t("cardChoice.reveal.sourceFallback");
+    const seen =
+      context?.exposure === "LookedAt" ? t("cardChoice.reveal.onlyYouSee") : "";
+    if (data.cards.length === 0) {
+      return t("cardChoice.reveal.subtitleNoneEligible", { source }) + seen;
+    }
+    const key = verb ?? "choose";
+    return (
+      t(isOptional ? `cardChoice.reveal.subtitleMay_${key}` : `cardChoice.reveal.subtitleMust_${key}`, {
+        source,
+        count: exactCount ?? 1,
+      }) + seen
+    );
+  }
+
+  const confirmLabel =
+    context && verb && exactCount === 1
+      ? selectedNames.length === 1
+        ? t(`cardChoice.reveal.confirm_${verb}`, { name: selectedNames[0] })
+        : t(`cardChoice.reveal.confirmEmpty_${verb}`)
+      : undefined;
+
   return (
     <ChoiceOverlay
-      title={
-        isOptional || isAnyNumber
-          ? t("cardChoice.reveal.titleReveal")
-          : t("cardChoice.reveal.titleOpponentHand")
-      }
-      subtitle={
-        isAnyNumber
-          ? t("cardChoice.reveal.subtitleRevealAnyNumber")
-          : isOptional
-            ? t("cardChoice.reveal.subtitleReveal")
-            : exactCount === 1
-              ? t("cardChoice.reveal.subtitleChoose")
-              : t("cardChoice.reveal.subtitleChooseCount", { count: exactCount })
-      }
+      title={title}
+      subtitle={subtitle}
       footer={
         <div className="flex gap-2">
-          {isOptional && <ConfirmButton onClick={handleDecline} label={t("cardChoice.buttons.decline")} />}
-          <ConfirmButton onClick={handleConfirm} disabled={!canConfirm} />
+          {context && data.cards.length === 0 ? (
+            <ConfirmButton onClick={handleDecline} label={t("cardChoice.buttons.continue")} />
+          ) : (
+            <>
+              {isOptional && <ConfirmButton onClick={handleDecline} label={t("cardChoice.buttons.decline")} />}
+              <ConfirmButton onClick={handleConfirm} disabled={!canConfirm} label={confirmLabel} />
+            </>
+          )}
         </div>
       }
     >
       <ScrollableCardStrip>
-        {data.cards.map((id, index) => {
+        {shown.map((id, index) => {
           const obj = objects[id];
           if (!obj) return null;
+          const canPick = eligible.has(id);
+          const visible = canPick || handOwner === viewer || obj.display_visible_to_viewer === true;
+          if (!visible) {
+            return (
+              <div
+                key={`hidden-${index}`}
+                data-reveal-card="hidden"
+                aria-label={t("cardChoice.reveal.unseenCard")}
+                className="relative opacity-60"
+              >
+                <CardImage {...objectImageProps(obj)} size="normal" faceDown className={CHOICE_CARD_IMAGE_CLASS} />
+              </div>
+            );
+          }
           const isSelected = selected.includes(id);
+          if (!canPick) {
+            return (
+              <motion.div
+                key={id}
+                data-reveal-card="ineligible"
+                className="relative rounded-lg"
+                title={t("cardChoice.reveal.notEligible")}
+                initial={{ opacity: 0, y: 60, scale: 0.85 }}
+                animate={{ opacity: 0.45, y: 0, scale: 1 }}
+                transition={{ delay: 0.1 + index * 0.08, duration: 0.35 }}
+                {...hoverProps(id)}
+              >
+                <CardImage
+                  {...objectImageProps(obj)}
+                  size="normal"
+                  className={CHOICE_CARD_IMAGE_CLASS}
+                />
+              </motion.div>
+            );
+          }
           return (
             <motion.button
               key={id}
+              data-reveal-card="eligible"
+              aria-pressed={isSelected}
               className={`relative rounded-lg transition ${
                 isSelected
                   ? "z-10 ring-2 ring-emerald-400/80"
-                  : "hover:shadow-[0_0_16px_rgba(200,200,255,0.3)]"
+                  : context
+                    ? "ring-1 ring-emerald-400/40 hover:shadow-[0_0_16px_rgba(200,200,255,0.3)]"
+                    : "hover:shadow-[0_0_16px_rgba(200,200,255,0.3)]"
               }`}
               initial={{ opacity: 0, y: 60, scale: 0.85 }}
-              animate={{ opacity: isSelected ? 1 : 0.7, y: 0, scale: 1 }}
+              animate={{ opacity: isSelected || context ? 1 : 0.7, y: 0, scale: 1 }}
               transition={{ delay: 0.1 + index * 0.08, duration: 0.35 }}
               whileHover={{ scale: 1.05, y: -6 }}
               onClick={() => toggleSelect(id)}
@@ -1154,7 +1287,7 @@ export function RevealModal({ data }: { data: RevealChoice["data"] }) {
               {isSelected && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-emerald-500/20">
                   <span className="rounded-full bg-emerald-500/90 px-3 py-1 text-xs font-bold text-white">
-                    {t("cardChoice.badges.choose")}
+                    {verb ? t(`cardChoice.badges.${verb}`) : t("cardChoice.badges.choose")}
                   </span>
                 </div>
               )}

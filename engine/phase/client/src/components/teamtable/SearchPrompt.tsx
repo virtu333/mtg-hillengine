@@ -6,6 +6,7 @@ import { tableOwnsPrompt } from "../../config/teamTable.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { getOpponentDisplayName } from "../../stores/multiplayerStore.ts";
 import { searchChoiceAllowsPartialFind, searchChoiceSubtitle } from "../modal/cardChoice/shared.tsx";
 import { TableCard } from "./TableCard.tsx";
 
@@ -98,7 +99,11 @@ export function SearchPrompt() {
   // Few choices show large; a whole library shows small.
   const size = groups.length + restGroups.length > 6 ? "md" : "lg";
   const findNothing = partial && picked.length === 0;
-  const title = "Search your library";
+  // CR 701.23a: whose library is searched is the engine's; an opponent's
+  // library (Bribery, Praetor's Grasp) is named as theirs.
+  const owner = data.library_owner ?? data.player;
+  const whose = owner === data.player ? "your" : `${getOpponentDisplayName(owner)}'s`;
+  const title = `Search ${whose} library`;
 
   return (
     <div className="tt-scrim" role="dialog" aria-label={title}>
@@ -106,7 +111,7 @@ export function SearchPrompt() {
         <span className="tt-dig-title">{title}</span>
         <span className="tt-dig-sub">{searchChoiceSubtitle(data, t)}</span>
         <div className="tt-find">
-          {groups.length === 0 && <span className="tt-dig-sub">Nothing in your library matches.</span>}
+          {groups.length === 0 && <span className="tt-dig-sub">{`Nothing in ${whose} library matches.`}</span>}
           {groups.map((g) => {
             const isPicked = picked.some((id) => g.ids.includes(id));
             return (

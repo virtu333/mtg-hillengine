@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { GameAction, GameState, WaitingFor } from "../../adapter/types.ts";
+import type { GameAction, GameState, ObjectId, WaitingFor } from "../../adapter/types.ts";
 import { SHORT_LANDSCAPE_QUERY } from "../../constants/ui.ts";
 import { useMediaQuery } from "../../hooks/useMediaQuery.ts";
 import { renderDescription } from "../../utils/description.ts";
@@ -16,12 +16,15 @@ interface OptionalEffectModalProps {
   waitingFor: OptionalEffectWaitingFor;
   objects?: GameState["objects"];
   dispatch: (action: GameAction) => void | Promise<void>;
+  /** A card the deciding player is privately looking at (Delver's top card). */
+  lookedAtId?: ObjectId | null;
 }
 
 export function OptionalEffectModalContent({
   waitingFor,
   objects,
   dispatch,
+  lookedAtId = null,
 }: OptionalEffectModalProps) {
   const { t } = useTranslation("game");
   const isShortLandscape = useMediaQuery(SHORT_LANDSCAPE_QUERY);
@@ -45,7 +48,10 @@ export function OptionalEffectModalContent({
     waitingFor.data.decision_subject_id == null
       ? undefined
       : objects?.[waitingFor.data.decision_subject_id];
-  const previewObj = decisionSubjectObj ?? sourceObj;
+  // Without an engine-named subject, a card the player is looking at is what
+  // the decision is about (Delver's top card), not the source.
+  const lookedAtObj = lookedAtId == null ? undefined : objects?.[lookedAtId];
+  const previewObj = decisionSubjectObj ?? lookedAtObj ?? sourceObj;
   const rawDescription = waitingFor.data.description;
   const descriptionSourceName =
     waitingFor.data.source_display_name ?? sourceObj?.name ?? "this";

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import type { LobbyGame, MatchType } from "../../adapter/types.ts";
+import { assistFromQuery, assistQueryValue } from "../../config/assist.ts";
 import { TEAM_FORMAT } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
@@ -18,11 +19,75 @@ import "./teamStart.css";
 export type Opponent = "teammate" | "bot" | "goldfish";
 
 const DECK_WAIT_MS = 30_000;
-/** How long to look for a teammate's open game before opening one. */
+/** How long to look for a teammate's open game before opening one (links from before the workspace lobby). */
 const LOBBY_SETTLE_MS = 1500;
+/** How often a host waiting on a workspace lobby game tells the workspace it is still there. */
+const LOBBY_CHECK_IN_MS = 15_000;
+const LOBBY_CODE = /^[A-Z0-9]{6}$/;
+
+/** What the workspace answers a waiting host: whether the game is still listed, who took the seat, the invite link. */
+interface LobbyCheckIn { status?: "open" | "started" | "closed"; joiner?: string; invite?: string }
+
+/** Tell the workspace's lobby how a hosted game stands (team sign-in only; quietly does nothing elsewhere). */
+async function lobbyCheckIn(id: string, status: "waiting" | "started" | "closed", keepalive = false): Promise<LobbyCheckIn | null> {
+  try {
+    const res = await fetch("/api/auth/lobby", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, status }),
+      keepalive,
+    });
+    return res.ok ? ((await res.json()) as LobbyCheckIn) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Two soft notes when a teammate takes the seat, for a host looking at another tab. Quietly nothing if audio is blocked. */
+function joinChime(): void {
+  try {
+    const ac = new AudioContext();
+    const play = () => {
+      const t = ac.currentTime + 0.01;
+      [660, 880].forEach((hz, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.frequency.value = hz;
+        gain.gain.setValueAtTime(0, t + i * 0.16);
+        gain.gain.linearRampToValueAtTime(0.08, t + i * 0.16 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.4);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(t + i * 0.16);
+        osc.stop(t + i * 0.16 + 0.42);
+      });
+      window.setTimeout(() => void ac.close(), 1000);
+    };
+    if (ac.state === "running") play();
+    else void ac.resume().then(play).catch(() => void ac.close());
+  } catch {
+    // No audio here.
+  }
+}
 
 function readOpponent(value: string | null): Opponent {
   return value === "bot" || value === "goldfish" ? value : "teammate";
+}
+
+/**
+ * The team bot's AI label. The bot does not see hidden cards: it reads hands
+ * from what the table can see (engine `phase_ai::hand_reading`), at the
+ * strength the workspace asks for (?read=counts|standard|full, default
+ * standard). `?read=perfect` is upstream Phase's bot, which sees every card.
+ * `?lists=closed` keeps your list from it: it assumes you are on one of the
+ * team's decks (config/teamClosedDecklists.ts).
+ */
+export function teamBotDifficulty(read: string | null, lists: string | null = null): string {
+  const level = read?.toLowerCase();
+  if (level === "perfect") return "Medium";
+  const strength = level === "counts" || level === "full" ? level : "standard";
+  const closed = lists?.toLowerCase() === "closed" ? "+lists=closed" : "";
+  return `Medium+read=${strength}${closed}`;
 }
 
 function readMatch(value: string | null): MatchType {
@@ -62,7 +127,19 @@ export function TeamStart() {
   const [deckName] = useState(() => params.get("deck")?.trim() || localStorage.getItem(ACTIVE_DECK_KEY));
   const opponent = readOpponent(params.get("vs"));
   const matchType = readMatch(params.get("match"));
+  // Rehearsal, practice or review: the host's pick holds for the whole match.
+  const assist = assistFromQuery(params.get("assist"));
   const me = teamProfileName() ?? useMultiplayerStore.getState().displayName;
+  // The workspace lobby: ?lobby=<id>&code=<CODE> opens that listed game under its code and waits;
+  // ?join=<CODE> joins a teammate's listed game. Without either, the older look-then-host below.
+  const lobbyId = opponent === "teammate" && LOBBY_CODE.test(params.get("code") ?? "") ? params.get("lobby") : null;
+  const lobbyCode = lobbyId ? params.get("code") : null;
+  const joinCode = opponent === "teammate" && !lobbyId && LOBBY_CODE.test(params.get("join") ?? "") ? params.get("join") : null;
+  const legacy = opponent === "teammate" && !lobbyId && !joinCode;
+  const [lobbyClosed, setLobbyClosed] = useState(false);
+  const [joiner, setJoiner] = useState<string | null>(null);
+  const [invite, setInvite] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const [deckReady, setDeckReady] = useState(() => deckName != null && loadSavedDeck(deckName) != null);
   const [deckMissing, setDeckMissing] = useState(false);
@@ -90,16 +167,17 @@ export function TeamStart() {
   }, [deckName, deckReady]);
 
   const playBot = useCallback(() => {
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : "Medium";
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), params.get("lists"));
     const formatConfig = FORMAT_DEFAULTS[TEAM_FORMAT];
     const gameId = crypto.randomUUID();
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId: null }], formatConfig });
     useGameStore.setState({ gameId });
+    const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${difficulty}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${TEAM_FORMAT}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType]);
+  }, [navigate, opponent, matchType, params, assist]);
 
   useEffect(() => {
     if (deckReady && opponent !== "teammate") playBot();
@@ -107,7 +185,7 @@ export function TeamStart() {
 
   // Teammates' open games on the team server.
   useEffect(() => {
-    if (opponent !== "teammate") return;
+    if (!legacy) return;
     let cancelled = false;
     let detach: (() => void) | null = null;
     const listings = new Map<string, { source: LobbySource; games: LobbyGame[] }>();
@@ -124,7 +202,7 @@ export function TeamStart() {
       cancelled = true;
       detach?.();
     };
-  }, [opponent]);
+  }, [legacy]);
 
   const open = (games ?? []).filter(({ game }) => joinable(game, me));
   const myCode = useMultiplayerStore((s) => s.hostGameCode);
@@ -160,10 +238,13 @@ export function TeamStart() {
           formatConfig: FORMAT_DEFAULTS[TEAM_FORMAT],
           matchType,
           loopDetection: { type: "Off" },
+          assist,
           aiSeats: [],
           startWhenFull: true,
           ranked: false,
           roomName: null,
+          // A lobby game is listed by the workspace and joined by its code, so the server's own list leaves it out.
+          ...(lobbyCode ? { public: false, requestedCode: lobbyCode } : {}),
         },
         deck,
         hostingServer,
@@ -173,9 +254,9 @@ export function TeamStart() {
     } finally {
       setBusy(false);
     }
-  }, [deckName, hostingServer, matchType, me]);
+  }, [deckName, hostingServer, matchType, assist, me, lobbyCode]);
 
-  const join = useCallback((game: LobbyGame, source: LobbySource) => {
+  const join = useCallback((code: string, serverUrl: string) => {
     if (!deckName) return;
     const store = useMultiplayerStore.getState();
     if (store.hostingStatus !== "idle") store.cancelHosting();
@@ -184,13 +265,80 @@ export function TeamStart() {
     const gameId = crypto.randomUUID();
     saveActiveGame({ id: gameId, mode: "online", difficulty: "" });
     useGameStore.setState({ gameId });
-    const q = new URLSearchParams({ mode: "join", code: game.game_code, server: source.url });
+    const q = new URLSearchParams({ mode: "join", code, server: serverUrl });
     navigate(`/game/${gameId}?${q}`, { replace: true, state: { launchDeck } });
   }, [deckName, navigate]);
 
+  // Joining from the workspace lobby: the game and its settings are picked, so go straight in.
+  const triedJoin = useRef(false);
+  useEffect(() => {
+    if (!joinCode || !deckReady || triedJoin.current) return;
+    triedJoin.current = true;
+    if (!hostingServer) setError("No game server is set up.");
+    else join(joinCode, hostingServer);
+  }, [joinCode, deckReady, hostingServer, join]);
+
+  // Hosting a workspace lobby game: open it under its code as soon as the deck is here.
+  useEffect(() => {
+    if (!lobbyId || !deckReady || triedHost.current) return;
+    triedHost.current = true;
+    if (useMultiplayerStore.getState().hostingStatus === "idle") void host();
+  }, [lobbyId, deckReady, host]);
+
+  // While it waits, tell the workspace the game is still there; stop if the host opened another
+  // game or closed this one in the workspace.
+  useEffect(() => {
+    if (!lobbyId || hostingStatus !== "waiting") return;
+    let live = true;
+    const check = async () => {
+      const r = await lobbyCheckIn(lobbyId, "waiting");
+      if (!live || !r) return;
+      if (r.invite) setInvite(r.invite);
+      if (r.status && r.status !== "open") {
+        setLobbyClosed(true);
+        useMultiplayerStore.getState().cancelHosting();
+      }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), LOBBY_CHECK_IN_MS);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [lobbyId, hostingStatus]);
+
+  // A teammate took the seat: say so where a host in another tab will notice, then tell the
+  // workspace once the game starts so it leaves the lobby.
+  useEffect(() => {
+    if (!lobbyId) return;
+    const before = document.title;
+    return useMultiplayerStore.subscribe((state, prev) => {
+      const seated = state.playerSlots.find((slot) => slot.kind.type === "JoinedHuman" && slot.name && slot.name !== me);
+      const was = prev.playerSlots.find((slot) => slot.kind.type === "JoinedHuman" && slot.name && slot.name !== me);
+      if (seated?.name && !was) {
+        setJoiner(seated.name);
+        document.title = `${seated.name} joined`;
+        joinChime();
+      }
+      if (prev.hostingStatus === "waiting" && state.hostingStatus === "idle" && state.pendingGameRoute) {
+        void lobbyCheckIn(lobbyId, "started", true);
+        window.setTimeout(() => { document.title = before; }, 4000);
+      }
+    });
+  }, [lobbyId, me]);
+
+  useEffect(() => {
+    if (!lobbyId || hostingStatus !== "waiting") return;
+    const before = document.title;
+    document.title = "Waiting for a teammate";
+    return () => {
+      if (document.title === "Waiting for a teammate") document.title = before;
+    };
+  }, [lobbyId, hostingStatus]);
+
   // Nobody waiting once the list has settled: open a game and wait for a teammate.
   useEffect(() => {
-    if (opponent !== "teammate" || !deckReady || games == null || triedHost.current) return;
+    if (!legacy || !deckReady || games == null || triedHost.current) return;
     if (hostingStatus !== "idle") {
       triedHost.current = true;
       return;
@@ -201,11 +349,20 @@ export function TeamStart() {
       if (others.length === 0) void host();
     }, LOBBY_SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [opponent, deckReady, games, hostingStatus, others.length, host]);
+  }, [legacy, deckReady, games, hostingStatus, others.length, host]);
 
+  const stopWaiting = () => {
+    if (lobbyId) void lobbyCheckIn(lobbyId, "closed");
+    useMultiplayerStore.getState().cancelHosting();
+    if (lobbyId) setLobbyClosed(true);
+  };
   const leave = () => {
-    if (useMultiplayerStore.getState().hostingStatus !== "idle") useMultiplayerStore.getState().cancelHosting();
+    if (useMultiplayerStore.getState().hostingStatus !== "idle") stopWaiting();
     navigate("/setup");
+  };
+  const copyInvite = () => {
+    if (!invite) return;
+    void navigator.clipboard?.writeText(invite).then(() => setCopied(true), () => {});
   };
 
   const hosting = hostingStatus !== "idle";
@@ -214,8 +371,12 @@ export function TeamStart() {
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
   else if (opponent !== "teammate") status = "Starting…";
+  else if (joinCode) status = error ? "Couldn't join" : "Joining…";
+  else if (lobbyClosed) status = "This game is closed";
+  else if (joiner && hosting) status = `${joiner} joined`;
   else if (hostingStatus === "connecting" || busy) status = "Opening a game…";
   else if (hosting) status = "Waiting for a teammate";
+  else if (lobbyId) status = triedHost.current ? "Couldn't open the game" : "Opening a game…";
   else if (others.length) status = others.length === 1 ? `${others[0].game.host_name} is waiting` : "Teammates are waiting";
   else status = "Looking for teammates…";
 
@@ -223,34 +384,54 @@ export function TeamStart() {
     <main className="tt tt-start">
       <div className="tt-start-box">
         <div className="tt-start-deck">
-          {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}</span>
+          {deckName ?? "No deck"} <span>· {matchType === "Bo3" ? "Best of three" : "One game"}{assist !== "Practice" && ` · ${assist}`}</span>
         </div>
         <h1>{status}</h1>
-        {hosting && hostingStatus === "waiting" && (
+        {hosting && hostingStatus === "waiting" && legacy && (
           <p className="tt-start-sub">Your teammate picks Play → Teammate in the workspace and lands here.</p>
         )}
-        {opponent === "teammate" && deckReady && others.length > 0 && (
+        {lobbyId && hostingStatus === "waiting" && !joiner && (
+          <>
+            <p className="tt-start-sub">Your game is listed in the workspace under Play. Or send someone the link.</p>
+            {invite && (
+              <div className="tt-start-invite">
+                <span>{invite.replace(/^https?:\/\//, "")}</span>
+                <button type="button" className="tt-btn tt-quiet" onClick={copyInvite}>{copied ? "Copied" : "Copy link"}</button>
+              </div>
+            )}
+          </>
+        )}
+        {lobbyClosed && (
+          <p className="tt-start-sub">You opened another game or stopped this one. Host again from the workspace.</p>
+        )}
+        {lobbyId && !hosting && !lobbyClosed && triedHost.current && !busy && hostingStatus === "idle" && (
+          <p className="tt-start-sub">Host again from the workspace.</p>
+        )}
+        {legacy && deckReady && others.length > 0 && (
           <ul className="tt-start-games">
             {others.map(({ game, source }) => (
               <li key={`${source.url}:${game.game_code}`}>
                 <span className="grow">{game.room_name || game.host_name}</span>
                 <span className="muted">{waited(game.created_at)}</span>
-                <button type="button" className="tt-btn tt-go" onClick={() => join(game, source)}>
+                <button type="button" className="tt-btn tt-go" onClick={() => join(game.game_code, source.url)}>
                   Join
                 </button>
               </li>
             ))}
           </ul>
         )}
-        {opponent === "teammate" && deckReady && !hosting && !busy && others.length > 0 && (
+        {legacy && deckReady && others.length > 0 && assist !== "Practice" && (
+          <p className="tt-start-sub">A game you join keeps its host's settings.</p>
+        )}
+        {legacy && deckReady && !hosting && !busy && others.length > 0 && (
           <button type="button" className="tt-btn tt-quiet" onClick={() => void host()}>
             Open my own game instead
           </button>
         )}
         {error && <p className="tt-start-error">{error}</p>}
         <div className="tt-start-foot">
-          {hosting && (
-            <button type="button" className="tt-btn tt-quiet" onClick={() => useMultiplayerStore.getState().cancelHosting()}>
+          {hosting && !joiner && (
+            <button type="button" className="tt-btn tt-quiet" onClick={stopWaiting}>
               Stop waiting
             </button>
           )}

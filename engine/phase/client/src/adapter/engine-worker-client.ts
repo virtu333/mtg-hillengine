@@ -4,6 +4,7 @@
  * All methods post a typed message to the worker with a unique request ID,
  * then resolve the corresponding promise when the worker responds.
  */
+import type { AiHandRead } from "./aiHandReading";
 import type {
   AiActionProposal,
   AiDecisionDiagnosticReceipt,
@@ -498,6 +499,14 @@ export class EngineWorkerClient {
 
   async setDebugHandReveal(enabled: boolean): Promise<void> {
     await this.request<null>({ type: "setDebugHandReveal", enabled }, ENGINE_REQUEST_TIMEOUT_MS);
+  }
+
+  async setAiClosedDecklists(listsJson: string): Promise<number> {
+    return this.request<number>({ type: "setAiClosedDecklists", listsJson }, ENGINE_REQUEST_TIMEOUT_MS);
+  }
+
+  async getAiHandReads(): Promise<AiHandRead[]> {
+    return this.request<AiHandRead[]>({ type: "getAiHandReads" }, ENGINE_REQUEST_TIMEOUT_MS);
   }
 
   async getLegalActions(viewerId: number): Promise<LegalActionsResult> {

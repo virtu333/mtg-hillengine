@@ -1,24 +1,32 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { api } from '../api.ts';
 import { exportArena } from '../../shared/decklist.ts';
 import { playableInPhase } from '../../shared/phase.ts';
-import { fmtDate, go, Modal, rec, useApi, useDebounced, useToast } from '../ui.tsx';
+import { fmtDate, go, Hint, Modal, rec, Term, useApi, useDebounced, useToast } from '../ui.tsx';
 import { Decklist, ManaCurve } from '../decklist.tsx';
 import { ColorPips } from '../colors.tsx';
 import { BuildTree, linesOf } from '../builds.tsx';
 import { usePlay } from '../play.tsx';
 import { GuideEditor } from './Guides.tsx';
+import { FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
+import { useMe } from '../auth.tsx';
+import { isFocus } from '../../shared/model.ts';
 import type { DeckDetail, DeckSummary, Issue, VersionView } from '../types.ts';
 
 export function DecksPage({ id }: { id?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
   const [q, setQ] = useState('');
   const [importing, setImporting] = useState(false);
+  const admin = !!useMe()?.admin;
+  const refresh = useApi<{ last: { at: string; by?: string } | null; wait: number; source: string | null }>('/meta-refresh?format=standard');
+  const shareTip = refresh.data?.last ? `${SHARE_TIP.slice(0, -1)}, from MTGGoldfish. Updated ${fmtDate(refresh.data.last.at)}.` : SHARE_TIP;
   const list = (decks.data ?? []).filter((d) => !d.archived && d.name.toLowerCase().includes(q.toLowerCase()));
-  const ours = list.filter((d) => d.kind === 'ours');
-  const gauntlet = list.filter((d) => d.kind === 'gauntlet').sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name));
+  const byShare = (a: DeckSummary, b: DeckSummary) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0) || a.name.localeCompare(b.name);
+  const focus = list.filter(isFocus).sort(byShare);
+  const meta = list.filter((d) => !isFocus(d)).sort(byShare);
   // With no deck in the address, open the first one the list shows.
-  const selected = id ?? (ours[0] ?? gauntlet[0])?.id;
+  const selected = id ?? (focus[0] ?? meta[0])?.id;
+  const groups = ([['Focus', FOCUS_TIP, focus], ['Meta', META_TIP, meta]] as const).filter(([, , ds]) => ds.length);
 
   return (
     <>
@@ -26,6 +34,7 @@ export function DecksPage({ id }: { id?: string }) {
         <h1>Decks</h1>
         <div className="grow" />
         <input className="input" aria-label="Search decks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+        {admin && <UpdateShares wait={refresh.data?.wait ?? 0} last={refresh.data?.last?.at} onDone={() => { refresh.reload(); decks.reload(); }} />}
         <button className="btn primary" onClick={() => setImporting(true)}>Import</button>
       </div>
       {decks.data && decks.data.length === 0 ? (
@@ -33,9 +42,15 @@ export function DecksPage({ id }: { id?: string }) {
       ) : (
         <div className={`row decks${id ? ' open' : ''}`}>
           <nav className="list" aria-label="Decks">
-            {ours.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
-            {gauntlet.length > 0 && <div className="group" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Gauntlet</span><span>Field</span></div>}
-            {gauntlet.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+            {groups.map(([name, tip, ds], i) => (
+              <Fragment key={name}>
+                <div className="group" style={{ display: 'flex', justifyContent: 'space-between', ...(i === 0 ? { paddingTop: 0 } : {}) }}>
+                  <Term tip={tip}>{name}</Term>
+                  {i === 0 && <Term tip={shareTip}>Share</Term>}
+                </div>
+                {ds.map((d) => <DeckLink key={d.id} d={d} on={d.id === selected} />)}
+              </Fragment>
+            ))}
           </nav>
           {selected && <DeckView key={selected} id={selected} onChange={decks.reload} />}
         </div>
@@ -43,6 +58,23 @@ export function DecksPage({ id }: { id?: string }) {
       {importing && <ImportModal onClose={() => setImporting(false)} onDone={(newId) => { setImporting(false); decks.reload(); go('decks', newId); }} />}
     </>
   );
+}
+
+/** Admins only: fetch MTGGoldfish's shares now. Once a day; the weekly run happens on its own. */
+function UpdateShares({ wait, last, onDone }: { wait: number; last?: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const run = async () => {
+    if (wait > 0) return;
+    setBusy(true);
+    try {
+      const r = await api<{ updated: number; added: string[]; dropped: string[] }>('/admin/meta-refresh', { body: { format: 'standard' } });
+      toast([`${r.updated} shares updated`, r.added.length && `added ${r.added.join(', ')}`, r.dropped.length && `${r.dropped.join(', ')} left the meta`].filter(Boolean).join('; ') + '.');
+      onDone();
+    } catch (e: any) { toast(e.message); } finally { setBusy(false); }
+  };
+  const tip = wait > 0 ? `Updated ${last ? fmtDate(last) : 'today'}. You can update again in ${Math.ceil(wait / 3_600_000)} h.` : 'Fetch meta shares from MTGGoldfish now and add new archetypes. Also runs weekly.';
+  return <Hint tip={tip}><button className="btn ghost" disabled={busy} aria-disabled={wait > 0} style={wait > 0 ? { opacity: 0.5, cursor: 'default' } : undefined} onClick={run}>{busy ? 'Updating…' : 'Update shares'}</button></Hint>;
 }
 
 function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {
@@ -53,7 +85,7 @@ function DeckLink({ d, on }: { d: DeckSummary; on: boolean }) {
         {d.name}
         {!!d.latest?.errors && <span className="small bad" style={{ fontWeight: 400 }}>Not legal</span>}
       </span>
-      {d.kind === 'gauntlet' && d.fieldShare !== undefined && <span className="small muted" style={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{(d.fieldShare * 100).toFixed(1)}%</span>}
+      {!!d.fieldShare && <span className="small muted" style={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{(d.fieldShare * 100).toFixed(1)}%</span>}
     </a>
   );
 }
@@ -71,7 +103,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   if (error) return <div className="card bad">{error}</div>;
   if (!data) return null;
   if (!data.versions.length) return <NoList data={data} onChange={() => { reload(); onChange(); }} />;
-  const ours = data.deck.kind === 'ours';
+  const focus = isFocus(data.deck);
   const lines = linesOf(data.versions);
   const mainTip = lines[0].versions.at(-1) ?? data.versions.at(-1)!;
   const v = data.versions.find((x) => x.id === sel) ?? mainTip;
@@ -87,7 +119,10 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
     try { const nv = await api<VersionView>(`/versions/${v.id}/make-main`, { method: 'POST' }); toast(`Main is now v${nv.number}`); setSel(nv.id); refresh(); }
     catch (e: any) { toast(e.message); }
   };
-  const moveToOurs = async () => { await api(`/decks/${data.deck.id}`, { method: 'PATCH', body: { kind: 'ours' } }); refresh(); };
+  const pin = async () => {
+    try { await api(`/decks/${data.deck.id}`, { method: 'PATCH', body: { focus: !focus } }); refresh(); }
+    catch (e: any) { toast(e.message); }
+  };
   const playable = !!game && playableInPhase(data.deck, true);
 
   return (
@@ -97,17 +132,14 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
         <h2>{data.deck.name}</h2>
         <ColorPips colors={data.colors} size={15} />
         <div className="grow" />
+        <Hint tip={focus ? 'A focus deck. Unpin it when the team moves on.' : 'Pin as a focus deck: top of the list, and a row on Matchups.'}>
+          <button className={`btn small ${focus ? 'seg-on' : ''}`} onClick={pin} aria-pressed={focus}>{focus ? 'Pinned' : 'Pin'}</button>
+        </Hint>
         {playable && <button className="btn small primary" onClick={() => play({ deckId: data.deck.id, versionId: tip.id })}>Play</button>}
         <button className="btn small" onClick={() => setExporting(true)}>Export</button>
         <button className="btn small" onClick={() => setEditing({ base: tip, newVariant: false })}>Edit</button>
-        {ours && <button className="btn small" onClick={() => setEditing({ base: v, newVariant: true })}>New variant</button>}
+        <Hint tip="A named alternate build, kept beside the main list."><button className="btn small" onClick={() => setEditing({ base: v, newVariant: true })}>New variant</button></Hint>
       </div>
-      {!ours && (
-        <div className="bar small muted" style={{ gap: 10 }}>
-          <span className="grow">A deck we test against. Move it to our decks to build variants of it and write a sideboard guide.</span>
-          <button className="btn small" onClick={moveToOurs}>Move to our decks</button>
-        </div>
-      )}
 
       {data.versions.length > 1 && (
         <div className="builds">
@@ -130,7 +162,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
             {v.notes && <div className="small muted">{v.notes}</div>}
             {v.variant && v.id === tip.id && (
               <div className="bar" style={{ gap: 10 }}>
-                <button className="btn small" onClick={makeMain}>{confirmMain ? 'Make main anyway' : 'Make main'}</button>
+                <Hint tip="Make this variant the deck's main list."><button className="btn small" onClick={makeMain}>{confirmMain ? 'Make main anyway' : 'Make main'}</button></Hint>
                 {confirmMain && <span className="small bad">This list isn't legal.</span>}
               </div>
             )}
@@ -140,16 +172,14 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
       {data.versions.length === 1 && v.notes && <div className="muted">{v.notes}</div>}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
 
-      {ours && (
-        <div className="tabs">
-          <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
-          <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
-        </div>
-      )}
-      {tab === 'guide' && ours ? <GuideTab data={data} v={v} onChange={reload} /> : (
+      <div className="tabs">
+        <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
+        <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
+      </div>
+      {tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : (
         <>
           <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<ManaCurve main={v.main} cards={data.cards} />} />
-          {ours && <CardNotes deckId={data.deck.id} />}
+          <CardNotes deckId={data.deck.id} />
         </>
       )}
       {editing && <ImportModal deck={data} base={editing.base} newVariant={editing.newVariant} onClose={() => setEditing(null)} onDone={(_, nv) => { setEditing(null); setSel(nv ?? null); refresh(); }} />}
@@ -208,7 +238,6 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
   const latest = base ?? deck?.versions.filter((v) => !v.variant).at(-1) ?? deck?.versions.at(-1);
   const [name, setName] = useState(deck?.deck.name ?? '');
   const [variantName, setVariantName] = useState('');
-  const [kind, setKind] = useState<'ours' | 'gauntlet'>(deck?.deck.kind ?? 'ours');
   const [share, setShare] = useState(deck?.deck.fieldShare !== undefined ? String(Math.round(deck.deck.fieldShare * 100)) : '');
   const [text, setText] = useState(latest ? exportArena(latest) : '');
   const [notes, setNotes] = useState('');
@@ -235,14 +264,13 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
       } else if (deck) {
         const meta: Record<string, unknown> = {};
         if (name !== deck.deck.name) meta.name = name;
-        if (kind !== deck.deck.kind) meta.kind = kind;
         if ((fieldShare ?? undefined) !== deck.deck.fieldShare) meta.fieldShare = fieldShare;
         if (Object.keys(meta).length) await api(`/decks/${deck.deck.id}`, { method: 'PATCH', body: meta });
         const nv = unchanged ? undefined : await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: latest?.variant } });
         toast(nv ? `Saved v${nv.number}` : 'Saved');
         onDone(deck.deck.id, nv?.id);
       } else {
-        const r = await api<{ deck: { id: string } }>('/decks', { body: { name, kind, text, notes, fieldShare: fieldShare ?? undefined } });
+        const r = await api<{ deck: { id: string } }>('/decks', { body: { name, focus: false, text, notes, fieldShare: fieldShare ?? undefined } });
         onDone(r.deck.id);
       }
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
@@ -259,8 +287,7 @@ export function ImportModal({ deck, base, newVariant, onClose, onDone }: { deck?
       ) : (
         <div className="bar">
           <label className="field grow">Name<input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!deck} /></label>
-          <label className="field">Type<select className="select" value={kind} onChange={(e) => setKind(e.target.value as 'ours' | 'gauntlet')}><option value="ours">Ours</option><option value="gauntlet">Gauntlet</option></select></label>
-          {kind === 'gauntlet' && <label className="field" style={{ width: 110 }}>Field share %<input className="input" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} /></label>}
+          <label className="field" style={{ width: 110 }}><span><Term tip="This deck's share of the metagame, if it's in it. Weights the Field win rate on Matchups.">Meta share %</Term></span><input className="input" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} /></label>
         </div>
       )}
       <textarea className="textarea" rows={16} aria-label="Decklist" placeholder="Paste a list from Arena or MTGO" value={text} onChange={(e) => setText(e.target.value)} />

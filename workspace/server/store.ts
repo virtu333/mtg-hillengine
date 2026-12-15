@@ -2,7 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 
-export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents' | 'reviews' | 'reviewAnswers' | 'outsideStudies' | 'gameNotes' | 'tableReports';
+export type Collection = 'players' | 'decks' | 'versions' | 'sessions' | 'matches' | 'questions' | 'guides' | 'packets' | 'log' | 'simStudies' | 'voice' | 'seeds' | 'authSessions' | 'invites' | 'decisionLogs' | 'playIntents' | 'reviews' | 'reviewAnswers' | 'outsideStudies' | 'gameNotes' | 'tableReports' | 'openGames' | 'pins' | 'metaRefreshes' | 'events' | 'qualifications' | 'eventReads' | 'settings';
 
 export class Store {
   private db: DatabaseSync;
@@ -13,6 +13,8 @@ export class Store {
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
+      -- Wait for another connection's write (a maintenance script, a backup) instead of failing at once.
+      PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS docs (
         collection TEXT NOT NULL,
         id TEXT NOT NULL,

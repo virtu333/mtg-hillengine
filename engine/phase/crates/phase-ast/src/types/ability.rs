@@ -27224,6 +27224,16 @@ pub enum Effect {
         destination: Zone,
         #[serde(default, skip_serializing_if = "is_default_outside_game_source_pool")]
         source_pool: OutsideGameSourcePool,
+        /// CR 201.2: the chosen cards must have different names ("exactly two
+        /// cards you own with different names", Extrapolate the Impossible).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        distinct_names: bool,
+        /// CR 400.11b + CR 608.2d: the chosen cards are only revealed; an
+        /// opponent then chooses one of them, and only that card comes into
+        /// the game at `destination` ("An opponent chooses one of them. You put
+        /// that card into your hand."). The rest stay outside the game.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        opponent_chooses_one: bool,
     },
     /// CR 400.11 + CR 400.11b + CR 701.20: Open a sealed Magic booster pack —
     /// a set of cards from OUTSIDE the game — reveal them, and bring `count` of
@@ -30880,6 +30890,7 @@ fn immediate_modification_target_slot_filter(
         | ContinuousModification::AddCounterOnEnter { .. }
         | ContinuousModification::SetStartingLoyalty { .. }
         | ContinuousModification::RemoveManaCost
+        | ContinuousModification::AddCopiedCountersOnEnter
         | ContinuousModification::SubstituteTextWord { .. }
         // CR 613.1b: designation-anchored control carries no quantity.
         | ContinuousModification::ChangeControllerToDesignation { .. } => None,
@@ -49453,6 +49464,12 @@ pub enum ContinuousModification {
     /// bakes it into the new token's base mana cost, and `become_copy.rs` strips
     /// it from the copied values so the continuous copy carries mana value 0.
     RemoveManaCost,
+    /// CR 122.6 + CR 614.1c: the copy enters with additional counters equal
+    /// to the same number and kinds of counters the copied permanent has on
+    /// it (Dominion Saboteur). Like `AddCounterOnEnter`, this is consumed at
+    /// copy resolution: the enter-as-a-copy path expands it into one
+    /// `AddCounterOnEnter` per kind, read from the chosen copy source.
+    AddCopiedCountersOnEnter,
 }
 
 // ---------------------------------------------------------------------------

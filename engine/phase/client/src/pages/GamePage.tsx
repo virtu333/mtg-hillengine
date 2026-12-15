@@ -155,6 +155,7 @@ import { CipherEncodeChoiceModalContent } from "../components/modal/CipherEncode
 import { ContestOverlay } from "../components/contest/ContestOverlay.tsx";
 import { useContestStore } from "../stores/contestStore.ts";
 import { DialogHost, isClickThroughWaitingFor } from "../components/modal/DialogHost.tsx";
+import { unlessPaymentTitle } from "../components/modal/unlessPaymentTitle.ts";
 import { PermanentTypeSlotModal } from "../components/modal/PermanentTypeSlotModal.tsx";
 import { StackDisplay } from "../components/stack/StackDisplay.tsx";
 import { TargetingOverlay } from "../components/targeting/TargetingOverlay.tsx";
@@ -253,6 +254,7 @@ import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode } from "../config/teamMode.ts";
 import { isTeamTableEnabled, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
+import { assistFromQuery, useAssist } from "../config/assist.ts";
 
 type ZoneRailStyle = CSSProperties & {
   "--card-w": string;
@@ -341,6 +343,8 @@ export function GamePage() {
   const playersParam = searchParams.get("players");
   const matchParam = searchParams.get("match");
   const loopParam = searchParams.get("loop");
+  // Team play: the workspace's assistance mode (rehearsal / practice / review).
+  const assistParam = searchParams.get("assist");
   const firstParam = searchParams.get("first");
   const roomNameParam = searchParams.get("roomName");
   const sourceParam = searchParams.get("source") ?? undefined;
@@ -397,8 +401,9 @@ export function GamePage() {
       // CR 732.2a: combo (infinite-loop) detector opt-in carried from the local
       // game-setup screen; immutable once the game starts (engine default Off).
       loop_detection: loopDetectionModeFromQuery(loopParam),
+      ...(assistParam ? { assist: assistFromQuery(assistParam) } : {}),
     }),
-    [matchParam, loopParam],
+    [matchParam, loopParam, assistParam],
   );
 
   // Map URL modes to GameProvider modes
@@ -1154,6 +1159,8 @@ function GamePageContent({
   // Team build: the redesigned table replaces Phase's board, hand and action
   // rail; Phase's dialogs below still answer every prompt it doesn't draw.
   const teamTable = useSyncExternalStore(subscribeTeamTable, isTeamTableEnabled) && !isSpectatorMode;
+  // A rehearsal match has no takebacks (the engine refuses them too).
+  const { features: assistFeatures } = useAssist();
   // Card-report picker is valid in a live, participating game (never spectate).
   // Team build: card reports go upstream, so the flag and its nudge are off.
   const canReportCard = gameState != null && !isSpectatorMode && !isTeamMode();
@@ -1896,7 +1903,7 @@ function GamePageContent({
           onViewZone={handleViewZone}
           onConcede={isOnlineMode ? onShowConcedeDialog : undefined}
           onRequestTakeback={
-            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+            supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver && assistFeatures.takebacks
               ? handleRequestTakeback
               : undefined
           }
@@ -2273,7 +2280,7 @@ function GamePageContent({
         // takeback events, while the game is unfinished: the engine refuses a
         // takeback after the game has ended (`game/takeback.rs`).
         onRequestTakeback={
-          supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver
+          supportsTakeback(adapter) && receivesAdapterEvents && mode !== "spectate" && !gameOver && assistFeatures.takebacks
             ? handleRequestTakeback
             : undefined
         }
@@ -4427,10 +4434,25 @@ function OptionalEffectModal() {
   const dispatch = useGameDispatch();
   const waitingFor = useGameStore((s) => s.waitingFor);
   const objects = useGameStore((s) => s.gameState?.objects);
+  const viewer = usePlayerId();
+  // CR 701.20e: the card this player is privately looking at while deciding
+  // (Delver of Secrets: "look at the top card … you may reveal that card").
+  const lookedAtId = useGameStore((s) =>
+    s.gameState?.private_look_player === viewer && s.gameState.private_look_ids?.length === 1
+      ? s.gameState.private_look_ids[0]
+      : null,
+  );
 
   if (waitingFor?.type !== "OptionalEffectChoice" && waitingFor?.type !== "OpponentMayChoice") return null;
 
-  return <OptionalEffectModalContent waitingFor={waitingFor} objects={objects} dispatch={dispatch} />;
+  return (
+    <OptionalEffectModalContent
+      waitingFor={waitingFor}
+      objects={objects}
+      dispatch={dispatch}
+      lookedAtId={waitingFor.data.player === viewer ? lookedAtId : null}
+    />
+  );
 }
 
 function ResolutionOptionalPaymentModal() {
@@ -4774,11 +4796,14 @@ function UnlessPaymentPanel() {
   );
   const inspectHoverProps = useInspectHoverProps();
   const drawCost = useGameStore((s) => s.gameState?.derived?.unless_draw_cost);
+  const objects = useGameStore((s) => s.gameState?.objects);
+  const stack = useGameStore((s) => s.gameState?.stack);
 
   if (waitingFor?.type !== "UnlessPayment") return null;
 
   const description = waitingFor.data.effect_description ?? t("gamePage.unlessPayment.defaultEffect");
   const effect = description.charAt(0).toUpperCase() + description.slice(1);
+  const title = unlessPaymentTitle(waitingFor.data, objects, effect, t, stack ?? []);
 
   // Un-card say-it payment (Rod of Spanking's "unless that player says ..."):
   // the "payment" is a spoken phrase, so it gets its own button and gag.
@@ -4801,10 +4826,7 @@ function UnlessPaymentPanel() {
       >
         <div className="w-full max-w-md rounded-xl border border-white/10 bg-gray-900/95 p-4 shadow-2xl ring-1 ring-gray-700">
           <h3 className="mb-3 text-center text-sm font-semibold text-gray-300">
-            <RichLabel
-              text={t("gamePage.unlessPayment.title", { effect })}
-              size="sm"
-            />
+            <RichLabel text={title} size="sm" />
           </h3>
           {affectedObject && affectedObjectId != null && (
             <p
