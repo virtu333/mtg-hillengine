@@ -1,5 +1,5 @@
 import type { AcceptedLimitedRegistrations } from "./engine-worker-client";
-import { closedDecklists, wantsClosedDecklists, type AiHandRead } from "./aiHandReading";
+import { baseDifficulty, closedDecklists, wantsClosedDecklists, type AiHandRead } from "./aiHandReading";
 import { PLAYER_ID } from "../constants/game";
 import { boundedDiagnosticProbe, recordDiagnostic, registerEngineDiagnostics } from "../services/troubleshooting";
 import type { EngineDiagnosticSnapshot } from "../services/troubleshooting";
@@ -856,7 +856,7 @@ export class WasmAdapter
       if (capture) {
         // Preserve the existing VeryHard score-worker route. Capturing may
         // observe its rebinding receipt, but never chooses a different path.
-        if (difficulty === "VeryHard" && this.engine) {
+        if (baseDifficulty(difficulty) === "VeryHard" && this.engine) {
           try {
             const state = unwrapClientGameState(await this.engine!.getState());
             if (state.waiting_for.type === "Priority") {
@@ -895,7 +895,7 @@ export class WasmAdapter
         if (captured) this.retainAiDecisionDiagnostic(captureEpoch, captured.proposal, captured.receipt);
         return captured?.proposal ?? null;
       }
-      if (difficulty === "VeryHard" && this.engine) {
+      if (baseDifficulty(difficulty) === "VeryHard" && this.engine) {
         try {
           // A snapshot can become stale while scoring. That is safe: the main
           // worker rebinds every score against a newly-issued contract below.

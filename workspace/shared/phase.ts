@@ -36,6 +36,9 @@ export type PlayMatch = 'bo1' | 'bo3';
 /** How much a bot opponent reads the player's hand (the game client's `?read=`). */
 export type PlayRead = 'counts' | 'standard' | 'full' | 'perfect';
 export const PLAY_READS: readonly PlayRead[] = ['counts', 'standard', 'full', 'perfect'];
+/** How a bot opponent plays (the game client's `?style=`): as strong as it can with only the information a player has (the default), or like a typical tournament player. */
+export type PlayStyle = 'strongest' | 'typical';
+export const PLAY_STYLES: readonly PlayStyle[] = ['strongest', 'typical'];
 /** Whether a bot opponent knows the player's list (`open`) or only that it is one of the team's decks (`closed`; the game client's `?lists=`). */
 export type PlayLists = 'open' | 'closed';
 
@@ -51,7 +54,7 @@ export function phaseStartUrl(
   gameUrl: string,
   deck: Pick<Deck, 'name' | 'kind'> | string,
   pick: {
-    format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; read?: PlayRead; lists?: PlayLists;
+    format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; style?: PlayStyle; read?: PlayRead; lists?: PlayLists;
     host?: { lobbyId: string; code: string }; join?: string;
   },
 ): string {
@@ -62,6 +65,7 @@ export function phaseStartUrl(
   q.set('match', pick.match);
   // Practice is the game client's default, so only the other modes are spelled out.
   if (pick.assist && pick.assist !== 'practice') q.set('assist', pick.assist);
+  if (pick.opponent === 'bot' && pick.style === 'typical') q.set('style', 'typical');
   if (pick.opponent === 'bot' && pick.read) q.set('read', pick.read);
   if (pick.opponent === 'bot' && pick.lists === 'closed') q.set('lists', 'closed');
   if (pick.opponent === 'teammate' && pick.host) { q.set('lobby', pick.host.lobbyId); q.set('code', pick.host.code); }

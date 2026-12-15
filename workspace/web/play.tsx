@@ -11,8 +11,8 @@ export interface PlayStart { deckId?: string; versionId?: string; questionId?: s
 type Mode = 'practice' | 'counted' | 'question';
 type Opponent = 'teammate' | 'bot' | 'goldfish';
 type Match = 'bo1' | 'bo3';
-/** How much the bot infers about your hand from your plays. It never sees your cards unless 'perfect'. */
-type Read = 'counts' | 'standard' | 'full' | 'perfect';
+/** How the bot plays. Either way it never sees your hand or library. */
+type Style = 'strongest' | 'typical';
 
 const PlayCtx = createContext<(start?: PlayStart) => void>(() => {});
 export const usePlay = () => useContext(PlayCtx);
@@ -24,7 +24,7 @@ export const useLobby = () => useContext(LobbyCtx);
 const LOBBY_POLL_MS = 15_000;
 
 const LAST = 'play-last';
-const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; read?: Read; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
+const readLast = (): { deckId?: string; mode?: Mode; questionId?: string; opponent?: Opponent; match?: Match; assist?: AssistMode; style?: Style; lists?: ListPolicy } => { try { return JSON.parse(localStorage.getItem(LAST) ?? '{}'); } catch { return {}; } };
 const saveLast = (patch: Record<string, unknown>) => { try { localStorage.setItem(LAST, JSON.stringify({ ...readLast(), ...patch })); } catch { /* storage blocked */ } };
 
 /** "Best of three · Counted · Practice table", as the lobby shows a game. */
@@ -131,7 +131,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [opponent, setOpponent] = useState<Opponent>(start.joinId ? 'teammate' : last.opponent ?? 'teammate');
   const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
-  const [read, setRead] = useState<Read>(last.read ?? 'standard');
+  const [style, setStyle] = useState<Style>(last.style ?? 'strongest');
   const [lists, setLists] = useState<ListPolicy>(last.lists ?? 'open');
   const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
@@ -167,7 +167,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
       onClose();
     } catch (e: any) { tab?.close(); toast(e.message); lobby.refresh(); } finally { setBusy(false); }
   };
-  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, read, lists }, () => saveLast({ deckId: deck?.id, opponent, match, assist, read, lists }));
+  const playSolo = () => launch({ opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists }, () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists }));
   const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
     saveLast({ deckId: deck?.id, mode, questionId, opponent, match, assist, lists });
     lobby.refresh();
@@ -275,10 +275,10 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
         <span className="small muted">Match</span>
         <Seg value={match} set={setMatch} opts={[['bo1', 'One game'], ['bo3', 'Best of three']]} />
         {opponent === 'bot' && <>
-          <span className="small muted">Hand reading</span>
+          <span className="small muted">Bot</span>
           <div className="col" style={{ gap: 6 }}>
-            <Seg value={read} set={setRead} opts={[['counts', 'Counts'], ['standard', 'Standard'], ['full', 'Full'], ['perfect', 'Sees all']]} />
-            <span className="small muted">{read === 'perfect' ? 'Sees your hand and both libraries, as Phase ships.' : `${lists === 'closed' ? "Knows you're on one of the team's decks, not which, and not your hand." : 'Knows your list, not your hand.'} ${read === 'counts' ? 'Reads nothing into your plays.' : read === 'full' ? 'Reads your plays and passes fully.' : 'Reads your plays and passes, cautiously.'}`}</span>
+            <Seg value={style} set={setStyle} opts={[['strongest', 'Strongest'], ['typical', 'Typical player']]} />
+            <span className="small muted">{`${lists === 'closed' ? "Knows you're on one of the team's decks, not which, and not your hand." : 'Knows your list, not your hand.'} ${style === 'typical' ? 'Plays and reads your hand like a typical tournament player.' : 'Plays as well as it can and reads your hand from your plays.'}`}</span>
           </div>
         </>}
         {opponent !== 'goldfish' && <>
@@ -288,7 +288,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
             <span className="small muted">{ASSIST_INFO[assist].line}</span>
           </div>
         </>}
-        {(teammate || (opponent === 'bot' && read !== 'perfect')) && <>
+        {(teammate || opponent === 'bot') && <>
           <span className="small muted"><Term tip={LISTS_TIP}>Lists</Term></span>
           <Seg value={lists} set={setLists} opts={[['open', 'Open'], ['closed', 'Closed']]} />
         </>}

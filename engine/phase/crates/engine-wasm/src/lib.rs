@@ -10893,12 +10893,21 @@ fn scored_candidates_inner(
     // `.expect`-panics `HighWaterRegression` — which every simulated library
     // shuffle performs, and so does `export_game_state_json`. Overwrite all three,
     // exactly as `resume_multiplayer_host_state` does.
+    let game_seed = state.rng_seed;
     state.rng_seed = rng_seed;
     state.rng = engine::types::game_state::GameRng::seed_from_u64(rng_seed);
     state.rng_word_pos = 0;
 
     let config = labeled_ai_config(label, difficulty, state.players.len() as u8);
     let session = ai_session_for(state);
+    // Fork: hand reading keys what it has seen by the game's seed.
+    if config.hand_reading.is_some() {
+        session
+            .hand_observations
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .alias_seed(rng_seed, game_seed);
+    }
     score_candidates_for_parallel_worker(state, ai_player, &config, Some(&session))
 }
 

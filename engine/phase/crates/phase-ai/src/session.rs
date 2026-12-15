@@ -109,6 +109,10 @@ pub struct AiSession {
     /// Fork: public observations of each player's turns, read by hand reading
     /// (`crate::hand_reading`). Holds only what every player at the table sees.
     pub hand_observations: Arc<RwLock<crate::hand_reading::ObservationLog>>,
+    /// Fork: views of this session for hand-reading worlds, keyed by the
+    /// opponents' assumed decklists (see `for_world`). Never shared with the
+    /// views themselves.
+    pub(crate) world_views: Arc<RwLock<HashMap<u64, Arc<AiSession>>>>,
     #[cfg(test)]
     pub(crate) policy_registry_override: Option<Arc<PolicyRegistry>>,
 }
@@ -152,48 +156,93 @@ impl AiSession {
     /// Decks not present in `state.deck_pools` get default (empty) entries; every seat that
     /// shares a pool's library shares its entries.
     pub fn from_game(state: &GameState) -> Self {
-        let mut features = HashMap::new();
-        let mut deck_profile = HashMap::new();
-        let mut plan = HashMap::new();
-        let mut strategy = HashMap::new();
-        let mut synergy = HashMap::new();
-
+        let mut session = Self::default();
         for pool in &state.deck_pools {
-            let deck = analysis_deck(&pool.current_main, &pool.current_commander);
-            let player_profile = DeckProfile::analyze(&deck);
-            let player_features = DeckFeatures::analyze(&deck, pool.effective_bracket_tier());
-            let snapshot = derive_snapshot(&player_features);
-            let player_strategy = StrategyProfile::for_profile(&player_profile);
-            let graph = SynergyGraph::build(&deck);
-            for seat in std::iter::once(pool.player).chain(pool_seats(state, pool.player)) {
-                deck_profile.insert(seat, player_profile.clone());
-                features.insert(seat, player_features.clone());
-                plan.insert(seat, snapshot.clone());
-                strategy.insert(seat, player_strategy.clone());
-                synergy.insert(seat, graph.clone());
+            session.analyze_pool(state, pool, None);
+        }
+        session
+    }
+
+    /// Analyse one deck pool into the per-seat maps, for every seat that
+    /// shares the pool's library except `skip`.
+    fn analyze_pool(
+        &mut self,
+        state: &GameState,
+        pool: &engine::types::game_state::PlayerDeckPool,
+        skip: Option<PlayerId>,
+    ) {
+        let deck = analysis_deck(&pool.current_main, &pool.current_commander);
+        let player_profile = DeckProfile::analyze(&deck);
+        let player_features = DeckFeatures::analyze(&deck, pool.effective_bracket_tier());
+        let snapshot = derive_snapshot(&player_features);
+        let player_strategy = StrategyProfile::for_profile(&player_profile);
+        let graph = SynergyGraph::build(&deck);
+        for seat in std::iter::once(pool.player).chain(pool_seats(state, pool.player)) {
+            if Some(seat) == skip {
+                continue;
+            }
+            self.deck_profile.insert(seat, player_profile.clone());
+            self.features.insert(seat, player_features.clone());
+            self.plan.insert(seat, snapshot.clone());
+            self.strategy.insert(seat, player_strategy.clone());
+            self.synergy.insert(seat, graph.clone());
+        }
+    }
+
+    /// Fork: hand reading. The session for deciding inside a sampled world.
+    /// `from_game` analyses every pool's current main deck, which after
+    /// sideboarding is the opponent's real post-board list, hidden from
+    /// `ai_player` (CR 100.4a; only the registered list is ever shown). The
+    /// world's opponent pools hold the decklist the reader assumes (see
+    /// `determinize::assume_decklist`), so this view re-analyses every
+    /// opponent seat from those and keeps `ai_player`'s own analysis. All
+    /// shared state (memory, caches, routes, observations) stays shared.
+    pub fn for_world(self: &Arc<Self>, world: &GameState, ai_player: PlayerId) -> Arc<Self> {
+        let mut h = DefaultHasher::new();
+        ai_player.0.hash(&mut h);
+        for pool in world
+            .deck_pools
+            .iter()
+            .filter(|pool| pool.player != ai_player)
+        {
+            pool.player.0.hash(&mut h);
+            for entry in pool
+                .current_main
+                .iter()
+                .chain(pool.current_commander.iter())
+            {
+                entry.card.name.hash(&mut h);
+                entry.count.hash(&mut h);
             }
         }
-
-        Self {
-            deck_profile,
-            features,
-            plan,
-            strategy,
-            synergy,
-            memory: Arc::default(),
-            projection_cache: Arc::default(),
-            reachable_lines_cache: Arc::default(),
-            prospective_fetch_prompt: Arc::default(),
-            prospective_fetch_follow_up: Arc::default(),
-            prospective_fetch_proposals: Arc::default(),
-            pact_routes: Arc::default(),
-            pact_proposals: Arc::default(),
-            hand_observations: Arc::default(),
-            #[cfg(test)]
-            policy_registry_override: None,
-            #[cfg(test)]
-            projection_deadline_log: Arc::default(),
+        let key = h.finish();
+        if let Some(view) = self
+            .world_views
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(&key)
+        {
+            return Arc::clone(view);
         }
+        let mut view = (**self).clone();
+        view.world_views = Arc::default();
+        for pool in world
+            .deck_pools
+            .iter()
+            .filter(|pool| pool.player != ai_player)
+        {
+            view.analyze_pool(world, pool, Some(ai_player));
+        }
+        let view = Arc::new(view);
+        let mut views = self
+            .world_views
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if views.len() >= WORLD_VIEWS_MAX {
+            views.clear();
+        }
+        views.insert(key, Arc::clone(&view));
+        view
     }
 
     /// Build a session for a single player from an explicit deck list.
@@ -425,6 +474,9 @@ pub fn deck_pools_fingerprint(state: &GameState) -> u64 {
     }
     h.finish()
 }
+
+/// Most hand-reading world views one session keeps (see `AiSession::for_world`).
+const WORLD_VIEWS_MAX: usize = 64;
 
 /// Per-thread cache of the last-built session, keyed by deck-composition
 /// fingerprint. Mirrors the projection cache's self-invalidation: a changed

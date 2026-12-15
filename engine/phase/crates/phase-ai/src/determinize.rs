@@ -116,8 +116,12 @@ pub fn determinize_opponents_with_belief(
     // Fork (hand reading): a library card the AI's own projection shows (a top
     // card seen with Mishra's Bauble, or one a static lets it look at or play)
     // is known too, so it keeps its identity and its place.
+    // The engine's library visibility is the authority on library cards: one
+    // it calls hidden (an old reveal since shuffled away from its place) is
+    // unknown here too, identity and position.
     if belief.is_some() {
         let hidden = engine::game::visibility::library_ids_hidden_from(&sim, ai_player);
+        known.retain(|id| !hidden.contains(id));
         known.extend(
             sim.players
                 .iter()
@@ -136,7 +140,13 @@ pub fn determinize_opponents_with_belief(
 
     for opponent in opponents(&sim, ai_player) {
         // Ordered unknown slots (hand slots then library slots, in zone order).
-        let slots = unknown_slots(&sim, opponent, &known);
+        let mut slots = unknown_slots(&sim, opponent, &known);
+        // Fork (hand reading): CR 708.2, face-down cards the AI hasn't seen
+        // (in exile, or face-down permanents) are unknown too; they draw from
+        // the same pool after the library.
+        if belief.is_some() {
+            slots.extend(face_down_slots(&sim, opponent, &known));
+        }
         // Candidate faces from the opponent's decklist (decklist order).
         // Fork: under a belief the list is the one the AI may assume (the
         // registered game-1 list, or a closed-decklist hypothesis), never the
@@ -144,7 +154,11 @@ pub fn determinize_opponents_with_belief(
         // overwritten even when the assumed list runs short.
         let mut pool = match belief {
             None => deck_knowledge::unknown_hidden_pool(&sim, opponent, &known),
-            Some(belief) => belief_pool(&sim, opponent, &known, belief, slots.len(), rng),
+            Some(belief) => {
+                let (pool, assumed) = belief_pool(&sim, opponent, &known, belief, slots.len(), rng);
+                assume_decklist(&mut sim, opponent, assumed);
+                pool
+            }
         };
         if pool.is_empty() || slots.is_empty() {
             // No decklist / nothing unknown for this opponent: keep real state.
@@ -187,8 +201,15 @@ pub fn determinize_opponents_with_belief(
         } else {
             pool.shuffle(rng);
         }
+        let db = sim.card_db.clone();
         for (slot, face) in slots.iter().zip(pool.iter()) {
             if let Some(obj) = sim.objects.get_mut(slot) {
+                // Fork (hand reading): a face-down card keeps its face-down
+                // characteristics; its hidden identity is what is replaced.
+                if obj.face_down {
+                    replace_face_down_identity(obj, face, db.as_deref());
+                    continue;
+                }
                 debug_assert!(
                     obj.zone == Zone::Hand || obj.zone == Zone::Library,
                     "determinizer only overwrites hidden-zone objects"
@@ -197,6 +218,12 @@ pub fn determinize_opponents_with_belief(
                 // the real card by the score path — cast actions read these
                 // overwritten characteristics self-consistently.
                 apply_card_face_to_object(obj, face);
+                // CR 712.1 + CR 712.12: the sampled card's own other face (an
+                // MDFC's land back, a transform back), never the real card's.
+                // Without a card database the sampled card has none.
+                obj.back_face = db
+                    .as_deref()
+                    .and_then(|db| engine::game::printed_cards::back_face_for_card_face(db, face));
             }
         }
         // `slots.len()` may exceed `pool.len()` only on decklist inconsistency
@@ -213,8 +240,21 @@ pub(crate) fn known_ids_for(state: &GameState, ai_player: PlayerId) -> HashSet<O
     pinned_known_ids(state, ai_player)
 }
 
+/// The list the AI assumes an opponent is on in one sampled world.
+enum AssumedList {
+    /// Open decklists: the registered match main deck and sideboard
+    /// (CR 100.4), never this game's post-sideboard 60.
+    Open {
+        main: std::sync::Arc<Vec<engine::game::deck_loading::DeckEntry>>,
+        sideboard: std::sync::Arc<Vec<engine::game::deck_loading::DeckEntry>>,
+    },
+    /// Closed decklists: a candidate list; the sideboard is unknown.
+    Closed(std::sync::Arc<Vec<engine::game::deck_loading::DeckEntry>>),
+}
+
 /// Fork (hand reading): the faces for `opponent`'s unknown slots under a
-/// belief, padded with blank faces to `slots` so no slot keeps its real card.
+/// belief, padded with blank faces to `slots` so no slot keeps its real card,
+/// and the list they came from.
 fn belief_pool(
     state: &GameState,
     opponent: PlayerId,
@@ -222,20 +262,30 @@ fn belief_pool(
     belief: &crate::hand_reading::Belief,
     slots: usize,
     rng: &mut ChaCha20Rng,
-) -> Vec<engine::types::card::CardFace> {
-    let mut pool = match belief.sample_decklist(opponent, rng) {
-        Some(list) => deck_knowledge::unknown_hidden_pool_from(state, opponent, known, &list.main),
-        None => match state.deck_pool_of(opponent) {
-            Some(registered) if !registered.match_registered_main.is_empty() => {
-                deck_knowledge::unknown_hidden_pool_from(
-                    state,
-                    opponent,
-                    known,
-                    &registered.match_registered_main,
-                )
+) -> (Vec<engine::types::card::CardFace>, Option<AssumedList>) {
+    let assumed = match belief.sample_decklist(opponent, rng) {
+        Some(list) => Some(AssumedList::Closed(std::sync::Arc::new(list.main.clone()))),
+        // The registered list (CR 100.4a). A game that never registered one
+        // has had no sideboarding, so its current list is the only one.
+        None => state.deck_pool_of(opponent).map(|pool| {
+            if pool.match_main().is_empty() {
+                AssumedList::Open {
+                    main: std::sync::Arc::clone(&pool.current_main),
+                    sideboard: std::sync::Arc::clone(&pool.current_sideboard),
+                }
+            } else {
+                AssumedList::Open {
+                    main: std::sync::Arc::clone(pool.match_main()),
+                    sideboard: std::sync::Arc::clone(pool.match_sideboard()),
+                }
             }
-            _ => deck_knowledge::unknown_hidden_pool(state, opponent, known),
-        },
+        }),
+    };
+    let mut pool = match &assumed {
+        Some(AssumedList::Closed(main) | AssumedList::Open { main, .. }) => {
+            deck_knowledge::unknown_hidden_pool_from(state, opponent, known, main)
+        }
+        None => Vec::new(),
     };
     while pool.len() < slots {
         pool.push(engine::types::card::CardFace {
@@ -243,7 +293,74 @@ fn belief_pool(
             ..Default::default()
         });
     }
-    pool
+    (pool, assumed)
+}
+
+/// Fork (hand reading): make `opponent`'s deck pool in the sampled world the
+/// list the AI assumes, so every analysis of the world (deck profile,
+/// archetype, remaining-deck counts) reads that list and never the real
+/// post-sideboard one (CR 100.4).
+fn assume_decklist(sim: &mut GameState, opponent: PlayerId, assumed: Option<AssumedList>) {
+    let Some(assumed) = assumed else {
+        return;
+    };
+    let Some(pool) = sim.deck_pools.iter_mut().find(|p| p.player == opponent) else {
+        return;
+    };
+    let (main, sideboard) = match assumed {
+        AssumedList::Open { main, sideboard } => (main, sideboard),
+        AssumedList::Closed(main) => (main, std::sync::Arc::new(Vec::new())),
+    };
+    pool.current_main = std::sync::Arc::clone(&main);
+    pool.registered_main = std::sync::Arc::clone(&main);
+    pool.match_registered_main = main;
+    pool.current_sideboard = std::sync::Arc::clone(&sideboard);
+    pool.registered_sideboard = std::sync::Arc::clone(&sideboard);
+    pool.match_registered_sideboard = sideboard;
+}
+
+/// Fork (hand reading): CR 708.2 + CR 406.3, `opponent`'s face-down cards
+/// whose identity `known` doesn't hold (exiled face down, face-down
+/// permanents), in a stable order.
+fn face_down_slots(
+    state: &GameState,
+    opponent: PlayerId,
+    known: &HashSet<ObjectId>,
+) -> Vec<ObjectId> {
+    let mut ids: Vec<ObjectId> = state
+        .battlefield
+        .iter()
+        .chain(state.exile.iter())
+        .copied()
+        .filter(|id| {
+            !known.contains(id)
+                && state.objects.get(id).is_some_and(|obj| {
+                    obj.face_down && obj.owner == opponent && obj.is_represented_by_a_card()
+                })
+        })
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+/// Give a face-down card the sampled identity: the face it would turn up as
+/// (`back_face`, CR 708.8) when it has one, else the object's own
+/// characteristics (a card exiled face down). It stays face down.
+fn replace_face_down_identity(
+    obj: &mut engine::game::game_object::GameObject,
+    face: &engine::types::card::CardFace,
+    db: Option<&engine::database::card_db::CardDatabase>,
+) {
+    match obj.back_face.as_mut() {
+        Some(back) => engine::game::printed_cards::apply_card_face_to_back_face(back, face),
+        None => {
+            apply_card_face_to_object(obj, face);
+            obj.back_face =
+                db.and_then(|db| engine::game::printed_cards::back_face_for_card_face(db, face));
+            obj.face_down = true;
+        }
+    }
 }
 
 /// Permute the ids at `player`'s library positions not in `known`.
@@ -326,7 +443,7 @@ fn unknown_slots(
 /// SplitMix64 finalizer — mixes the per-sample index into the ensemble seed so
 /// samples `0..K` draw distinct assignments from the same base seed. Standard
 /// constants (Steele et al.).
-pub(crate) fn splitmix64(mut x: u64) -> u64 {
+pub fn splitmix64(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = x;
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -985,5 +1102,207 @@ mod tests {
             unknown_slots(&state, PlayerId(1), &HashSet::new()),
             vec![mine]
         );
+    }
+
+    // Fork (hand reading, review round three): each test below builds two
+    // real states that differ only in what the AI may not see, and checks the
+    // AI's world cannot tell them apart.
+
+    fn opponent_hidden_names(w: &GameState) -> Vec<String> {
+        w.players[1]
+            .hand
+            .iter()
+            .chain(w.players[1].library.iter())
+            .chain(w.exile.iter())
+            .map(|&id| name_of(w, id))
+            .collect()
+    }
+
+    fn world_for(state: &GameState, seed: u64) -> GameState {
+        let belief = crate::hand_reading::Belief::default();
+        determinize_opponents_with_belief(state, PlayerId(0), &mut rng(seed), Some(&belief))
+    }
+
+    #[test]
+    fn hand_read_world_assumes_the_registered_list_not_the_post_board_one() {
+        let registered = vec![deck_entry("Alpha", 2), deck_entry("Beta", 2)];
+        let build = |current: Vec<DeckEntry>, hand: [&str; 2], library: [&str; 2]| {
+            let mut state = GameState::new_two_player(42);
+            state.deck_pools.push(PlayerDeckPool {
+                player: PlayerId(1),
+                current_main: Arc::new(current),
+                registered_main: Arc::new(registered.clone()),
+                ..Default::default()
+            });
+            for name in hand {
+                add(&mut state, PlayerId(1), name, Zone::Hand);
+            }
+            for name in library {
+                add(&mut state, PlayerId(1), name, Zone::Library);
+            }
+            state
+        };
+        // Game 2: the opponent boarded two Sides in for two Betas.
+        let pre = build(registered.clone(), ["Alpha", "Beta"], ["Alpha", "Beta"]);
+        let post = build(
+            vec![deck_entry("Alpha", 2), deck_entry("Side", 2)],
+            ["Side", "Alpha"],
+            ["Side", "Alpha"],
+        );
+        for seed in 0..8 {
+            let (a, b) = (world_for(&pre, seed), world_for(&post, seed));
+            assert_eq!(opponent_hidden_names(&a), opponent_hidden_names(&b));
+            assert!(!opponent_hidden_names(&b).iter().any(|n| n == "Side"));
+            let names = |w: &GameState| -> Vec<String> {
+                w.deck_pools[0]
+                    .current_main
+                    .iter()
+                    .map(|e| format!("{} x{}", e.card.name, e.count))
+                    .collect()
+            };
+            assert_eq!(names(&a), names(&b));
+            // The session's view of the opponent comes from the world.
+            let real = crate::session::AiSession::arc_from_game(&post);
+            let view = real.for_world(&b, PlayerId(0));
+            let fresh = crate::session::AiSession::from_game(&a);
+            assert_eq!(
+                format!("{:?}", view.deck_profile.get(&PlayerId(1))),
+                format!("{:?}", fresh.deck_profile.get(&PlayerId(1)))
+            );
+            assert_eq!(
+                format!("{:?}", view.features.get(&PlayerId(1))),
+                format!("{:?}", fresh.features.get(&PlayerId(1)))
+            );
+        }
+    }
+
+    #[test]
+    fn hand_read_world_drops_real_back_faces_and_legal_actions_match() {
+        use engine::game::game_object::BackFaceData;
+        use engine::types::card_type::CoreType;
+        use engine::types::game_state::WaitingFor;
+        use engine::types::phase::Phase;
+        let build = |mdfc: bool| {
+            let mut state = GameState::new_two_player(42);
+            set_deck(
+                &mut state,
+                PlayerId(1),
+                vec![deck_entry("Alpha", 1), deck_entry("Beta", 2)],
+            );
+            let id = add(&mut state, PlayerId(1), "Alpha", Zone::Hand);
+            if mdfc {
+                // A modal double-faced card whose back face is a land.
+                let mut back = BackFaceData {
+                    name: "Secret Land".to_string(),
+                    ..Default::default()
+                };
+                back.card_types.core_types.push(CoreType::Land);
+                state.objects.get_mut(&id).unwrap().back_face = Some(back);
+            }
+            add(&mut state, PlayerId(1), "Beta", Zone::Hand);
+            add(&mut state, PlayerId(1), "Beta", Zone::Library);
+            state.active_player = PlayerId(1);
+            state.priority_player = PlayerId(1);
+            state.phase = Phase::PreCombatMain;
+            state.turn_number = 2;
+            state.waiting_for = WaitingFor::Priority {
+                player: PlayerId(1),
+            };
+            state
+        };
+        let strip = |actions: Vec<engine::types::actions::GameAction>| -> Vec<String> {
+            let mut out: Vec<String> = actions
+                .iter()
+                .map(|a| {
+                    format!("{a:?}")
+                        .chars()
+                        .filter(|c| !c.is_ascii_digit())
+                        .collect()
+                })
+                .collect();
+            out.sort();
+            out
+        };
+        let (plain, mdfc) = (build(false), build(true));
+        for seed in 0..8 {
+            let (a, b) = (world_for(&plain, seed), world_for(&mdfc, seed));
+            for id in b.players[1].hand.iter().chain(b.players[1].library.iter()) {
+                assert!(b.objects[id].back_face.is_none(), "real back face kept");
+            }
+            assert_eq!(
+                strip(engine::ai_support::legal_actions(&a)),
+                strip(engine::ai_support::legal_actions(&b))
+            );
+        }
+    }
+
+    #[test]
+    fn hand_read_does_not_subtract_face_down_exile_by_identity() {
+        let build = |exiled: &str, held: &str| {
+            let mut state = GameState::new_two_player(42);
+            set_deck(
+                &mut state,
+                PlayerId(1),
+                vec![deck_entry("Alpha", 1), deck_entry("Beta", 1)],
+            );
+            add(&mut state, PlayerId(1), held, Zone::Hand);
+            let id = add(&mut state, PlayerId(1), exiled, Zone::Exile);
+            state.objects.get_mut(&id).unwrap().face_down = true;
+            state
+        };
+        let reading =
+            crate::hand_reading::HandReading::new(crate::hand_reading::HandReading::STANDARD);
+        let log = crate::hand_reading::ObservationLog::default();
+        let read = |state: &GameState| {
+            crate::hand_reading::read_hand(&log, state, PlayerId(0), PlayerId(1), &reading, 400, 3)
+        };
+        let (a, b) = (read(&build("Alpha", "Beta")), read(&build("Beta", "Alpha")));
+        assert_eq!(a, b);
+        assert!(
+            a.cards.iter().all(|c| (0.35..0.65).contains(&c.chance)),
+            "{a:?}"
+        );
+        for seed in 0..8 {
+            assert_eq!(
+                opponent_hidden_names(&world_for(&build("Alpha", "Beta"), seed)),
+                opponent_hidden_names(&world_for(&build("Beta", "Alpha"), seed))
+            );
+        }
+    }
+
+    #[test]
+    fn hand_read_world_forgets_a_reveal_shuffled_back_into_the_library() {
+        let build = |order: [&str; 3]| {
+            let mut state = GameState::new_two_player(42);
+            set_deck(
+                &mut state,
+                PlayerId(1),
+                vec![
+                    deck_entry("Alpha", 1),
+                    deck_entry("Beta", 1),
+                    deck_entry("Gamma", 1),
+                ],
+            );
+            let mut alpha = None;
+            for name in order {
+                let id = add(&mut state, PlayerId(1), name, Zone::Library);
+                if name == "Alpha" {
+                    alpha = Some(id);
+                }
+            }
+            // Alpha was revealed once, then its library was shuffled.
+            state.public_revealed_cards.insert(alpha.unwrap());
+            state
+        };
+        let (a, b) = (
+            build(["Alpha", "Beta", "Gamma"]),
+            build(["Gamma", "Beta", "Alpha"]),
+        );
+        for seed in 0..8 {
+            assert_eq!(
+                opponent_hidden_names(&world_for(&a, seed)),
+                opponent_hidden_names(&world_for(&b, seed))
+            );
+        }
     }
 }

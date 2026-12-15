@@ -643,9 +643,17 @@ fn run_game(
             .ok()
             .and_then(|value| value.parse::<u32>().ok())
             .unwrap_or(0);
+        // PHASE_AI_P{0,1}_DIFFICULTY plays that seat at another preset.
+        let base = std::env::var(format!("PHASE_AI_P{seat}_DIFFICULTY"))
+            .ok()
+            .map(|label| {
+                create_config_for_players(AiDifficulty::from_label(&label), Platform::Native, 2)
+                    .into_measurement(seed)
+            })
+            .unwrap_or_else(|| config.clone());
         match reading {
-            Some(strength) => config.clone().with_hand_reading(strength, samples),
-            None => config.clone(),
+            Some(strength) => base.with_hand_reading(strength, samples),
+            None => base,
         }
     };
     let ai_configs: HashMap<PlayerId, _> =
@@ -661,15 +669,56 @@ fn run_game(
     // (`phase_ai::hand_reading::ReadHistory`) as JSON lines, one per game.
     let reads_out = std::env::var("PHASE_AI_READS_OUT").ok();
     let mut read_histories: HashMap<PlayerId, phase_ai::hand_reading::ReadHistory> = HashMap::new();
+    // Fork: PHASE_AI_CALIBRATE_OUT=<path> reads each seat's opponent at every
+    // checkpoint at strengths Counts, Standard and Full, next to the hand the
+    // opponent really held, for calibration scores (Brier, log loss).
+    let calibrate_out = std::env::var("PHASE_AI_CALIBRATE_OUT").ok();
+    let strengths = [
+        phase_ai::hand_reading::HandReading::COUNTS,
+        phase_ai::hand_reading::HandReading::STANDARD,
+        phase_ai::hand_reading::HandReading::FULL,
+    ];
+    let mut calibration: Vec<(
+        u8,
+        f32,
+        phase_ai::hand_reading::ReadHistory,
+        Vec<Vec<String>>,
+    )> = if calibrate_out.is_some() {
+        [0u8, 1]
+            .into_iter()
+            .flat_map(|seat| strengths.map(|s| (seat, s, Default::default(), Vec::new())))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    // Fork: PHASE_AI_SEAT_STREAMS=1 gives each seat its own policy generator,
+    // so changing one seat's settings does not change the other seat's draws.
+    // Hand-reading worlds draw from neither (see `search::hand_reading_world`
+    // under measurement), so a reading seat and a perfect-information seat
+    // consume their policy streams alike.
+    let seat_streams = std::env::var("PHASE_AI_SEAT_STREAMS").is_ok_and(|v| v == "1");
+    let mut seat_rngs = [0u64, 1].map(|seat| {
+        StdRng::seed_from_u64(phase_ai::determinize::splitmix64(
+            seed ^ (seat + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+        ))
+    });
+    let step = reads_out.is_some() || calibrate_out.is_some() || seat_streams;
 
     loop {
         // Reads are recorded between AI actions, so take them one at a time.
-        let results = if reads_out.is_some() {
+        let results = if step {
+            let rng = if seat_streams {
+                let seat = phase_ai::auto_play::eligible_ai_decision(&state, &ai_players)
+                    .map_or(0, |(_, actor)| usize::from(actor.0).min(1));
+                &mut seat_rngs[seat]
+            } else {
+                &mut ai_rng
+            };
             run_ai_actions_bounded_headless(
                 &mut state,
                 &ai_players,
                 &ai_configs,
-                &mut ai_rng,
+                rng,
                 &ai_session,
                 1,
             )
@@ -682,6 +731,34 @@ fn run_game(
                 &ai_session,
             )
         };
+        if !calibration.is_empty() {
+            let mut log = ai_session
+                .hand_observations
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            log.observe(&state);
+            for (seat, strength, history, actual) in calibration.iter_mut() {
+                let reading = phase_ai::hand_reading::HandReading::new(*strength);
+                let before = history.records().len();
+                history.update(
+                    &log,
+                    &state,
+                    PlayerId(*seat),
+                    &reading,
+                    64,
+                    seed ^ u64::from(state.turn_number),
+                );
+                for record in &history.records()[before..] {
+                    let hand = state.players[usize::from(record.opponent)]
+                        .hand
+                        .iter()
+                        .filter_map(|id| state.objects.get(id))
+                        .map(|obj| obj.name.clone())
+                        .collect();
+                    actual.push(hand);
+                }
+            }
+        }
         if reads_out.is_some() {
             let mut log = ai_session
                 .hand_observations
@@ -748,6 +825,26 @@ fn run_game(
             .open(path)
         {
             for record in records {
+                let _ = writeln!(file, "{record}");
+            }
+        }
+    }
+
+    if let Some(path) = &calibrate_out {
+        use std::io::Write;
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
+            for (seat, strength, history, actual) in &calibration {
+                let record = serde_json::json!({
+                    "seed": seed,
+                    "seat": seat,
+                    "strength": strength,
+                    "reads": history.records(),
+                    "actual": actual,
+                });
                 let _ = writeln!(file, "{record}");
             }
         }
