@@ -10,9 +10,10 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::game::visibility::HIDDEN_CARD_NAME;
 use crate::types::ability::{
-    AbilityCost, CastingPermission, DelayedTriggerCondition, Effect, ResolvedAbility, TargetFilter,
-    TargetRef,
+    AbilityCost, CastingPermission, DelayedTriggerCondition, DelayedTriggerLifetime, Effect,
+    ResolvedAbility, TargetFilter, TargetRef, WheneverEventExpiry,
 };
 use crate::types::game_state::{DelayedTrigger, GameState};
 use crate::types::identifiers::ObjectId;
@@ -62,11 +63,19 @@ pub fn delayed_trigger_text(
     condition: &DelayedTriggerCondition,
     ability: &ResolvedAbility,
 ) -> String {
-    let objects = watched_objects(condition, ability);
-    let subject = subject_phrase(state, &objects);
-    let when = condition_phrase(state, condition, &subject);
-    let what = effect_phrase(state, ability, &subject);
-    format!("{when}, {what}.")
+    let waited_on = condition_objects(condition);
+    let acted_on = effect_objects(ability, &waited_on);
+    let when = condition_phrase(state, condition, &subject_phrase(state, &waited_on));
+    match effect_phrase(ability, &subject_phrase(state, &acted_on)) {
+        Some(what) => format!("{when}, {what}."),
+        None => match printed_description(ability) {
+            Some(text) => text,
+            None => format!(
+                "{when}, {}'s delayed ability resolves.",
+                effect_source_name(state, ability)
+            ),
+        },
+    }
 }
 
 /// A short mark for a delayed trigger: what it does and when.
@@ -83,6 +92,8 @@ pub fn delayed_trigger_label(
             Zone::Library => "To library".to_string(),
             _ => "Moves".to_string(),
         },
+        Effect::Bounce { .. } => "Return to hand".to_string(),
+        Effect::Destroy { .. } => "Destroy".to_string(),
         Effect::Sacrifice { .. } => "Sacrifice".to_string(),
         Effect::PayCost { cost, .. } => match cost_text(cost) {
             Some(cost) => format!("Pay {cost}"),
@@ -97,15 +108,44 @@ pub fn delayed_trigger_label(
         | DelayedTriggerCondition::AtBeginningOfGrantedTurn { phase, .. } => {
             format!("at {}", phase_name(*phase))
         }
-        DelayedTriggerCondition::WhenLeavesPlay { .. }
-        | DelayedTriggerCondition::WhenLeavesPlayFiltered { .. } => "when it leaves".to_string(),
-        DelayedTriggerCondition::WhenDies { .. } => "when it dies".to_string(),
-        DelayedTriggerCondition::WhenDiesOrExiled { .. } => "when it dies or is exiled".to_string(),
-        DelayedTriggerCondition::WhenEntersBattlefield { .. } => "when it enters".to_string(),
-        DelayedTriggerCondition::WheneverEvent { .. }
-        | DelayedTriggerCondition::WhenNextEvent { .. } => "this turn".to_string(),
+        DelayedTriggerCondition::WhenLeavesPlay { .. } => "when it leaves".to_string(),
+        DelayedTriggerCondition::WhenLeavesPlayFiltered { lifetime, .. } => {
+            format!("when it leaves{}", lifetime_suffix(lifetime))
+        }
+        DelayedTriggerCondition::WhenDies { lifetime, .. } => {
+            format!("when it dies{}", lifetime_suffix(lifetime))
+        }
+        DelayedTriggerCondition::WhenDiesOrExiled { lifetime, .. } => {
+            format!("when it dies or is exiled{}", lifetime_suffix(lifetime))
+        }
+        DelayedTriggerCondition::WhenEntersBattlefield { lifetime, .. } => {
+            format!("when it enters{}", lifetime_suffix(lifetime))
+        }
+        DelayedTriggerCondition::WheneverEvent { expiry, .. } => expiry_words(expiry).to_string(),
+        DelayedTriggerCondition::WhenNextEvent { lifetime, .. } => match lifetime {
+            DelayedTriggerLifetime::ThisTurn => "this turn".to_string(),
+            DelayedTriggerLifetime::Persistent | DelayedTriggerLifetime::Reflexive => {
+                "next time".to_string()
+            }
+        },
     };
     format!("{verb} {when}")
+}
+
+/// " this turn" for a condition bounded to the turn (CR 603.7b), else nothing.
+fn lifetime_suffix(lifetime: &DelayedTriggerLifetime) -> &'static str {
+    match lifetime {
+        DelayedTriggerLifetime::ThisTurn => " this turn",
+        DelayedTriggerLifetime::Persistent | DelayedTriggerLifetime::Reflexive => "",
+    }
+}
+
+fn expiry_words(expiry: &WheneverEventExpiry) -> &'static str {
+    match expiry {
+        WheneverEventExpiry::EndOfTurn => "this turn",
+        WheneverEventExpiry::EndOfCombat => "this combat",
+        WheneverEventExpiry::UntilControllersNextTurn { .. } => "until their next turn",
+    }
 }
 
 /// The stack text for a triggered ability that came from a delayed trigger, if
@@ -113,32 +153,41 @@ pub fn delayed_trigger_label(
 pub fn delayed_stack_description(state: &GameState, ability: &ResolvedAbility) -> Option<String> {
     let origin = ability.delayed_origin.as_ref()?;
     // Once it has triggered, the moment has come: describe only the effect.
-    let objects = watched_objects(&origin.condition, ability);
-    let subject = subject_phrase(state, &objects);
-    let what = effect_phrase(state, ability, &subject);
+    let waited_on = condition_objects(&origin.condition);
+    let acted_on = effect_objects(ability, &waited_on);
+    let what = effect_phrase(ability, &subject_phrase(state, &acted_on))?;
     Some(capitalize(&format!("{what}.")))
 }
 
-/// Objects the trigger acts on (its targets, or its source for "this") or waits
-/// on (a specific object in its condition).
+/// Objects the trigger acts on or waits on, for marks on the board.
 fn watched_objects(
     condition: &DelayedTriggerCondition,
     ability: &ResolvedAbility,
 ) -> Vec<ObjectId> {
-    fn push(ids: &mut Vec<ObjectId>, id: ObjectId) {
-        if !ids.contains(&id) {
-            ids.push(id);
-        }
+    let mut ids = condition_objects(condition);
+    for id in effect_objects(ability, &ids) {
+        push_unique(&mut ids, id);
     }
-    let mut ids: Vec<ObjectId> = Vec::new();
+    ids
+}
+
+fn push_unique(ids: &mut Vec<ObjectId>, id: ObjectId) {
+    if !ids.contains(&id) {
+        ids.push(id);
+    }
+}
+
+/// The specific object a "when ... leaves / dies / enters" condition waits on.
+fn condition_objects(condition: &DelayedTriggerCondition) -> Vec<ObjectId> {
+    let mut ids = Vec::new();
     match condition {
-        DelayedTriggerCondition::WhenLeavesPlay { object_id } => push(&mut ids, *object_id),
+        DelayedTriggerCondition::WhenLeavesPlay { object_id } => push_unique(&mut ids, *object_id),
         DelayedTriggerCondition::WhenDies { filter, .. }
         | DelayedTriggerCondition::WhenLeavesPlayFiltered { filter, .. }
         | DelayedTriggerCondition::WhenEntersBattlefield { filter, .. }
         | DelayedTriggerCondition::WhenDiesOrExiled { filter, .. } => {
             if let TargetFilter::SpecificObject { id } = filter {
-                push(&mut ids, *id);
+                push_unique(&mut ids, *id);
             }
         }
         DelayedTriggerCondition::AtNextPhase { .. }
@@ -148,13 +197,23 @@ fn watched_objects(
         | DelayedTriggerCondition::WheneverEvent { .. }
         | DelayedTriggerCondition::WhenNextEvent { .. } => {}
     }
+    ids
+}
+
+/// The objects the effect acts on: its targets, its source for "this", or
+/// else the object the condition waited on ("return it").
+fn effect_objects(ability: &ResolvedAbility, waited_on: &[ObjectId]) -> Vec<ObjectId> {
+    let mut ids = Vec::new();
     for target in &ability.targets {
         if let TargetRef::Object(id) = target {
-            push(&mut ids, *id);
+            push_unique(&mut ids, *id);
         }
     }
     if ids.is_empty() && effect_target(&ability.effect).is_some_and(is_self_ref) {
-        push(&mut ids, ability.source_id);
+        push_unique(&mut ids, ability.source_id);
+    }
+    if ids.is_empty() {
+        ids.extend_from_slice(waited_on);
     }
     ids
 }
@@ -165,12 +224,23 @@ fn is_self_ref(filter: &TargetFilter) -> bool {
 
 fn effect_target(effect: &Effect) -> Option<&TargetFilter> {
     match effect {
-        Effect::ChangeZone { target, .. } => Some(target),
+        Effect::ChangeZone { target, .. }
+        | Effect::Bounce { target, .. }
+        | Effect::Destroy { target, .. }
+        | Effect::Sacrifice { target, .. } => Some(target),
         _ => None,
     }
 }
 
 fn source_name(state: &GameState, source_id: ObjectId, ability: &ResolvedAbility) -> String {
+    // A face-down source stays unnamed, whatever printed card created it.
+    if state
+        .objects
+        .get(&source_id)
+        .is_some_and(|obj| obj.face_down)
+    {
+        return "A face-down permanent".to_string();
+    }
     ability
         .delayed_origin
         .as_ref()
@@ -178,6 +248,15 @@ fn source_name(state: &GameState, source_id: ObjectId, ability: &ResolvedAbility
         .filter(|name| !name.is_empty())
         .or_else(|| object_name(state, source_id))
         .unwrap_or_else(|| "A card".to_string())
+}
+
+fn effect_source_name(state: &GameState, ability: &ResolvedAbility) -> String {
+    let name = source_name(state, ability.source_id, ability);
+    if name == "A card" {
+        "its source".to_string()
+    } else {
+        name
+    }
 }
 
 fn object_name(state: &GameState, id: ObjectId) -> Option<String> {
@@ -188,10 +267,31 @@ fn object_name(state: &GameState, id: ObjectId) -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
+/// The printed instruction, when the ability carries one, as a sentence.
+fn printed_description(ability: &ResolvedAbility) -> Option<String> {
+    let text = ability.description.as_deref()?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let mut text = capitalize(text);
+    if !text.ends_with('.') {
+        text.push('.');
+    }
+    Some(text)
+}
+
 fn subject_phrase(state: &GameState, objects: &[ObjectId]) -> String {
+    // A card in a hidden zone reads as "that card", never "Hidden Card".
     let names: Vec<String> = objects
         .iter()
         .filter_map(|id| object_name(state, *id))
+        .map(|name| {
+            if name == HIDDEN_CARD_NAME {
+                "that card".to_string()
+            } else {
+                name
+            }
+        })
         .collect();
     match names.as_slice() {
         [] => "it".to_string(),
@@ -250,33 +350,38 @@ fn condition_phrase(
                 phase_name(*phase)
             )
         }
-        DelayedTriggerCondition::WhenLeavesPlay { .. }
-        | DelayedTriggerCondition::WhenLeavesPlayFiltered { .. } => {
+        DelayedTriggerCondition::WhenLeavesPlay { .. } => {
             format!("When {subject} leaves the battlefield")
         }
-        DelayedTriggerCondition::WhenDies { .. } => format!("When {subject} dies"),
-        DelayedTriggerCondition::WhenDiesOrExiled { .. } => {
-            format!("When {subject} dies or is exiled")
+        DelayedTriggerCondition::WhenLeavesPlayFiltered { lifetime, .. } => format!(
+            "When {subject} leaves the battlefield{}",
+            lifetime_suffix(lifetime)
+        ),
+        DelayedTriggerCondition::WhenDies { lifetime, .. } => {
+            format!("When {subject} dies{}", lifetime_suffix(lifetime))
         }
-        DelayedTriggerCondition::WhenEntersBattlefield { .. } => {
-            format!("When {subject} enters")
+        DelayedTriggerCondition::WhenDiesOrExiled { lifetime, .. } => format!(
+            "When {subject} dies or is exiled{}",
+            lifetime_suffix(lifetime)
+        ),
+        DelayedTriggerCondition::WhenEntersBattlefield { lifetime, .. } => {
+            format!("When {subject} enters{}", lifetime_suffix(lifetime))
         }
-        DelayedTriggerCondition::WheneverEvent { trigger, .. } => trigger
-            .description
-            .clone()
-            .filter(|text| !text.is_empty())
-            .unwrap_or_else(|| "Whenever it happens this turn".to_string()),
-        DelayedTriggerCondition::WhenNextEvent { trigger, .. } => trigger
-            .description
-            .clone()
-            .filter(|text| !text.is_empty())
-            .unwrap_or_else(|| "The next time it happens".to_string()),
+        DelayedTriggerCondition::WheneverEvent { expiry, .. } => {
+            format!("Whenever it happens {}", expiry_words(expiry))
+        }
+        DelayedTriggerCondition::WhenNextEvent { lifetime, .. } => match lifetime {
+            DelayedTriggerLifetime::ThisTurn => "The next time it happens this turn".to_string(),
+            DelayedTriggerLifetime::Persistent | DelayedTriggerLifetime::Reflexive => {
+                "The next time it happens".to_string()
+            }
+        },
     }
 }
 
-/// What the trigger does, for the common delayed instructions; anything else
-/// reads as its source's ability.
-fn effect_phrase(state: &GameState, ability: &ResolvedAbility, subject: &str) -> String {
+/// What the trigger does, for the common delayed instructions. `None` for any
+/// other effect; callers fall back to the printed text.
+fn effect_phrase(ability: &ResolvedAbility, subject: &str) -> Option<String> {
     let base = match &ability.effect {
         Effect::ChangeZone { destination, .. } => match destination {
             Zone::Exile => format!("exile {subject}"),
@@ -286,6 +391,9 @@ fn effect_phrase(state: &GameState, ability: &ResolvedAbility, subject: &str) ->
             Zone::Library => format!("put {subject} into its owner's library"),
             _ => format!("move {subject}"),
         },
+        Effect::Bounce { .. } => format!("return {subject} to its owner's hand"),
+        // CR 701.8a: destroy.
+        Effect::Destroy { .. } => format!("destroy {subject}"),
         // CR 701.21a: sacrifice.
         Effect::Sacrifice { .. } => format!("sacrifice {subject}"),
         // A payment instruction (a Pact's upkeep cost).
@@ -293,22 +401,13 @@ fn effect_phrase(state: &GameState, ability: &ResolvedAbility, subject: &str) ->
             Some(cost) => format!("pay {cost}"),
             None => "pay a cost".to_string(),
         },
-        _ => {
-            let source = ability
-                .delayed_origin
-                .as_ref()
-                .map(|origin| origin.creator.face_name.clone())
-                .filter(|name| !name.is_empty())
-                .or_else(|| object_name(state, ability.source_id))
-                .unwrap_or_else(|| "its source".to_string());
-            format!("{source}'s delayed ability resolves")
-        }
+        _ => return None,
     };
     let mut text = base;
     if let Some(rider) = ability.sub_ability.as_deref().and_then(rider_phrase) {
         text.push_str(rider);
     }
-    text
+    Some(text)
 }
 
 /// Short riders worth stating after the main instruction.
@@ -362,5 +461,130 @@ fn capitalize(text: &str) -> String {
     match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),
         None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::zones::create_object;
+    use crate::types::ability::QuantityExpr;
+    use crate::types::identifiers::CardId;
+
+    fn destroy(targets: Vec<TargetRef>, source: ObjectId) -> ResolvedAbility {
+        ResolvedAbility::new(
+            Effect::Destroy {
+                target: TargetFilter::Any,
+                cant_regenerate: false,
+            },
+            targets,
+            source,
+            PlayerId(0),
+        )
+    }
+
+    #[test]
+    fn the_watched_object_and_the_acted_on_object_keep_their_own_names() {
+        let mut state = GameState::new_two_player(0);
+        let alpha = create_object(
+            &mut state,
+            CardId(1),
+            PlayerId(0),
+            "Alpha".into(),
+            Zone::Battlefield,
+        );
+        let beta = create_object(
+            &mut state,
+            CardId(2),
+            PlayerId(1),
+            "Beta".into(),
+            Zone::Battlefield,
+        );
+        let ability = destroy(vec![TargetRef::Object(beta)], alpha);
+        let condition = DelayedTriggerCondition::WhenLeavesPlay { object_id: alpha };
+        assert_eq!(
+            delayed_trigger_text(&state, &condition, &ability),
+            "When Alpha leaves the battlefield, destroy Beta."
+        );
+        assert_eq!(watched_objects(&condition, &ability), vec![alpha, beta]);
+    }
+
+    #[test]
+    fn a_turn_bounded_condition_says_this_turn_and_it_falls_back_to_the_watched_object() {
+        let mut state = GameState::new_two_player(0);
+        let alpha = create_object(
+            &mut state,
+            CardId(1),
+            PlayerId(0),
+            "Alpha".into(),
+            Zone::Battlefield,
+        );
+        let ability = destroy(Vec::new(), ObjectId(999));
+        let condition = DelayedTriggerCondition::WhenDies {
+            filter: TargetFilter::SpecificObject { id: alpha },
+            lifetime: DelayedTriggerLifetime::ThisTurn,
+        };
+        assert_eq!(
+            delayed_trigger_text(&state, &condition, &ability),
+            "When Alpha dies this turn, destroy Alpha."
+        );
+        assert_eq!(
+            delayed_trigger_label(&condition, &ability),
+            "Destroy when it dies this turn"
+        );
+    }
+
+    #[test]
+    fn a_card_in_a_hidden_zone_reads_as_that_card() {
+        let mut state = GameState::new_two_player(0);
+        let hidden = create_object(
+            &mut state,
+            CardId(1),
+            PlayerId(0),
+            HIDDEN_CARD_NAME.into(),
+            Zone::Library,
+        );
+        let ability = destroy(vec![TargetRef::Object(hidden)], ObjectId(999));
+        let condition = DelayedTriggerCondition::AtNextPhase { phase: Phase::End };
+        assert_eq!(
+            delayed_trigger_text(&state, &condition, &ability),
+            "At the beginning of the next end step, destroy that card."
+        );
+    }
+
+    #[test]
+    fn an_unworded_effect_uses_its_printed_text() {
+        let mut state = GameState::new_two_player(0);
+        let source = create_object(
+            &mut state,
+            CardId(1),
+            PlayerId(0),
+            "Alpha".into(),
+            Zone::Battlefield,
+        );
+        let mut ability = ResolvedAbility::new(
+            Effect::Draw {
+                count: QuantityExpr::Fixed { value: 1 },
+                target: TargetFilter::Controller,
+            },
+            Vec::new(),
+            source,
+            PlayerId(0),
+        );
+        let condition = DelayedTriggerCondition::AtNextPhase { phase: Phase::End };
+        assert_eq!(
+            delayed_trigger_text(&state, &condition, &ability),
+            "At the beginning of the next end step, Alpha's delayed ability resolves."
+        );
+        ability.description = Some("at the beginning of the next end step, draw a card".into());
+        assert_eq!(
+            delayed_trigger_text(&state, &condition, &ability),
+            "At the beginning of the next end step, draw a card."
+        );
+        assert_eq!(
+            delayed_trigger_label(&condition, &ability),
+            "Triggers at end step"
+        );
+        assert_eq!(delayed_stack_description(&state, &ability), None);
     }
 }

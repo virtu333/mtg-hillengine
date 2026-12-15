@@ -103,9 +103,15 @@ pub enum StackPaidFactView {
     AdditionalCost {
         origin: crate::types::ability::AdditionalCostOrigin,
         count: u32,
+        /// Finished words for the stack and log: "gift promised", "replicated ×2".
+        #[serde(default)]
+        label: String,
     },
     CastVariant {
         variant: String,
+        /// Finished words for the stack and log: "evoked", "from graveyard".
+        #[serde(default)]
+        label: String,
     },
     Convoked {
         count: usize,
@@ -3991,7 +3997,7 @@ fn stack_entry_detail(state: &GameState, entry: &StackEntry) -> StackEntryDispla
             .unwrap_or_default(),
         is_pending: effective_ability.is_pending,
         targets: stack_entry_targets(state, entry),
-        paid: stack_paid_facts(state.stack_paid_facts.get(&entry.id)),
+        paid: stack_paid_facts(state, state.stack_paid_facts.get(&entry.id)),
         trigger_context: stack_trigger_context(state, entry),
         provenance: match &entry.kind {
             StackEntryKind::TriggeredAbility { provenance, .. } => provenance.clone(),
@@ -4178,7 +4184,10 @@ fn player_label(state: &GameState, player: PlayerId) -> String {
         .unwrap_or_else(|| format!("Player {}", player.0))
 }
 
-fn stack_paid_facts(snapshot: Option<&StackPaidSnapshot>) -> Vec<StackPaidFactView> {
+fn stack_paid_facts(
+    state: &GameState,
+    snapshot: Option<&StackPaidSnapshot>,
+) -> Vec<StackPaidFactView> {
     let Some(snapshot) = snapshot else {
         return Vec::new();
     };
@@ -4213,15 +4222,38 @@ fn stack_paid_facts(snapshot: Option<&StackPaidSnapshot>) -> Vec<StackPaidFactVi
                 | AdditionalCostOrigin::Other
         );
         if named && payment.count > 0 {
-            facts.push(StackPaidFactView::AdditionalCost {
-                origin: payment.origin,
-                count: payment.count,
-            });
+            if let Some(existing) = facts.iter_mut().find_map(|fact| match fact {
+                StackPaidFactView::AdditionalCost { origin, count, .. }
+                    if *origin == payment.origin =>
+                {
+                    Some(count)
+                }
+                _ => None,
+            }) {
+                *existing += payment.count;
+            } else {
+                facts.push(StackPaidFactView::AdditionalCost {
+                    origin: payment.origin,
+                    count: payment.count,
+                    label: String::new(),
+                });
+            }
         }
     }
-    if snapshot.casting_variant != CastingVariant::Normal {
+    for fact in &mut facts {
+        if let StackPaidFactView::AdditionalCost {
+            origin,
+            count,
+            label,
+        } = fact
+        {
+            *label = additional_cost_label(*origin, *count).unwrap_or_default();
+        }
+    }
+    if let Some(label) = cast_variant_label(state, &snapshot.casting_variant) {
         facts.push(StackPaidFactView::CastVariant {
             variant: format!("{:?}", snapshot.casting_variant),
+            label,
         });
     }
     if snapshot.convoked_creatures > 0 {
@@ -4236,63 +4268,129 @@ fn stack_paid_facts(snapshot: Option<&StackPaidSnapshot>) -> Vec<StackPaidFactVi
 /// optional additional costs, an alternative cost), in short English, for the
 /// cast's log line. Modes are not included: their labels are full sentences.
 pub(crate) fn cast_announcement(state: &GameState, object_id: ObjectId) -> Vec<String> {
-    use crate::types::ability::AdditionalCostOrigin;
-    stack_paid_facts(state.stack_paid_facts.get(&object_id))
-        .into_iter()
-        .filter_map(|fact| match fact {
-            StackPaidFactView::XValue { value } => Some(format!("X={value}")),
-            StackPaidFactView::Kicked { count } => Some(if count > 1 {
-                format!("kicked ×{count}")
-            } else {
-                "kicked".to_string()
-            }),
-            StackPaidFactView::AdditionalCost { origin, count } => {
-                let times = if count > 1 {
-                    format!(" ×{count}")
+    let mut words: Vec<String> = Vec::new();
+    for fact in stack_paid_facts(state, state.stack_paid_facts.get(&object_id)) {
+        let word = match fact {
+            StackPaidFactView::XValue { value } => format!("X={value}"),
+            StackPaidFactView::Kicked { count } => {
+                if count > 1 {
+                    format!("kicked ×{count}")
                 } else {
-                    String::new()
-                };
-                Some(match origin {
-                    AdditionalCostOrigin::Bargain => "bargained".to_string(),
-                    AdditionalCostOrigin::Gift => "gift promised".to_string(),
-                    AdditionalCostOrigin::Replicate => format!("replicated{times}"),
-                    AdditionalCostOrigin::Offspring => "offspring paid".to_string(),
-                    AdditionalCostOrigin::Casualty => "casualty paid".to_string(),
-                    AdditionalCostOrigin::Squad => format!("squad{times}"),
-                    AdditionalCostOrigin::Conspire => "conspired".to_string(),
-                    AdditionalCostOrigin::Teamwork => "teamwork paid".to_string(),
-                    AdditionalCostOrigin::Kicker
-                    | AdditionalCostOrigin::Printed
-                    | AdditionalCostOrigin::Other => return None,
-                })
+                    "kicked".to_string()
+                }
             }
-            StackPaidFactView::CastVariant { variant } => Some(cast_variant_phrase(&variant)),
+            StackPaidFactView::AdditionalCost { label, .. }
+            | StackPaidFactView::CastVariant { label, .. } => label,
             StackPaidFactView::ManaSpent { .. }
             | StackPaidFactView::ColorsSpent { .. }
             | StackPaidFactView::AdditionalCostPaid
-            | StackPaidFactView::Convoked { .. } => None,
-        })
-        .collect()
+            | StackPaidFactView::Convoked { .. } => continue,
+        };
+        if !word.is_empty() && !words.contains(&word) {
+            words.push(word);
+        }
+    }
+    words
 }
 
-/// "Evoke" -> "evoked"; permission variants read by their kind only.
-fn cast_variant_phrase(variant: &str) -> String {
-    let name = variant
-        .split(|c: char| c == ' ' || c == '{' || c == '(')
-        .next()
-        .unwrap_or(variant);
-    match name {
-        "Evoke" => "evoked".to_string(),
-        "Warp" => "warped".to_string(),
-        "Dash" => "dashed".to_string(),
-        "Blitz" => "blitzed".to_string(),
-        "Emerge" => "emerged".to_string(),
-        "Escape" => "escaped".to_string(),
-        "GraveyardPermission" => "from graveyard".to_string(),
-        "HandPermission" => "from hand".to_string(),
-        "ExilePermission" => "from exile".to_string(),
-        other => format!("{} cost", other.to_lowercase()),
-    }
+/// CR 601.2b + CR 601.2f: the words for an optional additional cost the
+/// caster paid. Kicker has its own fact; unnamed costs say nothing.
+fn additional_cost_label(
+    origin: crate::types::ability::AdditionalCostOrigin,
+    count: u32,
+) -> Option<String> {
+    use crate::types::ability::AdditionalCostOrigin;
+    let times = if count > 1 {
+        format!(" ×{count}")
+    } else {
+        String::new()
+    };
+    Some(match origin {
+        AdditionalCostOrigin::Bargain => "bargained".to_string(),
+        AdditionalCostOrigin::Gift => "gift promised".to_string(),
+        AdditionalCostOrigin::Replicate => format!("replicated{times}"),
+        AdditionalCostOrigin::Offspring => "offspring paid".to_string(),
+        AdditionalCostOrigin::Casualty => "casualty paid".to_string(),
+        AdditionalCostOrigin::Squad => format!("squad{times}"),
+        AdditionalCostOrigin::Conspire => "conspired".to_string(),
+        AdditionalCostOrigin::Teamwork => "teamwork paid".to_string(),
+        AdditionalCostOrigin::Kicker
+        | AdditionalCostOrigin::Printed
+        | AdditionalCostOrigin::Other => return None,
+    })
+}
+
+/// CR 601.2b: how a spell was cast when it wasn't the plain way, in a word or
+/// two. `None` for a normal cast.
+fn cast_variant_label(state: &GameState, variant: &CastingVariant) -> Option<String> {
+    // Name the permission's source only while it is a face-up permanent, so the
+    // words never carry a card from a hidden zone.
+    let via = |source: &ObjectId| {
+        state
+            .objects
+            .get(source)
+            .filter(|obj| obj.zone == Zone::Battlefield && !obj.face_down)
+            .map(|obj| obj.name.clone())
+            .filter(|name| !name.is_empty())
+    };
+    let word = match variant {
+        CastingVariant::Normal => return None,
+        CastingVariant::Adventure => "as an Adventure",
+        CastingVariant::Omen => "as an Omen",
+        CastingVariant::Warp => "warped",
+        CastingVariant::Escape => "escaped",
+        CastingVariant::Retrace => "retraced",
+        CastingVariant::Harmonize => "harmonized",
+        CastingVariant::Mayhem => "mayhem",
+        CastingVariant::Flashback => "flashback",
+        CastingVariant::Aftermath => "aftermath",
+        CastingVariant::Disturb => "disturbed",
+        CastingVariant::GraveyardPermission { source, .. } => {
+            return Some(match via(source) {
+                Some(name) => format!("from graveyard ({name})"),
+                None => "from graveyard".to_string(),
+            });
+        }
+        CastingVariant::HandPermission { source, .. } => {
+            return Some(match via(source) {
+                Some(name) => format!("with {name}"),
+                None => "by permission".to_string(),
+            });
+        }
+        CastingVariant::ExilePermission { source, .. } => {
+            return Some(match via(source) {
+                Some(name) => format!("from exile ({name})"),
+                None => "from exile".to_string(),
+            });
+        }
+        CastingVariant::Sneak { .. } => "sneak",
+        CastingVariant::WebSlinging { .. } => "web-slinging",
+        CastingVariant::Miracle => "miracle",
+        CastingVariant::Madness => "madness",
+        CastingVariant::Evoke => "evoked",
+        CastingVariant::Emerge => "emerged",
+        CastingVariant::Dash => "dashed",
+        CastingVariant::Blitz => "blitzed",
+        CastingVariant::Spectacle => "spectacle",
+        CastingVariant::Suspend => "from suspend",
+        CastingVariant::Plot => "plotted",
+        CastingVariant::Foretell => "foretold",
+        CastingVariant::Overload => "overloaded",
+        CastingVariant::Bestow => "bestowed",
+        CastingVariant::Awaken => "awakened",
+        CastingVariant::Cleave => "cleaved",
+        CastingVariant::MoreThanMeetsTheEye => "converted",
+        CastingVariant::Impending => "impending",
+        CastingVariant::Prototype => "prototyped",
+        CastingVariant::Mutate => "mutating",
+        CastingVariant::Freerunning => "freerunning",
+        CastingVariant::Prowl => "prowled",
+        CastingVariant::JumpStart => "jump-started",
+        CastingVariant::Fuse => "fused",
+        CastingVariant::Surge => "surged",
+        CastingVariant::FaceDown => "face down",
+    };
+    Some(word.to_string())
 }
 
 fn stack_trigger_context(state: &GameState, entry: &StackEntry) -> Vec<TriggerContextDisplay> {

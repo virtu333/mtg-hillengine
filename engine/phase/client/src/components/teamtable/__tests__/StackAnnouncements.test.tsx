@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { GameState, StackEntryDisplay, WaitingFor } from "../../../adapter/types.ts";
+import type { GameState, StackEntry, StackEntryDisplay, WaitingFor } from "../../../adapter/types.ts";
 import { useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
@@ -68,7 +68,7 @@ describe("team table: what a cast announces", () => {
   it("names evoke, X, gift, bargain and replicate", () => {
     expect(announcedFacts({
       source_name: "Deceit", kind_label: "Spell",
-      paid: [{ type: "CastVariant", data: { variant: "Evoke" } }],
+      paid: [{ type: "CastVariant", data: { variant: "Evoke", label: "evoked" } }],
     })).toEqual(["evoked"]);
     expect(announcedFacts({
       source_name: "Wrath of the Skies", kind_label: "Spell",
@@ -76,19 +76,19 @@ describe("team table: what a cast announces", () => {
     })).toEqual(["X=2"]);
     expect(announcedFacts({
       source_name: "Into the Flood Maw", kind_label: "Spell",
-      paid: [{ type: "AdditionalCostPaid" }, { type: "AdditionalCost", data: { origin: "Gift", count: 1 } }],
+      paid: [{ type: "AdditionalCostPaid" }, { type: "AdditionalCost", data: { origin: "Gift", count: 1, label: "gift promised" } }],
     })).toEqual(["gift promised"]);
     expect(announcedFacts({
       source_name: "Torch the Tower", kind_label: "Spell",
-      paid: [{ type: "AdditionalCost", data: { origin: "Bargain", count: 1 } }],
+      paid: [{ type: "AdditionalCost", data: { origin: "Bargain", count: 1, label: "bargained" } }],
     })).toEqual(["bargained"]);
     expect(announcedFacts({
       source_name: "Consign to Memory", kind_label: "Spell",
-      paid: [{ type: "AdditionalCost", data: { origin: "Replicate", count: 2 } }],
+      paid: [{ type: "AdditionalCost", data: { origin: "Replicate", count: 2, label: "replicated ×2" } }],
     })).toEqual(["replicated ×2"]);
     expect(announcedFacts({
       source_name: "Quantum Riddler", kind_label: "Spell",
-      paid: [{ type: "CastVariant", data: { variant: "Warp" } }],
+      paid: [{ type: "CastVariant", data: { variant: "Warp", label: "warped" } }],
     })).toEqual(["warped"]);
   });
 
@@ -143,6 +143,21 @@ describe("unless-payment title", () => {
       pending_effect: { source_id: 3, effect: { type: "Counter" }, targets: [{ Object: 4 }] },
     } as unknown as Extract<WaitingFor, { type: "UnlessPayment" }>["data"];
     expect(unlessPaymentTitle(data, objects, "Counter Unless You Pay", t)).toBe("Colorstorm Stallion: pay, or Shock is countered");
+  });
+
+  it("names an ability by its source when ward answers one", () => {
+    const data = {
+      player: 0,
+      cost: { type: "Mana", cost: { type: "Cost", shards: [], generic: 1 } },
+      pending_effect: { source_id: 3, effect: { type: "Counter" }, targets: [{ Object: 70 }] },
+    } as unknown as Extract<WaitingFor, { type: "UnlessPayment" }>["data"];
+    const stack = [{
+      id: 70, source_id: 8, controller: 1,
+      kind: { type: "ActivatedAbility", data: { source_id: 8, ability: {} } },
+    }] as unknown as StackEntry[];
+    const withSource = { ...objects, 8: buildGameObject({ id: 8, name: "Prodigal Pyromancer" }) };
+    expect(unlessPaymentTitle(data, withSource, "Counter Unless You Pay", t, stack))
+      .toBe("Colorstorm Stallion: pay, or Prodigal Pyromancer's ability is countered");
   });
 
   it("does not add 'Unless You Pay' to a full sentence", () => {

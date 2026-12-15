@@ -1,5 +1,4 @@
 import { CardFoilImage } from "../animation/cardVfx/CardFoilOverlay.tsx";
-import { additionalCostLabel } from "../teamtable/castFacts.ts";
 import { CARD_HOVER_EXEMPT_ATTRIBUTE, elementInCardHover } from "../../utils/cardHoverProbe.ts";
 import {
   useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode,
@@ -442,6 +441,8 @@ export function StackEntry({ entry, choiceObjectId = entry.id, groupedObjectIds,
   const paidLabels =
     details?.paid
       ?.filter((fact) => fact.type !== "XValue" && !(manaOffChipRow && fact.type === "ManaSpent"))
+      // A named additional cost ("bargained") says more than the generic chip.
+      .filter((fact, _i, all) => fact.type !== "AdditionalCostPaid" || !all.some((other) => other.type === "AdditionalCost"))
       .map((fact) => formatPaidFact(fact, t))
       .filter((label) => label !== "") ??
     [];
@@ -1433,11 +1434,11 @@ function formatPaidFact(fact: StackPaidFactView, t: TFunction<"game">): string {
     case "AdditionalCostPaid":
       return t("stack.paidAdditionalCost");
     case "CastVariant":
-      return fact.data.variant;
+      return fact.data.label || fact.data.variant;
     case "Convoked":
       return t("stack.paidConvoked", { count: fact.data.count });
     case "AdditionalCost":
-      return additionalCostLabel(fact.data.origin, fact.data.count) ?? "";
+      return fact.data.label ?? "";
     default:
       return "";
   }

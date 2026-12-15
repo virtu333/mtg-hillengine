@@ -169,8 +169,9 @@ fn a_promised_gift_is_named_on_the_stack() {
             fact,
             StackPaidFactView::AdditionalCost {
                 origin: AdditionalCostOrigin::Gift,
-                count: 1
-            }
+                count: 1,
+                label,
+            } if label == "gift promised"
         )),
         "the stack row names the gift: {:?}",
         paid(&runner, spell)

@@ -71,18 +71,30 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
     return [...ordered].reverse();
   }, [stack, groups]);
 
-  if (rows.length === 0 && !resolvingRow) return null;
-
+  const resolvingSpell = resolvingRow?.kind.type === "Spell";
   const resolvingFace: GameObject | undefined = resolvingRow
     ? objects?.[resolvingRow.id] ?? objects?.[stackEntrySource(resolvingRow) ?? -1]
     : undefined;
+  const showResolving = resolvingRow != null && resolvingFace != null;
+
+  if (rows.length === 0 && !showResolving) return null;
+
   const summary = choiceSummary(waitingFor);
 
   return (
     <div className="tt-stack" style={{ top, maxHeight: STAGE_H - top - BOTTOM_CLEAR }} aria-label="Stack">
       {resolvingRow && resolvingFace && (
         <div className="tt-sitem tt-resolving">
-          <TableCard obj={resolvingFace} size="md" faceSize="normal" bare />
+          {resolvingSpell ? (
+            <TableCard obj={resolvingFace} size="md" faceSize="normal" bare />
+          ) : (
+            // An ability's source is still on the board: draw art only, so the
+            // permanent keeps the one element that carries its object id.
+            <div className="tt-strip-art" data-motion-key={`ability:${resolvingRow.id}`}>
+              <CardFace obj={resolvingFace} size="normal" />
+              <span>{resolvingFace.name}</span>
+            </div>
+          )}
           <RichLabel
             text={`${nameOf(resolvingRow.controller)} · resolving${summary ? ` · ${summary}` : ""}`}
             size="xs"
@@ -158,8 +170,9 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
               </button>
             )}
             <RichLabel text={line} size="xs" className={`tt-sline${isTop ? " top" : ""}`} />
-            {modes.map((mode) => (
-              <RichLabel key={mode} text={shorten(mode, 80)} size="xs" className="tt-sline tt-smode" />
+            {modes.map((mode, modeIndex) => (
+              // CR 700.2d: the same mode can be chosen more than once.
+              <RichLabel key={modeIndex} text={shorten(mode, 80)} size="xs" className="tt-sline tt-smode" />
             ))}
           </div>
         );

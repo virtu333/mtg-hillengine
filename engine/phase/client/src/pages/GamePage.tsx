@@ -4782,12 +4782,13 @@ function UnlessPaymentPanel() {
   const inspectHoverProps = useInspectHoverProps();
   const drawCost = useGameStore((s) => s.gameState?.derived?.unless_draw_cost);
   const objects = useGameStore((s) => s.gameState?.objects);
+  const stack = useGameStore((s) => s.gameState?.stack);
 
   if (waitingFor?.type !== "UnlessPayment") return null;
 
   const description = waitingFor.data.effect_description ?? t("gamePage.unlessPayment.defaultEffect");
   const effect = description.charAt(0).toUpperCase() + description.slice(1);
-  const title = unlessPaymentTitle(waitingFor.data, objects, effect, t);
+  const title = unlessPaymentTitle(waitingFor.data, objects, effect, t, stack ?? []);
 
   // Un-card say-it payment (Rod of Spanking's "unless that player says ..."):
   // the "payment" is a spoken phrase, so it gets its own button and gag.

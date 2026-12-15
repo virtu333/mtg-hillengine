@@ -13,66 +13,15 @@ export function castFactLabel(fact: StackPaidFactView): string | null {
     case "Kicked":
       return fact.data.count > 1 ? `kicked ×${fact.data.count}` : "kicked";
     case "AdditionalCost":
-      return additionalCostLabel(fact.data.origin, fact.data.count);
     case "CastVariant":
-      return castVariantLabel(fact.data.variant);
+      // The engine words these; an empty label means nothing worth saying.
+      return fact.data.label || null;
     case "Convoked":
       return `convoked ${fact.data.count}`;
     case "ManaSpent":
     case "ColorsSpent":
     case "AdditionalCostPaid":
       return null;
-  }
-}
-
-export function additionalCostLabel(origin: string, count: number): string | null {
-  const times = count > 1 ? ` ×${count}` : "";
-  switch (origin) {
-    case "Bargain":
-      return "bargained";
-    case "Gift":
-      return "gift promised";
-    case "Replicate":
-      return `replicated${times}`;
-    case "Offspring":
-      return "offspring paid";
-    case "Casualty":
-      return "casualty paid";
-    case "Squad":
-      return `squad${times}`;
-    case "Conspire":
-      return "conspired";
-    case "Teamwork":
-      return "teamwork paid";
-    default:
-      return null;
-  }
-}
-
-/** The engine sends the variant's debug name; permission variants carry fields. */
-export function castVariantLabel(variant: string): string {
-  const name = variant.split(/[ ({]/)[0];
-  switch (name) {
-    case "Evoke":
-      return "evoked";
-    case "Warp":
-      return "warped";
-    case "Dash":
-      return "dashed";
-    case "Blitz":
-      return "blitzed";
-    case "Emerge":
-      return "emerged";
-    case "Escape":
-      return "escaped";
-    case "GraveyardPermission":
-      return "from graveyard";
-    case "HandPermission":
-      return "from hand";
-    case "ExilePermission":
-      return "from exile";
-    default:
-      return `${name.toLowerCase()} cost`;
   }
 }
 

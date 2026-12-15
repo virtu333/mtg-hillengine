@@ -2713,8 +2713,9 @@ export type StackPaidFactView =
   | { type: "AdditionalCostPaid" }
   // CR 601.2b + CR 601.2f: which optional additional cost (Bargain, Gift,
   // Replicate, Offspring, Casualty, Squad, Conspire, Teamwork) and how often.
-  | { type: "AdditionalCost"; data: { origin: string; count: number } }
-  | { type: "CastVariant"; data: { variant: string } }
+  | { type: "AdditionalCost"; data: { origin: string; count: number; label?: string } }
+  // `label` is the engine's finished words ("evoked", "from graveyard").
+  | { type: "CastVariant"; data: { variant: string; label?: string } }
   | { type: "Convoked"; data: { count: number } };
 
 /** Mirrors `engine::game::delayed_text::DelayedTriggerView`. */
