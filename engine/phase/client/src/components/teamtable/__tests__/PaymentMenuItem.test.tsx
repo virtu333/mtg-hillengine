@@ -27,4 +27,21 @@ describe("the menu's Pay mana switch", () => {
     fireEvent.click(screen.getByRole("button", { name: "Auto" }));
     expect(usePreferencesStore.getState().spellPaymentMode).toBe("autoExceptSacrificialMana");
   });
+
+  // Outside review 2026-12-15: Ask before sacrificing -> By hand -> Auto came
+  // back as plain automatic payment, dropping the sacrifice question.
+  it("comes back from By hand to Ask before sacrificing", () => {
+    usePreferencesStore.setState({ spellPaymentMode: "autoExceptSacrificialMana" });
+    render(<PaymentMenuItem />);
+    fireEvent.click(screen.getByRole("button", { name: "By hand" }));
+    expect(usePreferencesStore.getState().spellPaymentMode).toBe("manual");
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    expect(usePreferencesStore.getState().spellPaymentMode).toBe("autoExceptSacrificialMana");
+
+    // Plain automatic payment chosen later is what Auto brings back after that.
+    usePreferencesStore.getState().setSpellPaymentMode("auto");
+    fireEvent.click(screen.getByRole("button", { name: "By hand" }));
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    expect(usePreferencesStore.getState().spellPaymentMode).toBe("auto");
+  });
 });

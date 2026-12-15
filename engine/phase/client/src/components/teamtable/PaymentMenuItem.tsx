@@ -1,4 +1,4 @@
-import { usePreferencesStore } from "../../stores/preferencesStore.ts";
+import { lastAutomaticSpellPaymentMode, usePreferencesStore } from "../../stores/preferencesStore.ts";
 
 /**
  * The ⋯ menu's payment switch, the same setting as Spell payment in
@@ -21,8 +21,9 @@ export function PaymentMenuItem() {
           type="button"
           className={`tt-m-opt${byHand ? "" : " on"}`}
           aria-pressed={!byHand}
-          // "Ask before sacrificing" (Settings) is automatic too: keep it.
-          onClick={() => { if (byHand) setMode("auto"); }}
+          // "Ask before sacrificing" (Settings) is automatic too: keep it, and
+          // come back to it from By hand.
+          onClick={() => { if (byHand) setMode(lastAutomaticSpellPaymentMode()); }}
         >
           Auto
         </button>

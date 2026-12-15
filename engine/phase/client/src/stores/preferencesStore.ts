@@ -1406,3 +1406,33 @@ if (isTeamMode()) {
     // Storage unavailable: the default above still applies to new players.
   }
 }
+
+// Fork: the team table's "Pay mana: By hand / Auto" switch returns to the
+// automatic mode the player last had, so "Ask before sacrificing" (Settings)
+// survives a trip through By hand (outside review, 2026-12-15).
+const LAST_AUTOMATIC_PAYMENT_KEY = "phase-team-last-auto-payment";
+type AutomaticSpellPaymentMode = Exclude<SpellPaymentMode, "manual">;
+
+function rememberAutomaticPayment(mode: SpellPaymentMode): void {
+  if (mode === "manual") return;
+  try {
+    localStorage.setItem(LAST_AUTOMATIC_PAYMENT_KEY, mode);
+  } catch {
+    // Storage unavailable: Auto falls back to plain automatic payment.
+  }
+}
+
+/** The automatic payment mode the player last used: "auto" unless they chose "Ask before sacrificing". */
+export function lastAutomaticSpellPaymentMode(): AutomaticSpellPaymentMode {
+  try {
+    if (localStorage.getItem(LAST_AUTOMATIC_PAYMENT_KEY) === "autoExceptSacrificialMana") return "autoExceptSacrificialMana";
+  } catch {
+    // Storage unavailable.
+  }
+  return "auto";
+}
+
+rememberAutomaticPayment(usePreferencesStore.getState().spellPaymentMode);
+usePreferencesStore.subscribe((state, prev) => {
+  if (state.spellPaymentMode !== prev.spellPaymentMode) rememberAutomaticPayment(state.spellPaymentMode);
+});
