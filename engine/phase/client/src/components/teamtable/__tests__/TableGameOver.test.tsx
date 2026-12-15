@@ -83,7 +83,7 @@ describe("team table game over", () => {
     }
   });
 
-  it("counts the games played when the match is conceded, not the engine's clinch score", () => {
+  it("names a conceded match apart from the games played", () => {
     const waitingFor: WaitingFor = { type: "GameOver", data: { winner: 0 } };
     useGameStore.setState({
       gameMode: "online",
@@ -99,8 +99,35 @@ describe("team table game over", () => {
       }),
     });
     show("host");
-    expect(screen.getByText("You won the match 1–0")).toBeInTheDocument();
-    expect(screen.getByText("Game 1 · 4 turns · Ana conceded")).toBeInTheDocument();
+    expect(screen.getByText("You won the match")).toBeInTheDocument();
+    expect(screen.getByText("Ana conceded · Games 1–0")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Notes on game 1" })).toBeInTheDocument();
+    expect(screen.queryByText("Why you lost")).toBeNull();
+  });
+
+  it("puts notes on the last game played when the match is conceded while sideboarding", () => {
+    const waitingFor: WaitingFor = { type: "GameOver", data: { winner: 0 } };
+    useGameStore.setState({
+      gameMode: "online",
+      waitingFor,
+      gameState: buildGameState({
+        players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })],
+        waiting_for: waitingFor,
+        match_score: { p0_wins: 2, p1_wins: 1, draws: 0 },
+        match_games: [{ game_number: 1, starting_player: 0, winner: 1, turns: 11 }],
+        match_forfeit_result: { winner: 0, forfeiting_player: 1, cause: "MatchConcede", between_games: true },
+        match_config: { match_type: "Bo3" } as never,
+        game_number: 2,
+        turn_number: 11,
+      }),
+    });
+    show("join");
+    expect(screen.getByText("You won the match")).toBeInTheDocument();
+    expect(screen.getByText("Ana conceded · Games 0–1")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Notes on game 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Notes on game 2" })).toBeNull();
+    // You lost game 1, so it asks why.
+    expect(screen.getByText("Why you lost")).toBeInTheDocument();
   });
 
   it("folds into a pill to look at the board", () => {
