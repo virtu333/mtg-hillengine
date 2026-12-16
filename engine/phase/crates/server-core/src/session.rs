@@ -5386,6 +5386,52 @@ mod tests {
     }
 
     #[test]
+    fn an_equip_reaches_the_other_seat_with_its_lines_once_its_creature_is_chosen() {
+        let (mgr, code, token0, _token1) = setup_two_player_game();
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let equipment = scenario
+            .add_artifact_from_oracle(P0, "Test Equipment", "Equipped creature gets +1/+0.")
+            .with_subtypes(vec!["Equipment"])
+            .id();
+        let warrior = scenario.add_creature(P0, "Warrior", 2, 2).id();
+        scenario.add_creature(P0, "Soldier", 2, 2);
+        let mut state = scenario.build().state().clone();
+        state.format_config.fixed_stops = true;
+        mgr.try_session(&code).unwrap().state = state;
+        let mut session = mgr.try_session(&code).unwrap();
+
+        let (_, view) = act_seen(
+            &mut session,
+            &token0,
+            GameAction::Equip {
+                equipment_id: equipment,
+                target_id: ObjectId(0),
+            },
+        );
+        assert!(matches!(
+            session.state.waiting_for,
+            WaitingFor::EquipTarget { .. }
+        ));
+        held_base(&view);
+        // Equip is a keyword action: the engine reports no play event for it.
+        let (chosen, view) = act_seen(
+            &mut session,
+            &token0,
+            GameAction::Equip {
+                equipment_id: equipment,
+                target_id: warrior,
+            },
+        );
+        assert_eq!(session.state.stack.len(), 1);
+        assert!(
+            matches!(view.as_deref(), Some(CastView::Released { caster: P0, .. })),
+            "the equip is shown, with its lines: {view:?}"
+        );
+        assert!(!chosen.1.is_empty());
+    }
+
+    #[test]
     fn a_match_game_conceded_mid_cast_keeps_the_cast_hidden_until_the_next_game() {
         use engine::types::match_config::{MatchConfig, MatchPhase, MatchType};
 

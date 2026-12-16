@@ -74,6 +74,9 @@ impl CastView {
 #[derive(Debug)]
 struct Held {
     caster: PlayerId,
+    /// Whose play it is, as the engine names it (the caster, unless the
+    /// caster controls another player's turn).
+    announcer: PlayerId,
     base: Arc<GameState>,
     events: Vec<GameEvent>,
     log_entries: Vec<GameLogEntry>,
@@ -109,13 +112,37 @@ impl Held {
     }
 
     fn view(&self, events: Vec<GameEvent>, log_entries: Vec<GameLogEntry>) -> Arc<CastView> {
+        self.view_deciding(events, log_entries, self.ended.is_some())
+    }
+
+    fn view_deciding(
+        &self,
+        events: Vec<GameEvent>,
+        log_entries: Vec<GameLogEntry>,
+        decisions: bool,
+    ) -> Arc<CastView> {
         Arc::new(CastView::Held {
             caster: self.caster,
             base: Arc::clone(&self.base),
             events,
             log_entries,
-            decisions: self.ended.is_some(),
+            decisions,
         })
+    }
+
+    /// Whether the play, now that its maker has priority back, left
+    /// something behind: an object put on the stack, or a card gone from
+    /// their hand. Keyword actions (equip, crew) and special actions (plot,
+    /// suspend) report no play event; a play the engine took back leaves
+    /// neither.
+    fn left_its_mark(&self, state: &GameState) -> bool {
+        let hand = |state: &GameState| {
+            state
+                .players
+                .get(usize::from(self.announcer.0))
+                .map_or(0, |player| player.hand.len())
+        };
+        state.stack.len() > self.base.stack.len() || hand(state) < hand(&self.base)
     }
 }
 
@@ -225,14 +252,15 @@ impl CastHold {
             let Some(before) = before else {
                 return;
             };
-            if engine::game::announcing_player(state).is_none()
-                || !still_casting(state, actor)
-                || makes_play(events, actor)
-            {
+            let Some(announcer) = engine::game::announcing_player(state) else {
+                return;
+            };
+            if !still_casting(state, actor) || makes_play(events, announcer) {
                 return;
             }
             let held = Held {
                 caster: actor,
+                announcer,
                 base: Arc::new(before),
                 events: events.to_vec(),
                 log_entries: log_entries.to_vec(),
@@ -273,13 +301,17 @@ impl CastHold {
             } else {
                 false
             };
-            self.transition = Some(held.view(shown.0, shown.1));
+            // A hold that ends here (the game is over, or the caster left a
+            // game that goes on) hands the next decision to its maker.
+            self.transition =
+                Some(held.view_deciding(shown.0, shown.1, !keep || held.ended.is_some()));
             if keep {
                 self.held = Some(held);
             }
             return;
         }
-        if makes_play(events, caster) {
+        let announcer = held.announcer;
+        if makes_play(events, announcer) {
             // This transition's own lines are already in the update; the
             // withheld ones ride ahead of them.
             self.transition = Some(Arc::new(CastView::Released {
@@ -296,12 +328,15 @@ impl CastHold {
             self.held = Some(held);
             return;
         }
-        let answered_elsewhere = in_game(state)
-            && engine::game::announcing_player(state) == Some(caster)
-            && !matches!(action, GameAction::CancelCast);
-        self.transition = Some(Arc::new(if answered_elsewhere {
-            // Another seat has to answer in the middle of the play (an
-            // opponent's choice while paying): it is shown from here on.
+        let made = !matches!(action, GameAction::CancelCast)
+            && in_game(state)
+            && (engine::game::announcing_player(state) == Some(announcer)
+                || (matches!(state.waiting_for, WaitingFor::Priority { .. })
+                    && held.left_its_mark(state)));
+        self.transition = Some(Arc::new(if made {
+            // Made without a play event (a keyword or special action), or
+            // another seat has to answer in the middle of it (an opponent's
+            // choice while paying): it is shown from here on.
             CastView::Released {
                 caster,
                 events: held.events,
