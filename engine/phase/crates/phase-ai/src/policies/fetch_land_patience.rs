@@ -28,11 +28,13 @@
 //! moment turns later; a preference-band score on the AI's own turn is what
 //! makes it act promptly instead.
 
+use engine::ai_support::legal_actions_full;
+use engine::game::engine::apply_as_current_for_simulation;
 use engine::game::filter::{matches_target_filter, FilterContext};
 use engine::types::ability::{AbilityCost, AbilityDefinition, Effect, TargetFilter};
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
-use engine::types::game_state::GameState;
+use engine::types::game_state::{GameState, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
@@ -137,6 +139,13 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
 
         match fetch.kind {
             LandFetchKind::EntersTapped => {
+                // With something on the stack the question is whether to respond
+                // to it (a land destruction aimed at the fetch, say), which this
+                // policy has no information about; the untapped arm below stands
+                // down for the same reason.
+                if !ctx.state.stack.is_empty() {
+                    return na();
+                }
                 // CR 513 / CR 514: the AI's own end step is the patient window.
                 // The land enters tapped, so cracking now vs. at end step is
                 // identical for this turn's mana — but end step preserves
@@ -146,6 +155,13 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
                         END_STEP_CRACK_NUDGE,
                         PolicyReason::new("fetch_patience_end_step"),
                     );
+                }
+                // Fork: the hold rests on waiting reproducing the crack. It does
+                // not when the crack changes this turn: a trigger that sees the
+                // land enter or the fetch leave, or a rider that untaps the
+                // fetched land. Then the search judges the crack like any play.
+                if crack_changes_this_turn(ctx.state, ctx.ai_player, &ctx.candidate.action) {
+                    return PolicyVerdict::neutral(PolicyReason::new("fetch_patience_pays_now"));
                 }
                 // Any earlier window: hold the fetch. Hard-`Reject` rather than
                 // penalise — the end-step nudge above guarantees it still cracks
@@ -179,6 +195,81 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
             }
         }
     }
+}
+
+/// Fork: whether cracking a tapped fetch now does anything this turn beyond
+/// swapping the fetch for a tapped land, read by playing the activation out on
+/// a copy of the game (a one-step preview).
+///
+/// - CR 603.2: a triggered ability triggers when its event happens, so a
+///   trigger that sees the fetch sacrificed or the fetched land enter (landfall,
+///   on either side of the table) acts now and not at a later crack.
+/// - A rider that untaps the fetched land (Fabled Passage with four or more
+///   lands) gives mana this turn. CR 305.4 only says the land is put onto the
+///   battlefield, not played, so it still counts for that rider.
+///
+/// The preview answers each prompt with the last legal answer, which for a
+/// library search is the largest selection, so it finds a land whenever the
+/// library holds one. When the copy cannot play the activation out the answer is
+/// `true`: the crack is left to the search rather than held on a guess.
+fn crack_changes_this_turn(state: &GameState, ai_player: PlayerId, action: &GameAction) -> bool {
+    const MAX_STEPS: usize = 32;
+
+    let mut sim = state.clone();
+    let stack_before: Vec<ObjectId> = state.stack.iter().map(|entry| entry.id).collect();
+    if apply_as_current_for_simulation(&mut sim, action.clone()).is_err() {
+        return true;
+    }
+    let Some(crack) = sim
+        .stack
+        .iter()
+        .map(|entry| entry.id)
+        .find(|id| !stack_before.contains(id))
+    else {
+        return true;
+    };
+
+    for _ in 0..MAX_STEPS {
+        // Anything else on the stack besides what was there and the crack
+        // itself was put there by a trigger.
+        if sim
+            .stack
+            .iter()
+            .any(|entry| entry.id != crack && !stack_before.contains(&entry.id))
+        {
+            return true;
+        }
+        if !sim.stack.iter().any(|entry| entry.id == crack) {
+            break;
+        }
+        let next = match &sim.waiting_for {
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::GameOver { .. } => return true,
+            _ => match legal_actions_full(&sim).0.pop() {
+                Some(answer) => answer,
+                None => return true,
+            },
+        };
+        if apply_as_current_for_simulation(&mut sim, next).is_err() {
+            return true;
+        }
+    }
+    // Still unresolved, or a prompt left after it resolved (a trigger choosing
+    // its target or its order).
+    if sim.stack.iter().any(|entry| entry.id == crack)
+        || !matches!(sim.waiting_for, WaitingFor::Priority { .. })
+    {
+        return true;
+    }
+
+    sim.battlefield.iter().any(|id| {
+        !state.battlefield.contains(id)
+            && sim.objects.get(id).is_some_and(|object| {
+                object.controller == ai_player
+                    && object.card_types.core_types.contains(&CoreType::Land)
+                    && !object.tapped
+            })
+    })
 }
 
 /// True if `cost` sacrifices the source permanent itself (CR 701.21) — the

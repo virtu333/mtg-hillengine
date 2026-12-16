@@ -3032,6 +3032,184 @@ fn ai_blocks_double_strike_attacker_to_avoid_lethal_toxic() {
 }
 
 // ---------------------------------------------------------------------------
+// Fork: when the bot cracks a fetch land whose land enters tapped
+// ---------------------------------------------------------------------------
+
+/// Where a fetch land left the battlefield during the bot's own turn.
+struct FetchCrack {
+    /// The step the fetch was sacrificed in, or `None` if it was still on the
+    /// battlefield when the turn ended.
+    phase: Option<Phase>,
+    /// The bot's attackers, if it attacked.
+    attacked_with: Vec<ObjectId>,
+}
+
+/// Runs P0 as the AI from precombat main through the rest of its turn while P1
+/// only passes, and reports when `fetch` was sacrificed.
+fn run_own_turn_watching_fetch(
+    runner: &mut GameRunner,
+    config: &AiConfig,
+    fetch: ObjectId,
+) -> FetchCrack {
+    let players: HashSet<PlayerId> = [P0].into_iter().collect();
+    let configs: HashMap<PlayerId, AiConfig> = [(P0, config.clone())].into_iter().collect();
+    let session = phase_ai::session::AiSession::arc_from_game(runner.state());
+    let mut rng = SmallRng::seed_from_u64(11);
+    let start_turn = runner.state().turn_number;
+    let mut crack = FetchCrack {
+        phase: None,
+        attacked_with: Vec::new(),
+    };
+    for _ in 0..120 {
+        let state = runner.state_mut();
+        if state.turn_number != start_turn {
+            break;
+        }
+        if crack.phase.is_none() && !state.battlefield.contains(&fetch) {
+            crack.phase = Some(state.phase);
+        }
+        if let Some(combat) = &state.combat {
+            if !combat.attackers.is_empty() {
+                crack.attacked_with = combat.attackers.iter().map(|a| a.object_id).collect();
+            }
+        }
+        if matches!(state.waiting_for, WaitingFor::Priority { player } if player == P1) {
+            apply_as_current(state, GameAction::PassPriority).expect("P1 passes");
+            continue;
+        }
+        let step = run_ai_actions_bounded(state, &players, &configs, &mut rng, &session, 1);
+        if step.results.is_empty() {
+            break;
+        }
+    }
+    if crack.phase.is_none() && !runner.state().battlefield.contains(&fetch) {
+        crack.phase = Some(runner.state().phase);
+    }
+    crack
+}
+
+/// A precombat main phase with Fabled Passage and `forests` Forests on P0's
+/// battlefield, `creatures` beside them, and Forests in P0's library.
+fn fabled_passage_board(
+    db: &engine::database::CardDatabase,
+    forests: usize,
+    creatures: &[&str],
+) -> (GameRunner, ObjectId, Vec<ObjectId>) {
+    use engine::game::scenario_db::GameScenarioDbExt;
+
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let passage = scenario.add_real_card(P0, "Fabled Passage", Zone::Battlefield, db);
+    for _ in 0..forests {
+        scenario.add_real_card(P0, "Forest", Zone::Battlefield, db);
+    }
+    let creatures = creatures
+        .iter()
+        .map(|name| scenario.add_real_card(P0, name, Zone::Battlefield, db))
+        .collect();
+    for _ in 0..8 {
+        scenario.add_real_card(P0, "Forest", Zone::Library, db);
+        scenario.add_real_card(P1, "Forest", Zone::Library, db);
+    }
+    (scenario.build(), passage, creatures)
+}
+
+/// Team game deck (Mono-Green Landfall): the bot held Fabled Passage until its
+/// own end step even with a landfall creature out, because the fetch-land
+/// policy refused every earlier crack of a fetch whose land enters tapped.
+///
+/// Sazh's Chocobo: "Landfall — Whenever a land you control enters, put a +1/+1
+/// counter on this creature." Cracking before combat grows the attacker this
+/// turn (CR 603.2: the trigger fires as the land enters), so the crack is not
+/// one that waiting reproduces.
+#[test]
+fn fetch_with_a_landfall_creature_is_cracked_before_combat() {
+    let db = engine::database::CardDatabase::from_integration_fixture_cached()
+        .expect("integration card fixture");
+    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+        let (mut runner, passage, creatures) = fabled_passage_board(&db, 1, &["Sazh's Chocobo"]);
+        let chocobo = creatures[0];
+        let config = create_config(difficulty, Platform::Native).into_measurement(11);
+        let crack = run_own_turn_watching_fetch(&mut runner, &config, passage);
+        assert!(
+            matches!(crack.phase, Some(Phase::PreCombatMain)),
+            "{difficulty:?}: the fetch must be cracked in main phase one, got {:?}",
+            crack.phase
+        );
+        assert!(
+            crack.attacked_with.contains(&chocobo),
+            "{difficulty:?}: the grown Chocobo attacks"
+        );
+    }
+}
+
+/// Fabled Passage: "Then if you control four or more lands, untap that land."
+/// With three other lands the fetched land arrives untapped, so cracking in the
+/// main phase gives mana this turn, which waiting does not reproduce. With a
+/// creature in hand to spend it on, the searching bot cracks and casts it.
+/// (Easy has no lookahead to connect the crack to the cast, so it is left out.)
+#[test]
+fn fabled_passage_with_four_lands_is_cracked_for_mana_this_turn() {
+    use engine::game::scenario_db::GameScenarioDbExt;
+
+    let db = engine::database::CardDatabase::from_integration_fixture_cached()
+        .expect("integration card fixture");
+    {
+        let difficulty = AiDifficulty::Medium;
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let passage = scenario.add_real_card(P0, "Fabled Passage", Zone::Battlefield, &db);
+        for _ in 0..3 {
+            scenario.add_real_card(P0, "Forest", Zone::Battlefield, &db);
+        }
+        // Rumbling Baloth, {2}{G}{G}: castable only with the fetched land's mana.
+        let baloth = scenario.add_real_card(P0, "Rumbling Baloth", Zone::Hand, &db);
+        for _ in 0..8 {
+            scenario.add_real_card(P0, "Forest", Zone::Library, &db);
+            scenario.add_real_card(P1, "Forest", Zone::Library, &db);
+        }
+        let mut runner = scenario.build();
+        let config = create_config(difficulty, Platform::Native).into_measurement(11);
+        let crack = run_own_turn_watching_fetch(&mut runner, &config, passage);
+        assert!(
+            matches!(
+                crack.phase,
+                Some(Phase::PreCombatMain | Phase::PostCombatMain)
+            ),
+            "{difficulty:?}: the fetch must be cracked in a main phase, got {:?}",
+            crack.phase
+        );
+        assert_eq!(
+            runner.state().objects[&baloth].zone,
+            Zone::Battlefield,
+            "{difficulty:?}: the fetched land's mana casts the four-drop"
+        );
+    }
+}
+
+/// The hold the fetch-land policy exists for still stands: with nothing that
+/// reads the crack this turn (the land enters tapped, no trigger sees it), the
+/// bot keeps the fetch through its main phases.
+#[test]
+fn inert_fetch_is_still_held_past_the_main_phases() {
+    let db = engine::database::CardDatabase::from_integration_fixture_cached()
+        .expect("integration card fixture");
+    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+        let (mut runner, passage, _) = fabled_passage_board(&db, 1, &[]);
+        let config = create_config(difficulty, Platform::Native).into_measurement(11);
+        let crack = run_own_turn_watching_fetch(&mut runner, &config, passage);
+        assert!(
+            !matches!(
+                crack.phase,
+                Some(Phase::PreCombatMain | Phase::PostCombatMain)
+            ),
+            "{difficulty:?}: an inert fetch waits past the main phases, got {:?}",
+            crack.phase
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Fork: tapping a would-be attacker to pay a cost before combat
 // ---------------------------------------------------------------------------
 
