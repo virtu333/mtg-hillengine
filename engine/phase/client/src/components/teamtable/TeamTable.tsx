@@ -333,7 +333,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
               </button>
             )}
             <MotionMenuItems />
-<PaymentMenuItem />
+            <PaymentMenuItem />
             <BoardMenuItems />
             {canReport() && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
