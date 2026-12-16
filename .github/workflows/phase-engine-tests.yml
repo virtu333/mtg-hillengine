@@ -1,0 +1,125 @@
+# Rust tests for our Phase fork. Until this workflow, CI ran no engine Rust
+# tests, so a broken engine test could merge unnoticed.
+#
+# Pull requests run a targeted set, picked from the files the PR changes
+# (.github/scripts/pick-phase-tests.sh):
+#   - an engine source change runs every engine unit test (the lib tests);
+#   - each changed engine integration test file runs that test module only;
+#   - a change in another crate runs that crate's tests.
+# Main, manual runs, and a PR that changes this workflow or the picker run
+# the full set for the crates we change most (engine, parser, server).
+name: Phase engine tests
+
+on:
+  pull_request:
+    paths:
+      - 'engine/phase/crates/**'
+      - 'engine/phase/Cargo.toml'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/.cargo/**'
+      - 'engine/phase/.config/nextest.toml'
+      - 'engine/phase/rust-toolchain.toml'
+      - '.github/scripts/pick-phase-tests.sh'
+      - '.github/workflows/phase-engine-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'engine/phase/crates/**'
+      - 'engine/phase/Cargo.toml'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/.cargo/**'
+      - 'engine/phase/.config/nextest.toml'
+      - 'engine/phase/rust-toolchain.toml'
+      - '.github/scripts/pick-phase-tests.sh'
+      - '.github/workflows/phase-engine-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# On main only the newest commit's run matters; a newer push cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: engine/phase
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      # Deep engine recursion (loop proofs, stack replays) overflows the
+      # default 2 MiB test-thread stack in debug builds.
+      RUST_MIN_STACK: '16777216'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pick tests
+        id: pick
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            .github/scripts/pick-phase-tests.sh "$BASE" HEAD > "$RUNNER_TEMP/runs.tsv"
+          else
+            .github/scripts/pick-phase-tests.sh --full > "$RUNNER_TEMP/runs.tsv"
+          fi
+          cat "$RUNNER_TEMP/runs.tsv"
+          echo "runs=$(wc -l < "$RUNNER_TEMP/runs.tsv")" >> "$GITHUB_OUTPUT"
+      - name: Free disk space
+        if: steps.pick.outputs.runs != '0'
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL &
+          docker system prune -af >/dev/null 2>&1 || true
+          wait
+          df -h /
+      - name: Add swap
+        # Compiling the engine's test binaries can exceed the runner's 16 GB.
+        if: steps.pick.outputs.runs != '0'
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 12G /swapfile2 && sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          free -h
+      - name: Install the Rust toolchain
+        if: steps.pick.outputs.runs != '0'
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        if: steps.pick.outputs.runs != '0'
+        with:
+          workspaces: engine/phase -> target
+          shared-key: phase-engine-tests
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@v2
+        if: steps.pick.outputs.runs != '0'
+        with:
+          tool: cargo-nextest
+      - name: Build the tests
+        if: steps.pick.outputs.runs != '0'
+        run: |
+          while IFS=$'\t' read -r args filter; do
+            # shellcheck disable=SC2086 # args is a word list
+            cargo nextest run --no-run $args < /dev/null
+          done < "$RUNNER_TEMP/runs.tsv"
+      - name: Run the tests
+        if: steps.pick.outputs.runs != '0'
+        run: |
+          status=0
+          while IFS=$'\t' read -r args filter; do
+            set -- $args
+            if [ -n "$filter" ]; then set -- "$@" -E "$filter"; fi
+            echo "::group::cargo nextest run $*"
+            cargo nextest run --profile ci --no-fail-fast --status-level fail --final-status-level fail "$@" < /dev/null || status=1
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/runs.tsv"
+          exit $status
