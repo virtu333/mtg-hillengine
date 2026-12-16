@@ -5369,13 +5369,15 @@ mod tests {
 
     #[test]
     fn the_other_seat_changing_its_own_stops_mid_cast_sees_the_change() {
-        let (mgr, code, token0, token1, _forests, spell) = hidden_cast_session(true);
+        let (mgr, code, token0, token1, forests, spell) = hidden_cast_session(true);
         let mut session = mgr.try_session(&code).unwrap();
         cast_manually(&mut session, &token0, spell);
+        let cast_revision = session.advance_state_revision();
         let stops = vec![PhaseStop {
             phase: Phase::DeclareBlockers,
             scope: PhaseStopScope::OpponentsTurns,
         }];
+        // A reconnecting seat sends its stops again (`preference_tail`).
         let (_, view) = act_seen(
             &mut session,
             &token1,
@@ -5383,9 +5385,19 @@ mod tests {
                 stops: stops.clone(),
             },
         );
+        session.advance_state_revision_for_preference();
         let base = held_base(&view);
         assert_eq!(base.phase_stops.get(&P1), Some(&stops));
         assert!(base.pending_cast.is_none());
+
+        // The caster's next step, made against the revision before the stops,
+        // still faces the same game, and the cast stays held until it is paid.
+        assert!(session.game_unchanged_since(cast_revision));
+        let (_, view) = tap_forest(&mut session, &token0, forests[0]);
+        assert!(!held_base(&view).objects[&forests[0]].tapped);
+        assert_eq!(held_base(&view).phase_stops.get(&P1), Some(&stops));
+        let (_, view) = act_seen(&mut session, &token0, GameAction::PassPriority);
+        assert!(matches!(view.as_deref(), Some(CastView::Released { .. })));
     }
 
     #[test]
