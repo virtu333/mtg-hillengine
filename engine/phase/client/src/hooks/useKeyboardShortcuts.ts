@@ -30,6 +30,30 @@ import {
 } from "../components/teamtable/passPress.ts";
 import { priorityWindowKey, useTableStore } from "../components/teamtable/tableStore.ts";
 
+type TablePanel = ReturnType<typeof useTableStore.getState>["openPanel"];
+
+/**
+ * mtg-hillengine fork: the keys that still act while a table sheet is open, or
+ * null when the open panel (or none) leaves every game key working. Esc goes on
+ * everywhere (the table closes the sheet); ? opens or swaps to the keys sheet;
+ * S opens or closes Stops. Keys typed into the sheet's own inputs (the volume
+ * slider, the report's text) never reach this check.
+ */
+function keysThroughTableSheet(panel: TablePanel): readonly string[] | null {
+  switch (panel) {
+    case "keys":
+      return ["?", "Escape"];
+    case "stops":
+    case "settings":
+    case "report":
+      return ["s", "S", "?", "Escape"];
+    case "more":
+    case "menu":
+    case null:
+      return null;
+  }
+}
+
 function isActivationKey(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
 }
@@ -169,13 +193,13 @@ export function useKeyboardShortcuts({
       `${JSON.stringify(s.waitingFor)}|${priorityWindowKey(s.gameState)}`;
     let seenWindow = windowKey(useGameStore.getState());
     let windowOpenedAt = Number.NEGATIVE_INFINITY;
-    // mtg-hillengine fork: opening Stops or the keys sheet ends any passing
-    // in progress: a Space or main-button press still held (it would pass
-    // on release) and a held pass that is running. Passing waits until the
-    // player is back at the table.
+    // mtg-hillengine fork: opening one of the table's sheets (Stops, keys,
+    // Settings, the problem report) ends any passing in progress: a Space or
+    // main-button press still held (it would pass on release) and a held pass
+    // that is running. Passing waits until the player is back at the table.
     const unsubscribePanel = useTableStore.subscribe((table, previous) => {
       if (table.openPanel === previous.openPanel) return;
-      if (table.openPanel !== "stops" && table.openPanel !== "keys") return;
+      if (keysThroughTableSheet(table.openPanel) === null) return;
       cancelPassPress();
       usePassRun.getState().cancel();
     });
@@ -290,24 +314,16 @@ export function useKeyboardShortcuts({
 
       const teamTable = document.documentElement.hasAttribute("data-team-table");
 
-      // mtg-hillengine fork: while the table's keys sheet is open, no game key
-      // acts behind it (reading about Space must not pass). Only ? (closes
-      // it) and Esc (the table closes the panel) go on.
-      if (teamTable && useTableStore.getState().openPanel === "keys" && e.key !== "?" && e.key !== "Escape") {
-        if (isActivationKey(e.key)) e.preventDefault();
-        return;
-      }
-      // mtg-hillengine fork: the same while Stops is open, wherever focus is
-      // (a click on the sheet's background leaves it on the page). A player
-      // setting where they stop must not pass meanwhile. S closes it, ? swaps
-      // to the keys sheet, Esc closes it (the table catches that first).
-      if (
-        teamTable
-        && useTableStore.getState().openPanel === "stops"
-        && !["s", "S", "?", "Escape"].includes(e.key)
-      ) {
-        if (isActivationKey(e.key)) e.preventDefault();
-        return;
+      // mtg-hillengine fork: while one of the table's sheets is open, no game
+      // key acts behind it, wherever focus is (a click on a sheet's background
+      // leaves it on the page). Reading the keys, setting stops or changing
+      // Settings must not pass priority meanwhile. Only the sheet's own keys go on.
+      if (teamTable) {
+        const through = keysThroughTableSheet(useTableStore.getState().openPanel);
+        if (through !== null && !through.includes(e.key)) {
+          if (isActivationKey(e.key)) e.preventDefault();
+          return;
+        }
       }
 
       switch (e.key) {
