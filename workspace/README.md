@@ -1,6 +1,6 @@
 # Clayton's Wizards' Workshop
 
-The team's testing workspace: decks with versions, sideboard guides, mulligan practice and stats, the metagame, matches and matchup numbers, the question backlog, Review of recorded games, and events. It has no rules engine of its own. Games are played on the Phase table (`engine/phase`), and the game server reports finished matches and decision logs to it through one endpoint (see [docs/engine-adapter.md](docs/engine-adapter.md)).
+The team's testing workspace: decklists with versions, sessions and match results, matchup numbers, sideboard guides, the question backlog, and event packets. It needs no rules engine. Whichever engine wins the bake-off reports games to it through one endpoint (see [docs/engine-adapter.md](docs/engine-adapter.md)).
 
 Mockups: https://claude.ai/artifact/ByeziMa3icCsGp23kQJ6kd
 
