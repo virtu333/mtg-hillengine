@@ -15,18 +15,17 @@ use crate::types::player::PlayerId;
 /// (CR 602.2a-b) they started from priority: from the first choice about how to
 /// make the play (`chooses_play_before_announcement`) until it is on the stack
 /// or withdrawn. `None` when no such play is under way, including a cast offered
-/// by a resolving spell or ability, which happens inside that resolution.
+/// by a resolving spell or ability, which happens inside that resolution, and
+/// a standalone mana ability or special action, which are not announcements.
 pub fn announcing_player(state: &GameState) -> Option<PlayerId> {
     if state.resolving_stack_entry.is_some() {
         return None;
     }
-    let waiting = &state.waiting_for;
-    let announcing = state.pending_cast.is_some()
-        || waiting.has_pending_cast()
-        || waiting.chooses_play_before_announcement();
-    if announcing {
-        waiting.acting_player()
-    } else {
-        None
+    if let Some(announcer) = state.announcement_in_flight_recipient() {
+        return Some(announcer);
     }
+    if state.waiting_for.chooses_play_before_announcement() {
+        return state.waiting_for.acting_player();
+    }
+    None
 }

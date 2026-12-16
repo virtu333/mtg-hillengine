@@ -92,6 +92,9 @@ export class ProtocolSeat {
   noOps = 0;
   /** While recording (see `record`), every snapshot received, oldest first. */
   private recording: Received[] | null = null;
+  /** The server's address and the session identity a reconnect presents (see `reconnect`). */
+  private url = "";
+  private fullKey: unknown = null;
 
   private constructor(readonly name: string) {}
 
@@ -102,11 +105,14 @@ export class ProtocolSeat {
   }
 
   private open(url: string): Promise<void> {
+    this.url = url;
     return new Promise((ok, fail) => {
       const ws = new WebSocket(url);
       this.ws = ws;
       ws.onerror = () => fail(new Error(`${this.name}: could not connect to ${url}`));
       ws.onclose = (event) => {
+        // A socket this seat has replaced (`reconnect`) closes quietly.
+        if (this.ws !== ws) return;
         clearInterval(this.heartbeat);
         this.closedBy = `socket closed (code ${event.code}${event.reason ? `, ${event.reason}` : ""})`;
         const waiting = this.waiters;
@@ -176,6 +182,7 @@ export class ProtocolSeat {
   }
 
   private take(data: Json): void {
+    if (data.full_key) this.fullKey = data.full_key;
     if (this.recording && data.state) {
       this.recording.push({ state: data.state as GameState, events: (data.events as unknown[]) ?? [], log: (data.log_entries as unknown[]) ?? [] });
     }
@@ -228,6 +235,20 @@ export class ProtocolSeat {
         this.waiters.push(() => { clearTimeout(t); r(); });
       });
     }
+  }
+
+  /** Drop the socket and come back on a new one, as a player whose connection blipped does. */
+  async reconnect(): Promise<void> {
+    const started = this.seen.filter((type) => type === "GameStarted").length;
+    clearInterval(this.heartbeat);
+    if (this.flushing) clearTimeout(this.flushing);
+    this.flushing = null;
+    this.outbox = [];
+    this.sentAt = [];
+    this.ws.close();
+    await this.open(this.url);
+    this.send({ type: "Reconnect", data: { game_code: this.code, player_token: this.token, full_key: this.fullKey } });
+    await this.until("GameStarted after reconnecting", () => this.seen.filter((type) => type === "GameStarted").length > started);
   }
 
   /** Host a game with a fixed code. A sandbox game lets this seat send debug actions. */

@@ -134,4 +134,66 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       await closeTable(t);
     }
   });
+
+  test("a Pathway reaches Ana with its lines once Ben has chosen its face", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", t.me);
+      await create(t, "Cragcrown Pathway", t.me, "Hand");
+      await host.until("the browser seat's priority", () => host.waitingSeat() === t.me);
+      const handSize = host.state!.players[t.me].hand.length;
+      const seen = host.record();
+
+      const card = page.locator(".tt-hand").getByRole("button", { name: "Cragcrown Pathway" });
+      await expect(card).toBeVisible();
+      await page.waitForTimeout(500);
+      await card.click();
+      await page.waitForTimeout(500);
+      await mainButton(page, "Play Cragcrown Pathway").click();
+      // The face is a choice made before the land is played: Ana is not shown it.
+      await page.getByRole("dialog").getByRole("button", { name: /Timbercrown Pathway/ }).click();
+      const played = (state: GameState) => Object.values(state.objects).some((o) => /Pathway/.test(o.name) && o.zone === "Battlefield");
+      await host.until("the Pathway on Ana's battlefield", () => played(host.state!));
+
+      const shownAt = seen.findIndex((r) => played(r.state));
+      expect(shownAt, "Ana was sent the face choice's step, held").toBeGreaterThan(0);
+      for (const [i, { state, events, log }] of seen.slice(0, shownAt).entries()) {
+        expect(state.waiting_for.type, `#${i}`).toBe("Priority");
+        expect(state.players[t.me].hand.length, `#${i}`).toBe(handSize);
+        expect(events.length + log.length, `#${i}`).toBe(0);
+      }
+      // A land played is a play made, not one backed out of: its lines come with it.
+      const { events, log } = seen[shownAt];
+      expect(JSON.stringify([events, log])).toContain("Timbercrown Pathway");
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("Ana coming back on a new connection mid-cast is shown the board from before it", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      const setup = await setUp(t);
+      await castAndTap(page, setup);
+
+      const seen = host.record();
+      await host.reconnect();
+      expect(seen.length).toBeGreaterThan(0);
+      expect(giveaways(seen, t, setup)).toEqual([]);
+      expect(host.legal.length, "nothing for Ana to do while Ben casts").toBe(0);
+
+      // The cast goes on to reach her new connection whole.
+      await page.getByRole("button", { name: "Pay", exact: true }).click();
+      await host.until("Raise Dead on Ana's stack", () => host.objectsNamed("Raise Dead", "Stack").length === 1);
+      const shown = seen.find((r) => r.state.stack.length > 0)!;
+      expect(shown.state.objects[String(setup.swamp)].tapped).toBe(true);
+      expect(JSON.stringify([shown.events, shown.log])).toContain("Raise Dead");
+    } finally {
+      await closeTable(t);
+    }
+  });
 });

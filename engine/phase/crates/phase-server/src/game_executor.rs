@@ -739,11 +739,18 @@ impl StateUpdatePublisher {
         let released_log: Vec<GameLogEntry>;
         let others = match cast_view.as_deref() {
             None => None,
-            Some(CastView::Held { base, .. }) => Some(StateUpdateSource {
+            // The board before the play, with only what another seat did
+            // meanwhile (its own action, replayed there).
+            Some(CastView::Held {
+                base,
+                events,
+                log_entries,
+                ..
+            }) => Some(StateUpdateSource {
                 revision: source.revision,
                 state: base,
-                events: Cow::Borrowed(&[]),
-                log_entries: &[],
+                events: Cow::Borrowed(events.as_slice()),
+                log_entries: log_entries.as_slice(),
                 decision: source.decision,
             }),
             Some(CastView::Withdrawn { .. }) => Some(StateUpdateSource {
@@ -772,6 +779,14 @@ impl StateUpdatePublisher {
                     decision: source.decision,
                 }
                 .guarded(&self.full_key.game_code)
+                .map_err(|reason| {
+                    warn!(
+                        game = %self.full_key.game_code,
+                        revision = source.revision,
+                        %reason,
+                        "released play exceeds broadcast bounds; shown without its earlier lines"
+                    )
+                })
                 .ok()
             }
         };

@@ -2196,7 +2196,9 @@ impl GameSession {
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
 
-        let cast_before = self.cast_hold.before_action(&self.state, player);
+        let cast_before = self
+            .cast_hold
+            .before_action(&self.state, player, Some(&action));
 
         // Apply action. `player` is the PlayerId authenticated from the
         // WebSocket session (resolved from the join token) — never from the
@@ -2274,6 +2276,7 @@ impl GameSession {
                 state: &self.state,
                 events: &result.events,
                 log_entries: &result.log_entries,
+                applied: result.disposition.is_applied(),
                 rolled_back: takeback == Some(TakebackResolution::Approved),
             },
         );
@@ -2372,7 +2375,7 @@ impl GameSession {
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
 
-        let cast_before = self.cast_hold.before_action(&self.state, player);
+        let cast_before = self.cast_hold.before_action(&self.state, player, None);
         let applied = submit_interaction_with_rejection(&mut self.state, player, submission)
             .map_err(SessionActionError::Rejected)?;
 
@@ -2410,6 +2413,7 @@ impl GameSession {
                 state: &self.state,
                 events: &applied.result.events,
                 log_entries: &applied.result.log_entries,
+                applied: applied.result.disposition.is_applied(),
                 rolled_back: false,
             },
         );
@@ -5256,7 +5260,7 @@ mod tests {
 
     fn held_base(view: &Option<Arc<CastView>>) -> Arc<GameState> {
         match view.as_deref() {
-            Some(CastView::Held { caster, base }) => {
+            Some(CastView::Held { caster, base, .. }) => {
                 assert_eq!(*caster, P0);
                 Arc::clone(base)
             }
@@ -5358,6 +5362,54 @@ mod tests {
         let base = held_base(&view);
         assert_eq!(base.phase_stops.get(&P1), Some(&stops));
         assert!(base.pending_cast.is_none());
+    }
+
+    #[test]
+    fn a_concession_mid_cast_shows_the_others_the_board_before_the_cast() {
+        let (mgr, code, token0, token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let (_, view) = act_seen(&mut session, &token1, GameAction::Concede { player_id: P1 });
+        match view.as_deref() {
+            Some(CastView::Held { base, events, .. }) => {
+                assert!(matches!(base.waiting_for, WaitingFor::GameOver { .. }));
+                assert!(!base.objects[&forests[0]].tapped);
+                assert!(base.pending_cast.is_none());
+                assert!(!events.is_empty(), "the concession itself is shown");
+            }
+            other => panic!("expected the concession on the board before the cast, got {other:?}"),
+        }
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+    }
+
+    #[test]
+    fn a_takeback_into_the_middle_of_a_cast_keeps_it_hidden() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        let (_, view) = tap_forest(&mut session, &token0, forests[0]);
+        let base = held_base(&view);
+
+        assert_eq!(
+            session.request_takeback(P0, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        assert_eq!(
+            session.respond_takeback(P1, true),
+            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
+        );
+        assert!(
+            matches!(session.state.waiting_for, WaitingFor::ManaPayment { .. }),
+            "reach guard: the takeback undid the tap, not the cast"
+        );
+        let view = session.cast_hold.take_transition();
+        assert!(Arc::ptr_eq(&held_base(&view), &base));
+        assert!(std::ptr::eq(
+            session.cast_hold.board_for(&session.state, P1).unwrap(),
+            base.as_ref()
+        ));
     }
 
     #[test]

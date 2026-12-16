@@ -11327,6 +11327,7 @@ async fn broadcast_takeback_approved(
     snapshot: server_core::BroadcastSnapshot,
     resolved_by: Option<PlayerId>,
     rewind_targets: Vec<RewindOption>,
+    cast_view: Option<Arc<server_core::cast_hold::CastView>>,
 ) {
     let eliminated = snapshot.0.eliminated_players.clone();
     let mut publisher = game_executor::StateUpdatePublisher::capture(
@@ -11338,6 +11339,7 @@ async fn broadcast_takeback_approved(
         rewind_targets,
     )
     .await;
+    publisher.set_cast_view(cast_view);
     publisher = executor
         .run(move || {
             let (state, legal_actions, _auto_pass, spell_costs, by_object) = snapshot;
@@ -11767,6 +11769,7 @@ async fn handle_full_concession(
                     full_key,
                     session.player_count,
                     ai,
+                    session.cast_hold.take_transition(),
                 ))
             })
             .await;
@@ -11778,7 +11781,18 @@ async fn handle_full_concession(
     };
     let (
         lease,
-        (revision, result, takeback, winner, terminal, rewinds, full_key, player_count, ai),
+        (
+            revision,
+            result,
+            takeback,
+            winner,
+            terminal,
+            rewinds,
+            full_key,
+            player_count,
+            ai,
+            cast_view,
+        ),
     ) = match result {
         Ok(result) => result,
         Err(error) => {
@@ -11794,7 +11808,7 @@ async fn handle_full_concession(
     };
     let ai_fault = match ai {
         Some(ControlFlow::Continue(cursor)) => {
-            let publisher = game_executor::StateUpdatePublisher::capture(
+            let mut publisher = game_executor::StateUpdatePublisher::capture(
                 connections,
                 Some(game_spectators),
                 full_key,
@@ -11803,6 +11817,7 @@ async fn handle_full_concession(
                 Vec::new(),
             )
             .await;
+            publisher.set_cast_view(cast_view);
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, player);
             if let Some(notice) = takeback_before {
                 publisher.notify_players(notice);
@@ -11867,6 +11882,7 @@ async fn handle_full_concession(
         rewinds,
     )
     .await;
+    publisher.set_cast_view(cast_view);
     let code = game_code.clone();
     let (takeback_before, takeback_after) = concession_takeback_notices(takeback, player);
     publisher = context
@@ -12988,6 +13004,12 @@ fn build_resync_state_message(
         .as_ref()
         .ok_or_else(|| "Game has no Full runtime".to_string())?
         .key;
+    // mtg-hillengine fork: a play another seat is still putting on the stack
+    // stays hidden (`server_core::cast_hold`).
+    let state = session
+        .cast_hold
+        .board_for(&session.state, player.unwrap_or(SPECTATOR_PLAYER_ID))
+        .unwrap_or(&session.state);
     match player {
         Some(player) => {
             let decision = session
@@ -12995,7 +13017,7 @@ fn build_resync_state_message(
                 .then(|| DecisionSnapshot::from_state(&session.state));
             let source = game_executor::StateUpdateSource {
                 revision: session.state_revision,
-                state: &session.state,
+                state,
                 events: std::borrow::Cow::Borrowed(&[]),
                 log_entries: &[],
                 decision: decision.as_ref().map(Into::into),
@@ -13006,16 +13028,10 @@ fn build_resync_state_message(
                 key,
                 player,
                 session.rewind_options(),
-                &session.state.eliminated_players,
+                &state.eliminated_players,
             ))
         }
-        None => build_spectator_state_update_message(
-            key,
-            &session.state,
-            &[],
-            &[],
-            session.state_revision,
-        ),
+        None => build_spectator_state_update_message(key, state, &[], &[], session.state_revision),
     }
 }
 
@@ -15028,6 +15044,7 @@ async fn handle_client_message(
                         (
                             session.advance_state_revision(),
                             session.current_broadcast_snapshot(),
+                            session.cast_hold.take_transition(),
                         )
                     });
                     (outcome, requested, session.player_count, snapshot)
@@ -15093,7 +15110,7 @@ async fn handle_client_message(
                 }
                 Ok(TakebackOutcome::Resolved(TakebackResolution::Approved)) => {
                     info!(game = %game_code, player = ?player_id, "takeback auto-approved (no voter to ask)");
-                    let (state_revision, snapshot) =
+                    let (state_revision, snapshot, cast_view) =
                         approved_snapshot.expect("Approved outcome always computes a snapshot");
                     broadcast_takeback_approved(
                         &context.game_executor,
@@ -15105,6 +15122,7 @@ async fn handle_client_message(
                         snapshot,
                         None,
                         rewind_targets.clone(),
+                        cast_view,
                     )
                     .await;
                     broadcast_ai_results(
@@ -15174,6 +15192,7 @@ async fn handle_client_message(
                         (
                             session.advance_state_revision(),
                             session.current_broadcast_snapshot(),
+                            session.cast_hold.take_transition(),
                         )
                     });
                     (outcome, session.player_count, snapshot)
@@ -15221,7 +15240,7 @@ async fn handle_client_message(
                 }
                 Ok(TakebackOutcome::Resolved(TakebackResolution::Approved)) => {
                     info!(game = %game_code, player = ?player_id, "takeback unanimously approved");
-                    let (state_revision, snapshot) =
+                    let (state_revision, snapshot, cast_view) =
                         approved_snapshot.expect("Approved outcome always computes a snapshot");
                     broadcast_takeback_approved(
                         &context.game_executor,
@@ -15233,6 +15252,7 @@ async fn handle_client_message(
                         snapshot,
                         Some(player_id),
                         rewind_targets.clone(),
+                        cast_view,
                     )
                     .await;
                     broadcast_ai_results(

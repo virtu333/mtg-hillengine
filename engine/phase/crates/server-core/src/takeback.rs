@@ -92,6 +92,9 @@ impl GameSession {
     /// installed the target into `self.state`.
     pub(crate) fn after_takeback_approved(&mut self) {
         bind_fresh_interaction_session(&mut self.state, &self.game_code);
+        // mtg-hillengine fork: a play under way stays hidden only if the
+        // restored state is still in the middle of it.
+        self.cast_hold.after_rollback(&self.state);
         // Every other path that installs a `GameState` wholesale rebuilds the
         // AI session (`GameSession::start_game`, `from_persisted`); this one
         // must too, now that an approved rollback can be followed immediately
