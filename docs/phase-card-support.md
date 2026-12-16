@@ -480,6 +480,22 @@ The Filigree Sylex (exactly ten oil counters from among permanents) and
 Monumental Henge (historic keep, rest to the bottom). All pass with no engine
 change.
 
+## Surgical Extraction and Extirpate in play (Dec 16)
+
+- Surgical Extraction with zero cards chosen skipped "Then that player
+  shuffles": the chosen cards replace the search's targets, so with none
+  chosen the owner shuffle had no player. The first owner shuffle after a
+  search now keeps the card targeted before the search. Deadly Cover-Up uses
+  the same shape and is fixed the same way.
+- Behavior tests in `surgical_extraction_extirpate.rs` (7): chosen copies
+  exiled from graveyard, hand and library and the owner (not the caster)
+  shuffles; zero picks still shuffles; {B/P} paid with 2 life; a target gone
+  before resolution means no search and no shuffle; Extirpate exiles every
+  copy, the owner shuffles, and split second stops responses; Crumble to Dust
+  (controller-axis wording) shuffles with zero picks.
+- Not modeled: the Two-Headed Giant shared life total for Phyrexian payment
+  (we only play 1v1).
+
 ## Keeping up with upstream
 
 Phase releases about every two days. These changes live in the vendored copy;
