@@ -303,7 +303,7 @@ fn most_stopped_exact(options: &[BlockOption], blockers: usize) -> f64 {
         let free_walls = option.walls & !used;
         let mut walls = free_walls;
         while walls != 0 {
-            let wall = walls & walls.wrapping_neg();
+            let wall = walls.isolate_lowest_one();
             walls &= walls - 1;
             let others = option.able & !used & !wall;
             for_each_subset_of_size(others, option.needed - 1, &mut |helpers| {
@@ -332,7 +332,7 @@ fn for_each_subset_of_size(set: u32, size: usize, visit: &mut impl FnMut(u32)) {
         if (rest.count_ones() as usize) < size {
             return;
         }
-        let low = rest & rest.wrapping_neg();
+        let low = rest.isolate_lowest_one();
         walk(rest & !low, size - 1, chosen | low, visit);
         walk(rest & !low, size, chosen, visit);
     }

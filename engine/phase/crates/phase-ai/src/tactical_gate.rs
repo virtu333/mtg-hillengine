@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use engine::ai_support::{
     candidate_actions, is_targeted_exchange_root, targeted_exchange_verdict, AiDecisionContext,
@@ -17,7 +17,6 @@ use engine::game::casting::{
     spell_has_effective_keywords, spell_objects_available_to_cast,
     StructurallySelectableAlternateSpellPayload,
 };
-use engine::game::combat::AttackTarget;
 use engine::game::engine::apply_interaction_for_simulation;
 use engine::game::functioning_abilities::{
     active_replacements, active_trigger_definitions, battlefield_active_triggers,
@@ -380,20 +379,20 @@ fn assess_pre_cast(ctx: &PolicyContext<'_>) -> GateDecision {
         return GateDecision::Reject;
     }
 
-    if let Some((power_bonus, toughness_bonus)) = pure_fixed_pump_bonus(&effects) {
+    if let Some((_, toughness_bonus)) = pure_fixed_pump_bonus(&effects) {
         let source_is_spell = ctx.source_object().is_some_and(|source| {
             source.card_types.core_types.contains(&CoreType::Instant)
                 || source.card_types.core_types.contains(&CoreType::Sorcery)
         });
         if source_is_spell {
             let facts = TacticalFacts::derive(ctx.state, ctx.ai_player);
-            if should_reject_pump_window(ctx, &facts, power_bonus, toughness_bonus) {
+            if should_reject_pump_window(ctx, &facts, toughness_bonus) {
                 return GateDecision::Reject;
             }
             if facts.pass_preserves_stronger_window && !facts.live_stack_response {
                 return GateDecision::AllowWithPenalty(-1.0);
             }
-        } else if let Some(source_id) = activated_ueot_pump_source(ctx) {
+        } else if activated_ueot_pump_source(ctx).is_some() {
             // CR 514.2: an "until end of turn" pump ends at cleanup, so an
             // activation outside a live combat/stack window buys nothing —
             // the same waste the spell branch above rejects. Complementary to
@@ -401,23 +400,11 @@ fn assess_pre_cast(ctx: &PolicyContext<'_>) -> GateDecision {
             // the priority fast path skip searching when EVERY candidate is
             // low value; this is the per-candidate bound.
             let facts = TacticalFacts::derive(ctx.state, ctx.ai_player);
-            // A repeatable mana-sink pump on our own unblocked attacker after
-            // blockers are declared is a value judgment (how much face damage
-            // is this mana worth?), not a provable waste — leave it to policy
-            // scoring rather than the categorical gate.
-            let mana_sink_into_open_board = power_bonus > 0
-                && matches!(
-                    facts.window,
-                    TacticalWindow::CombatAfterBlocks | TacticalWindow::CombatDamage
-                )
-                && self_pump_on_unblocked_attacker(ctx.state, ctx.ai_player, source_id, &effects);
-            if !mana_sink_into_open_board {
-                if should_reject_pump_window(ctx, &facts, power_bonus, toughness_bonus) {
-                    return GateDecision::Reject;
-                }
-                if facts.pass_preserves_stronger_window && !facts.live_stack_response {
-                    return GateDecision::AllowWithPenalty(-1.0);
-                }
+            if should_reject_pump_window(ctx, &facts, toughness_bonus) {
+                return GateDecision::Reject;
+            }
+            if facts.pass_preserves_stronger_window && !facts.live_stack_response {
+                return GateDecision::AllowWithPenalty(-1.0);
             }
         }
     }
@@ -2075,58 +2062,9 @@ fn activated_ueot_pump_source(ctx: &PolicyContext<'_>) -> Option<ObjectId> {
     Some(*source_id)
 }
 
-/// Whether the pump lands on the ability's own source (`SelfRef`) and that
-/// permanent is one of the AI's unblocked attackers — CR 509.1h: an attacking
-/// creature no blocker was assigned to remains unblocked.
-///
-/// CR 510.3: once combat damage has been dealt the active player gets priority
-/// again while still inside the combat phase, and `Phase::EndCombat` maps to
-/// `CombatAfterBlocks` too. Extra power at that point buys nothing, so
-/// `regular_damage_done` closes the stand-down.
-fn self_pump_on_unblocked_attacker(
-    state: &GameState,
-    ai_player: PlayerId,
-    source_id: ObjectId,
-    effects: &[&Effect],
-) -> bool {
-    if !effects.iter().all(|effect| {
-        matches!(
-            effect,
-            Effect::Pump {
-                target: TargetFilter::SelfRef,
-                ..
-            }
-        )
-    }) {
-        return false;
-    }
-    if state
-        .objects
-        .get(&source_id)
-        .is_none_or(|source| source.controller != ai_player)
-    {
-        return false;
-    }
-    let Some(combat) = &state.combat else {
-        return false;
-    };
-    if combat.regular_damage_done {
-        return false;
-    }
-    combat.attackers.iter().any(|attacker| {
-        attacker.object_id == source_id
-            && !attacker.blocked
-            && combat
-                .blocker_assignments
-                .get(&source_id)
-                .is_none_or(|blockers| blockers.is_empty())
-    })
-}
-
 fn should_reject_pump_window(
     ctx: &PolicyContext<'_>,
     facts: &TacticalFacts,
-    power_bonus: i32,
     toughness_bonus: i32,
 ) -> bool {
     if facts.live_stack_response
@@ -2150,7 +2088,35 @@ fn should_reject_pump_window(
         | TacticalWindow::StackResponse => {}
     }
 
-    !pump_changes_combat_outcome(ctx.state, ctx.ai_player, power_bonus, toughness_bonus)
+    // A live combat: whether the pump is worth a card there (a trade won, a
+    // creature saved, damage pushed through, lethal) is the search's call,
+    // which plays the combat out. The gate rejects only a pump with no combat
+    // left to change.
+    !ai_creature_in_combat_with_damage_ahead(ctx.state, ctx.ai_player)
+}
+
+/// CR 510.1: whether combat damage is still to be dealt this combat and one of
+/// `ai_player`'s creatures is attacking or blocking in it, so a pump that
+/// resolves now can change what that damage does (CR 506.4: a creature
+/// removed from combat deals and is dealt no combat damage).
+fn ai_creature_in_combat_with_damage_ahead(state: &GameState, ai_player: PlayerId) -> bool {
+    if !engine::game::combat::combat_damage_ahead(state) {
+        return false;
+    }
+    let Some(combat) = &state.combat else {
+        return false;
+    };
+    let controlled = |id: &ObjectId| {
+        state
+            .objects
+            .get(id)
+            .is_some_and(|obj| obj.controller == ai_player)
+    };
+    combat
+        .attackers
+        .iter()
+        .any(|attacker| controlled(&attacker.object_id))
+        || combat.blocker_to_attacker.keys().any(controlled)
 }
 
 /// Whether a pump of `toughness_bonus` toughness, which resolves before every
@@ -2233,160 +2199,13 @@ fn pump_can_save_from_hostile_stack(
     })
 }
 
-fn pump_changes_combat_outcome(
-    state: &GameState,
-    ai_player: PlayerId,
-    power_bonus: i32,
-    toughness_bonus: i32,
-) -> bool {
-    let Some(combat) = &state.combat else {
-        return false;
-    };
-
-    // CR 509.1: Aggregate AI's unblocked damage per defending player. A 4-player
-    // pod where AI attacks player A for 5 and player B for 5 must NOT report
-    // 10 unblocked damage when checking if pumping makes A's lethal threshold —
-    // only attackers heading to A count toward A's life threat.
-    let mut unblocked_per_defender: HashMap<PlayerId, i32> = HashMap::new();
-    for attacker in &combat.attackers {
-        let Some(attacker_obj) = state.objects.get(&attacker.object_id) else {
-            continue;
-        };
-        if attacker_obj.controller != ai_player {
-            continue;
-        }
-        let blocked = attacker.blocked
-            || combat
-                .blocker_assignments
-                .get(&attacker.object_id)
-                .is_some_and(|blockers| !blockers.is_empty());
-        if !blocked {
-            if let AttackTarget::Player(defending) = attacker.attack_target {
-                *unblocked_per_defender.entry(defending).or_insert(0) +=
-                    attacker_obj.power.unwrap_or(0);
-            }
-        }
-    }
-
-    for attacker in &combat.attackers {
-        let Some(attacker_obj) = state.objects.get(&attacker.object_id) else {
-            continue;
-        };
-        let blockers = combat
-            .blocker_assignments
-            .get(&attacker.object_id)
-            .cloned()
-            .unwrap_or_default();
-
-        if attacker_obj.controller == ai_player {
-            if blockers.is_empty() {
-                let total_for_defender = match attacker.attack_target {
-                    AttackTarget::Player(pid) => {
-                        unblocked_per_defender.get(&pid).copied().unwrap_or(0)
-                    }
-                    _ => 0,
-                };
-                if unblocked_attack_becomes_lethal(state, attacker, total_for_defender, power_bonus)
-                {
-                    return true;
-                }
-                continue;
-            }
-
-            if blockers.len() == 1
-                && combat_trade_improves(
-                    state,
-                    attacker.object_id,
-                    blockers[0],
-                    power_bonus,
-                    toughness_bonus,
-                )
-            {
-                return true;
-            }
-        } else {
-            for blocker_id in
-                combat
-                    .blocker_to_attacker
-                    .iter()
-                    .filter_map(|(blocker_id, attacker_ids)| {
-                        attacker_ids
-                            .contains(&attacker.object_id)
-                            .then_some(*blocker_id)
-                    })
-            {
-                let Some(blocker_obj) = state.objects.get(&blocker_id) else {
-                    continue;
-                };
-                if blocker_obj.controller == ai_player
-                    && combat_trade_improves(
-                        state,
-                        blocker_id,
-                        attacker.object_id,
-                        power_bonus,
-                        toughness_bonus,
-                    )
-                {
-                    return true;
-                }
-            }
-        }
-    }
-
-    false
-}
-
-fn combat_trade_improves(
-    state: &GameState,
-    my_creature_id: ObjectId,
-    opposing_creature_id: ObjectId,
-    power_bonus: i32,
-    toughness_bonus: i32,
-) -> bool {
-    let Some(my_creature) = state.objects.get(&my_creature_id) else {
-        return false;
-    };
-    let Some(opposing_creature) = state.objects.get(&opposing_creature_id) else {
-        return false;
-    };
-
-    let my_power = my_creature.power.unwrap_or(0);
-    let my_toughness = my_creature.toughness.unwrap_or(0) - my_creature.damage_marked as i32;
-    let opposing_power = opposing_creature.power.unwrap_or(0);
-    let opposing_toughness =
-        opposing_creature.toughness.unwrap_or(0) - opposing_creature.damage_marked as i32;
-
-    let dies_without_pump = my_toughness <= opposing_power;
-    let survives_with_pump = my_toughness + toughness_bonus > opposing_power;
-    if dies_without_pump && survives_with_pump {
-        return true;
-    }
-
-    let fails_to_kill_without_pump = my_power < opposing_toughness;
-    let kills_with_pump = my_power + power_bonus >= opposing_toughness;
-    fails_to_kill_without_pump && kills_with_pump
-}
-
-fn unblocked_attack_becomes_lethal(
-    state: &GameState,
-    attacker: &engine::game::combat::AttackerInfo,
-    total_unblocked_damage: i32,
-    power_bonus: i32,
-) -> bool {
-    let AttackTarget::Player(defending_player) = attacker.attack_target else {
-        return false;
-    };
-    let life = state.players[defending_player.0 as usize].life;
-    total_unblocked_damage < life && total_unblocked_damage + power_bonus >= life
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::{create_config, AiDifficulty, Platform};
     use crate::determinize::determinize_opponents;
     use engine::ai_support::{ActionMetadata, TacticalClass};
-    use engine::game::combat::{AttackerInfo, CombatState};
+    use engine::game::combat::{AttackTarget, AttackerInfo, CombatState};
     use engine::game::deck_loading::DeckEntry;
     use engine::game::game_object::BackFaceData;
     use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
@@ -11698,24 +11517,80 @@ mod tests {
         assert_ne!(gate_activation(state, prowler), GateDecision::Reject);
     }
 
-    /// The mirror of the case above, and the proof that the new branch is a
-    /// real gate rather than a blanket allow inside combat: blocked by a 6/6,
-    /// +2/+2 neither saves the Prowler nor kills the blocker, so the 2 life is
-    /// still wasted.
+    /// The mirror of the case above: blocked by a 6/6, +2/+2 neither saves the
+    /// Prowler nor kills the blocker, so the 2 life is wasted. With combat
+    /// damage still ahead the gate leaves that to the search, which plays the
+    /// combat out, and the bot keeps its life.
     #[test]
-    fn activated_ueot_pump_rejected_after_blocks_when_outcome_is_unchanged() {
+    fn activated_ueot_pump_after_blocks_is_left_to_the_search_which_declines_it() {
         let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
         let prowler = scenario
             .add_creature_from_oracle(P0, "Desolation Prowler", 2, 2, PROWLER_ORACLE)
             .id();
         let blocker = scenario.add_creature(P1, "Colossus", 6, 6).id();
+        // Libraries, so no line of the lookahead ends in a deck-out win.
+        for _ in 0..4 {
+            scenario.add_land_to_library_top(P0, "Plains");
+            scenario.add_land_to_library_top(P1, "Plains");
+        }
+        let mut runner = scenario.build();
+        runner.advance_to_combat();
+        runner
+            .declare_attackers(&[(prowler, AttackTarget::Player(P1))])
+            .expect("the Prowler attacks");
+        for _ in 0..8 {
+            if matches!(
+                runner.state().waiting_for,
+                WaitingFor::DeclareBlockers { .. }
+            ) {
+                break;
+            }
+            runner.pass_both_players();
+        }
+        runner
+            .declare_blockers(&[(blocker, prowler)])
+            .expect("the Colossus blocks");
+        assert!(
+            matches!(runner.state().waiting_for, WaitingFor::Priority { player } if player == P0),
+            "P0 has priority after blocks, got {:?}",
+            runner.state().waiting_for
+        );
+
+        assert_parses_as_temporary_pump(runner.state(), prowler);
+        assert_ne!(
+            gate_activation(runner.state(), prowler),
+            GateDecision::Reject
+        );
+
+        for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+            let config = create_config(difficulty, Platform::Native).into_measurement(5);
+            let mut rng = ChaCha20Rng::seed_from_u64(5);
+            let action = crate::search::choose_action(runner.state(), P0, &config, &mut rng);
+            assert!(
+                !matches!(
+                    action,
+                    Some(GameAction::ActivateAbility { source_id, .. }) if source_id == prowler
+                ),
+                "{difficulty:?}: pumping into a 6/6 pays 2 life for nothing, chose {action:?}"
+            );
+        }
+    }
+
+    /// No creature of the AI's is in the combat, so a pump has nothing there
+    /// to change: the gate still rejects it.
+    #[test]
+    fn activated_ueot_pump_rejected_when_none_of_ours_is_in_combat() {
+        let mut scenario = GameScenario::new();
+        let prowler = scenario
+            .add_creature_from_oracle(P0, "Desolation Prowler", 2, 2, PROWLER_ORACLE)
+            .id();
+        let attacker = scenario.add_creature(P1, "Raider", 3, 3).id();
         let mut runner = scenario.build();
         let state = runner.state_mut();
-        set_priority_window(state, Phase::DeclareBlockers, P0);
+        set_priority_window(state, Phase::DeclareBlockers, P1);
         state.combat = Some(CombatState {
-            attackers: vec![AttackerInfo::attacking_player(prowler, P1)],
-            blocker_assignments: [(prowler, vec![blocker])].into_iter().collect(),
-            blocker_to_attacker: [(blocker, vec![prowler])].into_iter().collect(),
+            attackers: vec![AttackerInfo::attacking_player(attacker, P0)],
             ..Default::default()
         });
 

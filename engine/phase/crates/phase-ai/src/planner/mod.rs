@@ -251,6 +251,19 @@ fn needs_quiescence(state: &GameState) -> bool {
             PaymentContinuationState::Affiliated(_)
         )
         || resolution_paused_on_prompt(state)
+        || blocked_combat_awaits_damage(state)
+}
+
+/// Fork: blockers are declared, nothing is on the stack and combat damage is
+/// still to be dealt. CR 509.1h settles which attackers are blocked, so what
+/// the damage does follows from the board; a leaf scored before it reads
+/// creatures that are about to die (or a pump that changes nothing) as if the
+/// combat never happened. Quiescence passes through the damage.
+fn blocked_combat_awaits_damage(state: &GameState) -> bool {
+    state.stack.is_empty()
+        && matches!(state.waiting_for, WaitingFor::Priority { .. })
+        && engine::game::combat::blockers_declared(state)
+        && engine::game::combat::combat_damage_ahead(state)
 }
 
 /// Fork: a spell or ability paused in the middle of its resolution on a
@@ -1751,6 +1764,18 @@ impl<'a> PlannerServices<'a> {
 
             if matches!(cursor.state().waiting_for, WaitingFor::GameOver { .. }) {
                 break;
+            }
+
+            // CR 510.1: with blocks declared and the stack empty, the quiet
+            // continuation is every player passing into combat damage.
+            if blocked_combat_awaits_damage(cursor.state()) {
+                match self.quiesce_step(node, &mut cursor, GameAction::PassPriority) {
+                    QuiesceStep::Advanced(next) => {
+                        node = next;
+                        continue;
+                    }
+                    QuiesceStep::Failed => break,
+                }
             }
 
             if policy == QuiescePolicy::PassUntilStackSettles
