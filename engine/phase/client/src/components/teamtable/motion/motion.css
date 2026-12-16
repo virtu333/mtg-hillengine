@@ -58,9 +58,7 @@
 .tt-sm.tt-m-tap { transform: rotate(90deg); margin: 0 15px; }
 .tt-md.tt-m-tap { transform: rotate(90deg); margin: 0 20px; }
 
-/* Motion row in the ⋯ menu. */
-.tt-m-row { cursor: default; }
-.tt-m-row:hover { background: transparent; }
+/* Pressable option rows (table Settings). */
 .tt-m-seg { display: flex; gap: 2px; background: #16221c; border: 1px solid var(--tt-line, #2c4438); border-radius: 99px; padding: 2px; }
 .tt-m-opt { height: 26px; padding: 0 10px; border: 0; border-radius: 99px; background: transparent; font-size: 12px; color: var(--tt-text-2, #b5c3ba); }
 .tt-m-opt.on { background: var(--tt-text, #e9e8e4); color: #17181c; font-weight: 600; }
