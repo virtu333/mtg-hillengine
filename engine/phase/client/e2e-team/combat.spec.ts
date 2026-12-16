@@ -81,3 +81,41 @@ test.describe("blocking", () => {
     }
   });
 });
+
+test.describe("attacking", () => {
+  test("Attack all with a planeswalker out asks where they go, and a click on it sends every attacker there", async ({ browser }) => {
+    // Dave, 2026-12-15: an Attack all button that asks, as Arena does, when a
+    // planeswalker or battle could be attacked.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", t.me);
+      const bears = await create(t, "Grizzly Bears", t.me, "Battlefield", 2);
+      for (const id of bears) await host.debug({ type: "SetSummoningSickness", data: { object_id: id, sick: false } });
+      // With its entry, so it gets its loyalty.
+      const [ajani] = await create(t, "Ajani Goldmane", host.player, "Battlefield", 1, true);
+      await host.until("the browser seat's priority", () => host.waitingSeat() === t.me);
+      await browserPassesUntil(t, "declare attackers", () => host.state?.waiting_for.type === "DeclareAttackers");
+
+      const attackAll = page.getByRole("button", { name: "Attack all" });
+      await expect(attackAll).toBeVisible();
+      await page.waitForTimeout(450);
+      await attackAll.click();
+      await expect(page.getByText("Choose what they attack").first()).toBeVisible();
+      await cardShowing(page, ajani).click();
+      const confirm = page.getByRole("button", { name: "Attack with 2" });
+      await expect(confirm).toBeVisible();
+      await page.waitForTimeout(450);
+      await confirm.click();
+      await host.until("attackers declared", () => host.state?.waiting_for.type !== "DeclareAttackers");
+
+      const attackers = (host.state!.combat as { attackers: Array<{ object_id: number; attack_target: unknown }> }).attackers;
+      expect(attackers.map((a) => [a.object_id, a.attack_target]).sort(([a], [b]) => Number(a) - Number(b))).toEqual(
+        [...bears].sort((a, b) => a - b).map((id) => [id, { type: "Planeswalker", data: ajani }]),
+      );
+    } finally {
+      await closeTable(t);
+    }
+  });
+});
