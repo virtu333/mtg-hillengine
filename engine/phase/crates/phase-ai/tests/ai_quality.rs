@@ -2768,7 +2768,10 @@ fn mana_dork_and_body_fixture() -> (
     engine::types::identifiers::ObjectId,
 ) {
     let mut scenario = GameScenario::new();
-    scenario.at_phase(Phase::PreCombatMain);
+    // After combat, so neither creature has an attack left this turn: the
+    // comparison is about the dork's lasting value as a mana source, not the
+    // 4/4's damage this turn, which the evaluator credits until combat damage.
+    scenario.at_phase(Phase::PostCombatMain);
     scenario.add_basic_land(P0, engine::types::mana::ManaColor::Green);
     scenario.add_basic_land(P0, engine::types::mana::ManaColor::Green);
 

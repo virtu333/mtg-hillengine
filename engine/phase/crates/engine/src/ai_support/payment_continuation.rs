@@ -798,11 +798,21 @@ fn witness_payment_continuations_inner(
         .count();
     let partial_direct_payment_search = direct_root_count > 0;
     if partial_direct_payment_search {
-        order.truncate(direct_root_count);
+        // CR 601.2g + CR 601.2h: the direct roots (convoke, improvise, delve)
+        // are explored ahead of the mana-ability roots, but finishing the
+        // payment from mana sources (the finalize root, `PassPriority`) is
+        // the alternative every one of those taps competes with. It is one
+        // reducer attempt, so it stays witnessed: without it the chooser is
+        // offered only the direct taps and must tap a creature or artifact
+        // whenever one can pay, however much that tap gives up.
+        order.retain(|(_, action)| {
+            payment_action_priority(action) == 0 || matches!(action, GameAction::PassPriority)
+        });
     }
+    let finalize_roots = order.len() - direct_root_count.min(order.len());
     let attempt_budget = match policy {
         SearchPolicy::EveryRoot => (if partial_direct_payment_search {
-            direct_root_count * 4
+            direct_root_count * 4 + finalize_roots
         } else {
             noncancel_roots * 4
         })

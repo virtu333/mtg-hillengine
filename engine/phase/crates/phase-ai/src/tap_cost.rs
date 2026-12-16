@@ -1,0 +1,881 @@
+//! What it costs to tap a permanent now, and what keeping mana open is worth.
+//!
+//! One pricing authority for every decision that taps a permanent to pay for
+//! something: Harmonize's optional tap, convoke and improvise, tapping a
+//! creature for mana, "tap an untapped creature or artifact you control" costs,
+//! and crew and saddle. A tap gives up:
+//!
+//! * CR 508.1a: a tapped creature can't be declared as an attacker, so a tap
+//!   before the controller's attack declaration gives up that attack.
+//! * CR 509.1a: a tapped creature can't block, and CR 502.3 untaps it only in
+//!   its controller's untap step, so a tap also gives up blocking in the
+//!   opponents' combats that come before then.
+//! * CR 106.1: a mana source tapped for something other than its mana gives up
+//!   that mana this turn.
+//!
+//! Attacks are measured for the whole team at once ([`damage_through`]): the
+//! opponents' untapped creatures are assigned to the attackers they can stop,
+//! one blocker per attacker (more for menace), biggest attacker first. A
+//! creature's attack is worth what the team's damage drops by without it, so a
+//! creature that a wall would stop still costs something to tap when the wall
+//! would then stop another attacker instead. The evaluator credits the same
+//! measure to the attack still to come ([`pending_attack_damage`]). It reads current power,
+//! which already includes until-end-of-turn pumps: a creature that was just
+//! pumped costs more to tap, because the pump is lost with the attack.
+//!
+//! Policies work in card units (the score contract: 1.0 is one card), so the
+//! pricing converts damage through the evaluator's own learned weights: life
+//! over hand size. The evaluator prices it at its life weight directly.
+
+use std::collections::{HashMap, HashSet};
+
+use engine::game::combat::{
+    attacker_declaration_pending_for, blockers_declared, can_block_pair_with_precomputed,
+    collect_block_restriction_statics, collect_blocker_allowed_statics,
+    collect_blocker_restriction_statics, combat_damage_ahead, is_on_attacking_team,
+    min_blockers_required_from_precomputed, AttackTarget, AttackerInfo, BlockRestrictions,
+    CombatState,
+};
+use engine::game::functioning_abilities::static_kind_present;
+use engine::game::players;
+use engine::types::ability::StaticDefinition;
+use engine::types::card_type::CoreType;
+use engine::types::game_state::GameState;
+use engine::types::identifiers::ObjectId;
+use engine::types::keywords::Keyword;
+use engine::types::phase::Phase;
+use engine::types::player::PlayerId;
+use engine::types::statics::StaticModeKind;
+use engine::types::zones::Zone;
+
+use crate::context::AiContext;
+use crate::zone_eval::{available_mana, is_ready_mana_source, ZoneWeights};
+
+/// Blocking legality on one board, with the static scans done once.
+struct BlockLegality<'s> {
+    state: &'s GameState,
+    blocker_restriction: Vec<(ObjectId, StaticDefinition)>,
+    block_restriction: BlockRestrictions<'s>,
+    blocker_allowed: Vec<(ObjectId, StaticDefinition)>,
+    shadow: bool,
+}
+
+impl<'s> BlockLegality<'s> {
+    fn new(state: &'s GameState) -> Self {
+        Self {
+            state,
+            blocker_restriction: collect_blocker_restriction_statics(state),
+            block_restriction: collect_block_restriction_statics(state),
+            blocker_allowed: collect_blocker_allowed_statics(state),
+            shadow: static_kind_present(state, StaticModeKind::CanBlockShadow),
+        }
+    }
+
+    /// CR 509.1b: whether `blocker` may block `attacker` (menace aside).
+    fn can_block(&self, blocker: ObjectId, attacker: ObjectId) -> bool {
+        can_block_pair_with_precomputed(
+            self.state,
+            blocker,
+            attacker,
+            &self.blocker_restriction,
+            &self.block_restriction,
+            &self.blocker_allowed,
+            self.shadow,
+        )
+    }
+
+    /// CR 702.111b + CR 509.1b: how many creatures must block `attacker`.
+    fn blockers_needed(&self, attacker: ObjectId) -> usize {
+        min_blockers_required_from_precomputed(self.state, attacker, &self.block_restriction)
+            as usize
+    }
+}
+
+/// The combat in progress, from its attack declaration until its last combat
+/// damage is dealt.
+struct CombatInProgress<'s> {
+    combat: &'s CombatState,
+    /// CR 509.1h: once blockers are declared, which attackers are blocked is
+    /// settled.
+    blocks_declared: bool,
+}
+
+fn combat_in_progress(state: &GameState) -> Option<CombatInProgress<'_>> {
+    let combat = state.combat.as_ref()?;
+    combat_damage_ahead(state).then(|| CombatInProgress {
+        combat,
+        blocks_declared: blockers_declared(state),
+    })
+}
+
+/// The player's untapped creatures that can still be declared as attackers
+/// this turn, in this combat or in an additional one already scheduled.
+fn ready_attackers(state: &GameState, player: PlayerId) -> Vec<ObjectId> {
+    if !is_on_attacking_team(state, player) {
+        return Vec::new();
+    }
+    state
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|&id| {
+            state.objects.get(&id).is_some_and(|obj| {
+                obj.controller == player
+                    && !obj.tapped
+                    && obj.card_types.core_types.contains(&CoreType::Creature)
+                    && obj.power.unwrap_or(0) > 0
+            }) && attacker_declaration_pending_for(state, id)
+        })
+        .collect()
+}
+
+/// Damage an attack deals, split by where it moves the life differential.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct AttackDamage {
+    /// Damage to opposing players.
+    pub(crate) to_opponents: f64,
+    /// CR 702.15b: life the attackers' controller gains from lifelink, from
+    /// damage to players and to the creatures and permanents in the way alike.
+    pub(crate) life_gain: f64,
+}
+
+impl AttackDamage {
+    /// How far the attack moves the life differential, whose opponent side is
+    /// the average over `opponents` opponents: the damage reaches one of them,
+    /// the life gain is the player's own.
+    pub(crate) fn life_differential(self, opponents: usize) -> f64 {
+        self.to_opponents / opponents.max(1) as f64 + self.life_gain
+    }
+
+    fn add(self, other: Self) -> Self {
+        Self {
+            to_opponents: self.to_opponents + other.to_opponents,
+            life_gain: self.life_gain + other.life_gain,
+        }
+    }
+}
+
+/// Combat damage `id` has still to deal this combat, and whether it has
+/// lifelink: power once, or twice with double strike (CR 702.4b). CR 702.7b:
+/// after a first-strike combat damage step, only creatures that had neither
+/// first strike nor double strike as it began, and creatures that have double
+/// strike now, deal damage again.
+fn damage_to_deal(
+    state: &GameState,
+    combat: Option<&CombatState>,
+    id: ObjectId,
+) -> Option<(i32, bool)> {
+    let obj = state.objects.get(&id)?;
+    let power = obj.power.unwrap_or(0);
+    if power <= 0 {
+        return None;
+    }
+    let double_strike = obj.has_keyword(&Keyword::DoubleStrike);
+    let strikes = match combat.filter(|combat| combat.first_strike_done) {
+        Some(combat) => {
+            let struck_first = combat
+                .first_strike_participants
+                .as_ref()
+                .is_some_and(|participants| participants.contains(&id));
+            i32::from(double_strike || !struck_first)
+        }
+        None if double_strike => 2,
+        None => 1,
+    };
+    (strikes > 0).then(|| (power * strikes, obj.has_keyword(&Keyword::Lifelink)))
+}
+
+/// Damage `attackers` would get through if they all attacked now.
+/// CR 509.1a: each untapped opposing creature can block one attacker, and an
+/// attacker is stopped when enough of them can block it (CR 702.111b: two for
+/// menace) and one survives its damage. A stopped lifelinker still gains its
+/// controller life from the damage it deals the blocker (CR 702.15b).
+fn damage_through(
+    state: &GameState,
+    legality: &BlockLegality<'_>,
+    player: PlayerId,
+    attackers: &[ObjectId],
+) -> AttackDamage {
+    let opponents = players::opponents(state, player);
+    let mut blockers: Vec<(ObjectId, i32)> = state
+        .battlefield
+        .iter()
+        .filter_map(|&id| {
+            let o = state.objects.get(&id)?;
+            (opponents.contains(&o.controller)
+                && !o.tapped
+                && o.card_types.core_types.contains(&CoreType::Creature))
+            .then(|| (id, o.toughness.unwrap_or(0)))
+        })
+        .collect();
+    // The smallest wall that stops an attacker is the one assigned to it.
+    blockers.sort_by_key(|&(id, toughness)| (toughness, id));
+
+    let combat = state.combat.as_ref();
+    let mut life_gain = 0.0;
+    let mut ranked: Vec<(ObjectId, i32, f64)> = attackers
+        .iter()
+        .filter_map(|&id| {
+            let (damage, lifelink) = damage_to_deal(state, combat, id)?;
+            if lifelink {
+                life_gain += f64::from(damage);
+            }
+            Some((id, damage, f64::from(damage)))
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
+
+    // An attacker is stopped by a blocker that can block it and survives its
+    // damage (a wall). Attackers that one creature can block are matched to
+    // walls first, biggest first, each taking a wall only if every attacker
+    // already stopped can still be (an augmenting path): that stops the most
+    // damage there is to stop, whichever walls are shared between them.
+    let walls_for = |attacker: ObjectId, damage: i32| -> Vec<ObjectId> {
+        blockers
+            .iter()
+            .filter(|&&(blocker, toughness)| {
+                toughness > damage && legality.can_block(blocker, attacker)
+            })
+            .map(|&(blocker, _)| blocker)
+            .collect()
+    };
+    let (single, multi): (Vec<_>, Vec<_>) = ranked
+        .into_iter()
+        .partition(|&(attacker, _, _)| legality.blockers_needed(attacker) <= 1);
+    let single_walls: Vec<Vec<ObjectId>> = single
+        .iter()
+        .map(|&(attacker, damage, _)| walls_for(attacker, damage))
+        .collect();
+    let mut matched: HashMap<ObjectId, usize> = HashMap::new();
+    let mut total = 0.0;
+    for (index, &(_, _, value)) in single.iter().enumerate() {
+        let mut visited = HashSet::new();
+        if !augment(index, &single_walls, &mut matched, &mut visited) {
+            total += value;
+        }
+    }
+    // CR 702.111b: menace (and "can't be blocked except by N or more") needs
+    // that many blockers, one of them a wall, from the creatures left over.
+    let mut used: HashSet<ObjectId> = matched.keys().copied().collect();
+    for (attacker, damage, value) in multi {
+        let needed = legality.blockers_needed(attacker);
+        let able: Vec<(ObjectId, i32)> = blockers
+            .iter()
+            .copied()
+            .filter(|&(blocker, _)| {
+                !used.contains(&blocker) && legality.can_block(blocker, attacker)
+            })
+            .collect();
+        match able.iter().find(|&&(_, toughness)| toughness > damage) {
+            Some(&(wall, _)) if able.len() >= needed => {
+                used.insert(wall);
+                for &(other, _) in able.iter().filter(|&&(id, _)| id != wall).take(needed - 1) {
+                    used.insert(other);
+                }
+            }
+            _ => total += value,
+        }
+    }
+    AttackDamage {
+        to_opponents: total,
+        life_gain,
+    }
+}
+
+/// Finds a wall for attacker `index`, moving already-stopped attackers to
+/// other walls where that frees one (Kuhn's augmenting path).
+fn augment(
+    index: usize,
+    walls: &[Vec<ObjectId>],
+    matched: &mut HashMap<ObjectId, usize>,
+    visited: &mut HashSet<ObjectId>,
+) -> bool {
+    for &wall in &walls[index] {
+        if !visited.insert(wall) {
+            continue;
+        }
+        let free = match matched.get(&wall).copied() {
+            None => true,
+            Some(other) => augment(other, walls, matched, visited),
+        };
+        if free {
+            matched.insert(wall, index);
+            return true;
+        }
+    }
+    false
+}
+
+/// Damage `player`'s attack this turn is still to deal, from before the
+/// attack declaration until the last combat damage. Before the declaration,
+/// what the creatures that can attack get through ([`damage_through`]); once
+/// attackers are declared, what they get through, and once blockers are
+/// declared, the unblocked attackers' damage to players (CR 509.1h), with an
+/// additional combat already scheduled adding what the creatures still
+/// untapped get through in it. The evaluator adds it to the life differential,
+/// which the damage itself moves once it is dealt, so a position is worth the
+/// same just before and just after its combat, and a turn that ends without the
+/// attack shows the damage it never dealt.
+///
+/// Not modelled: trample damage past blockers (CR 702.19b); damage to a
+/// planeswalker or battle, which moves no life total, counts only for its
+/// lifelink once declared; teammates' attackers; and a creature's second
+/// attack in an additional combat when it attacks in an earlier one.
+pub(crate) fn pending_attack_damage(state: &GameState, player: PlayerId) -> AttackDamage {
+    let ready = ready_attackers(state, player);
+    let in_combat = combat_in_progress(state).filter(|_| is_on_attacking_team(state, player));
+    let declared: Vec<&AttackerInfo> = in_combat
+        .as_ref()
+        .map(|current| {
+            current
+                .combat
+                .attackers
+                .iter()
+                .filter(|attacker| {
+                    state
+                        .objects
+                        .get(&attacker.object_id)
+                        .is_some_and(|obj| obj.controller == player)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if ready.is_empty() && declared.is_empty() {
+        return AttackDamage::default();
+    }
+    let legality = BlockLegality::new(state);
+    let later = damage_through(state, &legality, player, &ready);
+    let Some(current) = in_combat else {
+        return later;
+    };
+    // CR 506.3: only damage to a player moves a life total.
+    let at_player =
+        |attacker: &&&AttackerInfo| matches!(attacker.attack_target, AttackTarget::Player(_));
+    let now = if current.blocks_declared {
+        // CR 509.1h: a blocked creature stays blocked; an unblocked one deals
+        // its damage to the player or permanent it attacks.
+        declared
+            .iter()
+            .filter_map(|attacker| {
+                let (damage, lifelink) =
+                    damage_to_deal(state, Some(current.combat), attacker.object_id)?;
+                let damage = f64::from(damage);
+                Some(AttackDamage {
+                    to_opponents: if !attacker.blocked && at_player(&attacker) {
+                        damage
+                    } else {
+                        0.0
+                    },
+                    life_gain: if lifelink { damage } else { 0.0 },
+                })
+            })
+            .fold(AttackDamage::default(), AttackDamage::add)
+    } else {
+        let (at_players, elsewhere): (Vec<&&AttackerInfo>, Vec<&&AttackerInfo>) =
+            declared.iter().partition(at_player);
+        let ids = |attackers: Vec<&&AttackerInfo>| -> Vec<ObjectId> {
+            attackers
+                .iter()
+                .map(|attacker| attacker.object_id)
+                .collect()
+        };
+        let through = damage_through(state, &legality, player, &ids(at_players));
+        let elsewhere = damage_through(state, &legality, player, &ids(elsewhere));
+        AttackDamage {
+            to_opponents: through.to_opponents,
+            life_gain: through.life_gain + elsewhere.life_gain,
+        }
+    };
+    now.add(later)
+}
+
+/// Prices taps for one player in one game state.
+pub(crate) struct TapPricing<'a> {
+    state: &'a GameState,
+    player: PlayerId,
+    context: &'a AiContext,
+    legality: BlockLegality<'a>,
+    /// The player's untapped creatures that can still attack this turn.
+    ready: Vec<ObjectId>,
+    /// Damage `ready` gets through together.
+    team_damage: f64,
+    /// Card value of one point of damage, from the evaluator's weights.
+    damage_value: f64,
+}
+
+impl<'a> TapPricing<'a> {
+    pub(crate) fn new(state: &'a GameState, player: PlayerId, context: &'a AiContext) -> Self {
+        let weights = context.adjusted_weights.for_turn(state.turn_number);
+        let damage_value = if weights.hand_size > 0.0 {
+            (weights.life / weights.hand_size).max(0.0)
+        } else {
+            0.0
+        };
+        let legality = BlockLegality::new(state);
+        // A creature already attacking gives nothing up by becoming tapped
+        // (CR 506.4 lists how a creature leaves combat, and that isn't one);
+        // an untapped one can still attack in an additional combat.
+        let ready = ready_attackers(state, player);
+        let opponents = players::opponents(state, player).len();
+        let team_damage =
+            damage_through(state, &legality, player, &ready).life_differential(opponents);
+        Self {
+            state,
+            player,
+            context,
+            legality,
+            ready,
+            team_damage,
+            damage_value,
+        }
+    }
+
+    /// Card value given up by tapping `object` for something other than its
+    /// own mana: its combat ([`Self::combat_cost`]) or, for a mana source, the
+    /// mana it would have made this turn, whichever is worth more. Attacking,
+    /// blocking and tapping for mana each tap it, so it could do only one.
+    pub(crate) fn cost(&self, object: ObjectId) -> f64 {
+        let mana = if self.is_ready_mana_source(object) {
+            mana_kept_value(self.state, self.player, self.context, None, 1, 1)
+        } else {
+            0.0
+        };
+        self.combat_cost(object).max(mana)
+    }
+
+    /// Whether `object` is the player's untapped mana source that can add mana now.
+    pub(crate) fn is_ready_mana_source(&self, object: ObjectId) -> bool {
+        self.state.objects.get(&object).is_some_and(|obj| {
+            obj.zone == Zone::Battlefield
+                && obj.controller == self.player
+                && is_ready_mana_source(obj)
+        })
+    }
+
+    /// Card value of the combat that tapping `object` now gives up. Zero for
+    /// anything that is not one of the player's untapped creatures.
+    pub(crate) fn combat_cost(&self, object: ObjectId) -> f64 {
+        let Some(obj) = self.state.objects.get(&object) else {
+            return 0.0;
+        };
+        if obj.zone != Zone::Battlefield
+            || obj.controller != self.player
+            || obj.tapped
+            || !obj.card_types.core_types.contains(&CoreType::Creature)
+        {
+            return 0.0;
+        }
+        let block = self.block_value(object);
+        let attack = self.attack_value(object);
+        if attack <= 0.0 {
+            return block;
+        }
+        // CR 702.20b: vigilance attacks without tapping, so it keeps both. Any
+        // other attacker taps to attack and gives up its block anyway.
+        if obj.has_keyword(&Keyword::Vigilance) {
+            attack + block
+        } else {
+            attack.max(block)
+        }
+    }
+
+    /// CR 508.1a: what the team's attack loses without this creature, in card units.
+    fn attack_value(&self, object: ObjectId) -> f64 {
+        if !self.ready.contains(&object) {
+            return 0.0;
+        }
+        let without: Vec<ObjectId> = self
+            .ready
+            .iter()
+            .copied()
+            .filter(|&id| id != object)
+            .collect();
+        let opponents = players::opponents(self.state, self.player).len();
+        let lost = self.team_damage
+            - damage_through(self.state, &self.legality, self.player, &without)
+                .life_differential(opponents);
+        lost.max(0.0) * self.damage_value
+    }
+
+    /// Damage the creature could prevent as a blocker before it untaps, in card
+    /// units: the biggest opposing creature it can block and survive, or, when
+    /// the opponents' board threatens lethal, the biggest one it can chump.
+    fn block_value(&self, object: ObjectId) -> f64 {
+        if !self.blocks_ahead_before_untap() {
+            return 0.0;
+        }
+        let Some(obj) = self.state.objects.get(&object) else {
+            return 0.0;
+        };
+        let toughness = obj.toughness.unwrap_or(0);
+        let life = self.state.players[self.player.0 as usize].life;
+        let opponents = players::opponents(self.state, self.player);
+        let attackers: Vec<(ObjectId, i32)> = self
+            .state
+            .battlefield
+            .iter()
+            .filter_map(|&id| {
+                let o = self.state.objects.get(&id)?;
+                (opponents.contains(&o.controller)
+                    && o.card_types.core_types.contains(&CoreType::Creature))
+                .then(|| (id, o.power.unwrap_or(0)))
+            })
+            .filter(|&(_, power)| power > 0)
+            .collect();
+        let threatened: i32 = attackers.iter().map(|&(_, power)| power).sum();
+        let under_pressure = threatened >= life;
+        let prevented = attackers
+            .iter()
+            .filter(|&&(attacker, power)| {
+                (power < toughness || under_pressure) && self.legality.can_block(object, attacker)
+            })
+            .map(|&(_, power)| power)
+            .max()
+            .unwrap_or(0);
+        f64::from(prevented) * self.damage_value
+    }
+
+    /// CR 502.3 + CR 509.1a: whether an opponent's combat, in which this player
+    /// can block, comes before the player's next untap step. On the player's
+    /// team's own turn, every opponent's next combat does. On an opponent's
+    /// turn, a later opponent's combat does too, unless the player's team takes
+    /// the next turn (CR 101.4 turn order); then only this turn's, while its
+    /// blockers aren't declared yet.
+    fn blocks_ahead_before_untap(&self) -> bool {
+        if is_on_attacking_team(self.state, self.player) {
+            return true;
+        }
+        if players::opponents(self.state, self.player).contains(&self.next_turn_player()) {
+            return true;
+        }
+        matches!(
+            self.state.phase,
+            Phase::Untap
+                | Phase::Upkeep
+                | Phase::Draw
+                | Phase::PreCombatMain
+                | Phase::BeginCombat
+                | Phase::DeclareAttackers
+        )
+    }
+}
+
+impl TapPricing<'_> {
+    /// CR 805.4: the first player after the active player, in turn
+    /// order, who is not on the active player's team. Teammates who share a
+    /// turn take it together, so the next turn is the next team's.
+    fn next_turn_player(&self) -> PlayerId {
+        let active = self.state.active_player;
+        let opponents_of_active = players::opponents(self.state, active);
+        let mut next = players::next_player_in_turn_order(self.state, active);
+        for _ in 0..self.state.players.len() {
+            if next == active || opponents_of_active.contains(&next) {
+                break;
+            }
+            next = players::next_player_in_turn_order(self.state, next);
+        }
+        next
+    }
+}
+
+/// Card value of having `kept` more mana open after paying `still_to_pay` more
+/// mana this turn: the hand cards (other than `spell`) that become castable
+/// this turn only because of the kept mana, each worth the evaluator's own
+/// castable-this-turn bonus for the deck's archetype. `still_to_pay` counts
+/// against all available mana, the pool included.
+pub(crate) fn mana_kept_value(
+    state: &GameState,
+    player: PlayerId,
+    context: &AiContext,
+    spell: Option<ObjectId>,
+    still_to_pay: u32,
+    kept: u32,
+) -> f64 {
+    if kept == 0 {
+        return 0.0;
+    }
+    let weights = ZoneWeights::for_archetype(context.deck_profile.archetype);
+    // Kept mana pays any shortfall first; only what is left over is open.
+    let available = available_mana(state, player);
+    let without = available.saturating_sub(still_to_pay);
+    let with = (available + kept).saturating_sub(still_to_pay);
+    let enabled = state.players[player.0 as usize]
+        .hand
+        .iter()
+        .filter(|&&id| Some(id) != spell)
+        .filter_map(|id| state.objects.get(id))
+        .filter(|obj| !obj.card_types.core_types.contains(&CoreType::Land))
+        .filter(|obj| {
+            let value = obj.mana_cost.mana_value();
+            value > without && value <= with
+        })
+        .count();
+    enabled as f64 * weights.castable_bonus
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
+    use engine::types::game_state::ExtraPhase;
+    use engine::types::game_state::WaitingFor;
+    use engine::types::identifiers::ExtraPhaseId;
+    use engine::types::phase::{PhaseGroup, TurnSegment};
+
+    /// Builds P0's main phase 1 with `attackers` (power, toughness) and P1's
+    /// `walls`, and returns the state with P0's creature ids.
+    fn board(
+        phase: Phase,
+        attackers: &[(i32, i32, Option<Keyword>)],
+        walls: &[(i32, i32)],
+    ) -> (GameState, Vec<ObjectId>) {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(phase);
+        let ids = attackers
+            .iter()
+            .enumerate()
+            .map(|(i, &(power, toughness, ref keyword))| {
+                let mut creature =
+                    scenario.add_creature(P0, &format!("Attacker {i}"), power, toughness);
+                if let Some(keyword) = keyword {
+                    creature.with_keyword(keyword.clone());
+                }
+                creature.id()
+            })
+            .collect();
+        for (i, &(power, toughness)) in walls.iter().enumerate() {
+            scenario.add_creature(P1, &format!("Wall {i}"), power, toughness);
+        }
+        let mut state = scenario.build().state().clone();
+        state.active_player = P0;
+        (state, ids)
+    }
+
+    fn tap(state: &mut GameState, id: ObjectId) {
+        state.objects.get_mut(&id).unwrap().tapped = true;
+    }
+
+    /// The attack's worth to the life differential against one opponent.
+    fn worth(state: &GameState) -> f64 {
+        pending_attack_damage(state, P0).life_differential(1)
+    }
+
+    /// Passes priority (declaring no blocks) until `done`.
+    fn pass_until(runner: &mut GameRunner, done: impl Fn(&GameRunner) -> bool) {
+        for _ in 0..32 {
+            if done(runner) {
+                return;
+            }
+            if matches!(
+                runner.state().waiting_for,
+                WaitingFor::DeclareBlockers { .. }
+            ) {
+                runner.declare_blockers(&[]).expect("no blocks");
+            } else {
+                runner.pass_holding_team().expect("priority passes");
+            }
+        }
+        panic!("never reached the expected point");
+    }
+
+    /// CR 509.1a: one blocker stops one attacker. Of three 2/2s facing one
+    /// 0/4, two get through, so tapping any one of them gives up 2 damage
+    /// even though the wall could stop each of them alone.
+    #[test]
+    fn one_wall_stops_only_one_attacker() {
+        let (mut state, ids) = board(
+            Phase::PreCombatMain,
+            &[(2, 2, None), (2, 2, None), (2, 2, None)],
+            &[(0, 4)],
+        );
+        assert_eq!(worth(&state), 4.0);
+        tap(&mut state, ids[0]);
+        assert_eq!(worth(&state), 2.0);
+        tap(&mut state, ids[1]);
+        assert_eq!(
+            worth(&state),
+            0.0,
+            "with one 2/2 left, the wall stops it, so both taps cost 2 each"
+        );
+    }
+
+    /// Walls are shared out to stop the most damage: the reach 0/4 takes the
+    /// flyer and the 0/5 the 3/3, so neither attack gets through. With the
+    /// reach wall tapped, the flyer gets through.
+    #[test]
+    fn walls_go_where_they_stop_the_most_damage() {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        scenario.add_creature(P0, "Ground", 3, 3);
+        scenario
+            .add_creature(P0, "Flyer", 2, 2)
+            .with_keyword(Keyword::Flying);
+        let reach = {
+            let mut wall = scenario.add_creature(P1, "Reach Wall", 0, 4);
+            wall.with_keyword(Keyword::Reach);
+            wall.id()
+        };
+        scenario.add_creature(P1, "Tall Wall", 0, 5);
+        let mut state = scenario.build().state().clone();
+        state.active_player = P0;
+        assert_eq!(worth(&state), 0.0);
+        tap(&mut state, reach);
+        assert_eq!(worth(&state), 2.0);
+    }
+
+    /// CR 702.111b: menace needs two blockers, so a lone wall doesn't stop it.
+    #[test]
+    fn a_lone_wall_does_not_stop_menace() {
+        let (state, _) = board(
+            Phase::PreCombatMain,
+            &[(3, 3, Some(Keyword::Menace))],
+            &[(0, 4)],
+        );
+        assert_eq!(worth(&state), 3.0);
+
+        let (walled, _) = board(
+            Phase::PreCombatMain,
+            &[(3, 3, Some(Keyword::Menace))],
+            &[(0, 4), (0, 1)],
+        );
+        assert_eq!(
+            worth(&walled),
+            0.0,
+            "two blockers, one of them a wall, stop it"
+        );
+    }
+
+    /// CR 702.15b: a lifelinker the wall stops still gains its controller
+    /// life from the damage it deals the wall. The gain is the player's own,
+    /// so it isn't shared out over opponents the way damage to them is.
+    #[test]
+    fn a_walled_lifelinker_still_gains_life() {
+        let (state, _) = board(
+            Phase::PreCombatMain,
+            &[(2, 2, Some(Keyword::Lifelink)), (3, 3, None)],
+            &[(0, 4)],
+        );
+        let attack = pending_attack_damage(&state, P0);
+        assert_eq!(
+            attack,
+            AttackDamage {
+                to_opponents: 2.0,
+                life_gain: 2.0
+            },
+            "the wall stops the 3/3, the bigger attack"
+        );
+        assert_eq!(attack.life_differential(2), 3.0);
+    }
+
+    /// CR 508.1a: after combat only an additional combat leaves an attack to
+    /// make, and only untapped creatures can make it. A creature tapped by
+    /// attacking (CR 508.1f) has its damage in the life totals already.
+    #[test]
+    fn only_untapped_creatures_count_before_an_extra_combat() {
+        let (mut state, ids) = board(Phase::PostCombatMain, &[(3, 3, None), (2, 2, None)], &[]);
+        tap(&mut state, ids[0]);
+        state.creatures_attacked_this_turn.insert(ids[0]);
+        assert_eq!(worth(&state), 0.0, "no combat is left this turn");
+        state.extra_phases.push(ExtraPhase {
+            anchor: Phase::PostCombatMain,
+            segment: TurnSegment::Phase(PhaseGroup::Combat),
+            attacker_restriction: None,
+            attacker_restriction_source: None,
+            id: ExtraPhaseId::default(),
+        });
+        assert_eq!(worth(&state), 2.0);
+    }
+
+    /// The credit carries the attack's value through combat and turns into
+    /// life at combat damage. Three 2/2s into one 0/4 are worth 4 before the
+    /// declaration and after it; the wall then doesn't block, so once blocks
+    /// are declared all three are unblocked and worth 6, which is what the
+    /// opponent loses.
+    #[test]
+    fn the_credit_becomes_life_at_combat_damage() {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let attackers: Vec<ObjectId> = (0..3)
+            .map(|i| scenario.add_creature(P0, &format!("Bear {i}"), 2, 2).id())
+            .collect();
+        scenario.add_creature(P1, "Wall", 0, 4);
+        let mut runner = scenario.build();
+        assert_eq!(worth(runner.state()), 4.0);
+
+        runner.advance_to_phase(Phase::DeclareAttackers);
+        let attacks: Vec<_> = attackers
+            .iter()
+            .map(|&id| (id, AttackTarget::Player(P1)))
+            .collect();
+        runner.declare_attackers(&attacks).expect("bears attack");
+        assert_eq!(worth(runner.state()), 4.0);
+
+        pass_until(&mut runner, |runner| {
+            matches!(
+                runner.state().waiting_for,
+                WaitingFor::DeclareBlockers { .. }
+            )
+        });
+        runner.declare_blockers(&[]).expect("the wall stays back");
+        assert_eq!(worth(runner.state()), 6.0);
+
+        let life_before = runner.state().players[1].life;
+        runner.combat_damage();
+        assert_eq!(runner.state().players[1].life, life_before - 6);
+        assert_eq!(worth(runner.state()), 0.0);
+    }
+
+    /// An attack that is never made leaves no credit and no damage.
+    #[test]
+    fn an_attack_not_made_is_worth_nothing() {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        scenario.add_creature(P0, "Bear", 2, 2);
+        let mut runner = scenario.build();
+        assert_eq!(worth(runner.state()), 2.0);
+        runner.advance_to_phase(Phase::DeclareAttackers);
+        runner.declare_attackers(&[]).expect("no attack");
+        assert_eq!(worth(runner.state()), 0.0);
+        assert_eq!(runner.state().players[1].life, 20);
+    }
+
+    /// CR 510.4 + CR 702.7b: between the first-strike combat damage step and
+    /// the regular one, the double striker's second hit and the regular
+    /// attacker's damage are still to come. At every point the credit plus
+    /// the damage dealt so far is the whole attack.
+    #[test]
+    fn the_credit_counts_damage_left_after_first_strike() {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let double = {
+            let mut creature = scenario.add_creature(P0, "Double", 2, 2);
+            creature.with_keyword(Keyword::DoubleStrike);
+            creature.id()
+        };
+        let regular = scenario.add_creature(P0, "Regular", 3, 3).id();
+        let mut runner = scenario.build();
+        assert_eq!(worth(runner.state()), 7.0);
+
+        runner.advance_to_phase(Phase::DeclareAttackers);
+        runner
+            .declare_attackers(&[
+                (double, AttackTarget::Player(P1)),
+                (regular, AttackTarget::Player(P1)),
+            ])
+            .expect("both attack");
+        pass_until(&mut runner, |runner| runner.between_combat_damage_steps());
+        assert_eq!(runner.state().players[1].life, 18);
+        assert_eq!(worth(runner.state()), 5.0);
+
+        runner.pass_combat_damage_window();
+        pass_until(&mut runner, |runner| {
+            runner
+                .state()
+                .combat
+                .as_ref()
+                .is_none_or(|c| c.regular_damage_done)
+        });
+        assert_eq!(runner.state().players[1].life, 13);
+        assert_eq!(worth(runner.state()), 0.0);
+    }
+}

@@ -17,6 +17,7 @@ use crate::features::DeckFeatures;
 use super::context::PolicyContext;
 use super::registry::{DecisionKind, PolicyId, PolicyReason, PolicyVerdict, TacticalPolicy};
 use super::strategy_helpers::{permanent_board_value, sacrifice_cost};
+use crate::tap_cost::TapPricing;
 
 pub struct PaymentSelectionPolicy;
 
@@ -73,9 +74,11 @@ impl PaymentSelectionPolicy {
             return 0.0;
         }
 
+        let pricing = TapPricing::new(ctx.state, ctx.ai_player, ctx.context);
+        let tap_cost = |id| pricing.cost(id);
         let cost: f64 = cards
             .iter()
-            .map(|&id| payment_cost(ctx.state, id, kind, ctx.penalties()))
+            .map(|&id| payment_cost(ctx.state, id, kind, ctx.penalties(), &tap_cost))
             .sum();
         let extra_count = cards.len().saturating_sub(*min_count);
         let extra_penalty = extra_count as f64 * 0.35;
@@ -253,17 +256,11 @@ fn crew_or_saddle_score(ctx: &PolicyContext<'_>) -> Option<f64> {
         .iter()
         .map(|&id| object_crew_power_contribution(ctx.state, id, action).max(0) as u32)
         .sum();
-    // Crew/saddle taps the creature rather than giving it up, so the same
-    // give-up authority is scaled hard (0.05). A creature-land tapped to crew
-    // is priced by `permanent_board_value`'s dominance rule, `max(land, body)`: for a
-    // 1/1 Dryad Arbor that is the land value (tapping it for a Vehicle costs a
-    // mana source for the turn), for an animated Treetop Village it is the
-    // body. There is no `Land`-first branch to match — the land reading is a
-    // floor, not a short-circuit.
-    let preservation_cost: f64 = creature_ids
-        .iter()
-        .map(|&id| permanent_board_value(ctx.state, id, ctx.penalties()) * 0.05)
-        .sum();
+    // Crew/saddle taps the creatures rather than giving them up, so they are
+    // priced by the shared tap authority: the attack or block each one gives
+    // up, and the mana a mana creature would have made ([`TapPricing::cost`]).
+    let pricing = TapPricing::new(ctx.state, ctx.ai_player, ctx.context);
+    let preservation_cost: f64 = creature_ids.iter().map(|&id| pricing.cost(id)).sum();
 
     // CR 702.122a / CR 702.171a: Crew and saddle only need total power at
     // least N. Extra contribution beyond N is legal but strategically wasteful.
@@ -424,13 +421,16 @@ fn station_counter() -> CounterType {
 ///
 /// The per-kind economics live at the call sites as multipliers on that one
 /// scalar, which is where they belong: `ReturnToHand` halves it because the
-/// card comes back, `RemoveCounter` and `TapCreatures` scale it because the
-/// permanent is not given up at all, and the exile family pays it in full.
+/// card comes back, `RemoveCounter` scales it because the permanent is not
+/// given up at all, and the exile family pays it in full. `TapCreatures` is
+/// not a give-up at all: it is priced by `tap_cost`, the shared tap authority
+/// ([`TapPricing::cost`]), which reads the attack, block or mana the tap forfeits.
 fn payment_cost(
     state: &GameState,
     obj_id: ObjectId,
     kind: &PayCostKind,
     penalties: &crate::config::PolicyPenalties,
+    tap_cost: &dyn Fn(ObjectId) -> f64,
 ) -> f64 {
     match kind {
         PayCostKind::Discard => cost_card_value(state, obj_id),
@@ -460,7 +460,9 @@ fn payment_cost(
             }
         },
         PayCostKind::RemoveCounter { .. } => permanent_board_value(state, obj_id, penalties) * 0.5,
-        PayCostKind::TapCreatures { .. } => permanent_board_value(state, obj_id, penalties) * 0.35,
+        // CR 701.26a: tapping turns the permanent sideways; nothing is given up
+        // but what the tapped permanent could still have done this turn cycle.
+        PayCostKind::TapCreatures { .. } => tap_cost(obj_id),
         // CR 117.1 + CR 601.2b: "exile any number" aggregate-threshold cost
         // (Baron Helmut Zemo's Boast). `AbilityCost::ExileWithAggregate` is a
         // zone-parameterized building block, so value the chosen card by its
@@ -1378,8 +1380,8 @@ mod tests {
         let bear = make_creature(&mut state, "Bear", Zone::Battlefield, 4);
         let penalties = crate::config::PolicyPenalties::default();
         let delta = |kind: PayCostKind| {
-            payment_cost(&state, commander, &kind, &penalties)
-                - payment_cost(&state, bear, &kind, &penalties)
+            payment_cost(&state, commander, &kind, &penalties, &|_| 0.0)
+                - payment_cost(&state, bear, &kind, &penalties, &|_| 0.0)
         };
 
         assert_eq!(delta(PayCostKind::Sacrifice), 6.0);
@@ -1411,6 +1413,7 @@ mod tests {
                     filter: TargetFilter::Any,
                 },
                 &penalties,
+                &|_| 0.0,
             ),
             0.0,
             "unattaching never consults either board-value authority"
@@ -1426,8 +1429,13 @@ mod tests {
         let bear = make_creature(&mut state, "Bear", Zone::Battlefield, 4);
         let penalties = crate::config::PolicyPenalties::default();
         assert_eq!(
-            payment_cost(&state, commander, &PayCostKind::Sacrifice, &penalties)
-                - payment_cost(&state, bear, &PayCostKind::Sacrifice, &penalties),
+            payment_cost(
+                &state,
+                commander,
+                &PayCostKind::Sacrifice,
+                &penalties,
+                &|_| 0.0
+            ) - payment_cost(&state, bear, &PayCostKind::Sacrifice, &penalties, &|_| 0.0),
             6.0,
             "reach guard: this exact state must price the commander premium before \
              the board-value equalities can prove the partition"
