@@ -567,6 +567,9 @@ pub struct GameSession {
     /// for the stale-action guard (`simultaneous`). Runtime only, like
     /// `pass_window`.
     pub simultaneous: crate::simultaneous::DecisionHistory,
+    /// The play another seat must not see yet, for the hidden casting hold
+    /// (`cast_hold`). Runtime only, like `pass_window`.
+    pub cast_hold: crate::cast_hold::CastHold,
     /// The latest revisions that changed only players' own preferences, for
     /// the stale-action guard (`preference_tail`). Runtime only, like
     /// `simultaneous`.
@@ -1859,6 +1862,7 @@ impl GameSession {
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
+            cast_hold: crate::cast_hold::CastHold::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
@@ -2214,6 +2218,10 @@ impl GameSession {
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
 
+        let cast_before = self
+            .cast_hold
+            .before_action(&self.state, player, Some(&action));
+
         // Apply action. `player` is the PlayerId authenticated from the
         // WebSocket session (resolved from the join token) — never from the
         // action payload. The engine's guard in `apply` enforces
@@ -2282,6 +2290,17 @@ impl GameSession {
         } else if let Some(pending) = pending_decision {
             self.record_decision(pending, player, &action, None);
         }
+        self.cast_hold.after_action(
+            cast_before,
+            crate::cast_hold::Transition {
+                actor: player,
+                action: &action,
+                state: &self.state,
+                events: &result.events,
+                log_entries: &result.log_entries,
+                rolled_back: takeback == Some(TakebackResolution::Approved),
+            },
+        );
 
         // Computed after the takeback bookkeeping: an approved rollback
         // returns the restored state with its own decision inputs.
@@ -2377,6 +2396,7 @@ impl GameSession {
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
 
+        let cast_before = self.cast_hold.before_action(&self.state, player, None);
         let applied = submit_interaction_with_rejection(&mut self.state, player, submission)
             .map_err(SessionActionError::Rejected)?;
 
@@ -2406,6 +2426,17 @@ impl GameSession {
                 Some(applied.semantic_owner),
             );
         }
+        self.cast_hold.after_action(
+            cast_before,
+            crate::cast_hold::Transition {
+                actor: player,
+                action: &applied.action,
+                state: &self.state,
+                events: &applied.result.events,
+                log_entries: &applied.result.log_entries,
+                rolled_back: false,
+            },
+        );
 
         let (new_legal_actions, spell_costs, by_object) = engine_legal_actions_full(&self.state);
         let auto_pass = auto_pass_recommended(&self.state, &new_legal_actions);
@@ -2984,6 +3015,7 @@ impl SessionManager {
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
+            cast_hold: crate::cast_hold::CastHold::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             player_count,
             ai_seats: HashSet::new(),
@@ -5168,6 +5200,350 @@ mod tests {
             Some(CastPaymentMode::Manual),
             "the engine must receive the submitted manual payment mode unchanged"
         );
+    }
+
+    // ── Hidden casting (cast_hold, mtg-hillengine fork) ──────────────────
+
+    use crate::cast_hold::CastView;
+
+    /// A two-player session under fixed stops: P0 in its main phase with
+    /// three Forests and a {2}{G} creature spell in hand.
+    fn hidden_cast_session(
+        fixed_stops: bool,
+    ) -> (
+        SessionManager,
+        String,
+        String,
+        String,
+        [ObjectId; 3],
+        ObjectId,
+    ) {
+        let (mgr, code, token0, token1) = setup_two_player_game();
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let forests =
+            [(); 3].map(|_| scenario.add_basic_land(P0, engine::types::mana::ManaColor::Green));
+        let spell = scenario
+            .add_creature_to_hand(P0, "Centaur Courser", 3, 3)
+            .with_mana_cost(ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 2,
+            })
+            .id();
+        let mut state = scenario.build().state().clone();
+        state.format_config.fixed_stops = fixed_stops;
+        mgr.try_session(&code).unwrap().state = state;
+        (mgr, code, token0, token1, forests, spell)
+    }
+
+    /// Applies `action` for `token` and returns what it shows the other seat.
+    fn act_seen(
+        session: &mut GameSession,
+        token: &str,
+        action: GameAction,
+    ) -> (ActionResult, Option<Arc<CastView>>) {
+        let result = session
+            .handle_action(token, action)
+            .expect("the action applies");
+        (result, session.cast_hold.take_transition())
+    }
+
+    fn cast_manually(
+        session: &mut GameSession,
+        token: &str,
+        spell: ObjectId,
+    ) -> (ActionResult, Option<Arc<CastView>>) {
+        let card_id = session.state.objects[&spell].card_id;
+        act_seen(
+            session,
+            token,
+            GameAction::CastSpell {
+                object_id: spell,
+                card_id,
+                targets: Vec::new(),
+                payment_mode: CastPaymentMode::Manual,
+            },
+        )
+    }
+
+    fn tap_forest(
+        session: &mut GameSession,
+        token: &str,
+        forest: ObjectId,
+    ) -> (ActionResult, Option<Arc<CastView>>) {
+        let selection =
+            engine::game::mana_sources::activatable_mana_source_selections(&session.state, P0)
+                .into_iter()
+                .find(|selection| selection.source.object_id == forest)
+                .expect("the Forest offers its mana");
+        act_seen(session, token, GameAction::TapLandForMana { selection })
+    }
+
+    fn held_base(view: &Option<Arc<CastView>>) -> Arc<GameState> {
+        match view.as_deref() {
+            Some(CastView::Held { caster, base, .. }) => {
+                assert_eq!(*caster, P0);
+                Arc::clone(base)
+            }
+            other => panic!("expected the cast held from the other seat, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_other_seat_is_shown_the_board_before_a_cast_until_it_is_on_the_stack() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        let before = session.state.clone();
+
+        let (cast, view) = cast_manually(&mut session, &token0, spell);
+        let base = held_base(&view);
+        assert_eq!(base.players[0].hand.len(), before.players[0].hand.len());
+        assert!(base.pending_cast.is_none());
+        assert_eq!(base.waiting_for, WaitingFor::Priority { player: P0 });
+        // A reconnect or a new spectator is shown the same board; the caster their own.
+        assert!(std::ptr::eq(
+            session.cast_hold.board_for(&session.state, P1).unwrap(),
+            base.as_ref()
+        ));
+        assert!(session
+            .cast_hold
+            .board_for(&session.state, PlayerId(u8::MAX))
+            .is_some());
+        assert!(session.cast_hold.board_for(&session.state, P0).is_none());
+        // The decision there is is the caster's.
+        assert!(session.cast_hold.withholds_decision(&session.state, P1));
+        assert!(!session.cast_hold.withholds_decision(&session.state, P0));
+
+        let (tap, view) = tap_forest(&mut session, &token0, forests[0]);
+        assert!(session.state.objects[&forests[0]].tapped);
+        assert!(!held_base(&view).objects[&forests[0]].tapped);
+
+        let (pay, view) = act_seen(&mut session, &token0, GameAction::PassPriority);
+        assert_eq!(session.state.objects[&spell].zone, Zone::Stack);
+        // Once it is on the stack the others get every line the caster got along the way.
+        match view.as_deref() {
+            Some(CastView::Released {
+                caster,
+                events,
+                log_entries,
+            }) => {
+                assert_eq!(*caster, P0);
+                let withheld_events: Vec<_> = cast.1.iter().chain(&tap.1).cloned().collect();
+                let withheld_log: Vec<_> = cast.3.iter().chain(&tap.3).cloned().collect();
+                assert!(!withheld_events.is_empty());
+                assert_eq!(
+                    serde_json::to_value(events).unwrap(),
+                    serde_json::to_value(&withheld_events).unwrap()
+                );
+                assert_eq!(
+                    serde_json::to_value(log_entries).unwrap(),
+                    serde_json::to_value(&withheld_log).unwrap()
+                );
+            }
+            other => panic!("expected the cast released, got {other:?}"),
+        }
+        assert!(!pay.1.is_empty());
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+    }
+
+    #[test]
+    fn a_cast_the_caster_backs_out_of_is_never_shown() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let (_, view) = act_seen(&mut session, &token0, GameAction::CancelCast);
+        assert!(matches!(
+            view.as_deref(),
+            Some(CastView::Withdrawn { caster: P0 })
+        ));
+        assert_eq!(session.state.objects[&spell].zone, Zone::Hand);
+        assert!(!session.state.objects[&forests[0]].tapped);
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+
+        // The next cast is held from its start again.
+        let (_, view) = cast_manually(&mut session, &token0, spell);
+        held_base(&view);
+    }
+
+    #[test]
+    fn the_other_seat_changing_its_own_stops_mid_cast_sees_the_change() {
+        let (mgr, code, token0, token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        let cast_revision = session.advance_state_revision();
+        let stops = vec![PhaseStop {
+            phase: Phase::DeclareBlockers,
+            scope: PhaseStopScope::OpponentsTurns,
+        }];
+        // A reconnecting seat sends its stops again (`preference_tail`).
+        let (_, view) = act_seen(
+            &mut session,
+            &token1,
+            GameAction::SetPhaseStops {
+                stops: stops.clone(),
+            },
+        );
+        session.advance_state_revision_for_preference();
+        let base = held_base(&view);
+        assert_eq!(base.phase_stops.get(&P1), Some(&stops));
+        assert!(base.pending_cast.is_none());
+
+        // The caster's next step, made against the revision before the stops,
+        // still faces the same game, and the cast stays held until it is paid.
+        assert!(session.game_unchanged_since(cast_revision));
+        let (_, view) = tap_forest(&mut session, &token0, forests[0]);
+        assert!(!held_base(&view).objects[&forests[0]].tapped);
+        assert_eq!(held_base(&view).phase_stops.get(&P1), Some(&stops));
+        let (_, view) = act_seen(&mut session, &token0, GameAction::PassPriority);
+        assert!(matches!(view.as_deref(), Some(CastView::Released { .. })));
+    }
+
+    #[test]
+    fn a_concession_mid_cast_shows_the_others_the_board_before_the_cast() {
+        let (mgr, code, token0, token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let (_, view) = act_seen(&mut session, &token1, GameAction::Concede { player_id: P1 });
+        match view.as_deref() {
+            Some(CastView::Held { base, events, .. }) => {
+                assert!(matches!(base.waiting_for, WaitingFor::GameOver { .. }));
+                assert!(!base.objects[&forests[0]].tapped);
+                assert!(base.pending_cast.is_none());
+                assert!(!events.is_empty(), "the concession itself is shown");
+            }
+            other => panic!("expected the concession on the board before the cast, got {other:?}"),
+        }
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+    }
+
+    #[test]
+    fn an_equip_reaches_the_other_seat_with_its_lines_once_its_creature_is_chosen() {
+        let (mgr, code, token0, _token1) = setup_two_player_game();
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let equipment = scenario
+            .add_artifact_from_oracle(P0, "Test Equipment", "Equipped creature gets +1/+0.")
+            .with_subtypes(vec!["Equipment"])
+            .id();
+        let warrior = scenario.add_creature(P0, "Warrior", 2, 2).id();
+        scenario.add_creature(P0, "Soldier", 2, 2);
+        let mut state = scenario.build().state().clone();
+        state.format_config.fixed_stops = true;
+        mgr.try_session(&code).unwrap().state = state;
+        let mut session = mgr.try_session(&code).unwrap();
+
+        let (_, view) = act_seen(
+            &mut session,
+            &token0,
+            GameAction::Equip {
+                equipment_id: equipment,
+                target_id: ObjectId(0),
+            },
+        );
+        assert!(matches!(
+            session.state.waiting_for,
+            WaitingFor::EquipTarget { .. }
+        ));
+        held_base(&view);
+        // Equip is a keyword action: the engine reports no play event for it.
+        let (chosen, view) = act_seen(
+            &mut session,
+            &token0,
+            GameAction::Equip {
+                equipment_id: equipment,
+                target_id: warrior,
+            },
+        );
+        assert_eq!(session.state.stack.len(), 1);
+        assert!(
+            matches!(view.as_deref(), Some(CastView::Released { caster: P0, .. })),
+            "the equip is shown, with its lines: {view:?}"
+        );
+        assert!(!chosen.1.is_empty());
+    }
+
+    #[test]
+    fn a_match_game_conceded_mid_cast_keeps_the_cast_hidden_until_the_next_game() {
+        use engine::types::match_config::{MatchConfig, MatchPhase, MatchType};
+
+        let (mgr, code, token0, token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.state.set_match_config(MatchConfig {
+            match_type: MatchType::Bo3,
+            ..MatchConfig::default()
+        });
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let (_, view) = act_seen(&mut session, &token1, GameAction::Concede { player_id: P1 });
+        assert_eq!(session.state.match_phase, MatchPhase::BetweenGames);
+        let base = held_base(&view);
+        assert_eq!(base.match_phase, MatchPhase::BetweenGames);
+        assert!(!base.objects[&forests[0]].tapped);
+        assert!(base.pending_cast.is_none());
+        // Sideboarding happens on the board that still holds the cast: the
+        // other seat keeps the one from before it.
+        assert!(session.state.objects[&forests[0]].tapped);
+        assert!(std::ptr::eq(
+            session.cast_hold.board_for(&session.state, P1).unwrap(),
+            base.as_ref()
+        ));
+        assert!(session.cast_hold.board_for(&session.state, P0).is_none());
+        // Both sideboard: each gets its own decisions on the board shown.
+        assert!(!session.cast_hold.withholds_decision(&session.state, P1));
+        assert!(matches!(
+            view.as_deref(),
+            Some(CastView::Held {
+                decisions: true,
+                ..
+            })
+        ));
+
+        // The next game's board holds nothing of it.
+        let mut next = session.state.clone();
+        next.match_phase = MatchPhase::InGame;
+        assert!(session.cast_hold.board_for(&next, P1).is_none());
+    }
+
+    #[test]
+    fn a_takeback_into_the_middle_of_a_cast_keeps_it_hidden() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        let (_, view) = tap_forest(&mut session, &token0, forests[0]);
+        let base = held_base(&view);
+
+        assert_eq!(
+            session.request_takeback(P0, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        assert_eq!(
+            session.respond_takeback(P1, true),
+            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
+        );
+        assert!(
+            matches!(session.state.waiting_for, WaitingFor::ManaPayment { .. }),
+            "reach guard: the takeback undid the tap, not the cast"
+        );
+        let view = session.cast_hold.take_transition();
+        assert!(Arc::ptr_eq(&held_base(&view), &base));
+        assert!(std::ptr::eq(
+            session.cast_hold.board_for(&session.state, P1).unwrap(),
+            base.as_ref()
+        ));
+    }
+
+    #[test]
+    fn without_fixed_stops_a_cast_is_shown_as_it_happens() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(false);
+        let mut session = mgr.try_session(&code).unwrap();
+        assert!(cast_manually(&mut session, &token0, spell).1.is_none());
+        assert!(tap_forest(&mut session, &token0, forests[0]).1.is_none());
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
     }
 
     // ── Takeback tests (GH #1507) ────────────────────────────────────────
@@ -8739,6 +9115,7 @@ mod tests {
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
+            cast_hold: crate::cast_hold::CastHold::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             full_runtime: None,
             state_revision: 0,

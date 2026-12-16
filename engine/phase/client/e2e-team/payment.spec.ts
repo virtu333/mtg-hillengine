@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 
 import { cardShowing, closeTable, create, expect, mainButton, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
@@ -32,16 +32,27 @@ async function castBears(t: Table): Promise<number[]> {
   return forests;
 }
 
-/** Which of `forests` are tapped, as the opponent's view has them. */
+/** Which of `forests` are tapped, as the opponent's view has them. Mid-cast she is shown the board before the cast. */
 function tappedOf(t: Table, forests: number[]): number[] {
   return forests.filter((id) => t.host.state!.objects[String(id)]?.tapped);
 }
 
-/** The browser seat clicks its Forests once during the payment; returns the Forest that tapped. */
-async function tapOneForest(t: Table, forests: number[]): Promise<number> {
+/** Which of `forests` the browser seat's own table shows tapped (a card or a pile of them). */
+function tappedOnTable(page: Page, forests: number[]): Promise<number[]> {
+  return page.evaluate((ids) => {
+    const shown = new Set<number>();
+    for (const card of Array.from(document.querySelectorAll(".tt-tapped"))) {
+      const members = card.getAttribute("data-motion-members")?.split(" ") ?? [card.getAttribute("data-object-id")];
+      for (const id of members) if (id && ids.includes(Number(id))) shown.add(Number(id));
+    }
+    return [...shown].sort((a, b) => a - b);
+  }, forests);
+}
+
+/** The browser seat clicks its Forests once during the payment; its own table shows one tapped. */
+async function tapOneForest(t: Table, forests: number[]): Promise<void> {
   await cardShowing(t.guest.page, forests[0]).click();
-  await t.host.until("a Forest tapped by hand", () => tappedOf(t, forests).length === 1);
-  return tappedOf(t, forests)[0];
+  await expect.poll(() => tappedOnTable(t.guest.page, forests)).toHaveLength(1);
 }
 
 test.describe("paying for a spell by hand", () => {
@@ -53,16 +64,18 @@ test.describe("paying for a spell by hand", () => {
       const forests = await castBears(t);
       const pay = page.getByRole("button", { name: "Pay", exact: true });
       await expect(pay).toBeVisible();
-      expect(tappedOf(t, forests)).toEqual([]);
+      expect(await tappedOnTable(page, forests)).toEqual([]);
 
       // The three Forests sit in one pile: a click taps whichever the pile gives.
-      const byHand = await tapOneForest(t, forests);
+      await tapOneForest(t, forests);
+      // The opponent is shown none of it until the spell is cast.
+      expect(tappedOf(t, forests)).toEqual([]);
+      expect(host.state!.stack).toHaveLength(0);
       await page.waitForTimeout(300);
       await pay.click();
       await host.until("Grizzly Bears on the stack", () => host.objectsNamed("Grizzly Bears", "Stack").length === 1);
-      const tapped = tappedOf(t, forests);
-      expect(tapped).toHaveLength(2);
-      expect(tapped).toContain(byHand);
+      // Two Forests for {1}{G}: the one tapped by hand paid, and Pay tapped one more.
+      expect(tappedOf(t, forests)).toHaveLength(2);
     } finally {
       await closeTable(t);
     }
@@ -79,8 +92,11 @@ test.describe("paying for a spell by hand", () => {
       await page.waitForTimeout(300);
       await page.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(page.locator(".tt-hand").getByRole("button", { name: "Grizzly Bears" })).toBeVisible();
-      await host.until("the cast withdrawn", () => host.state!.stack.length === 0 && host.waitingSeat() === t.me);
-      await host.until("the Forest untapped", () => tappedOf(t, forests).length === 0);
+      await expect.poll(() => tappedOnTable(page, forests)).toEqual([]);
+      // Ana then plays a card of her own, so her view is past the cancel: the real board, untapped.
+      await create(t, "Grizzly Bears", host.player, "Battlefield");
+      await host.until("Ana's own Bears", () => host.objectsNamed("Grizzly Bears", "Battlefield").some((o) => o.owner === host.player));
+      expect(tappedOf(t, forests)).toEqual([]);
       expect(host.objectsNamed("Grizzly Bears", "Stack")).toEqual([]);
     } finally {
       await closeTable(t);

@@ -55,7 +55,8 @@ test.describe("choosing a target in a graveyard", () => {
       // The graveyard opens by itself for the choice.
       await expect(inWindow(page, bears[0])).toBeVisible();
       await inWindow(page, bears[0]).click();
-      await host.until("the target chosen", () => host.state!.waiting_for.type !== "TargetSelection");
+      // The target is chosen: the cast moves on to paying.
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeVisible();
       await expect(inWindow(page, bears[1])).toHaveCount(0);
 
       await payAndResolve(t, "Raise Dead");
@@ -86,12 +87,13 @@ test.describe("choosing a target in a graveyard", () => {
       await create(t, "Cling to Dust", t.me, "Hand");
       await host.until("the browser seat's priority", () => host.waitingSeat() === t.me);
       await castFromHand(page, "Cling to Dust");
-      await host.until("the target asked for", () => host.state!.waiting_for.type === "TargetSelection");
+      // Asked for a target: the browser seat's graveyard pile offers it.
+      await expect(page.getByRole("button", { name: /^Your graveyard.*you can choose/ })).toBeVisible();
 
       await page.getByRole("button", { name: /^Your graveyard/ }).click();
       await expect(inWindow(page, mine)).toBeVisible();
       await inWindow(page, mine).click();
-      await host.until("the target chosen", () => host.state!.waiting_for.type !== "TargetSelection");
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeVisible();
       await expect(inWindow(page, mine)).toHaveCount(0);
 
       await payAndResolve(t, "Cling to Dust");

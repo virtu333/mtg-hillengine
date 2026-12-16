@@ -2,6 +2,7 @@
 // recursion limit of 128 (a future-incompatibility error on newer toolchains).
 #![recursion_limit = "512"]
 pub mod ai_seats_wire_guard;
+pub mod cast_hold;
 pub mod client_hello_guard;
 pub mod client_message_wire_guard;
 pub mod contest;

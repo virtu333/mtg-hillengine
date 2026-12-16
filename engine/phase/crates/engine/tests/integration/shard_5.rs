@@ -322,6 +322,7 @@ mod team_card_states;
 mod team_dominion_saboteur;
 mod team_extrapolate;
 mod team_game_winners;
+mod team_hidden_cast;
 mod team_lone_target;
 mod team_mana_undo_life;
 mod team_mandatory_picks;

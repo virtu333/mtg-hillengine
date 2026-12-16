@@ -16,6 +16,7 @@ use engine::types::identifiers::ObjectId;
 use engine::types::mana::ManaCost;
 use engine::types::player::PlayerId;
 use engine::types::GameLogEntry;
+use server_core::cast_hold::CastView;
 use server_core::game_state_snapshot_wire_guard::{
     guard_state_snapshot_broadcast, StateSnapshotParts, MAX_SNAPSHOT_EVENTS,
     MAX_SNAPSHOT_LOG_ENTRIES,
@@ -606,6 +607,9 @@ pub(crate) struct StateUpdatePublisher {
     eliminated: Vec<PlayerId>,
     rewind_targets: Vec<RewindOption>,
     completion: Option<(PlayerId, server_core::protocol::CommandId)>,
+    /// What the next publication, a human transition, shows every seat but
+    /// the caster and the spectators (`server_core::cast_hold`).
+    cast_view: Option<Arc<CastView>>,
 }
 
 impl StateUpdatePublisher {
@@ -645,7 +649,14 @@ impl StateUpdatePublisher {
             eliminated,
             rewind_targets,
             completion: None,
+            cast_view: None,
         }
+    }
+
+    /// mtg-hillengine fork: what the human transition published next shows
+    /// the seats other than the caster, and the spectators.
+    pub(crate) fn set_cast_view(&mut self, view: Option<Arc<CastView>>) {
+        self.cast_view = view;
     }
 
     pub(crate) fn with_completion(
@@ -671,6 +682,8 @@ impl StateUpdatePublisher {
         executor: &GameExecutor,
         transitions: Vec<AiTransition>,
     ) -> Self {
+        // A view describes the human transition only, published or not.
+        self.cast_view = None;
         self.flush_spectators(executor).await;
         let transition_count = transitions.len();
         for (index, transition) in transitions.into_iter().enumerate() {
@@ -720,6 +733,66 @@ impl StateUpdatePublisher {
 
     /// Runs only inside a CPU job, after the caller's existing snapshot guard.
     pub(crate) fn publish(&mut self, source: &StateUpdateSource<'_>) {
+        // mtg-hillengine fork: a play under way is shown only to its caster
+        // (`server_core::cast_hold`); everyone else gets `others`.
+        let cast_view = self.cast_view.take();
+        let released_log: Vec<GameLogEntry>;
+        let others = match cast_view.as_deref() {
+            None => None,
+            // The board before the play, with only what another seat did
+            // meanwhile (its own action, replayed there), and no decision
+            // while the one there is belongs to the play.
+            Some(CastView::Held {
+                base,
+                events,
+                log_entries,
+                decisions,
+                ..
+            }) => Some(StateUpdateSource {
+                revision: source.revision,
+                state: base,
+                events: Cow::Borrowed(events.as_slice()),
+                log_entries: log_entries.as_slice(),
+                decision: source.decision.filter(|_| *decisions),
+            }),
+            Some(CastView::Withdrawn { .. }) => Some(StateUpdateSource {
+                revision: source.revision,
+                state: source.state,
+                events: Cow::Borrowed(&[]),
+                log_entries: &[],
+                decision: source.decision,
+            }),
+            Some(CastView::Released {
+                events,
+                log_entries,
+                ..
+            }) => {
+                released_log = log_entries
+                    .iter()
+                    .chain(source.log_entries)
+                    .cloned()
+                    .collect();
+                let events = events.iter().chain(source.events.iter()).cloned().collect();
+                StateUpdateSource {
+                    revision: source.revision,
+                    state: source.state,
+                    events: Cow::Owned(events),
+                    log_entries: &released_log,
+                    decision: source.decision,
+                }
+                .guarded(&self.full_key.game_code)
+                .map_err(|reason| {
+                    warn!(
+                        game = %self.full_key.game_code,
+                        revision = source.revision,
+                        %reason,
+                        "released play exceeds broadcast bounds; shown without its earlier lines"
+                    )
+                })
+                .ok()
+            }
+        };
+        let caster = cast_view.as_deref().map(CastView::caster);
         let mut seated = Vec::new();
         for (&player, sender) in &self.players {
             // Preserve the old seat-range boundary without projecting seats
@@ -727,6 +800,10 @@ impl StateUpdatePublisher {
             if player.0 >= self.player_count || sender.is_closed() {
                 continue;
             }
+            let source = match &others {
+                Some(others) if caster != Some(player) => others,
+                _ => source,
+            };
             let message = build_state_update_message(
                 source,
                 &self.full_key,
@@ -764,6 +841,7 @@ impl StateUpdatePublisher {
         if spectators.is_empty() {
             return;
         }
+        let source = others.as_ref().unwrap_or(source);
         let Ok(message) = build_spectator_state_update_message(
             &self.full_key,
             source.state,
@@ -1152,6 +1230,7 @@ mod tests {
                         snapshot,
                         None,
                         Vec::new(),
+                        None,
                     )
                     .await;
                 }
