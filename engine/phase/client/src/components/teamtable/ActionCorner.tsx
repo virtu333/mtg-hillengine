@@ -244,7 +244,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const liftedId = useTableStore((s) => s.liftedId);
   const lift = useTableStore((s) => s.lift);
 
-  const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion || outsideGamePlay);
+  const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
   if (unusualPriority) {
     return (
       <div style={{ position: "absolute", bottom: 28, right: 28, zIndex: 20 }}>
@@ -342,6 +342,23 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   return (
     <>
       <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
+        {/* Wish: the unused permission lasts the turn, so it sits beside the
+            usual controls instead of replacing them. */}
+        {myPriority && !combat && outsideGamePlay && (
+          <button
+            type="button"
+            className="tt-pill"
+            style={{ height: 40 }}
+            disabled={actionPending}
+            onClick={() => {
+              if (actionPending) return;
+              lift(null);
+              void dispatchAction({ type: "PlayFromOutsideGame" });
+            }}
+          >
+            Play from Sideboard
+          </button>
+        )}
         {liftedLabel && (
           <button type="button" className="tt-pill" style={{ height: 40 }} onClick={() => lift(null)}>
             Put back
