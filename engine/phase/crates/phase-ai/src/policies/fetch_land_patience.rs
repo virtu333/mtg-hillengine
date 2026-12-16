@@ -139,13 +139,6 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
 
         match fetch.kind {
             LandFetchKind::EntersTapped => {
-                // With something on the stack the question is whether to respond
-                // to it (a land destruction aimed at the fetch, say), which this
-                // policy has no information about; the untapped arm below stands
-                // down for the same reason.
-                if !ctx.state.stack.is_empty() {
-                    return na();
-                }
                 // CR 513 / CR 514: the AI's own end step is the patient window.
                 // The land enters tapped, so cracking now vs. at end step is
                 // identical for this turn's mana — but end step preserves
@@ -162,8 +155,10 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
                 // fetched land. Then the search judges the crack like any play.
                 // The preview plays the crack out on a copy of the game, so it
                 // runs only for the decision itself; inside the lookahead the
-                // hold stands as before.
+                // hold stands as before, and so it does with something already
+                // on the stack, where the copy would resolve that too.
                 if ctx.search_depth == SearchDepth::Root
+                    && ctx.state.stack.is_empty()
                     && crack_changes_this_turn(ctx.state, ctx.ai_player, &ctx.candidate.action)
                 {
                     return PolicyVerdict::neutral(PolicyReason::new("fetch_patience_pays_now"));
@@ -744,6 +739,36 @@ mod tests {
                 assert_eq!(delta, 0.0);
             }
             PolicyVerdict::Reject { .. } => panic!("a stack response must not be gated"),
+        }
+    }
+
+    /// The tapped class keeps its hold with a spell on the stack: the preview
+    /// runs only in an empty window, so the bot's own spell waiting to resolve
+    /// is no reason to crack an inert fetch.
+    #[test]
+    fn tapped_fetch_with_a_non_empty_stack_is_still_held() {
+        let mut state = GameState::new_two_player(42);
+        state.active_player = AI;
+        state.phase = Phase::PreCombatMain;
+        ai_library_land(&mut state);
+        let id = ai_land_with_ability(&mut state, fetch_land_ability(EtbTapState::Tapped));
+        let pending = ai_land_with_ability(&mut state, fetch_land_ability(EtbTapState::Tapped));
+        state
+            .stack
+            .push_back(engine::types::game_state::StackEntry {
+                id: pending,
+                source_id: pending,
+                controller: AI,
+                kind: engine::types::game_state::StackEntryKind::Spell {
+                    card_id: CardId(1),
+                    ability: None,
+                    casting_variant: Default::default(),
+                    actual_mana_spent: 0,
+                },
+            });
+        match verdict_for(&state, id) {
+            PolicyVerdict::Reject { reason } => assert_eq!(reason.kind, "fetch_patience_hold"),
+            other => panic!("expected the hold with a spell on the stack, got {other:?}"),
         }
     }
 

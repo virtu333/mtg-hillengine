@@ -3042,6 +3042,8 @@ struct FetchCrack {
     phase: Option<Phase>,
     /// The bot's attackers, if it attacked.
     attacked_with: Vec<ObjectId>,
+    /// Whether the run got as far as the bot's end step.
+    reached_end_step: bool,
 }
 
 /// Runs P0 as the AI from precombat main through the rest of its turn while P1
@@ -3059,6 +3061,7 @@ fn run_own_turn_watching_fetch(
     let mut crack = FetchCrack {
         phase: None,
         attacked_with: Vec::new(),
+        reached_end_step: false,
     };
     for _ in 0..120 {
         let state = runner.state_mut();
@@ -3068,6 +3071,7 @@ fn run_own_turn_watching_fetch(
         if crack.phase.is_none() && !state.battlefield.contains(&fetch) {
             crack.phase = Some(state.phase);
         }
+        crack.reached_end_step |= state.phase == Phase::End;
         if let Some(combat) = &state.combat {
             if !combat.attackers.is_empty() {
                 crack.attacked_with = combat.attackers.iter().map(|a| a.object_id).collect();
@@ -3189,7 +3193,9 @@ fn fabled_passage_with_four_lands_is_cracked_for_mana_this_turn() {
 
 /// The hold the fetch-land policy exists for still stands: with nothing that
 /// reads the crack this turn (the land enters tapped, no trigger sees it), the
-/// bot keeps the fetch through its main phases.
+/// bot keeps the fetch through its main phases. The bot's search alone already
+/// prefers holding here, so this guards the whole turn; the policy's own verdict
+/// is pinned by `real_fabled_passage_is_held_only_when_nothing_changes_this_turn`.
 #[test]
 fn inert_fetch_is_still_held_past_the_main_phases() {
     let db = engine::database::CardDatabase::from_integration_fixture_cached()
@@ -3199,11 +3205,12 @@ fn inert_fetch_is_still_held_past_the_main_phases() {
         let config = create_config(difficulty, Platform::Native).into_measurement(11);
         let crack = run_own_turn_watching_fetch(&mut runner, &config, passage);
         assert!(
-            !matches!(
-                crack.phase,
-                Some(Phase::PreCombatMain | Phase::PostCombatMain)
-            ),
-            "{difficulty:?}: an inert fetch waits past the main phases, got {:?}",
+            crack.reached_end_step,
+            "{difficulty:?}: the run must reach the end step to show the hold"
+        );
+        assert!(
+            matches!(crack.phase, None | Some(Phase::End)),
+            "{difficulty:?}: an inert fetch waits for the end step, got {:?}",
             crack.phase
         );
     }
