@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { WebSocketAdapter } from "../../adapter/ws-adapter.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { teamProfileName } from "../../stores/teamIdentity.ts";
+import { MulliganNotes } from "./MulliganNotes.tsx";
 
 /** The workspace's loss reasons (workspace/shared/model.ts LOSS_REASONS); the workspace checks them. */
 const LOSS_REASONS = ["Matchup", "Correct lines", "Sideboarding", "Op deck familiarity", "Mana utilization", "Mulligans and draws"];
@@ -449,6 +450,7 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
       <span className={`tt-notes-status${bad ? " bad" : ""}`} aria-live="polite">
         {statusLine}
       </span>
+      <MulliganNotes matchKey={matchKey} game={game} />
     </div>
   );
 }

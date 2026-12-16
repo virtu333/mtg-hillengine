@@ -4,6 +4,8 @@ import type { GameAction, ObjectId, PlayerId } from "../../adapter/types.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { MulliganNoteField } from "./MulliganNotes.tsx";
+import { useOpeningHandCapture } from "./openingHand.ts";
 import { TableCard } from "./TableCard.tsx";
 import { usePromptClickGuard } from "./promptClick.ts";
 
@@ -22,6 +24,8 @@ interface OpeningPromptProps {
 export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptProps) {
   const waitingFor = useGameStore((s) => s.waitingFor);
   const me = usePlayerId();
+  // The player's own opening hand goes to the workspace's mulligan trainer (team games only).
+  useOpeningHandCapture();
   if (hold || !waitingFor) return null;
 
   switch (waitingFor.type) {
@@ -158,6 +162,7 @@ function KeepOrMulligan({ mulliganCount, freeFirst, oppLine }: { mulliganCount: 
           </Send>
         </div>
         {oppLine && <span className="tt-dig-sub">{oppLine}</span>}
+        <MulliganNoteField />
       </div>
     </div>
   );
