@@ -10,6 +10,8 @@ import { gameNotesKey } from "./GameNotes.tsx";
 /** How much of the log goes with a report. */
 export const REPORT_LOG_LINES = 30;
 const NOTE_MAX = 2000;
+/** How long the "Sent" confirmation stays before the form closes. */
+export const REPORT_SENT_MS = 2500;
 
 export interface PlayerReport {
   kind: "player";
@@ -80,11 +82,15 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
   if (!snapshot.current) snapshot.current = buildReport("", viewer, matchKey);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => field.current?.focus(), []);
+  // Callers pass a new onClose each render, and the table re-renders often:
+  // keep the latest in a ref so the close timer isn't restarted by each render.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (status !== "sent") return;
-    const t = window.setTimeout(onClose, 1200);
+    const t = window.setTimeout(() => close.current(), REPORT_SENT_MS);
     return () => window.clearTimeout(t);
-  }, [status, onClose]);
+  }, [status]);
 
   const send = async () => {
     setStatus("sending");
@@ -101,12 +107,31 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
     }
   };
 
-  return (
+  // The live region stays mounted while the form gives way to the Sent view,
+  // so screen readers announce the confirmation (a region that appears with
+  // its text already in it is often not read).
+  const announce = (
+    <span key="announce" className="sr-only" aria-live="polite">
+      {status === "sent" ? "Sent. Thanks for the report." : ""}
+    </span>
+  );
+
+  if (status === "sent") {
+    return [
+      <div key="body" className="tt-report tt-report-sent" aria-hidden="true">
+        Sent. Thanks for the report.
+      </div>,
+      announce,
+    ];
+  }
+
+  return [
     <form
+      key="body"
       className="tt-report"
       onSubmit={(e) => {
         e.preventDefault();
-        if (note.trim() && status !== "sending" && status !== "sent") void send();
+        if (note.trim() && status !== "sending") void send();
       }}
     >
       <label>
@@ -126,21 +151,20 @@ export function ReportForm({ viewer, matchKey, onClose }: ReportFormProps) {
         <span className={`tt-notes-status${status === "failed" || status === "signin" ? " bad" : ""}`} aria-live="polite">
           {status === "sending"
             ? "Sending…"
-            : status === "sent"
-              ? "Sent"
-              : status === "failed"
+            : status === "failed"
                 ? "Couldn't send. Try again."
                 : status === "signin"
-                  ? "Sign in to the workspace to send reports."
+                  ? "Sign in to the workshop to send reports."
                   : "Sends the game code, turn and recent log too."}
         </span>
         <button type="button" className="tt-pill" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="tt-pill on" disabled={!note.trim() || status === "sending" || status === "sent"}>
+        <button type="submit" className="tt-pill on" disabled={!note.trim() || status === "sending"}>
           Send
         </button>
       </div>
-    </form>
-  );
+    </form>,
+    announce,
+  ];
 }

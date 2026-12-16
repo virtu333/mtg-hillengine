@@ -399,7 +399,7 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
 
   const statusLine =
     status === "signin" || readState === "signin"
-      ? "Sign in to the workspace to save notes."
+      ? "Sign in to the workshop to save notes."
       : status === "refused"
         ? "Couldn't save this note."
         : status === "failed"
@@ -411,7 +411,7 @@ function GameNotesBox({ matchKey, game, lost }: GameNotesProps) {
               : status === "saving"
                 ? "Saving…"
                 : status === "saved"
-                  ? "Saved to the workspace"
+                  ? "Saved to the workshop"
                   : "";
   const bad = status === "failed" || status === "signin" || status === "refused" || readState === "failed" || readState === "signin";
 
