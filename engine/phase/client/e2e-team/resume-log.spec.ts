@@ -75,7 +75,10 @@ test.describe("the game log after leaving and coming back", () => {
       await expect(guest.page.getByLabel("Stack")).toContainText("Desperate Ritual", { timeout: 30_000 });
 
       // Entries that arrive after the rejoin follow the earlier ones.
+      await host.until("Ben back at the table", () => host.seen.includes("OpponentReconnected"));
       await hostCasts(t, pyretic);
+      expect(host.state!.stack, "Ana's second spell was cast").toHaveLength(2);
+      await expect(guest.page.getByLabel("Stack"), "Ben's table got the spell").toContainText("Pyretic Ritual");
       await expect.poll(() => gameLog(guest.page)).toContain("Pyretic Ritual");
       const log = await gameLog(guest.page);
       expect(log.indexOf("Desperate Ritual")).toBeLessThan(log.lastIndexOf("Pyretic Ritual"));
