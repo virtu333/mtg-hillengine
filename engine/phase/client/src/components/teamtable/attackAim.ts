@@ -73,19 +73,28 @@ export function attackChoices(state: GameState | null, attackers: readonly Objec
 }
 
 /**
+ * The prompt's attackers that have somewhere to go. The engine also offers a
+ * creature it gives no target to (a "can't attack unless..." restriction) and
+ * badges it, so Attack all leaves that one out.
+ */
+export function attackAllCandidates(state: GameState | null, valid: readonly ObjectId[]): ObjectId[] {
+  return valid.filter((id) => attackerTargets(state, id).length > 0);
+}
+
+/**
  * Attack all, as in Arena: every creature the prompt offers attacks. When one
  * of them could go at a planeswalker or battle, the table then asks where they
  * all go, and the next click on one (or on a player) sends them there. Each
  * attacker can still be picked and aimed, or taken out, on its own after.
  */
 export function attackWithAll(): void {
-  const valid = waitingAttackers();
-  if (!valid || valid.length === 0) return;
   const state = useGameStore.getState().gameState;
+  const ready = attackAllCandidates(state, waitingAttackers() ?? []);
+  if (ready.length === 0) return;
   const table = useTableStore.getState();
-  useUiStore.getState().selectAllAttackers(valid);
+  useUiStore.getState().selectAllAttackers(ready);
   table.clearAttackAims();
-  table.setAimingAll(attackChoices(state, valid).some((t) => t.type !== "Player"));
+  table.setAimingAll(attackChoices(state, ready).some((t) => t.type !== "Player"));
 }
 
 /** Sends every attacker that may attack `target` there; the rest keep their target. */

@@ -377,9 +377,9 @@ describe("Attack all", () => {
     expect(result.current.prompt!.prompt).toBe("Choose attackers");
   });
 
-  it("Esc stops asking and leaves them all on the player; an open panel takes Esc first", () => {
+  it("Esc stops asking and leaves them all on the player; an open panel or dialog takes Esc first", () => {
     declare({ [CURIOSITY]: [ana, vivien], [SIREN]: [ana, vivien] });
-    render(<Corner />);
+    const { rerender } = render(<Corner />);
     fireEvent.click(screen.getByRole("button", { name: "Attack all" }));
     expect(promptText()).toBe("Choose what they attack");
 
@@ -388,10 +388,41 @@ describe("Attack all", () => {
     expect(promptText()).toBe("Choose what they attack");
     act(() => useTableStore.getState().setOpenPanel(null));
 
+    // A dialog (Concede, Settings) keeps its own Esc.
+    rerender(<><Corner /><div role="dialog" aria-label="Concede" /></>);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(promptText()).toBe("Choose what they attack");
+    rerender(<Corner />);
+
     fireEvent.keyDown(window, { key: "Escape" });
     expect(promptText()).toBe("Choose attackers");
     attack();
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[CURIOSITY, ana], [SIREN, ana]] } });
+  });
+
+  it("Esc drops one attacker's pending redirect", () => {
+    declare({ [CURIOSITY]: [ana, vivien], [SIREN]: [ana, vivien] });
+    render(<Corner />);
+    act(() => {
+      clickWhileDeclaringAttackers(SIREN);
+    });
+    expect(useTableStore.getState().aimingAttacker).toBe(SIREN);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(useTableStore.getState().aimingAttacker).toBeNull();
+    expect(promptText()).toBe("Choose attackers");
+    attack();
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[SIREN, ana]] } });
+  });
+
+  it("leaves out a creature the engine gives nowhere to attack", () => {
+    // The engine lists it as an attacker but offers it no target (a "can't
+    // attack unless..." restriction), and badges it instead.
+    declare({ [CURIOSITY]: [ana], [SIREN]: [] });
+    render(<Corner />);
+    fireEvent.click(screen.getByRole("button", { name: "Attack all" }));
+    expect(screen.queryByRole("button", { name: "Attack all" })).toBeNull();
+    attack();
+    expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[CURIOSITY, ana]] } });
   });
 
   it("leaves an attacker that can't attack the planeswalker on the player", () => {

@@ -8,7 +8,7 @@ import { getPlayerDisplayName, useMultiplayerStore } from "../../stores/multipla
 import { blockerAssignmentPairs, useUiStore } from "../../stores/uiStore.ts";
 import { getValidAttackTargets, getValidAttackTargetsByAttacker } from "../../utils/combat.ts";
 import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
-import { attackChoices, attackerTargets, attackWithAll, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
+import { attackAllCandidates, attackChoices, attackerTargets, attackWithAll, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
 import type { CardMark } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
 
@@ -147,13 +147,16 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
 
   // Esc stops choosing where attackers go (Attack all's question, or one
   // attacker's redirect); they keep attacking what they were aimed at. An
-  // open panel or card detail takes Esc first.
+  // open panel, card detail, dialog or text field takes Esc first.
   const choosingTarget = aimingAll || aimingAttacker != null;
   useEffect(() => {
     if (!choosingTarget) return;
     const onKey = (e: KeyboardEvent) => {
       const table = useTableStore.getState();
       if (e.key !== "Escape" || e.defaultPrevented || table.openPanel || table.detailId != null) return;
+      const target = e.target instanceof Element ? e.target : null;
+      const typing = target != null && (target.matches("input, textarea, select") || (target instanceof HTMLElement && target.isContentEditable));
+      if (typing || document.querySelector("dialog[open], [role=dialog], [role=alertdialog]")) return;
       e.preventDefault();
       e.stopPropagation();
       table.setAimingAll(false);
@@ -272,7 +275,7 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
           void dispatchAction({ type: "DeclareAttackers", data: { attacks } });
         },
       },
-      side: valid.length > n ? { text: "Attack all", onClick: attackWithAll } : null,
+      side: attackAllCandidates(gameState, valid).some((id) => !chosen.includes(id)) ? { text: "Attack all", onClick: attackWithAll } : null,
       menu: n > 0 ? [{ text: "Clear attackers", onClick: () => useUiStore.getState().selectAllAttackers([]) }] : [],
     };
   } else if (mode === "blockers") {
