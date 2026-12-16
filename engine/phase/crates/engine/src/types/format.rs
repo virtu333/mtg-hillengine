@@ -1690,6 +1690,12 @@ pub struct FormatConfig {
     /// ability on the stack they always get the window. A pause that appears
     /// only when someone holds an instant would tell the table they hold one.
     /// Off by default (Phase's usual "stop when you can act" ladder).
+    ///
+    /// The fork sets it for matches between people and keys the table's other
+    /// "nothing is final until you confirm" rules on it too: a play with one
+    /// legal object target still asks for it (`play_asks_for_lone_target`), and
+    /// cancelling a spell at mana payment untaps the lands tapped for it
+    /// (`cancel_reverses_payment_taps`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fixed_stops: bool,
     /// Present only for `GameFormat::Horde`: the per-deck Horde rules (which

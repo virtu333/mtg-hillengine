@@ -24,6 +24,7 @@ import { RevealReceipt } from "./RevealReceipt.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
 import { useMotionLevel } from "./motion/prefs.ts";
+import { PaymentMenuItem } from "./PaymentMenuItem.tsx";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
 import { SearchPrompt } from "./SearchPrompt.tsx";
@@ -326,6 +327,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
               </button>
             )}
             <MotionMenuItems />
+            <PaymentMenuItem />
             {canReport() && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
                 Report a problem <span className="tt-mk">!</span>
