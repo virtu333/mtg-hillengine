@@ -346,7 +346,9 @@
     "title": "{{action}} non riuscita",
     "skipTarget": "Salta bersaglio",
     "genericAction": "Azione",
-    "unknownEngineError": "Errore motore sconosciuto"
+    "unknownEngineError": "Errore motore sconosciuto",
+    "staleTitle": "That didn't go through",
+    "staleDescription": "The game changed before it arrived, so nothing was done. Do it again if you still want to."
   },
   "troubleshooting": {
     "title": "Risoluzione dei problemi",

@@ -12043,9 +12043,18 @@ async fn handle_full_game_submission(
             // mtg-hillengine fork: an action made against an older revision
             // than the game's is refused, never applied to a state the
             // player didn't see. The client gets the newer state anyway.
+            // A preference (stops, passing mode, ...) changes only the
+            // submitter's own settings and holds whatever the game is: it is
+            // never stale, and the revision it makes leaves every other
+            // player's pending action valid (`server_core::preference_tail`).
+            let preference = matches!(
+                &submission,
+                GameSubmission::Action(action) if action.is_actor_scoped_preference()
+            );
             session.observe_simultaneous_decisions();
             if let Some(expected) = expected_revision {
-                if expected != session.state_revision
+                if !preference
+                    && !session.game_unchanged_since(expected)
                     && !(is_simultaneous_answer(&submission)
                         && session.decision_unchanged_since(seat, expected))
                 {
@@ -12070,7 +12079,11 @@ async fn handle_full_game_submission(
             if is_zero_count_debug_create {
                 return Ok(None);
             }
-            let revision = session.advance_state_revision();
+            let revision = if preference {
+                session.advance_state_revision_for_preference()
+            } else {
+                session.advance_state_revision()
+            };
             session.observe_pass_window(Instant::now());
             let ai = session.begin_ai_run();
             let mut publisher = publisher.expect("a non-noop submission captures its routes");
@@ -25939,6 +25952,89 @@ mod game_submission_tests {
         .await;
         server.abort();
         result.expect("revision guard test timed out");
+    }
+
+    /// mtg-hillengine fork: a player's preference (stops, passing mode) is
+    /// never refused as stale, and the revision it makes leaves an action
+    /// made just before it valid. A reconnecting client resends its
+    /// preferences, which used to make the other player's next action fail.
+    /// A game change in between still makes an older action stale.
+    #[tokio::test]
+    async fn preference_changes_do_not_make_other_actions_stale() {
+        use engine::types::format::FormatConfig;
+
+        let db = basic_land_test_database();
+        let (url, server, _temp_dir, app) = spawn_full_mode_server_with_db(db).await;
+        let result = tokio::time::timeout(Duration::from_secs(5), async {
+            let mut socket = connect_and_hello(url).await;
+            let deck = DeckData {
+                main_deck: vec!["Network Test Land".to_string(); 60],
+                ..Default::default()
+            };
+            let (code, _, _) = create_started_ai_game(
+                &mut socket,
+                None,
+                deck,
+                Some(FormatConfig::freeform().with_sandbox()),
+            )
+            .await;
+            let revision = || {
+                let sessions = app.sessions.clone();
+                let code = code.clone();
+                async move { lock_session(&sessions, &code).await.unwrap().state_revision }
+            };
+            let mut command = 0u64;
+            let mut send = |action: GameAction, expected: u64| {
+                command += 1;
+                let mut frame = serde_json::to_value(ClientMessage::Action { action }).unwrap();
+                frame["command_id"] = serde_json::json!(command);
+                frame["expected_revision"] = serde_json::json!(expected);
+                WsMessage::Text(frame.to_string().into())
+            };
+            let stops = || GameAction::SetPhaseStops { stops: Vec::new() };
+            let game_action = || GameAction::RevokeDebugPermission {
+                player_id: PlayerId(1),
+            };
+            let applied = |reply: &ServerMessage| matches!(reply, ServerMessage::StateUpdate { .. });
+
+            let start = revision().await;
+            // A preference made against an older revision still applies.
+            socket
+                .send(send(stops(), start.wrapping_sub(1)))
+                .await
+                .unwrap();
+            let reply = next_action_reply(&mut socket).await;
+            assert!(applied(&reply), "a preference is never stale, got {reply:?}");
+            socket.send(send(stops(), start + 1)).await.unwrap();
+            let reply = next_action_reply(&mut socket).await;
+            assert!(applied(&reply), "a second preference, got {reply:?}");
+            assert_eq!(revision().await, start + 2);
+
+            // An action made before both preference changes faces the same game.
+            socket.send(send(game_action(), start)).await.unwrap();
+            let reply = next_action_reply(&mut socket).await;
+            assert!(
+                applied(&reply),
+                "only preferences changed since the action was made, got {reply:?}"
+            );
+            assert_eq!(revision().await, start + 3);
+
+            // After a game change and another preference, an action made before
+            // the game change is stale again.
+            socket.send(send(stops(), start + 3)).await.unwrap();
+            let reply = next_action_reply(&mut socket).await;
+            assert!(applied(&reply), "got {reply:?}");
+            socket.send(send(game_action(), start + 2)).await.unwrap();
+            let stale = next_action_reply(&mut socket).await;
+            assert!(
+                matches!(&stale, ServerMessage::ActionFailed { message } if message == STALE_ACTION_REJECTION),
+                "a game change came after this action was made, got {stale:?}"
+            );
+            assert_eq!(revision().await, start + 4);
+        })
+        .await;
+        server.abort();
+        result.expect("preference revision test timed out");
     }
 
     /// Whether the lobby snapshot a fresh subscriber receives lists `code`.

@@ -304,6 +304,39 @@ export async function buildLegalAiDeckCatalog(
 }
 
 /**
+ * Why an explicitly chosen AI deck is missing from the legal catalog, as a
+ * message the player can act on. The engine's own reasons for the selected
+ * format and match type are quoted; a deck that isn't in the library at all
+ * says so.
+ */
+export async function unplayableAiDeckMessage(
+  deckId: string,
+  allCandidates: readonly AiDeckCandidate[],
+  options: Pick<AiDeckCatalogOptions, "selectedFormat" | "selectedMatchType">,
+): Promise<string> {
+  const candidate = allCandidates.find((entry) => entry.id === deckId);
+  if (!candidate) {
+    const name = deckId.slice(deckId.lastIndexOf(":") + 1) || deckId;
+    return `The bot's deck ${name} isn't in this browser's decks. Pick another deck for the bot, or Random.`;
+  }
+  // A deck built for another format is left out before the engine is asked, so name its format.
+  if (
+    candidate.knownFormat
+    && options.selectedFormat
+    && !sharesDeckConstruction(candidate.knownFormat, options.selectedFormat)
+  ) {
+    return `The bot's deck ${candidate.name} is a ${candidate.knownFormat} deck and can't play this game. Pick another deck for the bot, or Random.`;
+  }
+  const result = await evaluateDeckCompatibility(candidate.deck, {
+    selectedFormat: options.selectedFormat,
+    selectedMatchType: options.selectedMatchType,
+  }).catch(() => null);
+  const reasons = result?.selected_format_reasons ?? [];
+  const why = reasons.length > 0 ? `: ${reasons.join("; ")}` : "";
+  return `The bot's deck ${candidate.name} can't play this game${why}. Pick another deck for the bot, or Random.`;
+}
+
+/**
  * Trailing debounce for library-inventory rescan triggers. Mutations arrive
  * in bursts (migrations rewrite every deck at startup; feed refresh writes
  * each mirror), and each trigger would otherwise start a full sequential

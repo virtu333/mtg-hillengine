@@ -567,6 +567,10 @@ pub struct GameSession {
     /// for the stale-action guard (`simultaneous`). Runtime only, like
     /// `pass_window`.
     pub simultaneous: crate::simultaneous::DecisionHistory,
+    /// The latest revisions that changed only players' own preferences, for
+    /// the stale-action guard (`preference_tail`). Runtime only, like
+    /// `simultaneous`.
+    pub preference_tail: crate::preference_tail::PreferenceTail,
     /// Server-issued durable identity for a Full session lifetime. This is
     /// stamped by phase-server after persistence binds the newly-created
     /// session; it is not trusted from the serialized game blob.
@@ -771,6 +775,23 @@ impl GameSession {
         // so each player's simultaneous decision is recorded at every revision.
         self.simultaneous.observe(&self.state, self.state_revision);
         self.state_revision
+    }
+
+    /// Allocates the revision for a transition that changed only the
+    /// submitter's own preferences (`GameAction::is_actor_scoped_preference`).
+    pub fn advance_state_revision_for_preference(&mut self) -> u64 {
+        let before = self.state_revision;
+        let after = self.advance_state_revision();
+        self.preference_tail.record(before, after);
+        after
+    }
+
+    /// Whether an action made against revision `expected` faces the game as it
+    /// is now: the same revision, or an older one followed only by preference
+    /// changes (`preference_tail`).
+    pub fn game_unchanged_since(&self, expected: u64) -> bool {
+        expected == self.state_revision
+            || self.preference_tail.covers(expected, self.state_revision)
     }
 
     /// Installs a seat's deck and the provenance that describes it.
@@ -1838,6 +1859,7 @@ impl GameSession {
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
+            preference_tail: crate::preference_tail::PreferenceTail::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
             // `SessionManager::restore_session`. Between here and that stamp
@@ -2962,6 +2984,7 @@ impl SessionManager {
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
+            preference_tail: crate::preference_tail::PreferenceTail::default(),
             player_count,
             ai_seats: HashSet::new(),
             ai_configs: HashMap::new(),
@@ -8716,6 +8739,7 @@ mod tests {
             decision_cursor: DecisionCursor::default(),
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
+            preference_tail: crate::preference_tail::PreferenceTail::default(),
             full_runtime: None,
             state_revision: 0,
             ai_driver_fault: None,

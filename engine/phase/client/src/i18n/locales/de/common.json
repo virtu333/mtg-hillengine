@@ -346,7 +346,9 @@
     "title": "{{action}} fehlgeschlagen",
     "skipTarget": "Ziel überspringen",
     "genericAction": "Aktion",
-    "unknownEngineError": "Unbekannter Engine-Fehler"
+    "unknownEngineError": "Unbekannter Engine-Fehler",
+    "staleTitle": "That didn't go through",
+    "staleDescription": "The game changed before it arrived, so nothing was done. Do it again if you still want to."
   },
   "troubleshooting": {
     "title": "Fehlerbehebung",
