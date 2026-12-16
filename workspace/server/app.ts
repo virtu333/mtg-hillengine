@@ -521,13 +521,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
     const read = PLAY_READS.find((r) => r === b.read);
     const style = PLAY_STYLES.find((s) => s === b.style);
-    const lists = b.lists === 'closed' ? 'closed' : 'open';
+    // Closed lists mean "one of the team's decks", which only Standard has.
+    const lists = b.lists === 'closed' && deck.format === 'standard' ? 'closed' : 'open';
     // The bot's deck: any list the game client offers in this format. Unset plays a random one.
     let bot: string | undefined;
+    let botVersion: string | undefined;
     if (opponent === 'bot' && b.botVersionId) {
       const pick = feedEntries(deck.format).find((e) => e.v.id === b.botVersionId);
       if (!pick) throw bad("The game client doesn't offer that bot deck.");
       bot = pick.name;
+      botVersion = pick.v.id;
     }
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
 
@@ -545,13 +548,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
         return g;
       });
-      return c.json({ url: startUrl({ opponent, match, assist, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
+      return c.json({ url: startUrl({ opponent, match, assist, lists, host: { lobbyId: g.id, code: g.code } }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
     }
 
     // Only a lobby game (host/join above) files a match by its pick: a pick made here isn't tied to
     // any one game, so the match is filed as exploration. Kept as a record of what was picked.
     if (player && opponent === 'teammate') store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, createdAt: now() } satisfies PlayIntent);
-    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: false });
+    return c.json({ url: startUrl({ opponent, match, assist, style, read, lists, bot, botVersion }), deckName: entry.name, ...(bot ? { botDeckName: bot } : {}), recorded: false });
   });
 
   // ---------- lobby: teammate games waiting for an opponent ----------

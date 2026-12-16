@@ -6,7 +6,9 @@
 //! the permission still unused. The permission ends at cleanup (CR 514.2).
 //! Burning Wish ("put it into your hand") keeps choosing at resolution.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+use engine::database::CardDatabase;
 
 use engine::game::deck_loading::DeckEntry;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
@@ -31,34 +33,87 @@ fn game_with(wish: &str) -> (GameRunner, ObjectId) {
 
 /// [`game_with`], plus `others` in P0's hand.
 fn game_with_hand(wish: &str, others: &[&str]) -> (GameRunner, ObjectId, Vec<ObjectId>) {
+    let board = Board {
+        hand: others,
+        ..Board::default()
+    };
+    game_with_board(wish, &board)
+}
+
+/// What a test game holds besides P0's Wish.
+struct Board<'a> {
+    hand: &'a [&'a str],
+    sideboard: &'a [&'a str],
+    lands: &'a [&'a str],
+    opponent_battlefield: &'a [&'a str],
+}
+
+impl Default for Board<'_> {
+    fn default() -> Self {
+        Self {
+            hand: &[],
+            sideboard: &["Opt", "Island"],
+            lands: &["Mountain", "Mountain", "Mountain", "Island"],
+            opponent_battlefield: &[],
+        }
+    }
+}
+
+fn game_with_board(wish: &str, board: &Board) -> (GameRunner, ObjectId, Vec<ObjectId>) {
     let db = shared_card_db().expect("card data");
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
     let wish = scenario.add_real_card(P0, wish, Zone::Hand, db);
-    let others = others
+    let others = board
+        .hand
         .iter()
         .map(|name| scenario.add_real_card(P0, name, Zone::Hand, db))
         .collect();
-    for land in ["Mountain", "Mountain", "Mountain", "Island"] {
+    for land in board.lands {
         scenario.add_real_card(P0, land, Zone::Battlefield, db);
     }
+    for card in board.opponent_battlefield {
+        scenario.add_real_card(P1, card, Zone::Battlefield, db);
+    }
     let mut runner = scenario.build();
-    let face = |name: &str| db.get_face_by_name(name).expect(name).clone();
+    engine::game::rehydrate_game_from_card_db(runner.state_mut(), db);
+    // Servers and the browser install the card database on every game; a card
+    // brought in from outside the game reads its other half from it.
+    engine::game::install_card_db(runner.state_mut(), installed_card_db());
+    let sideboard = board
+        .sideboard
+        .iter()
+        .map(|name| DeckEntry::from_resolved_face(db, db.get_face_by_name(name).expect(name), 1))
+        .collect();
     runner.state_mut().deck_pools = vec![PlayerDeckPool {
         player: P0,
-        current_sideboard: Arc::new(vec![
-            DeckEntry {
-                card: face("Opt"),
-                count: 1,
-            },
-            DeckEntry {
-                card: face("Island"),
-                count: 1,
-            },
-        ]),
+        current_sideboard: Arc::new(sideboard),
         ..Default::default()
     }];
     (runner, wish, others)
+}
+
+fn installed_card_db() -> Arc<CardDatabase> {
+    static DB: OnceLock<Arc<CardDatabase>> = OnceLock::new();
+    Arc::clone(DB.get_or_init(|| {
+        Arc::new(CardDatabase::from_integration_fixture_cached().expect("card data"))
+    }))
+}
+
+fn object_named(runner: &GameRunner, name: &str) -> ObjectId {
+    *runner
+        .state()
+        .objects
+        .iter()
+        .find(|(_, object)| object.name == name)
+        .unwrap_or_else(|| panic!("{name} is in the game"))
+        .0
+}
+
+fn offers_cast(runner: &GameRunner, object_id: ObjectId) -> bool {
+    engine::ai_support::legal_actions(runner.state())
+        .iter()
+        .any(|action| matches!(action, GameAction::CastSpell { object_id: id, .. } if *id == object_id))
 }
 
 fn cast_with(runner: &mut GameRunner, object_id: ObjectId, payment_mode: CastPaymentMode) {
@@ -243,6 +298,10 @@ fn cancelled_cast_keeps_the_pick() {
     );
     runner.act(GameAction::CancelCast).expect("cancel");
     assert!(runner.state().players[0].hand.contains(&opt));
+    assert!(
+        runner.state().objects[&opt].is_outside_game(),
+        "the returned pick is still played from outside the game"
+    );
     cast(&mut runner, opt);
     runner.pass_both_players();
     assert_eq!(runner.state().objects[&opt].zone, Zone::Graveyard);
@@ -384,4 +443,161 @@ fn burning_wish_card_stays_in_hand() {
         .hand
         .iter()
         .any(|id| runner.state().objects[id].name == "Grapeshot"));
+}
+
+/// Review finding: the pick waits in hand, but it is played from outside the
+/// game (CR 400.11b), not from the hand, so Drannith Magistrate ("Your
+/// opponents can't cast spells from anywhere other than their hands") stops
+/// the cast (CR 101.2).
+#[test]
+fn drannith_magistrate_stops_casting_the_pick() {
+    let board = Board {
+        opponent_battlefield: &["Drannith Magistrate"],
+        ..Board::default()
+    };
+    let (mut runner, wish, _) = game_with_board("Wish", &board);
+    resolve_wish(&mut runner, wish);
+    let opt = pick(&mut runner, 0);
+    assert!(!offers_cast(&runner, opt), "Opt is not offered");
+    let card_id = runner.state().objects[&opt].card_id;
+    assert!(
+        runner
+            .act(GameAction::CastSpell {
+                object_id: opt,
+                card_id,
+                targets: vec![],
+                payment_mode: CastPaymentMode::Auto,
+            })
+            .is_err(),
+        "casting the pick is refused"
+    );
+}
+
+/// Drannith Magistrate stops spells only: a land picked with Wish is still
+/// played.
+#[test]
+fn drannith_magistrate_still_lets_the_picked_land_be_played() {
+    let board = Board {
+        opponent_battlefield: &["Drannith Magistrate"],
+        ..Board::default()
+    };
+    let (mut runner, wish, _) = game_with_board("Wish", &board);
+    resolve_wish(&mut runner, wish);
+    let island = pick(&mut runner, 1);
+    let card_id = runner.state().objects[&island].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: island,
+            card_id,
+        })
+        .expect("land drop available");
+    assert_eq!(runner.state().objects[&island].zone, Zone::Battlefield);
+}
+
+/// Ruby Storm's wishboard: Wear // Tear from outside the game. Fuse works only
+/// while the card is in a player's hand (CR 702.102a), so the picked card
+/// offers each half alone and never the fused spell.
+fn wear_tear_game() -> (GameRunner, ObjectId) {
+    let board = Board {
+        sideboard: &["Wear"],
+        lands: &[
+            "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Plains",
+        ],
+        opponent_battlefield: &["Memnite", "Oblivion Ring"],
+        ..Board::default()
+    };
+    let (mut runner, wish, _) = game_with_board("Wish", &board);
+    resolve_wish(&mut runner, wish);
+    let wear = pick(&mut runner, 0);
+    assert_eq!(
+        runner.state().objects[&wear]
+            .back_face
+            .as_ref()
+            .map(|face| face.name.as_str()),
+        Some("Tear"),
+        "the picked card keeps its other half"
+    );
+    (runner, wear)
+}
+
+#[test]
+fn wear_tear_from_outside_the_game_is_not_fused() {
+    let (mut runner, wear) = wear_tear_game();
+    let card_id = runner.state().objects[&wear].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: wear,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("Wear // Tear can be cast");
+    // The half choice of a split card without fuse (CR 709.3), not the hand
+    // menu that adds the fused spell (CastingVariantChoice with Fuse).
+    assert!(
+        matches!(
+            runner.state().waiting_for,
+            WaitingFor::ModalFaceChoice { object_id, .. } if object_id == wear
+        ),
+        "expected the half choice: {:?}",
+        runner.state().waiting_for
+    );
+}
+
+#[test]
+fn wear_from_outside_the_game_destroys_an_artifact() {
+    let (mut runner, wear) = wear_tear_game();
+    let memnite = object_named(&runner, "Memnite");
+    let outcome = runner
+        .cast(wear)
+        .modal_back_face(false)
+        .target_object(memnite)
+        .resolve();
+    outcome.assert_zone(&[memnite], Zone::Graveyard);
+}
+
+#[test]
+fn tear_from_outside_the_game_destroys_an_enchantment() {
+    let (mut runner, wear) = wear_tear_game();
+    let ring = object_named(&runner, "Oblivion Ring");
+    let outcome = runner
+        .cast(wear)
+        .modal_back_face(true)
+        .target_object(ring)
+        .resolve();
+    outcome.assert_zone(&[ring], Zone::Graveyard);
+}
+
+/// CR 702.88a: rebound needs a cast from the hand. Cast from outside the game,
+/// Blossoming Calm goes to the graveyard as it resolves, not to exile.
+#[test]
+fn rebound_spell_from_outside_the_game_does_not_rebound() {
+    let board = Board {
+        sideboard: &["Blossoming Calm"],
+        lands: &["Mountain", "Mountain", "Mountain", "Plains"],
+        ..Board::default()
+    };
+    let (mut runner, wish, _) = game_with_board("Wish", &board);
+    resolve_wish(&mut runner, wish);
+    let calm = pick(&mut runner, 0);
+    cast(&mut runner, calm);
+    runner.pass_both_players();
+    assert_eq!(runner.state().objects[&calm].zone, Zone::Graveyard);
+}
+
+/// The picked card was cast from outside the game, not from the hand, and
+/// once it is in the graveyard it is an ordinary card again (CR 400.7).
+#[test]
+fn cast_pick_is_not_cast_from_hand() {
+    let (mut runner, wish) = game_with("Wish");
+    resolve_wish(&mut runner, wish);
+    let opt = pick(&mut runner, 0);
+    cast(&mut runner, opt);
+    assert!(
+        runner.state().objects[&opt].is_outside_game(),
+        "the spell on the stack was cast from outside the game"
+    );
+    runner.pass_both_players();
+    assert_eq!(runner.state().objects[&opt].zone, Zone::Graveyard);
+    assert!(!runner.state().objects[&opt].is_outside_game());
 }
