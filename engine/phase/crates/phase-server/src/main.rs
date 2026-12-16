@@ -850,21 +850,37 @@ fn build_game_started_message(
     player_token: Option<String>,
     events: Vec<GameEvent>,
 ) -> ServerMessage {
+    // mtg-hillengine fork: a play another seat is still putting on the stack
+    // stays hidden (`server_core::cast_hold`), and so does its decision.
+    let held = session.cast_hold.board_for(&session.state, player);
+    let no_decision;
+    let decision = if session.cast_hold.withholds_decision(&session.state, player) {
+        no_decision = DecisionSnapshot {
+            legal_actions: Vec::new(),
+            auto_pass_recommended: false,
+            spell_costs: HashMap::new(),
+            legal_actions_by_object: HashMap::new(),
+        };
+        &no_decision
+    } else {
+        decision
+    };
     let legal_actions = &decision.legal_actions;
-    let is_actor = server_core::is_acting(&session.state, player);
-    let auto_pass = engine_auto_pass_for_viewer(&session.state, player, legal_actions);
+    let state = held.unwrap_or(&session.state);
+    let is_actor = server_core::is_acting(state, player);
+    let auto_pass = engine_auto_pass_for_viewer(state, player, legal_actions);
     let end_continuous_effect_offers = if is_actor {
         engine_end_continuous_effect_offers(legal_actions)
     } else {
         Vec::new()
     };
     let mana_payment_shortcut_actions = if is_actor {
-        engine_mana_payment_shortcut_actions(&session.state, &decision.legal_actions_by_object)
+        engine_mana_payment_shortcut_actions(state, &decision.legal_actions_by_object)
     } else {
         Vec::new()
     };
-    let mut filtered = server_core::filter_state_for_player(&session.state, player);
-    let opponent_name = engine::game::players::opponents(&session.state, player)
+    let mut filtered = server_core::filter_state_for_player(state, player);
+    let opponent_name = engine::game::players::opponents(state, player)
         .first()
         .and_then(|opp| {
             let name = &session.display_names[opp.0 as usize];
@@ -874,15 +890,14 @@ fn build_game_started_message(
                 Some(name.clone())
             }
         });
-    let mut derived = derive_transport_views(&session.state, &filtered, Some(player));
-    let viewer_interaction = derive_viewer_interaction(&session.state, &filtered, player);
-    conceal_transport_projection(&session.state, &mut filtered, Some(player), &mut derived);
+    let mut derived = derive_transport_views(state, &filtered, Some(player));
+    let viewer_interaction = derive_viewer_interaction(state, &filtered, player);
+    conceal_transport_projection(state, &mut filtered, Some(player), &mut derived);
     // CR 118.3 + CR 117.1: derived per recipient from the same raw pre-filter
     // state binding its sibling `spell_costs` came from. No `if is_actor`
     // wrapper: the entry point self-gates on `turn_control::is_authorized_submitter`,
     // which is the SAME function `server_core::is_acting` delegates to.
-    let activation_block_reasons =
-        engine_activation_block_reasons_for_viewer(&session.state, player);
+    let activation_block_reasons = engine_activation_block_reasons_for_viewer(state, player);
     debug_assert!(
         activation_block_reasons.is_empty() || is_actor,
         "a non-empty CR 118.3 read-out implies an authorized viewer"
@@ -894,7 +909,7 @@ fn build_game_started_message(
         your_player: player,
         opponent_name,
         player_names: session.display_names.clone(),
-        legal_actions: legal_actions_for_seat(&session.state, player, legal_actions),
+        legal_actions: legal_actions_for_seat(state, player, legal_actions),
         auto_pass_recommended: auto_pass,
         end_continuous_effect_offers,
         mana_payment_shortcut_actions,
@@ -916,7 +931,7 @@ fn build_game_started_message(
             .full_runtime
             .as_ref()
             .map(|runtime| runtime.key.clone()),
-        events: server_core::filter_events_for_player(&events, &session.state, player),
+        events: server_core::filter_events_for_player(&events, state, player),
         // Read from the session rather than taken as a parameter: every caller
         // already hands this function the authoritative session, and there is
         // no caller that should publish anything else. A parameter every site
@@ -1001,12 +1016,17 @@ fn build_state_update_message(
 /// keeps all seat-private data redacted and guarantees no legal-action payload.
 fn build_spectator_game_started_message(session: &GameSession) -> Result<ServerMessage, String> {
     guard_game_state_for_broadcast(&session.state)?;
-    let mut filtered = server_core::filter_state_for_player(&session.state, SPECTATOR_PLAYER_ID);
-    let mut derived = derive_transport_views(&session.state, &filtered, None);
-    let viewer_interaction =
-        derive_viewer_interaction(&session.state, &filtered, SPECTATOR_PLAYER_ID);
+    // mtg-hillengine fork: a play still being put on the stack stays hidden
+    // (`server_core::cast_hold`).
+    let state = session
+        .cast_hold
+        .board_for(&session.state, SPECTATOR_PLAYER_ID)
+        .unwrap_or(&session.state);
+    let mut filtered = server_core::filter_state_for_player(state, SPECTATOR_PLAYER_ID);
+    let mut derived = derive_transport_views(state, &filtered, None);
+    let viewer_interaction = derive_viewer_interaction(state, &filtered, SPECTATOR_PLAYER_ID);
     conceal_transport_projection(
-        &session.state,
+        state,
         &mut filtered,
         Some(SPECTATOR_PLAYER_ID),
         &mut derived,
@@ -11317,6 +11337,7 @@ async fn broadcast_takeback_approved(
     snapshot: server_core::BroadcastSnapshot,
     resolved_by: Option<PlayerId>,
     rewind_targets: Vec<RewindOption>,
+    cast_view: Option<Arc<server_core::cast_hold::CastView>>,
 ) {
     let eliminated = snapshot.0.eliminated_players.clone();
     let mut publisher = game_executor::StateUpdatePublisher::capture(
@@ -11328,6 +11349,7 @@ async fn broadcast_takeback_approved(
         rewind_targets,
     )
     .await;
+    publisher.set_cast_view(cast_view);
     publisher = executor
         .run(move || {
             let (state, legal_actions, _auto_pass, spell_costs, by_object) = snapshot;
@@ -11757,6 +11779,7 @@ async fn handle_full_concession(
                     full_key,
                     session.player_count,
                     ai,
+                    session.cast_hold.take_transition(),
                 ))
             })
             .await;
@@ -11768,7 +11791,18 @@ async fn handle_full_concession(
     };
     let (
         lease,
-        (revision, result, takeback, winner, terminal, rewinds, full_key, player_count, ai),
+        (
+            revision,
+            result,
+            takeback,
+            winner,
+            terminal,
+            rewinds,
+            full_key,
+            player_count,
+            ai,
+            cast_view,
+        ),
     ) = match result {
         Ok(result) => result,
         Err(error) => {
@@ -11784,7 +11818,7 @@ async fn handle_full_concession(
     };
     let ai_fault = match ai {
         Some(ControlFlow::Continue(cursor)) => {
-            let publisher = game_executor::StateUpdatePublisher::capture(
+            let mut publisher = game_executor::StateUpdatePublisher::capture(
                 connections,
                 Some(game_spectators),
                 full_key,
@@ -11793,6 +11827,7 @@ async fn handle_full_concession(
                 Vec::new(),
             )
             .await;
+            publisher.set_cast_view(cast_view);
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, player);
             if let Some(notice) = takeback_before {
                 publisher.notify_players(notice);
@@ -11857,6 +11892,7 @@ async fn handle_full_concession(
         rewinds,
     )
     .await;
+    publisher.set_cast_view(cast_view);
     let code = game_code.clone();
     let (takeback_before, takeback_after) = concession_takeback_notices(takeback, player);
     publisher = context
@@ -12087,6 +12123,7 @@ async fn handle_full_game_submission(
             session.observe_pass_window(Instant::now());
             let ai = session.begin_ai_run();
             let mut publisher = publisher.expect("a non-noop submission captures its routes");
+            publisher.set_cast_view(session.cast_hold.take_transition());
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, seat);
             if let Some(notice) = takeback_before {
                 publisher.notify_players(notice);
@@ -12990,14 +13027,20 @@ fn build_resync_state_message(
         .as_ref()
         .ok_or_else(|| "Game has no Full runtime".to_string())?
         .key;
+    // mtg-hillengine fork: a play another seat is still putting on the stack
+    // stays hidden (`server_core::cast_hold`).
+    let held = session
+        .cast_hold
+        .board_for(&session.state, player.unwrap_or(SPECTATOR_PLAYER_ID));
+    let state = held.unwrap_or(&session.state);
     match player {
         Some(player) => {
-            let decision = session
-                .game_started
-                .then(|| DecisionSnapshot::from_state(&session.state));
+            let decision = (session.game_started
+                && !session.cast_hold.withholds_decision(&session.state, player))
+            .then(|| DecisionSnapshot::from_state(&session.state));
             let source = game_executor::StateUpdateSource {
                 revision: session.state_revision,
-                state: &session.state,
+                state,
                 events: std::borrow::Cow::Borrowed(&[]),
                 log_entries: &[],
                 decision: decision.as_ref().map(Into::into),
@@ -13008,16 +13051,10 @@ fn build_resync_state_message(
                 key,
                 player,
                 session.rewind_options(),
-                &session.state.eliminated_players,
+                &state.eliminated_players,
             ))
         }
-        None => build_spectator_state_update_message(
-            key,
-            &session.state,
-            &[],
-            &[],
-            session.state_revision,
-        ),
+        None => build_spectator_state_update_message(key, state, &[], &[], session.state_revision),
     }
 }
 
@@ -15030,6 +15067,7 @@ async fn handle_client_message(
                         (
                             session.advance_state_revision(),
                             session.current_broadcast_snapshot(),
+                            session.cast_hold.take_transition(),
                         )
                     });
                     (outcome, requested, session.player_count, snapshot)
@@ -15095,7 +15133,7 @@ async fn handle_client_message(
                 }
                 Ok(TakebackOutcome::Resolved(TakebackResolution::Approved)) => {
                     info!(game = %game_code, player = ?player_id, "takeback auto-approved (no voter to ask)");
-                    let (state_revision, snapshot) =
+                    let (state_revision, snapshot, cast_view) =
                         approved_snapshot.expect("Approved outcome always computes a snapshot");
                     broadcast_takeback_approved(
                         &context.game_executor,
@@ -15107,6 +15145,7 @@ async fn handle_client_message(
                         snapshot,
                         None,
                         rewind_targets.clone(),
+                        cast_view,
                     )
                     .await;
                     broadcast_ai_results(
@@ -15176,6 +15215,7 @@ async fn handle_client_message(
                         (
                             session.advance_state_revision(),
                             session.current_broadcast_snapshot(),
+                            session.cast_hold.take_transition(),
                         )
                     });
                     (outcome, session.player_count, snapshot)
@@ -15223,7 +15263,7 @@ async fn handle_client_message(
                 }
                 Ok(TakebackOutcome::Resolved(TakebackResolution::Approved)) => {
                     info!(game = %game_code, player = ?player_id, "takeback unanimously approved");
-                    let (state_revision, snapshot) =
+                    let (state_revision, snapshot, cast_view) =
                         approved_snapshot.expect("Approved outcome always computes a snapshot");
                     broadcast_takeback_approved(
                         &context.game_executor,
@@ -15235,6 +15275,7 @@ async fn handle_client_message(
                         snapshot,
                         Some(player_id),
                         rewind_targets.clone(),
+                        cast_view,
                     )
                     .await;
                     broadcast_ai_results(

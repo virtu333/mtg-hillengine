@@ -93,6 +93,7 @@ fn full_spectator_switch_cannot_publish_a_prior_game_update_after_the_new_bootst
                         ),
                         None,
                         Vec::new(),
+                        None,
                     )
                     .await;
                 }
