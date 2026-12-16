@@ -38,19 +38,19 @@ test("Wish: the sideboard card is picked when it is played", async ({ browser })
 
     // Nothing was chosen at resolution: no card came in from the sideboard.
     expect(host.objectsNamed("Opt")).toHaveLength(0);
-    const playFromSideboard = page.getByRole("button", { name: "Play from Sideboard" });
+    const playFromSideboard = page.getByRole("button", { name: "Play from Sideboard", exact: true });
     await expect(playFromSideboard).toBeVisible();
     await page.screenshot({ path: test.info().outputPath("wish-button.png") });
 
     // Review finding: the unused permission lasts the turn, so picking up
     // another card still offers Cast and Put back beside it.
     await hand.getByRole("button", { name: "Wish", exact: true }).first().click();
-    await expect(page.getByRole("button", { name: "Cast Wish" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Put back" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cast Wish", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Put back", exact: true })).toBeVisible();
     await expect(playFromSideboard).toBeVisible();
     await page.screenshot({ path: test.info().outputPath("wish-button-lifted.png") });
-    await page.getByRole("button", { name: "Put back" }).click();
-    await expect(page.getByRole("button", { name: "Put back" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Put back", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Put back", exact: true })).toHaveCount(0);
 
     await playFromSideboard.click();
     await expect(page.getByText("Play From Sideboard", { exact: true })).toBeVisible();
