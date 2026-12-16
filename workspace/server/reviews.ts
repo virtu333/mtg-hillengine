@@ -45,6 +45,8 @@ interface Ctx {
 const fail = (status: number, msg: string) => new AuthError(status, msg);
 const now = () => new Date().toISOString();
 const MAX_TEXT = 2000;
+/** How long a split waits for everyone asked before it becomes a Question anyway. */
+const SPLIT_WAIT_DAYS = 3;
 
 export function mountReviews(app: Hono, ctx: Ctx) {
   const { store, cards, phase } = ctx;
@@ -176,7 +178,8 @@ export function mountReviews(app: Hono, ctx: Ctx) {
       out.resolution = r.resolution && { ...r.resolution, by: nameOf(r.resolution.by) };
       if (picked || isAdmin(c)) {
         const m = matchOf(r.recordId);
-        out.source = { matchId: m?.id, sessionId: m?.sessionId, seat: r.seat, player: r.seat === 0 ? m?.aPlayer : m?.bPlayer, ...(r.auto ? { picked: r.auto.reasons } : {}) };
+        // Why the queue picked it can give away the result, so it waits for the second step.
+        out.source = { matchId: m?.id, sessionId: m?.sessionId, seat: r.seat, player: r.seat === 0 ? m?.aPlayer : m?.bPlayer, ...(r.auto && seesRest ? { picked: r.auto.reasons } : {}) };
       }
     }
     return out;
@@ -191,14 +194,23 @@ export function mountReviews(app: Hono, ctx: Ctx) {
       .filter((a) => a.play && a.player !== m?.aPlayer && a.player !== m?.bPlayer));
   };
 
-  /** When enough blind answers split, open a Question for it, once. */
-  const fileSplit = (r: Review) => {
-    if (!r.prompt.choices || r.splitQuestionId || agreement(spreadOf(r)) !== 'split') return;
-    const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
-    const q: Question = { id: store.newId(), number: n, title: `Split on a review: ${reviewTitle(r.prompt)}`, decision: `#/review/${r.id}`, owner: '', pChange: 0.3, cost: 3, hours: 1, status: 'open', createdAt: now() };
-    store.put('questions', q);
-    store.put('reviews', { ...r, splitQuestionId: q.id });
+  /**
+   * When enough blind answers split, open a Question for it, once. Questions are visible to the
+   * team, so it waits until everyone asked has answered (or seen it), or for SPLIT_WAIT_DAYS.
+   */
+  const fileSplit = (id: string) => {
+    const r = store.get<Review>('reviews', id);
+    if (!r?.prompt.choices || r.splitQuestionId || agreement(spreadOf(r)) !== 'split') return;
+    const waiting = r.assignedTo.some((p) => !store.get<ReviewAnswer>('reviewAnswers', `${r.id}:${p}`));
+    if (waiting && Date.now() - Date.parse(r.createdAt) < SPLIT_WAIT_DAYS * 86_400_000) return;
+    store.transaction(() => {
+      const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
+      const q: Question = { id: store.newId(), number: n, title: `Split on a review: ${reviewTitle(r.prompt)}`, decision: `#/review/${r.id}`, owner: '', pChange: 0.3, cost: 3, hours: 1, status: 'open', createdAt: now() };
+      store.put('questions', q);
+      store.put('reviews', { ...store.get<Review>('reviews', r.id)!, splitQuestionId: q.id });
+    });
   };
+  const fileSplits = () => { for (const r of store.all<Review>('reviews')) if (r.prompt.choices && !r.splitQuestionId) fileSplit(r.id); };
 
   const mustReview = (id: string) => {
     const r = store.get<Review>('reviews', id);
@@ -268,7 +280,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     // The first answer stays as committed; anything later, or anything after a skip, is a revision.
     if (!existing) store.put<ReviewAnswer>('reviewAnswers', { id, reviewId: r.id, playerId: me.id, first: answer, revisions: [], seenAt: now() });
     else store.put<ReviewAnswer>('reviewAnswers', { ...existing, revisions: [...existing.revisions, answer] });
-    if (!existing) fileSplit(r);
+    if (!existing) fileSplit(r.id);
     return c.json(view(mustReview(r.id), c));
   });
 
@@ -278,7 +290,8 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     const me = mustPlayer(c);
     const id = `${r.id}:${me.id}`;
     if (!store.get('reviewAnswers', id)) store.put<ReviewAnswer>('reviewAnswers', { id, reviewId: r.id, playerId: me.id, revisions: [], seenAt: now() });
-    return c.json(view(r, c));
+    fileSplit(r.id);
+    return c.json(view(mustReview(r.id), c));
   });
 
   /** What happened after the play, and the result. Only after the play itself was shown. */
@@ -318,7 +331,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   // ---------- the daily queue ----------
   const queue = phase?.queue;
-  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, options: queue });
+  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, options: queue, afterFill: fileSplits });
   /** Fill today's queues now (admins). The server also does it on a timer. */
   app.post('/api/review/queue/fill', async (c) => {
     if (!isAdmin(c)) throw fail(403, 'Admins only.');

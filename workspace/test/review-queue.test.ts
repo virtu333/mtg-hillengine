@@ -39,13 +39,13 @@ const board = (decision: string) => ({
     { r: 'o3', name: 'Grizzly Bears', types: ['creature'], power: 2, toughness: 2 },
     { r: 'o4', name: 'Raging Goblin', types: ['creature'], power: 1, toughness: 1 },
   ] },
-  opponent: { life: 9, library: 30, hand_count: 3, hand: [], graveyard: [], exile: [], battlefield: [{ r: 'o5', name: 'Llanowar Elves', types: ['creature'], power: 1, toughness: 1 }] },
+  opponent: { life: 9, library: 30, hand_count: 3, hand: [], graveyard: [], exile: [], battlefield: [{ r: 'o5', name: 'Llanowar Elves', types: ['creature'], power: 1, toughness: 1 }, { r: 'o6', name: 'Teferi, Hero of Dominaria', types: ['planeswalker'], loyalty: 4 }] },
   stack: [],
 });
 const attackSpot = {
   ordinal: 7, line: 12, seat: 0,
-  prompt: { v: 2, board: board('DeclareAttackers'), history: [], choices: { kind: 'attack', attackers: ['o3', 'o4'] } },
-  reveal: { played: [{ turn: 5, phase: 'DeclareAttackers', text: 'You attack with Grizzly Bears' }], continuation: [], game_result: 'lost', play: 'attack:o3' },
+  prompt: { v: 2, board: board('DeclareAttackers'), history: [], choices: { kind: 'attack', attackers: [{ r: 'o3', targets: ['opponent', 'o6'] }, { r: 'o4', targets: ['opponent'] }] } },
+  reveal: { played: [{ turn: 5, phase: 'DeclareAttackers', text: 'You attack with Grizzly Bears' }], continuation: [], game_result: 'lost', play: 'attack:o3>opponent' },
 };
 const playSpot = {
   ordinal: 3, line: 6, seat: 0,
@@ -59,13 +59,19 @@ const decision = (o: Partial<IndexEntry> & { ordinal: number }): IndexEntry =>
 let app: App;
 let store: Store;
 let positions: number;
+let down: boolean;
+let positionsDown: boolean;
 const TEAM = 'team-secret';
 
 beforeEach(() => {
   const dir = mkdtempSync(path.join(tmpdir(), 'review-queue-'));
   store = new Store(':memory:');
   positions = 0;
+  down = false;
+  positionsDown = false;
   const fakePhase = (async (url: string) => {
+    if (down) throw new Error('connection refused');
+    if (positionsDown && url.includes('/review/position')) return Response.json({ error: 'busy' }, { status: 503 });
     if (url.includes('/review/index')) {
       // Ordinal 7 is a long think; 3 was redone after a takeback of 2; 9 is quick and plain.
       return Response.json({ build: 'abc', decisions: [
@@ -107,27 +113,29 @@ describe('review answers as plays', () => {
     // The blind view carries the choices but not the play made.
     const [ana, ben, cal, dee, eve] = team;
     const blind = await ana.req('GET', `/api/reviews/${id}`);
-    expect(blind.json.prompt.choices).toEqual({ kind: 'attack', attackers: ['o3', 'o4'] });
+    expect(blind.json.prompt.choices).toEqual(attackSpot.prompt.choices);
     expect(JSON.stringify(blind.json)).not.toContain('attack:o3');
     expect(blind.json.spread).toBeUndefined();
 
     // A pick is required, and must be one of the choices; order of attackers doesn't matter.
     expect((await ana.req('POST', `/api/reviews/${id}/answer`, { line: 'Swing', confidence: 'low' })).status).toBe(400);
-    expect((await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o5', confidence: 'low' })).status).toBe(400);
-    expect((await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3,o3', confidence: 'low' })).status).toBe(400);
-    const a1 = await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o4,o3', confidence: 'high' });
+    for (const bad of ['attack:o5>opponent', 'attack:o4>o6', 'attack:o3>opponent,o3>o6', 'attack:o3', 'block:']) {
+      expect((await ana.req('POST', `/api/reviews/${id}/answer`, { play: bad, confidence: 'low' })).status).toBe(400);
+    }
+    const a1 = await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o4>opponent,o3>o6', confidence: 'high' });
     expect(a1.status).toBe(200);
-    expect(a1.json.mine.first.play).toBe('attack:o3,o4');
-    expect(a1.json.spread).toEqual([{ key: 'attack:o3,o4', label: 'Attack with Grizzly Bears, Raging Goblin', count: 1, players: ['Ana'], played: false }]);
+    expect(a1.json.mine.first.play).toBe('attack:o3>o6,o4>opponent');
+    // What each creature attacks matters (CR 508.1b).
+    expect(a1.json.spread).toEqual([{ key: 'attack:o3>o6,o4>opponent', label: 'Grizzly Bears attacks Teferi, Hero of Dominaria, Raging Goblin attacks the opponent', count: 1, players: ['Ana'], played: false }]);
     expect(a1.json.agreement).toBe('open');
 
     // The match's own player answers, but isn't blind, so isn't counted.
-    await sam.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'high' });
-    await ben.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'medium' });
+    await sam.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3>opponent', confidence: 'high' });
+    await ben.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3>opponent', confidence: 'medium' });
     await cal.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:', confidence: 'medium' });
     let view = await cal.req('GET', `/api/reviews/${id}`);
     expect(view.json.spread.map((r: any) => [r.label, r.count, r.played])).toEqual([
-      ['Attack with Grizzly Bears, Raging Goblin', 1, false], ['Attack with Grizzly Bears', 1, true], ['No attack', 1, false],
+      ['Grizzly Bears attacks Teferi, Hero of Dominaria, Raging Goblin attacks the opponent', 1, false], ['Attack with Grizzly Bears', 1, true], ['No attack', 1, false],
     ]);
     expect(store.all('questions')).toHaveLength(0);
 
@@ -139,11 +147,11 @@ describe('review answers as plays', () => {
     expect(qs[0].decision).toBe(`#/review/${id}`);
     expect(d.json.splitQuestionId).toBe(qs[0].id);
     // A later answer or a change of mind doesn't open another.
-    await eve.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'low' });
-    await dee.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'low' });
+    await eve.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3>opponent', confidence: 'low' });
+    await dee.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3>opponent', confidence: 'low' });
     expect(store.all('questions')).toHaveLength(1);
     view = await eve.req('GET', `/api/reviews/${id}`);
-    expect(view.json.spread[0]).toMatchObject({ key: 'attack:o3', count: 2, played: true });
+    expect(view.json.spread[0]).toMatchObject({ key: 'attack:o3>opponent', count: 2, played: true });
   });
 });
 
@@ -182,7 +190,36 @@ describe('the daily queue', () => {
     const blind = await dave.req('GET', `/api/reviews/${reviews[0].id}`);
     expect(JSON.stringify(blind.json)).not.toMatch(/long think|takeback|lost game/);
     const shown = await dave.req('POST', `/api/reviews/${reviews[0].id}/skip`);
-    expect(shown.json.source.picked.length).toBeGreaterThan(0);
+    expect(shown.json.source.picked).toBeUndefined(); // not with the play alone: it can say the game was lost
+    const rest = await dave.req('POST', `/api/reviews/${reviews[0].id}/rest`);
+    expect(rest.json.source.picked.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the daily queue when the game server is down', () => {
+  it('keeps every ranked spot and every unranked match for the next run', async () => {
+    const dave = await signup('Dave');
+    await signup('Ana');
+    await recordedMatch('R-1', 'Sam', 'Tom');
+    down = true;
+    const r1 = await dave.req('POST', '/api/review/queue/fill');
+    expect(r1.json).toMatchObject({ scanned: 0, created: 0 });
+    expect(r1.json.error).toBeTruthy();
+    expect(store.all('reviewScans')).toHaveLength(0);
+    down = false;
+    // Ranked, but replays fail: nothing is dropped from the ranking.
+    positionsDown = true;
+    const r2 = await dave.req('POST', '/api/review/queue/fill');
+    expect(r2.json).toMatchObject({ scanned: 1, created: 0 });
+    expect(store.all<any>('reviewScans')[0].candidates).toHaveLength(2);
+    positionsDown = false;
+    await dave.req('POST', '/api/review/queue/fill');
+    expect(store.all('reviews')).toHaveLength(2);
+    store.delete('reviews', store.all<any>('reviews')[0].id);
+    // A removed spot is not made again.
+    const r3 = await dave.req('POST', '/api/review/queue/fill');
+    expect(r3.json.created).toBe(0);
+    expect(store.all('reviews')).toHaveLength(1);
   });
 });
 
@@ -201,9 +238,9 @@ describe('ranking a log', () => {
     const slow = Array.from({ length: 9 }, (_, i) => decision({ ordinal: i, actor: 1, turn: i + 1, ms: 20_000 }));
     const fast = Array.from({ length: 9 }, (_, i) => decision({ ordinal: 20 + i, actor: 0, turn: i + 1, ms: 1_000 }));
     const ranked = rankDecisions([...slow, decision({ ordinal: 40, actor: 1, turn: 10, ms: 25_000 }), ...fast, decision({ ordinal: 41, actor: 0, turn: 10, ms: 16_000 })], { games });
-    // 25 s is normal for the slow player; 16 s is long for the fast one. Seat 1 lost: turns 9 and 10.
+    // 25 s is normal for the slow player; 16 s is long for the fast one. Seat 1 lost, on the draw: its own turns 8 and 10.
     expect(ranked.find((c) => c.ordinal === 41)?.reasons).toEqual(['long think']);
-    expect(ranked.filter((c) => c.reasons.includes('late in a lost game')).map((c) => c.ordinal).sort()).toEqual([40, 8]);
+    expect(ranked.filter((c) => c.reasons.includes('late in a lost game')).map((c) => c.ordinal).sort()).toEqual([40, 7]);
     expect(ranked.some((c) => c.actor === 1 && c.reasons.includes('long think'))).toBe(false);
   });
 });

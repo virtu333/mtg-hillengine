@@ -105,6 +105,7 @@ if (env('PHASE_SERVER_URL') && Number(process.env.REVIEW_QUEUE_PER_DAY ?? 2) > 0
     const res = await app.request('/api/review/queue/fill', { method: 'POST', headers: { authorization: `Bearer ${internalToken}` } });
     const r = await res.json().catch(() => ({}));
     if (!res.ok) console.error(`Review queue not filled: ${r.error ?? res.status}`);
+    else if (r.error) console.error(`Review queue stopped: ${r.error}`);
     else if (r.created || r.assigned) console.log(`Review queue: ${r.scanned} games ranked, ${r.created} spots made, ${r.assigned} handed out.`);
   };
   setTimeout(() => { void fill().catch((e) => console.error('Review queue:', e)); setInterval(() => void fill().catch((e) => console.error('Review queue:', e)), 3_600_000).unref(); }, 10 * 60_000).unref();

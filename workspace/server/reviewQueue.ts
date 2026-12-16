@@ -19,7 +19,7 @@ export interface QueueOptions {
   timeZone?: string;
 }
 
-export interface Candidate { ordinal: number; line: number; actor: number; game: number; turn: number; score: number; reasons: string[] }
+export interface Candidate { ordinal: number; line: number; actor: number; game: number; turn: number; score: number; reasons: string[]; used?: boolean }
 interface Scan { id: string; at: string; candidates: Candidate[]; error?: string }
 type AutoReview = Review & { auto: NonNullable<Review['auto']> };
 
@@ -70,11 +70,14 @@ export function rankDecisions(decisions: IndexEntry[], match?: Pick<Match, 'game
     const redo = decisions.slice(j).find((d) => d.actor === who);
     if (redo && ok(redo)) add(redo, 3, 'after a takeback');
   }
-  // The loser's last two turns of a game tagged with why it was lost.
+  // The loser's own last two turns of a game tagged with why it was lost. Turns alternate from
+  // the player on the play (turn 1); seat 0 is side A.
   for (const g of match?.games ?? []) {
     if (!g.lossReason || g.winner === 'draw') continue;
     const loser = g.winner === 'a' ? 1 : 0;
-    const mine = decisions.filter((d) => d.game === g.number && d.actor === loser);
+    const loserOnPlay = (loser === 0) === g.aOnPlay;
+    const ownTurn = (t: number) => (t % 2 === 1) === loserOnPlay;
+    const mine = decisions.filter((d) => d.game === g.number && d.actor === loser && ownTurn(d.turn));
     const turns = [...new Set(mine.map((d) => d.turn))].sort((a, b) => b - a).slice(0, 2);
     for (const d of mine) if (ok(d) && turns.includes(d.turn)) add(d, 1, 'late in a lost game');
   }
@@ -98,19 +101,32 @@ interface FillCtx {
   store: Store;
   indexOf: (recordId: string) => Promise<{ decisions: IndexEntry[] }>;
   createReview: (o: { recordId: string; ordinal: number; line?: number; assignedTo: string[]; auto?: Review['auto'] }) => Promise<Review>;
+  /** Called after the queue changes, to open Questions for spots that split. */
+  afterFill?: () => void;
   logPath: (recordId: string) => string | undefined;
   matchOf: (recordId: string) => Match | undefined;
   options?: QueueOptions;
   now?: Date;
 }
 
-/** Rank any newly finished matches, then top up each teammate's queue for today. */
-export async function fillReviewQueues(ctx: FillCtx): Promise<{ scanned: number; created: number; assigned: number }> {
+/** The game server said this decision or log can't be replayed, as opposed to being unreachable. */
+const unreplayable = (e: unknown) => (e as { status?: number })?.status === 422;
+
+let running: Promise<FillResult> | undefined;
+type FillResult = { scanned: number; created: number; assigned: number; error?: string };
+
+/** Rank any newly finished matches, then top up each teammate's queue for today. One run at a time. */
+export function fillReviewQueues(ctx: FillCtx): Promise<FillResult> {
+  running ??= fill(ctx).finally(() => { running = undefined; });
+  return running;
+}
+
+async function fill(ctx: FillCtx): Promise<FillResult> {
   const { store } = ctx;
   const perDay = ctx.options?.perDay ?? 2;
   const maxAsked = ctx.options?.maxAsked ?? 6;
   const today = dayIn(ctx.options?.timeZone ?? 'America/Los_Angeles', ctx.now);
-  const out = { scanned: 0, created: 0, assigned: 0 };
+  const out: FillResult = { scanned: 0, created: 0, assigned: 0 };
   if (perDay <= 0) return out;
 
   // Rank each finished match's log once.
@@ -123,6 +139,8 @@ export async function fillReviewQueues(ctx: FillCtx): Promise<{ scanned: number;
       const { decisions } = await ctx.indexOf(recordId);
       store.put<Scan>('reviewScans', { id: recordId, at: new Date().toISOString(), candidates: rankDecisions(decisions, match) });
     } catch (e: any) {
+      // A log the server can't replay is set aside; an unreachable server is tried next time.
+      if (!unreplayable(e)) return { ...out, error: String(e?.message ?? e) };
       store.put<Scan>('reviewScans', { id: recordId, at: new Date().toISOString(), candidates: [], error: String(e?.message ?? e) });
     }
     out.scanned++;
@@ -132,7 +150,8 @@ export async function fillReviewQueues(ctx: FillCtx): Promise<{ scanned: number;
   const used = new Set(reviews().map((r) => `${r.recordId}:${r.ordinal}`));
   const pool = store.all<Scan>('reviewScans')
     .flatMap((s) => s.candidates.map((c) => ({ recordId: s.id, ...c })))
-    .filter((c) => !used.has(`${c.recordId}:${c.ordinal}`))
+    // A spot made once is never made again, even after its review is removed.
+    .filter((c) => !c.used && !used.has(`${c.recordId}:${c.ordinal}`))
     .sort((a, b) => b.score - a.score);
   const answered = (reviewId: string, playerId: string) => !!store.get<ReviewAnswer>('reviewAnswers', `${reviewId}:${playerId}`);
   const played = (recordId: string, p: Player) => {
@@ -159,15 +178,21 @@ export async function fillReviewQueues(ctx: FillCtx): Promise<{ scanned: number;
       const i = pool.findIndex((c) => !played(c.recordId, p));
       if (i < 0) break;
       const [c] = pool.splice(i, 1);
+      const mark = (keep: boolean) => {
+        const scan = store.get<Scan>('reviewScans', c.recordId);
+        if (scan) store.put<Scan>('reviewScans', { ...scan, candidates: keep ? scan.candidates.map((x) => (x.ordinal === c.ordinal ? { ...x, used: true } : x)) : scan.candidates.filter((x) => x.ordinal !== c.ordinal) });
+      };
       try {
         await ctx.createReview({ recordId: c.recordId, ordinal: c.ordinal, line: c.line, assignedTo: [p.id], auto: { reasons: c.reasons, score: c.score, assigned: { [p.id]: today } } });
+        mark(true);
         out.created++; out.assigned++; need--;
-      } catch {
-        // Unavailable on replay: drop it from the ranking for good.
-        const scan = store.get<Scan>('reviewScans', c.recordId);
-        if (scan) store.put<Scan>('reviewScans', { ...scan, candidates: scan.candidates.filter((x) => x.ordinal !== c.ordinal) });
+      } catch (e: any) {
+        // Unavailable on replay: drop it for good. Anything else (server down): stop, try next hour.
+        if (!unreplayable(e)) { ctx.afterFill?.(); return { ...out, error: String(e?.message ?? e) }; }
+        mark(false);
       }
     }
   }
+  ctx.afterFill?.();
   return out;
 }

@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use engine::database::CardDatabase;
+use engine::game::combat::AttackTarget;
 use engine::game::engine::{apply, apply_interaction};
 use engine::game::game_object::{AttachTarget, GameObject};
 use engine::game::visibility::HIDDEN_CARD_NAME;
@@ -481,9 +482,11 @@ pub enum ReviewChoices {
     /// The seat has priority: cast a spell, play a land, activate an ability,
     /// or pass. Copies of a card are one play.
     Plays { plays: Vec<PlayOption> },
-    /// Declaring attackers: any subset of these creatures (board refs), in
-    /// board order. The key is `attack:` and the chosen refs in this order.
-    Attack { attackers: Vec<String> },
+    /// Declaring attackers: any subset of these creatures (board refs, in
+    /// board order), each attacking one of its targets (CR 508.1b). The key is
+    /// `attack:` and `attacker>target` pairs in this order, joined by commas;
+    /// a target is `opponent` or the ref of a planeswalker or battle.
+    Attack { attackers: Vec<AttackOption> },
     /// Declaring blockers: each blocker (a board ref) may block the listed
     /// attackers. The key is `block:` and `blocker>attacker` pairs in this
     /// order, joined by commas.
@@ -494,6 +497,12 @@ pub enum ReviewChoices {
 pub struct PlayOption {
     pub key: String,
     pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct AttackOption {
+    pub r: String,
+    pub targets: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -570,7 +579,7 @@ impl Visitor for PositionVisitor {
             let choices = review_choices(state, &view, self.seat, &refs);
             self.play = choices
                 .as_ref()
-                .and_then(|c| play_key(c, &act.entry["action"], &view, &refs));
+                .and_then(|c| play_key(c, &act.entry["action"], &view, self.seat, &refs));
             self.choices = choices;
             self.prompt = Some((board, Vec::new()));
         }
@@ -1066,12 +1075,29 @@ fn review_choices(
         WaitingFor::DeclareAttackers {
             player,
             valid_attacker_ids,
+            valid_attack_targets,
+            valid_attack_targets_by_attacker,
             ..
         } if *player == seat => {
-            let attackers = in_board_order(view, valid_attacker_ids.iter().copied(), refs);
-            Some(ReviewChoices::Attack {
-                attackers: attackers.into_iter().map(|(_, r)| r).collect(),
-            })
+            let attackers = in_board_order(view, valid_attacker_ids.iter().copied(), refs)
+                .into_iter()
+                .map(|(id, r)| {
+                    // CR 508.1b: what each creature may attack; the aggregate list for
+                    // prompts saved before the per-attacker map existed.
+                    let targets = match valid_attack_targets_by_attacker {
+                        Some(map) => map.get(&id).cloned().unwrap_or_default(),
+                        None => valid_attack_targets.clone(),
+                    };
+                    AttackOption {
+                        r,
+                        targets: targets
+                            .iter()
+                            .filter_map(|t| attack_target_ref(t, seat, refs))
+                            .collect(),
+                    }
+                })
+                .collect();
+            Some(ReviewChoices::Attack { attackers })
         }
         WaitingFor::DeclareBlockers {
             player,
@@ -1096,6 +1122,15 @@ fn review_choices(
             Some(ReviewChoices::Block { blockers })
         }
         _ => None,
+    }
+}
+
+/// What a creature attacks, as the seat's board names it.
+fn attack_target_ref(target: &AttackTarget, seat: PlayerId, refs: &Refs) -> Option<String> {
+    match target {
+        AttackTarget::Player(p) if *p != seat => Some("opponent".to_string()),
+        AttackTarget::Player(_) => None,
+        AttackTarget::Planeswalker(id) | AttackTarget::Battle(id) => refs.get(*id),
     }
 }
 
@@ -1161,19 +1196,28 @@ fn play_key(
     choices: &ReviewChoices,
     action: &Value,
     view: &GameState,
+    seat: PlayerId,
     refs: &Refs,
 ) -> Option<String> {
     let action: GameAction = serde_json::from_value(action.clone()).ok()?;
     match (choices, &action) {
         (ReviewChoices::Plays { .. }, _) => priority_play(&action, view).map(|p| p.key),
         (ReviewChoices::Attack { attackers }, GameAction::DeclareAttackers { attacks, .. }) => {
-            let chosen: Vec<String> = attacks.iter().filter_map(|(id, _)| refs.get(*id)).collect();
-            let picked: Vec<&str> = attackers
+            let chosen: Vec<(String, String)> = attacks
                 .iter()
-                .filter(|r| chosen.contains(r))
-                .map(String::as_str)
+                .filter_map(|(id, target)| {
+                    Some((refs.get(*id)?, attack_target_ref(target, seat, refs)?))
+                })
                 .collect();
-            Some(format!("attack:{}", picked.join(",")))
+            let mut pairs: Vec<String> = Vec::new();
+            for attacker in attackers {
+                for target in &attacker.targets {
+                    if chosen.contains(&(attacker.r.clone(), target.clone())) {
+                        pairs.push(format!("{}>{}", attacker.r, target));
+                    }
+                }
+            }
+            Some(format!("attack:{}", pairs.join(",")))
         }
         (ReviewChoices::Block { blockers }, GameAction::DeclareBlockers { assignments }) => {
             let chosen: Vec<(String, String)> = assignments

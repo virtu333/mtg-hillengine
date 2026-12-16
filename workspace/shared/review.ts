@@ -24,13 +24,20 @@ export interface SeatView {
 export interface HistoryLine { turn: number; phase: string; text: string }
 /**
  * The plays a reviewer picks from, as the engine offered them to the seat. Two answers are the
- * same play when their keys are equal. Attack keys are `attack:` plus the chosen refs in the
- * listed order; block keys are `block:` plus `blocker>attacker` pairs in the listed order.
+ * same play when their keys are equal. Attack keys are `attack:` plus `attacker>target` pairs
+ * (target `opponent` or a planeswalker's or battle's ref); block keys are `block:` plus
+ * `blocker>attacker` pairs; both in the listed order, joined by commas.
  */
 export type ReviewChoices =
   | { kind: 'plays'; plays: { key: string; label: string }[] }
-  | { kind: 'attack'; attackers: string[] }
+  | { kind: 'attack'; attackers: { r: string; targets: string[] }[] }
   | { kind: 'block'; blockers: { r: string; attackers: string[] }[] };
+
+/** Attack and block choices as one shape: each creature and what it may be paired with. */
+export const pairChoices = (c: ReviewChoices): { kind: 'attack' | 'block'; rows: { r: string; with: string[] }[] } | undefined =>
+  c.kind === 'attack' ? { kind: 'attack', rows: c.attackers.map((a) => ({ r: a.r, with: a.targets })) }
+    : c.kind === 'block' ? { kind: 'block', rows: c.blockers.map((b) => ({ r: b.r, with: b.attackers })) }
+      : undefined;
 export interface ReviewPrompt { v: number; board: SeatView; history: HistoryLine[]; history_partial?: boolean; choices?: ReviewChoices }
 export interface ReviewReveal {
   played: HistoryLine[]; continuation: HistoryLine[]; game_result?: 'won' | 'lost' | 'draw'; match_result?: 'won' | 'lost';
@@ -117,20 +124,19 @@ const refNames = (b: SeatView) => {
 export function canonicalPlay(choices: ReviewChoices, key: string): string | undefined {
   if (key === OTHER_PLAY) return key;
   if (choices.kind === 'plays') return choices.plays.some((p) => p.key === key) ? key : undefined;
-  const [kind, rest] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  const pc = pairChoices(choices)!;
+  const colon = key.indexOf(':');
+  if (colon < 0 || key.slice(0, colon) !== pc.kind) return undefined;
+  const rest = key.slice(colon + 1);
   const parts = rest ? rest.split(',') : [];
   if (new Set(parts).size !== parts.length) return undefined;
-  if (choices.kind === 'attack') {
-    if (kind !== 'attack' || !parts.every((r) => choices.attackers.includes(r))) return undefined;
-    return `attack:${choices.attackers.filter((r) => parts.includes(r)).join(',')}`;
-  }
-  if (kind !== 'block') return undefined;
   const pairs = parts.map((x) => x.split('>'));
-  if (!pairs.every(([b, a]) => choices.blockers.some((o) => o.r === b && o.attackers.includes(a)))) return undefined;
-  // One blocker blocks one attacker here; a blocker that may block several lists them all.
+  if (!pairs.every((p) => p.length === 2 && pc.rows.some((o) => o.r === p[0] && o.with.includes(p[1])))) return undefined;
+  // A creature attacks one thing (CR 508.1b); the picker blocks with each creature once too.
+  if (new Set(pairs.map((p) => p[0])).size !== pairs.length) return undefined;
   const ordered: string[] = [];
-  for (const o of choices.blockers) for (const a of o.attackers) if (parts.includes(`${o.r}>${a}`)) ordered.push(`${o.r}>${a}`);
-  return `block:${ordered.join(',')}`;
+  for (const o of pc.rows) for (const w of o.with) if (parts.includes(`${o.r}>${w}`)) ordered.push(`${o.r}>${w}`);
+  return `${pc.kind}:${ordered.join(',')}`;
 }
 
 /** Words for a play key on this board: "Cast Shock", "Attack with Grizzly Bears", "No blocks". */
@@ -139,10 +145,16 @@ export function playLabel(prompt: ReviewPrompt, key: string): string {
   const c = prompt.choices;
   if (c?.kind === 'plays') return c.plays.find((p) => p.key === key)?.label ?? key;
   const names = refNames(prompt.board);
-  const name = (r: string) => names.get(r) ?? 'a creature';
+  const name = (r: string) => (r === 'opponent' ? 'the opponent' : names.get(r) ?? 'a creature');
   const rest = key.slice(key.indexOf(':') + 1);
   const parts = rest ? rest.split(',') : [];
-  if (key.startsWith('attack:')) return parts.length ? `Attack with ${parts.map(name).join(', ')}` : 'No attack';
+  if (key.startsWith('attack:')) {
+    if (!parts.length) return 'No attack';
+    const pairs = parts.map((x) => x.split('>'));
+    // Everything at the opponent reads as "Attack with A, B"; otherwise say what each attacks.
+    if (pairs.every(([, t]) => t === 'opponent')) return `Attack with ${pairs.map(([r]) => name(r)).join(', ')}`;
+    return pairs.map(([r, t]) => `${name(r)} attacks ${name(t)}`).join(', ');
+  }
   if (key.startsWith('block:')) {
     if (!parts.length) return 'No blocks';
     return parts.map((x) => { const [b, a] = x.split('>'); return `${name(b)} blocks ${name(a)}`; }).join(', ');

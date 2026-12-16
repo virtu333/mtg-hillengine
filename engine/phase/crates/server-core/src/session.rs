@@ -14388,7 +14388,14 @@ mod tests {
         let text = recorded_game_for_review(&db, 120);
         let index = index_log(&text, &db).unwrap();
         let (mut plays, mut attacks, mut blocks, mut matched) = (0, 0, 0, 0);
-        for entry in &index.decisions {
+        // Every combat declaration, and a spread of the rest (each position is a replay).
+        let picked = index.decisions.iter().enumerate().filter(|(i, d)| {
+            matches!(
+                d.prompt.as_deref(),
+                Some("DeclareAttackers" | "DeclareBlockers")
+            ) || i % 5 == 0
+        });
+        for (_, entry) in picked {
             let Ok(position) = review_position(&text, &db, entry.ordinal, Some(entry.line)) else {
                 continue;
             };
@@ -14460,13 +14467,23 @@ mod tests {
                 }
                 Some(ReviewChoices::Attack { attackers }) => {
                     attacks += 1;
-                    assert!(attackers.iter().all(|r| refs.contains(&r.as_str())));
+                    assert!(attackers.iter().all(|a| refs.contains(&a.r.as_str())));
+                    assert!(attackers.iter().all(|a| a
+                        .targets
+                        .iter()
+                        .all(|t| t == "opponent" || refs.contains(&t.as_str()))));
                     let play = position.reveal.play.as_deref().expect("attack keyed");
-                    let picked = play.strip_prefix("attack:").unwrap();
-                    assert!(picked
+                    for pair in play
+                        .strip_prefix("attack:")
+                        .unwrap()
                         .split(',')
-                        .filter(|r| !r.is_empty())
-                        .all(|r| attackers.iter().any(|a| a == r)));
+                        .filter(|p| !p.is_empty())
+                    {
+                        let (r, t) = pair.split_once('>').unwrap();
+                        assert!(attackers
+                            .iter()
+                            .any(|a| a.r == r && a.targets.iter().any(|x| x == t)));
+                    }
                     matched += 1;
                 }
                 Some(ReviewChoices::Block { blockers }) => {
@@ -14487,12 +14504,12 @@ mod tests {
                 }
             }
         }
-        assert!(plays > 50, "priority decisions: {plays}");
+        assert!(plays > 20, "priority decisions: {plays}");
         assert!(
             attacks > 0 && blocks > 0,
             "attacks {attacks}, blocks {blocks}"
         );
-        assert!(matched > 50, "plays matched: {matched}");
+        assert!(matched > 20, "plays matched: {matched}");
     }
 
     /// Blind review end to end: every recorded decision is indexed by its

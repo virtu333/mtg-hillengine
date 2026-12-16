@@ -5,7 +5,7 @@ import { fmtDate, go, Modal, useApi, useToast } from '../ui.tsx';
 import { AskedHands, AskedHandView } from '../hands.tsx';
 import type { CardInfo, Question } from '../types.ts';
 import {
-  CONFIDENCE, DEFAULT_QUESTION, OTHER_PLAY, OUTCOMES, kindLabel, phaseLabel, playLabel,
+  CONFIDENCE, DEFAULT_QUESTION, OTHER_PLAY, OUTCOMES, kindLabel, pairChoices, phaseLabel, playLabel,
   type Agreement, type Answer, type Confidence, type HistoryLine, type IndexEntry, type Outcome, type PermanentView, type ReviewChoices, type ReviewPrompt, type ReviewReveal, type SideView, type SpreadRow, type StackView,
 } from '../../shared/review.ts';
 
@@ -283,42 +283,30 @@ function PlayPicker({ prompt, choices, value, onChange }: { prompt: ReviewPrompt
       </div>
     );
   }
+  // Attacks and blocks: each creature is paired with at most one thing.
+  const pc = pairChoices(choices)!;
+  const attack = pc.kind === 'attack';
   const parts = value && !other ? value.slice(value.indexOf(':') + 1).split(',').filter(Boolean) : [];
-  if (choices.kind === 'attack') {
-    const set = (r: string, on: boolean) => {
-      const next = choices.attackers.filter((a) => (a === r ? on : parts.includes(a)));
-      onChange(`attack:${next.join(',')}`);
-    };
-    return (
-      <div className="field">Attack with
-        <div className="bar" style={{ gap: 10, flexWrap: 'wrap' }}>
-          {choices.attackers.map((r) => <label key={r} className="bar small" style={{ gap: 4 }}><input type="checkbox" checked={parts.includes(r)} onChange={(e) => set(r, e.target.checked)} />{name(r)}</label>)}
-          {!value && <button className="btn small" onClick={() => onChange('attack:')}>No attack</button>}
-          {value && !other && <span className="small muted">{playLabel(prompt, value)}</span>}
-          {otherButton}
-        </div>
-      </div>
-    );
-  }
-  const blocked = (b: string) => parts.find((x) => x.startsWith(`${b}>`))?.split('>')[1] ?? '';
-  const set = (b: string, attacker: string) => {
-    const next = choices.blockers.flatMap((o) => { const a = o.r === b ? attacker : blocked(o.r); return a ? [`${o.r}>${a}`] : []; });
-    onChange(`block:${next.join(',')}`);
+  const pairedWith = (r: string) => parts.find((x) => x.startsWith(`${r}>`))?.split('>')[1] ?? '';
+  const set = (r: string, w: string) => {
+    const next = pc.rows.flatMap((o) => { const x = o.r === r ? w : pairedWith(o.r); return x ? [`${o.r}>${x}`] : []; });
+    onChange(`${pc.kind}:${next.join(',')}`);
   };
+  const target = (t: string) => (t === 'opponent' ? 'Opponent' : name(t));
   return (
-    <div className="field">Blocks
+    <div className="field">{attack ? 'Attacks' : 'Blocks'}
       <div className="col" style={{ gap: 4 }}>
-        {choices.blockers.map((o) => (
+        {pc.rows.map((o) => (
           <label key={o.r} className="bar small" style={{ gap: 6 }}>
             <span style={{ minWidth: 140 }}>{name(o.r)}</span>
-            <select className="select" value={blocked(o.r)} onChange={(e) => set(o.r, e.target.value)} aria-label={`${name(o.r)} blocks`}>
-              <option value="">No block</option>
-              {o.attackers.map((a) => <option key={a} value={a}>{name(a)}</option>)}
+            <select className="select" value={pairedWith(o.r)} onChange={(e) => set(o.r, e.target.value)} aria-label={`${name(o.r)} ${attack ? 'attacks' : 'blocks'}`}>
+              <option value="">{attack ? 'No attack' : 'No block'}</option>
+              {o.with.map((w) => <option key={w} value={w}>{target(w)}</option>)}
             </select>
           </label>
         ))}
         <div className="bar" style={{ gap: 6 }}>
-          {!value && <button className="btn small" onClick={() => onChange('block:')}>No blocks</button>}
+          {!value && <button className="btn small" onClick={() => onChange(`${pc.kind}:`)}>{attack ? 'No attack' : 'No blocks'}</button>}
           {otherButton}
         </div>
       </div>
