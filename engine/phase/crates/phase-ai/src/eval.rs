@@ -573,6 +573,15 @@ pub fn evaluate_features(state: &GameState, player: PlayerId) -> Result<EvalFeat
         }
     }
 
+    // CR 508.1a: a creature tapped before its attack declaration can't attack.
+    // Its attack was worth that much of the opponent's life, so count it against
+    // the life differential while the declaration is still ahead. The term
+    // exists only then: it penalizes a tapped would-be attacker relative to the
+    // same position with it untapped, and never rewards an untapped one, so
+    // moving on to combat changes nothing by itself. One measure of the attack
+    // (`tap_cost::attack_at_stake`) serves this and the payment policies.
+    features.life -= crate::tap_cost::forfeited_attack_damage(state, player);
+
     // CR 107.14: Energy counters are a minor resource — value each energy point
     // as a small fraction of a card (comparable to scry). Fixed-coefficient
     // offset applied AFTER weighting (see `evaluate_state_breakdown`), so it lives

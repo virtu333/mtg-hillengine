@@ -6457,29 +6457,58 @@ fn declaration_pending_at_current_phase(state: &GameState) -> bool {
 /// `analysis/resource.rs` counts queued extra combats with; anchor reachability
 /// is not modelled).
 pub fn attacker_declaration_pending_for(state: &GameState, obj_id: ObjectId) -> bool {
+    declaration_pending_for_reading(state, obj_id, TapReading::Current)
+}
+
+/// CR 508.1a: a tapped creature can't be declared as an attacker. Whether
+/// `obj_id` is tapped now and, read as if it were untapped, could still be
+/// declared as an attacker at a declaration still ahead this turn — that is,
+/// whether its being tapped has given up an attack. Every other condition is
+/// [`attacker_declaration_pending_for`]'s, unchanged.
+pub fn attack_forfeited_by_tap(state: &GameState, obj_id: ObjectId) -> bool {
+    state.objects.get(&obj_id).is_some_and(|obj| obj.tapped)
+        && declaration_pending_for_reading(state, obj_id, TapReading::AsIfUntapped)
+}
+
+/// How an eligibility check reads the creature's tapped status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TapReading {
+    /// CR 508.1a as written: a tapped creature is not eligible.
+    Current,
+    /// Ask about the creature as though it were untapped.
+    AsIfUntapped,
+}
+
+fn declaration_pending_for_reading(
+    state: &GameState,
+    obj_id: ObjectId,
+    reading: TapReading,
+) -> bool {
     // CR 604.1: one hoisted static-presence sweep for every arm below, as
     // `get_valid_attacker_ids` does for its list.
     let gates = CombatStaticGates::compute(state);
     let active_team = active_attacking_team(state);
     if declaration_pending_at_current_phase(state)
-        && team_attacker_eligible(
+        && team_attacker_eligible_reading(
             state,
             obj_id,
             &gates,
             &active_team,
             AttackerRestriction::current(state),
+            reading,
         )
     {
         return true;
     }
     state.extra_phases.iter().any(|extra| {
         extra.segment == TurnSegment::Phase(PhaseGroup::Combat)
-            && team_attacker_eligible(
+            && team_attacker_eligible_reading(
                 state,
                 obj_id,
                 &gates,
                 &active_team,
                 AttackerRestriction::scheduled(extra),
+                reading,
             )
     })
 }
@@ -6513,6 +6542,24 @@ fn team_attacker_eligible(
     active_team: &[PlayerId],
     restriction: AttackerRestriction<'_>,
 ) -> bool {
+    team_attacker_eligible_reading(
+        state,
+        obj_id,
+        gates,
+        active_team,
+        restriction,
+        TapReading::Current,
+    )
+}
+
+fn team_attacker_eligible_reading(
+    state: &GameState,
+    obj_id: ObjectId,
+    gates: &CombatStaticGates,
+    active_team: &[PlayerId],
+    restriction: AttackerRestriction<'_>,
+    reading: TapReading,
+) -> bool {
     let Some(obj) = state.objects.get(&obj_id) else {
         return false;
     };
@@ -6520,7 +6567,8 @@ fn team_attacker_eligible(
         && state.battlefield.contains(&obj_id)
         && active_team.contains(&obj.controller)
         && obj.card_types.core_types.contains(&CoreType::Creature)
-        && !obj.tapped
+        // CR 508.1a: an untapped creature can attack.
+        && (reading == TapReading::AsIfUntapped || !obj.tapped)
         // CR 702.3b: ONE defender-permission authority. This block previously
         // inlined the keyword test, the functioning-abilities scan and the
         // static-gate check; `creature_can_attack_despite_defender` is that same

@@ -3096,7 +3096,7 @@ fn run_own_turn_through_combat(runner: &mut GameRunner, config: &AiConfig) -> Ow
 /// precombat main phase, tapping a creature that could attack spends its attack.
 #[test]
 fn harmonize_does_not_tap_the_pumped_attacker_before_combat() {
-    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
         let mut scenario = GameScenario::new();
         scenario.at_phase(Phase::PreCombatMain);
         for _ in 0..6 {
@@ -3170,7 +3170,7 @@ fn harmonize_does_not_tap_the_pumped_attacker_before_combat() {
 /// creature that can still attack.
 #[test]
 fn convoke_does_not_tap_a_ready_attacker_when_lands_pay() {
-    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
         let mut scenario = GameScenario::new();
         scenario.at_phase(Phase::PreCombatMain);
         for _ in 0..4 {
@@ -3232,7 +3232,7 @@ fn convoke_does_not_tap_a_ready_attacker_when_lands_pay() {
 /// end in a cancelled cast.
 #[test]
 fn convoke_still_taps_a_ready_creature_when_lands_fall_short() {
-    for difficulty in [AiDifficulty::Easy, AiDifficulty::Medium] {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
         let mut scenario = GameScenario::new();
         scenario.at_phase(Phase::PreCombatMain);
         for _ in 0..3 {
@@ -3281,6 +3281,124 @@ fn convoke_still_taps_a_ready_creature_when_lands_fall_short() {
             runner.state().objects[&giant].zone,
             Zone::Battlefield,
             "{difficulty:?}: the convoke creature resolved: {:?}",
+            run.actions
+        );
+    }
+}
+
+/// The other half of the tap pricing: a creature with no attack worth making
+/// is cheap to tap. A 1/1 facing an untapped 4/4 gets nothing through, so the
+/// bot convokes with it to keep a land open for a second spell this turn.
+#[test]
+fn convoke_taps_a_walled_creature_to_cast_a_second_spell() {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        for _ in 0..4 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        let walled = scenario.add_creature(P0, "Walled Squire", 1, 1).id();
+        scenario.add_creature(P1, "Big Wall", 4, 4);
+        let giant = scenario
+            .add_creature_to_hand(P0, "Convoke Giant", 4, 4)
+            .with_mana_cost(engine::types::mana::ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 3,
+            })
+            .with_color(vec![ManaColor::Green])
+            .from_oracle_text_with_keywords(&["Convoke"], "Convoke")
+            .id();
+        let cub = scenario
+            .add_creature_to_hand(P0, "Second Cub", 2, 2)
+            .with_mana_cost(engine::types::mana::ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 0,
+            })
+            .with_color(vec![ManaColor::Green])
+            .id();
+        for _ in 0..5 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Island");
+        }
+        let mut runner = scenario.build();
+        {
+            let state = runner.state_mut();
+            state.turn_number = 6;
+            state.active_player = P0;
+            state.priority_player = P0;
+            state.waiting_for = WaitingFor::Priority { player: P0 };
+        }
+
+        let config = create_config(difficulty, Platform::Native);
+        let run = run_own_turn_through_combat(&mut runner, &config);
+
+        assert!(
+            run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::TapForConvoke { object_id, .. } if *object_id == walled
+            )),
+            "{difficulty:?}: never convoked with the walled 1/1: {:?}",
+            run.actions
+        );
+        for spell in [giant, cub] {
+            assert_eq!(
+                runner.state().objects[&spell].zone,
+                Zone::Battlefield,
+                "{difficulty:?}: both spells resolved: {:?}",
+                run.actions
+            );
+        }
+    }
+}
+
+/// A mana creature that has an attack to make is not tapped for mana before
+/// combat when lands alone pay for the spell.
+#[test]
+fn mana_creature_with_an_open_attack_is_not_tapped_for_mana_when_lands_pay() {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        for _ in 0..3 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        let dork = scenario
+            .add_creature_from_oracle(P0, "Elf Scout", 2, 2, "{T}: Add {G}.")
+            .id();
+        let bear = scenario
+            .add_creature_to_hand(P0, "Grove Bear", 3, 3)
+            .with_mana_cost(engine::types::mana::ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 2,
+            })
+            .with_color(vec![ManaColor::Green])
+            .id();
+        for _ in 0..5 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Island");
+        }
+        let mut runner = scenario.build();
+        {
+            let state = runner.state_mut();
+            state.turn_number = 6;
+            state.active_player = P0;
+            state.priority_player = P0;
+            state.waiting_for = WaitingFor::Priority { player: P0 };
+        }
+
+        let config = create_config(difficulty, Platform::Native);
+        let run = run_own_turn_through_combat(&mut runner, &config);
+
+        assert!(
+            run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::CastSpell { object_id, .. } if *object_id == bear
+            )),
+            "{difficulty:?}: reach: the bear is cast: {:?}",
+            run.actions
+        );
+        assert!(
+            run.attacked_with.contains(&dork),
+            "{difficulty:?}: the mana creature didn't attack: {:?}",
             run.actions
         );
     }
