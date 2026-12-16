@@ -260,15 +260,21 @@ impl CastHold {
         // they see it and its lines, and still nothing of the play.
         if actor != caster || matches!(action, GameAction::Concede { .. }) {
             let shown = held.replay(actor, action);
-            self.transition = Some(held.view(shown.0, shown.1));
-            if still_casting(state, caster) {
-                self.held = Some(held);
+            let keep = if still_casting(state, caster) {
+                true
             } else if state.match_phase == MatchPhase::BetweenGames
                 && between_games(&held.base, state.game_number)
             {
                 // The game ended mid-play and the match goes on: the real
-                // board still holds the play until the next game.
+                // board still holds the play until the next game, and the
+                // others decide their sideboarding on the one shown.
                 held.ended = Some(state.game_number);
+                true
+            } else {
+                false
+            };
+            self.transition = Some(held.view(shown.0, shown.1));
+            if keep {
                 self.held = Some(held);
             }
             return;

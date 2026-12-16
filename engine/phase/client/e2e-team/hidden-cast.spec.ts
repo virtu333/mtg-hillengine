@@ -188,6 +188,8 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       const seen = host.record();
       host.send({ type: "Concede" });
       await host.until("sideboarding", () => host.state?.waiting_for.type === "BetweenGamesSideboard");
+      // Ana can sideboard on the board she is shown, without waiting on Ben.
+      await host.until("Ana's sideboarding choices", () => host.legal.some((a) => a.type === "SubmitSideboard" || a.type === "ChoosePlayDraw"));
       // Ben gets ready on the board that still holds his cast; Ana, still sideboarding, is not shown it.
       await page.getByRole("button", { name: "Ready" }).click();
       await host.until("Ben's Ready", () => {
