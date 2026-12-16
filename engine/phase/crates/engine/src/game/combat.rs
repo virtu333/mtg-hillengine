@@ -6457,11 +6457,19 @@ fn declaration_pending_at_current_phase(state: &GameState) -> bool {
 /// `analysis/resource.rs` counts queued extra combats with; anchor reachability
 /// is not modelled).
 pub fn attacker_declaration_pending_for(state: &GameState, obj_id: ObjectId) -> bool {
+    let pending_now = declaration_pending_at_current_phase(state);
+    let combat_scheduled = state
+        .extra_phases
+        .iter()
+        .any(|extra| extra.segment == TurnSegment::Phase(PhaseGroup::Combat));
+    if !pending_now && !combat_scheduled {
+        return false;
+    }
     // CR 604.1: one hoisted static-presence sweep for every arm below, as
     // `get_valid_attacker_ids` does for its list.
     let gates = CombatStaticGates::compute(state);
     let active_team = active_attacking_team(state);
-    if declaration_pending_at_current_phase(state)
+    if pending_now
         && team_attacker_eligible(
             state,
             obj_id,
@@ -6482,6 +6490,40 @@ pub fn attacker_declaration_pending_for(state: &GameState, obj_id: ObjectId) -> 
                 AttackerRestriction::scheduled(extra),
             )
     })
+}
+
+/// CR 508.1 + CR 510.1: whether the combat in progress has declared its
+/// attackers and has combat damage still to deal: before the combat damage
+/// step, during its damage assignment (CR 510.1 comes before CR 510.2 deals
+/// the damage), and, CR 510.4, between a first-strike combat damage step and
+/// the regular one.
+pub fn combat_damage_ahead(state: &GameState) -> bool {
+    matches!(
+        state.phase,
+        Phase::DeclareAttackers | Phase::DeclareBlockers | Phase::CombatDamage
+    ) && state
+        .combat
+        .as_ref()
+        .is_some_and(|combat| !combat.regular_damage_done)
+        && !declaration_pending_at_current_phase(state)
+}
+
+/// CR 509.1 + CR 509.2: whether the combat in progress has declared its
+/// blockers. Until then an attacker's blocked status (CR 509.1h) is not
+/// settled.
+pub fn blockers_declared(state: &GameState) -> bool {
+    match state.phase {
+        Phase::DeclareBlockers => !matches!(
+            state.waiting_for,
+            crate::types::game_state::WaitingFor::DeclareBlockers { .. }
+                | crate::types::game_state::WaitingFor::CombatTaxPayment {
+                    context: crate::types::game_state::CombatTaxContext::Blocking,
+                    ..
+                }
+        ),
+        Phase::CombatDamage | Phase::EndCombat => state.combat.is_some(),
+        _ => false,
+    }
 }
 
 /// CR 508.1a + CR 805.10a: eligible attacker ids for the whole attacking team,

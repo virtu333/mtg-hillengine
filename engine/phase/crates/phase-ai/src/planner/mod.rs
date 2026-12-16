@@ -2353,8 +2353,14 @@ impl BeamContinuationPlanner {
         if depth == 0 {
             return services.rollout_estimate_at(node, state, self.rollout_depth);
         }
+        // Every leaf of a searched line is scored on one scale, the rollout
+        // leaf's ([`PlannerServices::quiesced_leaf_eval_at`]). A line cut short
+        // by the node budget used to be scored by the static evaluator instead,
+        // which reads the same position several points higher, so the lines
+        // that ran the budget out (a payment's extra steps, say) won against
+        // lines that reached their rollout.
         if budget.exhausted() || matches!(state.waiting_for, WaitingFor::GameOver { .. }) {
-            return services.evaluate_state_quiesced_at(node, state);
+            return services.quiesced_leaf_eval_at(node, state);
         }
 
         let key = transposition_key(state);
@@ -2376,7 +2382,7 @@ impl BeamContinuationPlanner {
         // None during backfill sampling, not by an upfront clone-per-candidate probe.
         let candidates = prepare_payment_candidates(state, ctx.candidates.clone());
         if candidates.is_empty() {
-            return services.evaluate_state_quiesced_at(node, state);
+            return services.quiesced_leaf_eval_at(node, state);
         }
 
         let node_player = state.waiting_for.acting_player();
@@ -2478,7 +2484,7 @@ impl BeamContinuationPlanner {
         }
 
         let result = if best.is_infinite() {
-            services.evaluate_state_quiesced_at(node, state)
+            services.quiesced_leaf_eval_at(node, state)
         } else {
             best
         };

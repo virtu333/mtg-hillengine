@@ -43,6 +43,7 @@ pub mod session;
 pub mod strategy_profile;
 pub mod synergy;
 pub mod tactical_gate;
+pub(crate) mod tap_cost;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod threat_profile;
