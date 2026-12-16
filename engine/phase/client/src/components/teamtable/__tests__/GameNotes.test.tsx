@@ -8,6 +8,9 @@ import { GameNotes, gameNotesKey } from "../GameNotes.tsx";
 
 // Another tab's newer match: the session saved in storage, shared by every tab.
 const savedSession = { gameCode: "NEW9", fullKey: { game_code: "NEW9", generation: 1 } };
+// The opening-hand section below the notes reads and writes its own endpoint; its tests are in
+// OpeningHand.test.tsx. Here it stays out of the way of the notes' fetch mocks.
+vi.mock("../MulliganNotes.tsx", () => ({ MulliganNotes: () => null }));
 vi.mock("../../../services/multiplayerSession.ts", () => ({ loadWsSession: () => savedSession }));
 
 interface Put {
