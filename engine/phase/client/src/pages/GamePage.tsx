@@ -253,7 +253,7 @@ import {
 } from "../viewmodel/gameStateView.ts";
 import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
-import { isTeamMode } from "../config/teamMode.ts";
+import { isTeamMode, START_PATH } from "../config/teamMode.ts";
 import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
@@ -912,7 +912,9 @@ export function GamePage() {
         setBracketViolationError(reason);
         return;
       }
-      navigate("/setup", { state: { setupError: reason } });
+      // Team builds: the start page the workspace's Play button opened says why.
+      if (isTeamMode()) navigate(START_PATH, { replace: true, state: { startError: reason } });
+      else navigate("/setup", { state: { setupError: reason } });
       return;
     }
     navigate("/");

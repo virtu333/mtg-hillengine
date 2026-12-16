@@ -346,7 +346,9 @@
     "title": "{{action}} falhou",
     "skipTarget": "Pular alvo",
     "genericAction": "Ação",
-    "unknownEngineError": "Erro desconhecido do motor"
+    "unknownEngineError": "Erro desconhecido do motor",
+    "staleTitle": "That didn't go through",
+    "staleDescription": "The game changed before it arrived, so nothing was done. Do it again if you still want to."
   },
   "troubleshooting": {
     "title": "Resolução de problemas",

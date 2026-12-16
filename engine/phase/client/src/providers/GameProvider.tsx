@@ -39,6 +39,7 @@ import {
   candidateDeclarations,
   candidateSeatDeck,
   submitCandidateSeatDeck,
+  unplayableAiDeckMessage,
   type AiDeckCandidate,
   type SeatDeclarations,
 } from "../services/aiDeckCatalog";
@@ -696,6 +697,18 @@ export async function buildLocalAiDeckList(
   // can never field a bracket-4+ deck. Pinned seats bypass the pool —
   // `pickAiSeatDecks` resolves explicit ids against the full catalog.
   const requestedDeckIds = seats.map((seat) => seat.deckId);
+  // A deck the player chose for a bot plays, or the game doesn't start. Drawing
+  // a Random deck in its place would deal a different matchup than the one
+  // picked, without the player knowing.
+  const unplayable = requestedDeckIds.find(
+    (id) => id !== AI_DECK_RANDOM && !catalog.candidates.some((candidate) => candidate.id === id),
+  );
+  if (unplayable !== undefined) {
+    throw new Error(await unplayableAiDeckMessage(unplayable, catalog.allCandidates, {
+      selectedFormat: formatConfig?.format,
+      selectedMatchType,
+    }));
+  }
   // An empty pool means the table's bracket constraint excluded every legal
   // deck (the catalog itself is non-empty here). In cEDH mode the engine
   // rejects any non-bracket-5 deck at init (`validate_cedh_bracket`, gated
@@ -1930,6 +1943,10 @@ export function GameProvider({
           combo: loadActiveDeckComboDeclaration(),
           ...captureSeatSleeve(randomPlayerDeck ? null : activeDeckName),
         });
+    // Read the bot seats' picks now, with the deck above: the saved game pointer
+    // is shared by every tab, and another tab starting a game rewrites it while
+    // this one loads.
+    const localAiSeatPlan = resolveLocalAiSeatPlan(gameId, playerCount ?? 2);
     activateGameSleeve(gameId);
     const buildLocalDeckList = async () => {
       const localSleeves: GameSleeveBindings = { 0: localSelection.localSleeve };
@@ -1943,7 +1960,7 @@ export function GameProvider({
         localSelection.bracket,
         localSelection.combo,
         suppliedPile,
-        resolveLocalAiSeatPlan(gameId, playerCount ?? 2),
+        localAiSeatPlan,
         localSelection,
         localSleeves,
         aiDeckNames,
