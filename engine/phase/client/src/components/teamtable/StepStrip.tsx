@@ -82,6 +82,8 @@ export function useWalkingIndex(target: number, turn: number, level: MotionLevel
 
 interface StepStripProps {
   turnLabel: string;
+  /** Whose turn it is: the label's dot and the lit step are gold on yours, blue on theirs. */
+  myTurn: boolean;
   opponentName: string;
   top: number;
   left: number;
@@ -93,7 +95,7 @@ interface StepStripProps {
  * as small arrows on both turns at once: gold above a step for your turn,
  * blue below it for the opponent's.
  */
-export function StepStrip({ turnLabel, opponentName, top, left, right }: StepStripProps) {
+export function StepStrip({ turnLabel, myTurn, opponentName, top, left, right }: StepStripProps) {
   const phase = useGameStore((s) => s.gameState?.phase);
   const turn = useGameStore((s) => s.gameState?.turn_number ?? 0);
   const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
@@ -106,11 +108,11 @@ export function StepStrip({ turnLabel, opponentName, top, left, right }: StepStr
   const cur = useWalkingIndex(stripIndex(phase), turn, level);
   return (
     <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
-      <span style={{ fontSize: 12, color: "var(--tt-muted)", whiteSpace: "nowrap" }}>
-        {turnLabel}
-        {storm > 1 ? ` · ${storm} spells cast this turn` : ""}
+      <span style={{ display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
+        <span className="tt-turn" data-turn={myTurn ? "mine" : "theirs"}>{turnLabel}</span>
+        {storm > 1 && <span style={{ fontSize: 12, color: "var(--tt-muted)" }}>· {storm} spells cast this turn</span>}
       </span>
-      <div className="tt-strip">
+      <div className="tt-strip" data-turn={myTurn ? "mine" : "theirs"}>
         {STRIP.map((s, i) => {
           const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);
           const theirs = stopsOn(stops, s.phase, false);

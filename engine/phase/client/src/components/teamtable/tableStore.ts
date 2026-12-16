@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import type { AttackTarget, GameState, ObjectId } from "../../adapter/types.ts";
+import type { TakebackOffer } from "./takeback.ts";
 
 /**
  * Which priority window the table shows: a new spell on the stack, the next
@@ -42,8 +43,8 @@ interface TableUiState {
   attackAims: ReadonlyMap<ObjectId, AttackTarget>;
   /** The attacker just picked: a click on a planeswalker or player now aims it. */
   aimingAttacker: ObjectId | null;
-  /** What Z does on this table (undo, or asking for a takeback); null where table help is off. */
-  takeback: (() => void) | null;
+  /** What Z and the Take back button do (undo, or asking for a takeback); null where table help is off. */
+  takeback: TakebackOffer | null;
   /**
    * Attack all was pressed with a planeswalker or battle to choose from: the
    * next click on one, or on a player, says where every attacker goes.
@@ -56,7 +57,7 @@ interface TableUiState {
   setPayIds: (ids: ReadonlySet<ObjectId>) => void;
   setStackFocus: (id: ObjectId | null) => void;
   setOpenPanel: (panel: TableUiState["openPanel"]) => void;
-  setTakeback: (takeback: (() => void) | null) => void;
+  setTakeback: (takeback: TakebackOffer | null) => void;
   lift: (id: ObjectId | null) => void;
   setDragging: (id: ObjectId | null) => void;
   openDetail: (id: ObjectId | null) => void;

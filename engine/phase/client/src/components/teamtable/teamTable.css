@@ -16,6 +16,8 @@
   --tt-muted: #93a79c;
   --tt-gold: #f2c14e;
   --tt-blue: #6fa8ff;
+  /* Whose turn: gold for yours, this blue for theirs (the Stops arrows use the same pair). */
+  --tt-their: #8db4e8;
   --tt-teal: #7dd3c0;
   --tt-red: #c8442f;
   --tt-orange: #ff8a5b;
@@ -432,11 +434,21 @@
 /* Stop arrows: gold above a step for your turn, blue below it for the opponent's. */
 .tt-arw { position: absolute; left: 50%; width: 0; height: 0; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; pointer-events: none; }
 .tt-arw.up { top: -8px; border-top: 7px solid var(--tt-gold); }
-.tt-arw.dn { bottom: -8px; border-bottom: 7px solid #8db4e8; }
+.tt-arw.dn { bottom: -8px; border-bottom: 7px solid var(--tt-their); }
 .tt-arw-key { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
 .tt-arw-key.up { border-top: 7px solid var(--tt-gold); }
-.tt-arw-key.dn { border-bottom: 7px solid #8db4e8; }
+.tt-arw-key.dn { border-bottom: 7px solid var(--tt-their); }
 .tt-stp { transition: background-color 0.08s ease-out, color 0.08s ease-out; }
+
+/* Whose turn: the label with a dot, the lit step and the active player's name
+   dot in gold on your turn, blue on theirs. */
+.tt-turn { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--tt-text); white-space: nowrap; }
+.tt-turn::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tt-gold); }
+.tt-turn[data-turn="theirs"]::before { background: var(--tt-their); }
+.tt-strip[data-turn="mine"] .tt-stp.cur { background: var(--tt-gold); }
+.tt-strip[data-turn="theirs"] .tt-stp.cur { background: var(--tt-their); }
+.tt-turn-dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--tt-gold); vertical-align: 1px; }
+.tt-turn-dot[data-turn="theirs"] { background: var(--tt-their); }
 /* A new turn: its name in the middle of the table for a moment. */
 .tt-banner { position: absolute; left: 50%; transform: translateX(-50%); padding: 14px 34px; border-radius: 99px; background: var(--tt-text); color: #17181c; font-size: 22px; font-weight: 600; z-index: 25; pointer-events: none; white-space: nowrap; animation: tt-banner 1.1s ease both; }
 @keyframes tt-banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; } }
@@ -452,6 +464,7 @@
 .tt-pill { height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--tt-line); background: var(--tt-panel-2); font-size: 13px; color: var(--tt-text-2); }
 .tt-pill.on { background: var(--tt-gold); color: #17181c; border-color: var(--tt-gold); font-weight: 600; }
 .tt-pill:disabled { opacity: 0.5; cursor: default; }
+.tt-takeback { height: 40px; display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; }
 .tt-menu {
   position: absolute;
   background: var(--tt-panel);

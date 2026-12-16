@@ -29,6 +29,7 @@ import {
   isPassPressPending,
 } from "../components/teamtable/passPress.ts";
 import { priorityWindowKey, useTableStore } from "../components/teamtable/tableStore.ts";
+import { pressTakeback } from "../components/teamtable/takeback.ts";
 
 type TablePanel = ReturnType<typeof useTableStore.getState>["openPanel"];
 
@@ -493,10 +494,7 @@ export function useKeyboardShortcuts({
           if (teamTable) {
             if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
             e.preventDefault();
-            // A takeback puts back a window the held pass would pass again at once.
-            cancelPassPress();
-            usePassRun.getState().cancel();
-            useTableStore.getState().takeback?.();
+            pressTakeback();
             break;
           }
           // Only plain Z (no Ctrl/Cmd modifier to avoid conflict with browser undo).

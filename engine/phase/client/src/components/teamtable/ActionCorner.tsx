@@ -15,6 +15,7 @@ import { playLabel, playLiftedCard } from "./handPlay.ts";
 import { passLabel } from "./passLabel.ts";
 import { beginPassPress, cancelPassPress, endPassPress, HOLD_MS, usePassPress } from "./passPress.ts";
 import { priorityWindowKey, useTableStore } from "./tableStore.ts";
+import { TakebackButton } from "./TakebackButton.tsx";
 
 /**
  * Full control is a per-turn switch on this table: turning it on remembers
@@ -371,6 +372,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <TakebackButton opponentName={opponentName} />
           {combat?.side && (
             <button
               type="button"

@@ -108,15 +108,15 @@ export function ReplayBoard({ near, names, bothHands, acting }: ReplayBoardProps
     <div ref={ref} className="tt rv-board" data-team-table="">
       <div className="tt-stage" style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}>
         {bothHands ? <OpenFarHand playerId={far} name={nameOf(far)} /> : <OpponentHand playerId={far} />}
-        <Plate playerId={far} name={nameOf(far)} sub={`Hand ${handOf(far)}`} top={16} near={false} hasPriority={acting === far} />
+        <Plate playerId={far} name={nameOf(far)} sub={`Hand ${handOf(far)}`} top={16} near={false} hasPriority={acting === far} turn={active === far} />
         <Piles playerId={far} whose={`${nameOf(far)}'s`} top={92} onView={onView} />
         <BattlefieldSide playerId={far} near={false} stageWidth={stage.width} sideInset={SIDE} />
 
         <div style={{ position: "absolute", top: 350, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
-          <span style={{ fontSize: 12, color: "var(--tt-muted)", whiteSpace: "nowrap" }}>
+          <span className="tt-turn" data-turn={active === near ? "mine" : "theirs"}>
             {nameOf(active)}'s turn {gameState.turn_number}
           </span>
-          <div className="tt-strip">
+          <div className="tt-strip" data-turn={active === near ? "mine" : "theirs"}>
             {STRIP.map((s, i) => (
               <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`}>
                 {s.label}
@@ -127,7 +127,7 @@ export function ReplayBoard({ near, names, bothHands, acting }: ReplayBoardProps
 
         <BattlefieldSide playerId={near} near stageWidth={stage.width} sideInset={SIDE} />
         <Piles playerId={near} whose={`${nameOf(near)}'s`} top={716} onView={onView} />
-        <Plate playerId={near} name={nameOf(near)} sub={`Hand ${handOf(near)}`} top={816} near hasPriority={acting === near} />
+        <Plate playerId={near} name={nameOf(near)} sub={`Hand ${handOf(near)}`} top={816} near hasPriority={acting === near} turn={active === near} />
         <StackColumn top={150} nameOf={nameOf} />
         <Hand playerId={near} stageWidth={stage.width} top={722} />
         <Peek top={170} />
