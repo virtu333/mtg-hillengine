@@ -68,6 +68,8 @@ export function phaseStartUrl(
     format: string; versionId?: string; opponent: PlayOpponent; match: PlayMatch; assist?: AssistMode; style?: PlayStyle; read?: PlayRead; lists?: PlayLists;
     /** The bot's deck, by its name in the game client's deck list. Unset: a random deck. */
     bot?: string;
+    /** The bot deck's version id: the game client waits for that version of it. */
+    botVersion?: string;
     host?: { lobbyId: string; code: string }; join?: string; claim?: string;
   },
 ): string {
@@ -82,6 +84,7 @@ export function phaseStartUrl(
   if (pick.opponent === 'bot' && pick.read) q.set('read', pick.read);
   if ((pick.opponent === 'bot' || (pick.opponent === 'teammate' && pick.host)) && pick.lists === 'closed') q.set('lists', 'closed');
   if (pick.opponent === 'bot' && pick.bot) q.set('bot', pick.bot);
+  if (pick.opponent === 'bot' && pick.bot && pick.botVersion) q.set('botVersion', pick.botVersion);
   if (pick.opponent === 'teammate' && pick.host) { q.set('lobby', pick.host.lobbyId); q.set('code', pick.host.code); }
   if (pick.opponent === 'teammate' && pick.join) q.set('join', pick.join);
   // The joiner's claim on the seat: the game page names it when it gives the seat up.

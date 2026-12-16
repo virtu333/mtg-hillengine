@@ -188,6 +188,49 @@ describe("team start page", () => {
       cachedModernFeed = null;
     });
 
+    it("doesn't deal the bot a deck of the player's own that has the team deck's name", async () => {
+      // The deck list shows the player's deck in place of the team's, so neither could be dealt as picked.
+      saveDeckOrigins({});
+      show("vs=bot&match=bo1&bot=Dimir+Control+%28team%29&botVersion=v1");
+      await act(async () => {});
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(screen.getByText(/You have another deck named Dimir Control \(team\), so the bot can't get the team's list/)).toBeInTheDocument();
+      expect(screen.queryByTestId("where")).toBeNull();
+    });
+
+    it("says when the bot's deck isn't in the team decks at all", async () => {
+      cachedTeamFeed = { ...feed("v1"), decks: [] };
+      show("vs=bot&match=bo1&bot=Izzet+%28team%29&botVersion=v1");
+      await act(async () => {});
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+      expect(screen.getByText("Izzet (team) isn't in the team decks.")).toBeInTheDocument();
+      expect(screen.queryByTestId("where")).toBeNull();
+    });
+
+    it("waits for the bot's picked version, and doesn't start with an older one", async () => {
+      show("vs=bot&match=bo1&bot=Dimir+Control+%28team%29&botVersion=v2");
+      await act(async () => {});
+      expect(screen.getByText("Getting the bot's deck…")).toBeInTheDocument();
+      cachedTeamFeed = feed("v2");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("saved:Dimir Control (team)");
+      cleanup();
+      cachedTeamFeed = feed("v1");
+      show("vs=bot&match=bo1&bot=Dimir+Control+%28team%29&botVersion=v2");
+      await act(async () => {});
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+      expect(screen.getByText(/older list of Dimir Control \(team\) than the one you picked for the bot/)).toBeInTheDocument();
+      expect(screen.queryByTestId("where")).toBeNull();
+    });
+
     it("says when the player's own deck has the name, since a reload can't bring the list", async () => {
       saveDeckOrigins({});
       show("vs=goldfish&match=bo1&version=v1");
@@ -201,9 +244,11 @@ describe("team start page", () => {
   });
 
   it("deals the bot the deck picked in the workspace, or a random one", async () => {
+    saveDeckOrigins({ "Dimir Control (team)": "team-decks" });
     show("vs=bot&match=bo1&bot=Dimir+Control+%28team%29");
     await screen.findByTestId("where");
     expect(loadActiveGame()?.aiSeats?.[0].deckId).toBe("saved:Dimir Control (team)");
+    saveDeckOrigins({});
     cleanup();
     vi.useFakeTimers();
     show("vs=bot&match=bo1&bot=Izzet+%28team%29");
