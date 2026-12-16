@@ -2,14 +2,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { usePreferencesStore } from "../../../stores/preferencesStore.ts";
-import { PaymentMenuItem } from "../PaymentMenuItem.tsx";
+import { PayManaRow } from "../PayManaRow.tsx";
 
 afterEach(cleanup);
 
-describe("the menu's Pay mana switch", () => {
+describe("the Pay mana row in Settings", () => {
   it("switches between tapping lands by hand and automatic payment", () => {
     usePreferencesStore.setState({ spellPaymentMode: "manual" });
-    render(<PaymentMenuItem />);
+    render(<PayManaRow />);
     expect(screen.getByRole("button", { name: "By hand" }).getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(screen.getByRole("button", { name: "Auto" }));
@@ -22,7 +22,7 @@ describe("the menu's Pay mana switch", () => {
 
   it("shows Ask before sacrificing as Auto and keeps it", () => {
     usePreferencesStore.setState({ spellPaymentMode: "autoExceptSacrificialMana" });
-    render(<PaymentMenuItem />);
+    render(<PayManaRow />);
     expect(screen.getByRole("button", { name: "Auto" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Auto" }));
     expect(usePreferencesStore.getState().spellPaymentMode).toBe("autoExceptSacrificialMana");
@@ -32,7 +32,7 @@ describe("the menu's Pay mana switch", () => {
   // back as plain automatic payment, dropping the sacrifice question.
   it("comes back from By hand to Ask before sacrificing", () => {
     usePreferencesStore.setState({ spellPaymentMode: "autoExceptSacrificialMana" });
-    render(<PaymentMenuItem />);
+    render(<PayManaRow />);
     fireEvent.click(screen.getByRole("button", { name: "By hand" }));
     expect(usePreferencesStore.getState().spellPaymentMode).toBe("manual");
     fireEvent.click(screen.getByRole("button", { name: "Auto" }));

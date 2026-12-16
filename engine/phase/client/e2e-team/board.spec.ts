@@ -16,11 +16,16 @@ let server: RunningServer;
 test.beforeAll(async () => { server = await startServer(); });
 test.afterAll(async () => { await server?.stop(); });
 
-async function pickBoard(page: import("@playwright/test").Page, name: string): Promise<void> {
+async function openSettings(page: import("@playwright/test").Page): Promise<void> {
+  if (await page.getByRole("dialog", { name: "Settings" }).isVisible()) return;
   await page.getByRole("button", { name: "Game menu" }).click();
-  const option = page.getByRole("menuitemradio", { name, exact: true });
-  if (!(await option.isVisible())) await page.getByRole("menuitem", { name: /^Board/ }).click();
-  await option.click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+}
+
+/** Picks a board in table Settings and leaves the sheet open. */
+async function pickBoard(page: import("@playwright/test").Page, name: string): Promise<void> {
+  await openSettings(page);
+  await page.getByRole("radio", { name, exact: true }).click();
 }
 
 test.describe("board themes", () => {
@@ -33,7 +38,7 @@ test.describe("board themes", () => {
       for (const name of ["Grid", "Temple", "Night sky", "Forest", "Felt"]) {
         await pickBoard(page, name);
         await page.keyboard.press("Escape");
-        await expect(page.getByRole("menu")).toHaveCount(0);
+        await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0);
         const id = { Grid: "grid", Temple: "temple", "Night sky": "night", Forest: "forest", Felt: "felt" }[name];
         await expect(page.locator(".tt").first()).toHaveAttribute("data-board", id!);
         // What sits under the middle of a card, the main button and the menu button is that control, not the room.
@@ -102,18 +107,18 @@ test.describe("board themes", () => {
       await motion.getByRole("button", { name: "Full" }).click();
       expect(await running()).toBeGreaterThan(0);
 
-      const sound = page.getByRole("menuitemcheckbox", { name: /Board sound/ });
+      const sound = page.getByRole("group", { name: "Board sound" }).getByRole("button", { name: "On" });
       await sound.click();
-      await expect(sound).toHaveAttribute("aria-checked", "true");
+      await expect(sound).toHaveAttribute("aria-pressed", "true");
       await expect.poll(live).toBeGreaterThan(0);
       // Switching boards with the sound on rebuilds the room; back to Felt, nothing is left playing.
       for (let i = 0; i < 3; i++) {
-        await page.getByRole("menuitemradio", { name: "Forest", exact: true }).click();
-        await page.getByRole("menuitemradio", { name: "Grid", exact: true }).click();
+        await page.getByRole("radio", { name: "Forest", exact: true }).click();
+        await page.getByRole("radio", { name: "Grid", exact: true }).click();
       }
       await expect.poll(live).toBeGreaterThan(0);
-      await page.getByRole("menuitemradio", { name: "Felt", exact: true }).click();
-      await expect(page.getByRole("menuitemcheckbox", { name: /Board sound/ })).toHaveCount(0);
+      await page.getByRole("radio", { name: "Felt", exact: true }).click();
+      await expect(page.getByRole("group", { name: "Board sound" })).toHaveCount(0);
       await expect.poll(live).toBe(0);
       expect(errors).toEqual([]);
     } finally {

@@ -22,7 +22,7 @@ function table() {
   useGameStore.setState({ gameMode: "online", gameState: state, waitingFor, legalActions: [] });
   return render(
     <MemoryRouter initialEntries={["/game/x?mode=online"]}>
-      <TeamTable onViewZone={() => {}} onOpenSettings={() => {}} />
+      <TeamTable onViewZone={() => {}} />
     </MemoryRouter>,
   );
 }

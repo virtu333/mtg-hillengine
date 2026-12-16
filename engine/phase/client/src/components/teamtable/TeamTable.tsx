@@ -23,16 +23,14 @@ import { Hand, HandDropZone, OpponentHand } from "./Hand.tsx";
 import { RevealReceipt } from "./RevealReceipt.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { BoardBackdrop } from "./board/BoardBackdrop.tsx";
-import { BoardMenuItems } from "./board/BoardMenuItems.tsx";
 import { boardById } from "./board/boards.ts";
 import { useBoardPrefs } from "./board/boardPrefs.ts";
-import { MotionMenuItems } from "./motion/MotionMenuItems.tsx";
 import { useMotionLevel } from "./motion/prefs.ts";
-import { PaymentMenuItem } from "./PaymentMenuItem.tsx";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
+import { TableSettings } from "./TableSettings.tsx";
 import { TableSideboard } from "./TableSideboard.tsx";
 import { KeysSheet } from "./KeysSheet.tsx";
 import { Peek } from "./Peek.tsx";
@@ -107,7 +105,6 @@ export interface TeamTableProps {
   onViewZone: (zone: ZoneName, playerId: PlayerId, launcher: HTMLButtonElement) => void;
   onConcede?: () => void;
   onRequestTakeback?: () => void;
-  onOpenSettings: () => void;
   /** The starting-player roll is still on screen; the opening prompts wait for it. */
   holdOpening?: boolean;
 }
@@ -117,7 +114,7 @@ export interface TeamTableProps {
  * the board, hand, stack and pass controls; every prompt it doesn't draw yet
  * is answered in Phase's own dialogs, which GamePage keeps mounted above it.
  */
-export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSettings, holdOpening = false }: TeamTableProps) {
+export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpening = false }: TeamTableProps) {
   const ref = useRef<HTMLDivElement>(null);
   const gameState = useGameStore((s) => s.gameState);
   const me = usePerspectivePlayerId();
@@ -332,15 +329,12 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
                 Ask for a takeback
               </button>
             )}
-            <MotionMenuItems />
-            <PaymentMenuItem />
-            <BoardMenuItems />
             {canReport() && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
                 Report a problem <span className="tt-mk">!</span>
               </button>
             )}
-            <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onOpenSettings(); }}>
+            <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("settings")}>
               Settings
             </button>
             {onConcede && (
@@ -351,10 +345,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, onOpenSett
           </div>
         )}
         {openPanel === "report" && (
-          <div className="tt-menu" style={{ top: 60, right: 28 }}>
+          <div className="tt-menu" style={{ top: 60, right: 28 }} role="dialog" aria-label="Report a problem">
             <ReportForm viewer={me} onClose={() => setOpenPanel(null)} />
           </div>
         )}
+        {openPanel === "settings" && <TableSettings top={60} right={28} />}
         {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} myTurn={myTurn} />}
         {openPanel === "keys" && (
           <KeysSheet
