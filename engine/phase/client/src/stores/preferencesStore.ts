@@ -360,7 +360,8 @@ function buildDefaultPreferences(): PreferencesState {
     collapseLands: "auto",
     collapseSupport: "auto",
     tapRotation: "mtga",
-    spellPaymentMode: "auto",
+    // mtg-hillengine fork: team players tap their own lands (Dave, 2026-12-15).
+    spellPaymentMode: isTeamMode() ? "manual" : "auto",
     handSort: "none",
     showKeywordStrip: true,
     battlefieldPeekOnHover: true,
@@ -1388,3 +1389,50 @@ if (isTeamMode()) {
     // Storage unavailable: the defaults above still apply to new players.
   }
 }
+
+// Team build: players pay for spells by tapping lands themselves (Dave,
+// 2026-12-15). Stores saved before that hold the old automatic default, which
+// almost no one chose; they move to manual once. Choosing automatic payment in
+// Settings or the table's menu afterwards sticks.
+const TEAM_MANUAL_PAYMENT_KEY = "phase-team-manual-payment";
+if (isTeamMode()) {
+  try {
+    if (localStorage.getItem(TEAM_MANUAL_PAYMENT_KEY) === null) {
+      localStorage.setItem(TEAM_MANUAL_PAYMENT_KEY, "1");
+      const prefs = usePreferencesStore.getState();
+      if (prefs.spellPaymentMode === "auto") prefs.setSpellPaymentMode("manual");
+    }
+  } catch {
+    // Storage unavailable: the default above still applies to new players.
+  }
+}
+
+// Fork: the team table's "Pay mana: By hand / Auto" switch returns to the
+// automatic mode the player last had, so "Ask before sacrificing" (Settings)
+// survives a trip through By hand (outside review, 2026-12-15).
+const LAST_AUTOMATIC_PAYMENT_KEY = "phase-team-last-auto-payment";
+type AutomaticSpellPaymentMode = Exclude<SpellPaymentMode, "manual">;
+
+function rememberAutomaticPayment(mode: SpellPaymentMode): void {
+  if (mode === "manual") return;
+  try {
+    localStorage.setItem(LAST_AUTOMATIC_PAYMENT_KEY, mode);
+  } catch {
+    // Storage unavailable: Auto falls back to plain automatic payment.
+  }
+}
+
+/** The automatic payment mode the player last used: "auto" unless they chose "Ask before sacrificing". */
+export function lastAutomaticSpellPaymentMode(): AutomaticSpellPaymentMode {
+  try {
+    if (localStorage.getItem(LAST_AUTOMATIC_PAYMENT_KEY) === "autoExceptSacrificialMana") return "autoExceptSacrificialMana";
+  } catch {
+    // Storage unavailable.
+  }
+  return "auto";
+}
+
+rememberAutomaticPayment(usePreferencesStore.getState().spellPaymentMode);
+usePreferencesStore.subscribe((state, prev) => {
+  if (state.spellPaymentMode !== prev.spellPaymentMode) rememberAutomaticPayment(state.spellPaymentMode);
+});

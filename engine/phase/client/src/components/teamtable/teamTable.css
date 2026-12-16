@@ -451,6 +451,7 @@
 .tt-auto { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--tt-gold); background: #2a2513; color: var(--tt-gold); font-size: 12px; font-weight: 600; }
 .tt-pill { height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--tt-line); background: var(--tt-panel-2); font-size: 13px; color: var(--tt-text-2); }
 .tt-pill.on { background: var(--tt-gold); color: #17181c; border-color: var(--tt-gold); font-weight: 600; }
+.tt-pill:disabled { opacity: 0.5; cursor: default; }
 .tt-menu {
   position: absolute;
   background: var(--tt-panel);
@@ -578,6 +579,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-notes { display: flex; flex-direction: column; gap: 14px; }
 .tt-notes label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
 .tt-notes textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-notes textarea[readonly] { opacity: 0.6; }
 .tt-notes-tags { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
 .tt-notes-tags > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .tt-notes-tags button { height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid #3e5a4c; background: #16221c; font-size: 13px; color: #c9d3cd; }
@@ -597,6 +599,9 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-head { display: flex; align-items: center; gap: 18px; padding: 18px 32px 10px; }
 .tt-sb-score { font-size: 20px; font-weight: 600; }
 .tt-sb-opp { font-size: 13px; color: var(--tt-text-2); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--tt-line); white-space: nowrap; }
+.tt-sb-theirs { font-size: 13px; color: var(--tt-text-2); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--tt-line); background: transparent; white-space: nowrap; }
+.tt-sb-theirs.on { color: #17181c; background: var(--tt-text); border-color: var(--tt-text); font-weight: 600; }
+.tt-sb-their { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tt-sb-opp.on { color: #17181c; background: #9bd3ae; border-color: #9bd3ae; font-weight: 600; }
 .tt-sb-top { display: flex; gap: 24px; padding: 6px 32px 12px; align-items: flex-start; }
 .tt-sb-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
