@@ -248,20 +248,48 @@ fn assess_candidate(ctx: &PolicyContext<'_>) -> GateDecision {
         // can always still cover the trailing generic slot afterward.
         GameAction::TapForConvoke {
             object_id,
-            mana_type: ManaType::Colorless,
+            mana_type,
         } => {
-            if matches!(ctx.decision.waiting_for, WaitingFor::ManaPayment { .. })
+            if *mana_type == ManaType::Colorless
+                && matches!(ctx.decision.waiting_for, WaitingFor::ManaPayment { .. })
                 && crate::mana_colors::convoke_native_tap_still_demanded(
                     ctx.state,
                     &ctx.decision.candidates,
                     *object_id,
                 )
             {
-                GateDecision::Reject
-            } else {
-                GateDecision::Allow
+                return GateDecision::Reject;
             }
+            if spends_pending_attacker(ctx.state, ctx.ai_player, *object_id)
+                && convoke_remainder_payable_without_tapping(ctx.state, ctx.ai_player)
+            {
+                return GateDecision::Reject;
+            }
+            GateDecision::Allow
         }
+        // CR 702.180a: Harmonize's creature tap is optional. Tapping a creature
+        // that can still attack this turn throws its attack away (CR 508.1a),
+        // so refuse it while declining the tap, or tapping a creature that
+        // can't attack anyway, still pays for the spell.
+        GameAction::HarmonizeTap {
+            creature_id: Some(creature),
+        } => match &ctx.decision.waiting_for {
+            WaitingFor::HarmonizeTapChoice {
+                eligible_creatures,
+                pending_cast,
+                ..
+            } if spends_pending_attacker(ctx.state, ctx.ai_player, *creature)
+                && harmonize_payable_without_spending_an_attacker(
+                    ctx.state,
+                    ctx.ai_player,
+                    pending_cast,
+                    eligible_creatures,
+                ) =>
+            {
+                GateDecision::Reject
+            }
+            _ => GateDecision::Allow,
+        },
         GameAction::SelectTargets { targets } => {
             for target in targets {
                 if let Some(rejection) = reject_futile_target(ctx, target) {
@@ -290,6 +318,105 @@ fn assess_candidate(ctx: &PolicyContext<'_>) -> GateDecision {
         GameAction::CancelCast => GateDecision::Reject,
         _ => GateDecision::Allow,
     }
+}
+
+/// CR 508.1a: a tapped creature can't be declared as an attacker. Whether
+/// tapping `creature` now, as an optional cost, gives up an attack it could
+/// still make this turn. Only the attacking team's own creatures before their
+/// declaration qualify; `attacker_declaration_pending_for` is the engine's single
+/// authority for "can still be declared as an attacker this turn".
+fn spends_pending_attacker(state: &GameState, ai_player: PlayerId, creature: ObjectId) -> bool {
+    state
+        .objects
+        .get(&creature)
+        .is_some_and(|object| object.controller == ai_player)
+        && engine::game::combat::is_on_attacking_team(state, ai_player)
+        && engine::game::combat::attacker_declaration_pending_for(state, creature)
+}
+
+/// A copy of `state` in which every creature of the AI's that can still attack
+/// this turn is tapped, so an affordability check run on it can't pay with
+/// them: not by convoke or improvise, and not through their own mana abilities.
+fn with_pending_attackers_tapped(state: &GameState, ai_player: PlayerId) -> GameState {
+    let attackers: Vec<ObjectId> = state
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|&id| spends_pending_attacker(state, ai_player, id))
+        .collect();
+    let mut sim = state.clone();
+    for id in attackers {
+        if let Some(object) = sim.objects.get_mut(&id) {
+            object.tapped = true;
+        }
+    }
+    sim
+}
+
+/// CR 702.180a + CR 601.2h: whether the harmonize cost can be paid without
+/// tapping a creature that could still attack: either by declining the tap and
+/// paying the full cost, or by tapping a creature that can't attack this turn
+/// anyway and paying the reduced rest. Ready attackers are tapped in the copy
+/// checked, so neither path counts them as mana.
+fn harmonize_payable_without_spending_an_attacker(
+    state: &GameState,
+    ai_player: PlayerId,
+    pending_cast: &PendingCast,
+    eligible_creatures: &[ObjectId],
+) -> bool {
+    let source = pending_cast.object_id;
+    let sim = with_pending_attackers_tapped(state, ai_player);
+    if engine::game::casting::can_pay_cost_after_auto_tap(
+        &sim,
+        ai_player,
+        source,
+        &pending_cast.cost,
+    ) {
+        return true;
+    }
+    eligible_creatures
+        .iter()
+        .filter(|&&other| !spends_pending_attacker(state, ai_player, other))
+        .any(|&other| {
+            let Some(power) = sim.objects.get(&other).and_then(|o| o.power) else {
+                return false;
+            };
+            let reduced = engine::game::casting::reduce_harmonize_cost_for_creature_power(
+                &pending_cast.cost,
+                power.max(0) as u32,
+            );
+            let mut tapped = sim.clone();
+            if let Some(object) = tapped.objects.get_mut(&other) {
+                object.tapped = true;
+            }
+            engine::game::casting::can_pay_cost_after_auto_tap(&tapped, ai_player, source, &reduced)
+        })
+}
+
+/// CR 702.51a + CR 601.2h: whether the unpaid rest of a convoke spell's cost
+/// can be paid without tapping any creature that could still attack. The
+/// remainder already has the floating mana taken off, so the copy checked has
+/// an empty pool (the same mana is not counted twice) and its ready attackers
+/// tapped (they can't convoke or make mana). Creatures that can't attack may
+/// still convoke in it.
+fn convoke_remainder_payable_without_tapping(state: &GameState, ai_player: PlayerId) -> bool {
+    let Some(pending_cast) = state.pending_cast.as_deref() else {
+        return false;
+    };
+    let Some(remaining) = engine::game::casting::pending_cast_remaining_mana_cost(state, ai_player)
+    else {
+        return false;
+    };
+    let mut sim = with_pending_attackers_tapped(state, ai_player);
+    if let Some(player) = sim.players.iter_mut().find(|p| p.id == ai_player) {
+        player.mana_pool.clear();
+    }
+    engine::game::casting::can_pay_cost_after_auto_tap(
+        &sim,
+        ai_player,
+        pending_cast.object_id,
+        &remaining,
+    )
 }
 
 fn assess_pre_cast(ctx: &PolicyContext<'_>) -> GateDecision {

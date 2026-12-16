@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { dispatchAction } from "../../game/dispatch.ts";
-import { dispatchPassTurn } from "../../game/passTurnRequest.ts";
+import { usePassRun, type PassRunKind } from "../../game/passRun.ts";
 import { togglePriorityHold, usePriorityHold } from "../../game/priorityHold.ts";
 import { useCanActForWaitingState, usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useStateDisplay } from "../../hooks/useStateDisplay.ts";
@@ -13,6 +13,7 @@ import { ActionButton } from "../board/ActionButton.tsx";
 import type { CombatPrompt } from "./Combat.tsx";
 import { playLabel, playLiftedCard } from "./handPlay.ts";
 import { passLabel } from "./passLabel.ts";
+import { beginPassPress, cancelPassPress, endPassPress, HOLD_MS, usePassPress } from "./passPress.ts";
 import { priorityWindowKey, useTableStore } from "./tableStore.ts";
 
 /**
@@ -84,6 +85,12 @@ export function useFullControlPerTurn(): void {
   }, [turnKey]);
 }
 
+/** Starts a held pass from the menu, on the state on screen. */
+function startRun(kind: PassRunKind): void {
+  const state = useGameStore.getState().gameState;
+  if (state) usePassRun.getState().start(kind, state);
+}
+
 /** A click this soon after the main button changed what it does, or what it answers, is dropped. */
 export const BUTTON_SETTLE_MS = 400;
 
@@ -99,27 +106,99 @@ export const BUTTON_SETTLE_MS = 400;
  * store's `waitingFor` object, which every engine commit replaces, so two
  * identical priority windows in a row still count as two.
  */
-function MainButton({ text, kind, go, onClick, disabled, settling = false }: { text: string; kind: string; go: boolean; onClick?: () => void; disabled: boolean; settling?: boolean }) {
+/**
+ * What Enter presses: the main button while it shows a decision (attackers,
+ * blockers). `before` runs only when the press is taken (not settling, not
+ * disabled), just before it is sent. Returns whether it was taken.
+ */
+let confirmMain: ((before?: () => void) => boolean) | null = null;
+export function pressMainConfirm(before?: () => void): boolean {
+  return confirmMain?.(before) ?? false;
+}
+
+/**
+ * mtg-hillengine fork: a pass button (`pass`) can also be pressed and held,
+ * like Space: it fills over HOLD_MS, and a full hold starts a held pass
+ * instead of the click. A pointer press that began on a pass button clicks
+ * only if it ended as a tap on the window it began on: a press that became a
+ * held pass, or outlived its window (the button may now say "No attacks"),
+ * sends nothing. A decision button (`confirm`) is what Enter presses. The
+ * second click of a double-click never acts: after a cast or a pass the
+ * button already means something else.
+ */
+function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm = false, settling = false }: {
+  text: string;
+  /** What the button does now: a new kind (or a new prompt) restarts the settle. */
+  kind: string;
+  go: boolean;
+  /** Returns false when it did nothing. */
+  onClick?: () => void | boolean;
+  disabled: boolean;
+  pass?: boolean;
+  confirm?: boolean;
+  /** The button is waiting out a guard (drawn dimmed). */
+  settling?: boolean;
+}) {
   const prompt = useGameStore((s) => s.waitingFor);
+  const filling = usePassPress((s) => s.since != null) && pass;
   const changedAt = useRef(0);
+  // How the last pointer press ended, if it began on a pass button: the click that follows obeys it.
+  const pressEnded = useRef<"tap" | "dropped" | null>(null);
+  const pressedAsPass = useRef(false);
   useEffect(() => {
     changedAt.current = performance.now();
   }, [kind, prompt]);
+  const settled = () => performance.now() - changedAt.current >= BUTTON_SETTLE_MS;
+  const send = useRef<(before?: () => void) => boolean>(() => false);
+  // `before` (Shift+Enter's stop) runs only when the press acted: a play the
+  // card can't make sends nothing and arms nothing.
+  send.current = (before) => {
+    if (disabled || !settled() || !onClick) return false;
+    if (onClick() === false) return false;
+    before?.();
+    return true;
+  };
+  useEffect(() => {
+    if (!confirm) return;
+    const fire = (before?: () => void) => send.current(before);
+    confirmMain = fire;
+    return () => {
+      if (confirmMain === fire) confirmMain = null;
+    };
+  }, [confirm]);
   return (
     <button
       type="button"
-      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${settling ? " tt-settling" : ""}`}
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${filling ? " tt-filling" : ""}${settling ? " tt-settling" : ""}`}
       data-main-button=""
-      onClick={(event) => {
-        // The second click of a double-click never acts: after a cast or a
-        // pass the button already means something else.
-        if (event.detail > 1) return;
-        if (performance.now() - changedAt.current < BUTTON_SETTLE_MS) return;
-        onClick?.();
+      data-confirm={confirm ? "" : undefined}
+      style={filling ? ({ "--tt-hold-ms": `${HOLD_MS}ms` } as React.CSSProperties) : undefined}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        pressedAsPass.current = pass;
+        pressEnded.current = null;
+        if (pass && settled()) beginPassPress(e.shiftKey, "pointer");
+      }}
+      onPointerUp={() => {
+        if (pressedAsPass.current) pressEnded.current = endPassPress("pointer");
+      }}
+      onPointerLeave={() => cancelPassPress("pointer")}
+      onPointerCancel={() => cancelPassPress("pointer")}
+      // A long press on touch opens no context menu.
+      onContextMenu={pass ? (e) => e.preventDefault() : undefined}
+      onClick={(e) => {
+        if (e.detail > 1) return;
+        const ended = pressEnded.current;
+        const fromPassPress = pressedAsPass.current && e.detail > 0;
+        pressEnded.current = null;
+        pressedAsPass.current = false;
+        if (fromPassPress && ended !== "tap") return;
+        send.current();
       }}
       disabled={disabled || settling}
     >
-      {text}
+      {filling && <span className="tt-fill" aria-hidden />}
+      <span style={{ position: "relative" }}>{text}</span>
     </button>
   );
 }
@@ -150,12 +229,13 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const companion = useGameStore((s) => s.legalActions.some((a) => a.type === "CompanionToHand"));
   const outsideGamePlay = useGameStore((s) => s.legalActions.some((a) => a.type === "PlayFromOutsideGame"));
   const passWithheld = useGameStore(isPassWithheld);
-  const autoPassRefused = useGameStore((s) => s.gameState?.derived?.auto_pass_refusal != null);
   const cancelSeats = useGameStore((s) => s.viewerInteraction?.passTurnCancelSeats?.length ?? null);
   const actionPending = useMultiplayerStore((s) => s.actionPending);
   const fullControl = usePreferencesStore(holdsFullControl);
   const holdArmed = usePriorityHold((s) => s.armed || s.active != null);
   const holding = usePriorityHold((s) => s.active != null);
+  const run = usePassRun((s) => s.run?.kind ?? null);
+  const cancelRun = usePassRun((s) => s.cancel);
   const cancelHold = usePriorityHold((s) => s.cancel);
   const canAct = useCanActForWaitingState();
   const display = useStateDisplay();
@@ -178,9 +258,16 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const resolving = display.autoPass === "stackResolving";
   const canCancel = cancelSeats === null ? endingTurn || resolving : cancelSeats > 0 || resolving;
 
-  const pills: { text: string; off: () => void }[] = [];
+  const pills: { text: string; key?: string; off: () => void }[] = [];
   if (fullControl) pills.push({ text: "Full control this turn", off: () => setFullControl(false) });
   else if (holdArmed) pills.push({ text: holding ? "Holding priority" : "Stop at my next priority", off: cancelHold });
+  if (run) {
+    pills.push({
+      text: run === "stack" ? "Resolving the stack" : run === "turn" ? `Passing until ${opponentName} acts` : "Passing the turn",
+      key: "Esc",
+      off: cancelRun,
+    });
+  }
   if ((endingTurn || resolving) && canCancel) {
     pills.push({
       text: resolving ? "Resolving the stack" : "Passing to end of turn",
@@ -188,16 +275,17 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; kind: string; go: boolean; onClick?: () => void; settling?: boolean } | null = null;
+  let button: { text: string; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean; settling?: boolean } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
-    button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, onClick: () => { if (!actionPending) playLiftedCard(liftedId); } };
+    button = { text: liftedLabel, kind: `play:${liftedId}`, go: true, confirm: true, onClick: () => !actionPending && playLiftedCard(liftedId) };
   } else if (combat) {
     button = {
       text: combat.button.text,
       kind: `combat:${combat.kind}`,
       go: true,
+      confirm: true,
       settling: combat.button.settling,
       onClick: () => { if (!actionPending) combat.button.onClick(); },
     };
@@ -207,6 +295,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       text,
       kind: `pass:${text}:${priorityWindow}`,
       go: true,
+      pass: true,
       onClick: () => {
         if (!passWithheld && !actionPending) void dispatchAction({ type: "PassPriority" });
       },
@@ -231,10 +320,23 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       key: "F",
       onClick: () => setFullControl(!fullControl),
     },
-    ...(myPriority && !endingTurn && !autoPassRefused
-      ? [{ text: "Pass to end of turn", key: "Enter", onClick: () => void dispatchPassTurn() }]
+    // The held passes, for a mouse: the same runs as holding Space.
+    ...(myPriority && !passWithheld
+      ? [
+          {
+            text: stackLength > 0 ? "Resolve the stack" : `Pass until ${opponentName} acts`,
+            key: "Hold Space",
+            onClick: () => startRun(stackLength > 0 ? "stack" : "turn"),
+          },
+          {
+            text: `Pass the turn, even if ${opponentName} acts`,
+            key: "⇧ Hold Space",
+            onClick: () => startRun("always"),
+          },
+        ]
       : []),
-    { text: "Stops", key: "", onClick: () => setOpenPanel("stops") },
+    { text: "Stops", key: "S", onClick: () => setOpenPanel("stops") },
+    { text: "All keys", key: "?", onClick: () => setOpenPanel("keys") },
   ];
 
   return (
@@ -262,10 +364,10 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
             Put back
           </button>
         )}
-        {pills.map((p) => (
-          <button key={p.text} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
+        {pills.map((p, i) => (
+          <button key={`${i}:${p.text}`} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
             {p.text}
-            <span style={{ marginLeft: 8, opacity: 0.7 }}>×</span>
+            <span style={{ marginLeft: 8, opacity: 0.7 }}>{p.key ?? "×"}</span>
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -275,6 +377,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
               kind={button.kind}
               go={button.go}
               onClick={button.onClick}
+              pass={button.pass}
+              confirm={button.confirm}
               disabled={!button.go || actionPending}
               settling={button.settling}
             />

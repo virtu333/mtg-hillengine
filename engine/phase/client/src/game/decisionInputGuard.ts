@@ -1,3 +1,4 @@
+import { isPassPressPending } from "../components/teamtable/passPress.ts";
 import { useGameStore } from "../stores/gameStore";
 
 /**
@@ -59,7 +60,14 @@ export function installDecisionInputGuard(target: Window = window): () => void {
     const wasHeld = held.has(event.key);
     held.delete(event.key);
     // Space clicks on release: not when its press belonged to an earlier prompt.
-    if (wasHeld && (event.key === " " || event.key === "Spacebar") && !isTextEntry(event.target) && downOn !== currentPrompt()) {
+    // The team table's pass press answers on release itself, against the
+    // window it was pressed in (a new prompt object for the same window, from
+    // a state refresh, must not swallow it), and keeps the release from
+    // clicking anything.
+    if (
+      wasHeld && (event.key === " " || event.key === "Spacebar") && !isTextEntry(event.target)
+      && downOn !== currentPrompt() && !isPassPressPending()
+    ) {
       drop(event);
     }
   };

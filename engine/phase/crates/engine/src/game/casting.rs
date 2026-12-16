@@ -26179,7 +26179,7 @@ fn sole_indexed_or_static_exile_permission_verdict(
 /// CR 702.180a (issue #1550): Harmonize may tap up to one untapped creature
 /// its controller controls to reduce only the generic portion of the cost by
 /// that creature's power.
-fn reduce_harmonize_cost_for_creature_power(cost: &ManaCost, power: u32) -> ManaCost {
+pub fn reduce_harmonize_cost_for_creature_power(cost: &ManaCost, power: u32) -> ManaCost {
     match cost {
         ManaCost::Cost { shards, generic } => ManaCost::Cost {
             shards: shards.clone(),
