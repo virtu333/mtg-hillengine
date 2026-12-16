@@ -70,6 +70,9 @@ test.describe("the game log after leaving and coming back", () => {
 
       await leaveAndResume(guest.page);
       expect(await gameLog(guest.page)).toContain("Desperate Ritual");
+      // The saved log shows before the seat is back on the server; Ana acts
+      // once Ben's table has the server's state again (the spell on the stack).
+      await expect(guest.page.getByLabel("Stack")).toContainText("Desperate Ritual", { timeout: 30_000 });
 
       // Entries that arrive after the rejoin follow the earlier ones.
       await hostCasts(t, pyretic);
