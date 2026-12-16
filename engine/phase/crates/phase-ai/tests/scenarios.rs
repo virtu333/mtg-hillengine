@@ -3357,14 +3357,13 @@ fn convoke_taps_a_walled_creature_to_cast_a_second_spell() {
 /// 2/2s still have 4 damage to deal, so convoking with one of them is not free
 /// when lands pay for the spell: the bot pays with lands and attacks.
 ///
-/// Known gap: at the default search budgets the bot still convokes here. The
-/// tap is priced (see `tap_cost`'s unit tests), but the lookahead stops the
-/// convoke line at a shallower point than the pay-with-lands line, before the
-/// combat that shows what the tap cost, and that shallower leaf scores about
-/// eight points higher. With fifty times the node budget the same pricing
-/// picks the lands. Run it with `--ignored` after a search change.
+/// Two things used to make it convoke. A search line cut off by the node
+/// budget was scored by the static evaluator, several points above the rollout
+/// leaves of the other lines; and a line that tapped the attackers and passed
+/// the turn scored as if nothing was lost, because the evaluator charged a
+/// tapped attacker only until its turn ended. The evaluator now credits the
+/// coming attack instead, and every searched leaf uses the rollout's scale.
 #[test]
-#[ignore = "search depth: the convoke line is cut off before combat (see doc)"]
 fn one_wall_does_not_make_convoking_an_attacker_free() {
     for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
         let mut scenario = GameScenario::new();
