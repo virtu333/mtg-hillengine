@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { persistedGameStateView, type GameFormat, type LobbyGame, type MatchType } from "../../adapter/types.ts";
 import { ASSIST_LABEL, assistFromQuery, assistQueryValue } from "../../config/assist.ts";
+import { teamDecklists } from "../../config/decklists.ts";
 import { TEAM_FORMAT, teamDecksFeedId, teamFormat } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
@@ -302,6 +303,9 @@ function TeamStartFlow() {
   const matchType = readMatch(params.get("match"));
   // Rehearsal, practice or review: the host's pick holds for the whole match.
   const assist = assistFromQuery(params.get("assist"));
+  // Open or closed decklists: the host's pick, like table help. Closed lists mean
+  // "one of the team's decks", which only Standard has, so other formats are open.
+  const decklists = teamDecklists(format === TEAM_FORMAT ? params.get("lists") : null);
   const me = teamProfileName() ?? useMultiplayerStore.getState().displayName;
   // The workspace lobby: ?lobby=<id>&code=<CODE> opens that listed game under its code and waits;
   // ?join=<CODE> joins a teammate's listed game. Without either, the older look-then-host below.
@@ -380,8 +384,7 @@ function TeamStartFlow() {
 
   const playBot = useCallback(() => {
     // Closed lists mean "one of the team's decks", which only Standard has.
-    const lists = format === TEAM_FORMAT ? params.get("lists") : null;
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), lists, params.get("style"));
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), decklists.toLowerCase(), params.get("style"));
     // Bot and goldfish games stop where team matches do (MTGO-style fixed
     // stops), so practice feels like the real thing.
     const formatConfig = { ...FORMAT_DEFAULTS[format], fixed_stops: true };
@@ -390,11 +393,13 @@ function TeamStartFlow() {
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
+    // A goldfish has no list to show.
+    const listsParam = opponent === "goldfish" ? "" : `&lists=${decklists.toLowerCase()}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}${listsParam}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType, params, assist, format]);
+  }, [navigate, opponent, matchType, params, assist, format, decklists]);
 
   useEffect(() => {
     if (deckReady && botReady && opponent !== "teammate") playBot();
@@ -471,6 +476,7 @@ function TeamStartFlow() {
           matchType,
           loopDetection: { type: "Off" },
           assist,
+          decklists,
           aiSeats: [],
           startWhenFull: true,
           ranked: false,
@@ -486,7 +492,7 @@ function TeamStartFlow() {
     } finally {
       setBusy(false);
     }
-  }, [deckName, hostingServer, matchType, assist, me, lobbyCode, format]);
+  }, [deckName, hostingServer, matchType, assist, decklists, me, lobbyCode, format]);
 
   const join = useCallback((code: string, serverUrl: string) => {
     if (!deckName) return;

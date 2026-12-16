@@ -47,7 +47,7 @@ function startedAgo(iso: string): string {
 }
 /** Without focus decks, how many of the most played decks the Play sheet lists before "All decks". */
 const TOP_META = 6;
-const LISTS_TIP = "Open: your opponent knows which deck you're on. Closed: they don't, as at a tournament.";
+const LISTS_TIP = "Open: you each know the other's list and can look at it while sideboarding. Closed: you don't, as at a tournament.";
 const inviteLink = (id: string) => `${window.location.origin}${window.location.pathname}#/join/${id}`;
 
 function useLobbyPoll() {

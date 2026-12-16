@@ -103,13 +103,13 @@ export interface Table {
 export async function openTable(
   browser: Browser,
   server: RunningServer,
-  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; workspace?: FakeWorkspace },
+  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; workspace?: FakeWorkspace },
 ): Promise<Table> {
   const code = nextCode();
   const host = await ProtocolSeat.connect(server.url, "Ana");
   let guest: BrowserSeat | undefined;
   try {
-    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match });
+    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match, decklists: opts.decklists });
     guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace });
     await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3");
     await host.until("the game to start", () => host.state !== null);
@@ -166,9 +166,9 @@ export async function sandboxGame(
   browser: Browser,
   server: RunningServer,
   guestDeck: DeckList,
-  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; workspace?: FakeWorkspace } = {},
+  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; workspace?: FakeWorkspace } = {},
 ): Promise<Table> {
-  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, workspace: opts.workspace });
+  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, decklists: opts.decklists, workspace: opts.workspace });
   try {
     await choosePlayFirst(t, false);
     await keepBoth(t);

@@ -598,6 +598,9 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-head { display: flex; align-items: center; gap: 18px; padding: 18px 32px 10px; }
 .tt-sb-score { font-size: 20px; font-weight: 600; }
 .tt-sb-opp { font-size: 13px; color: var(--tt-text-2); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--tt-line); white-space: nowrap; }
+.tt-sb-theirs { font-size: 13px; color: var(--tt-text-2); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--tt-line); background: transparent; white-space: nowrap; }
+.tt-sb-theirs.on { color: #17181c; background: var(--tt-text); border-color: var(--tt-text); font-weight: 600; }
+.tt-sb-their { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tt-sb-opp.on { color: #17181c; background: #9bd3ae; border-color: #9bd3ae; font-weight: 600; }
 .tt-sb-top { display: flex; gap: 24px; padding: 6px 32px 12px; align-items: flex-start; }
 .tt-sb-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
