@@ -20,11 +20,14 @@ export interface TableHandRow {
   filed: boolean;
 }
 
-export type NoteStatus = "" | "saving" | "saved" | "failed";
+/** failed: tried again on a timer; refused: the workspace said no and won't change its mind; signin: signed out. */
+export type NoteStatus = "" | "saving" | "saved" | "failed" | "refused" | "signin";
+export type ReadState = "loading" | "failed" | "signin" | "ok";
 
 const SAVE_DELAY_MS = 800;
 const RETRY_MS = [3000, 10000, 30000];
 const READ_TIMEOUT_MS = 8000;
+const SAVE_TIMEOUT_MS = 10000;
 
 type Field = "note" | "later" | "dismissed";
 const FIELDS: Field[] = ["note", "later", "dismissed"];
@@ -53,7 +56,8 @@ interface Outbox {
 
 interface Listener {
   status: (s: NoteStatus) => void;
-  row: (r: TableHandRow) => void;
+  /** The row a save answered with, and when (on this page's clock) it was confirmed. */
+  row: (r: TableHandRow, at: number) => void;
 }
 
 /** Orders this page's saves and reads: a read asked after a save was confirmed already has it. */
@@ -123,14 +127,35 @@ function flush(o: Outbox, keepalive: boolean) {
   if (save) send(o, save, keepalive, true);
 }
 
-function put(body: Record<string, unknown>, keepalive: boolean) {
-  return fetch("/api/auth/opening-hands", {
+/** The save's failure status (0: no answer), or null and the row it answered with. */
+function put(body: Record<string, unknown>, keepalive: boolean): Promise<{ failure: number | null; row: TableHandRow | null }> {
+  const abort = new AbortController();
+  const request = fetch("/api/auth/opening-hands", {
     method: "PUT",
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
     keepalive,
+    signal: abort.signal,
+  }).then(async (r) => {
+    if (!r.ok) return { failure: r.status, row: null };
+    const row = (await r.json().catch(() => null)) as TableHandRow | null;
+    return { failure: null, row };
   });
+  // A save that never answers must not hold up the saves after it: it counts as failed.
+  return within(request, SAVE_TIMEOUT_MS, abort).catch(() => ({ failure: 0, row: null }));
+}
+
+/** `request`, or a rejection after `ms` (aborting it). */
+function within<T>(request: Promise<T>, ms: number, abort: AbortController): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(new Error("timed out"));
+    }, ms);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }
 
 /** A refusal other than a sign-out, a timeout or a busy server: trying again won't change it. */
@@ -142,59 +167,50 @@ const refuses = (status: number) => status >= 400 && status < 500 && status !== 
  */
 function send(o: Outbox, save: { body: Record<string, unknown>; versions: Partial<Record<Field, number>> }, keepalive: boolean, counts: boolean) {
   o.inFlight += 1;
-  void put(save.body, keepalive)
-    .then(
-      async (r): Promise<{ failure: number | null; row: TableHandRow | null }> => {
-        if (!r.ok) return { failure: r.status, row: null };
-        const row = (await r.json().catch(() => null)) as TableHandRow | null;
-        return { failure: null, row };
-      },
-      () => ({ failure: 0, row: null }),
-    )
-    .then(({ failure, row }) => {
-      o.inFlight -= 1;
-      if (counts && failure === null) {
-        o.failures = 0;
-        o.failure = null;
-        const at = ++clock;
+  void put(save.body, keepalive).then(({ failure, row }) => {
+    o.inFlight -= 1;
+    if (counts && failure === null) {
+      o.failures = 0;
+      o.failure = null;
+      const at = ++clock;
+      for (const f of FIELDS) {
+        const w = o.fields[f];
+        const v = save.versions[f];
+        if (w && v !== undefined && v > w.saved) {
+          w.saved = v;
+          w.savedAt = at;
+        }
+      }
+      if (row && typeof row === "object") for (const l of listeners.get(idOf(o.key, o.game)) ?? []) l.row(row, at);
+    } else if (counts && failure !== null) {
+      if (refuses(failure)) {
+        // Trying again won't help, and the refused text mustn't hold up later saves.
         for (const f of FIELDS) {
           const w = o.fields[f];
           const v = save.versions[f];
-          if (w && v !== undefined && v > w.saved) {
-            w.saved = v;
-            w.savedAt = at;
-          }
+          if (w && v !== undefined && v > w.saved) w.saved = v;
         }
-        if (row && typeof row === "object") for (const l of listeners.get(idOf(o.key, o.game)) ?? []) l.row(row);
-      } else if (counts && failure !== null) {
-        if (refuses(failure)) {
-          // Trying again won't help, and the refused text mustn't hold up later saves.
-          for (const f of FIELDS) {
-            const w = o.fields[f];
-            const v = save.versions[f];
-            if (w && v !== undefined && v > w.saved) w.saved = v;
-          }
-        }
-        o.failure = failure;
       }
-      if (o.inFlight > 0) return;
-      const failed = o.failure;
-      o.failure = null;
-      if (failed !== null && refuses(failed)) {
-        report(o, "failed");
-        if (unsent(o)) flush(o, false);
-      } else if (failed !== null) {
-        retryLater(o);
-      } else if (unsent(o)) {
-        flush(o, false); // written while this save was out
-      } else {
-        report(o, "saved");
-      }
-    });
+      o.failure = failure;
+    }
+    if (o.inFlight > 0) return;
+    const failed = o.failure;
+    o.failure = null;
+    if (failed !== null && refuses(failed)) {
+      report(o, "refused");
+      if (unsent(o)) flush(o, false);
+    } else if (failed !== null) {
+      retryLater(o, failed);
+    } else if (unsent(o)) {
+      flush(o, false); // written while this save was out
+    } else {
+      report(o, "saved");
+    }
+  });
 }
 
-function retryLater(o: Outbox) {
-  report(o, "failed");
+function retryLater(o: Outbox, status: number) {
+  report(o, status === 401 ? "signin" : "failed");
   const wait = RETRY_MS[Math.min(o.failures, RETRY_MS.length - 1)];
   o.failures += 1;
   clearTimeout(o.timer);
@@ -228,6 +244,14 @@ function listenForHide() {
   document.addEventListener("visibilitychange", onHide);
 }
 
+class SignedOut extends Error {}
+
+/** What a newly opened box shows: a past failure with nothing left to send is old news. */
+function openingStatus(o: Outbox | undefined): NoteStatus {
+  if (!o) return "";
+  return unsent(o) || o.inFlight > 0 || o.status === "saved" ? o.status : "";
+}
+
 /**
  * This player's mulligan note for one game. `row` is what the workspace holds for the game,
  * including the hand once it was sent; `readOk` is false until it was read, and the note takes
@@ -236,13 +260,15 @@ function listenForHide() {
 export function useMulliganNote(key: string, game: number) {
   const id = idOf(key, game);
   const [row, setRow] = useState<TableHandRow | null>(null);
-  const [readOk, setReadOk] = useState(false);
+  /** When the row shown came from a save's answer (on this page's clock); 0 if from a read. */
+  const rowAt = useRef(0);
+  const [readState, setReadState] = useState<ReadState>("loading");
   const read = useRef(false);
   const [note, setNote] = useState(() => {
     const v = outboxes.get(id)?.fields.note?.value;
     return typeof v === "string" ? v : "";
   });
-  const [status, setStatus] = useState<NoteStatus>(() => outboxes.get(id)?.status ?? "");
+  const [status, setStatus] = useState<NoteStatus>(() => openingStatus(outboxes.get(id)));
 
   // Read what the workspace holds for this game, trying again while it fails.
   useEffect(() => {
@@ -251,7 +277,7 @@ export function useMulliganNote(key: string, game: number) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let abort: AbortController | undefined;
     read.current = false;
-    setReadOk(false);
+    setReadState("loading");
     const load = () => {
       abort = new AbortController();
       const askedAt = ++clock;
@@ -262,6 +288,7 @@ export function useMulliganNote(key: string, game: number) {
         signal: abort.signal,
       })
         .then((r) => {
+          if (r.status === 401) throw new SignedOut();
           if (!r.ok) throw new Error(`opening hands read ${r.status}`);
           return r.json() as Promise<unknown>;
         })
@@ -269,17 +296,19 @@ export function useMulliganNote(key: string, game: number) {
           if (!Array.isArray(rows)) throw new Error("opening hands read: not a list");
           if (!live) return;
           const saved = (rows as TableHandRow[]).find((r) => r.game === game) ?? null;
-          setRow(saved);
+          // A save answered after this read was asked holds a newer row (Later, Dismiss).
+          if (rowAt.current <= askedAt) setRow(saved);
           // This page's note while it is unsent or was confirmed after this read was asked
           // (the read can be older); else the saved one.
           const w = outboxes.get(id)?.fields.note;
           const mine = w && (w.version > w.saved || w.savedAt > askedAt) ? (w.value as string) : null;
           setNote(mine ?? saved?.note ?? (typeof w?.value === "string" ? w.value : ""));
           read.current = true;
-          setReadOk(true);
+          setReadState("ok");
         })
-        .catch(() => {
+        .catch((err: unknown) => {
           if (!live) return;
+          setReadState(err instanceof SignedOut ? "signin" : "failed");
           retry = setTimeout(load, RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]);
           attempt += 1;
         })
@@ -294,12 +323,18 @@ export function useMulliganNote(key: string, game: number) {
   }, [key, game, id]);
 
   useEffect(() => {
-    const l: Listener = { status: setStatus, row: setRow };
+    const l: Listener = {
+      status: setStatus,
+      row: (r, at) => {
+        rowAt.current = at;
+        setRow(r);
+      },
+    };
     let set = listeners.get(id);
     if (!set) listeners.set(id, (set = new Set()));
     set.add(l);
     // A save answered before this box listened reported to no box.
-    setStatus(outboxes.get(id)?.status ?? "");
+    setStatus(openingStatus(outboxes.get(id)));
     const o = outboxes.get(id);
     if (o && unsent(o)) flush(o, false);
     return () => {
@@ -323,5 +358,5 @@ export function useMulliganNote(key: string, game: number) {
     const o = outboxFor(key, game);
     for (const f of ["later", "dismissed"] as const) if (flags[f] !== undefined) change(o, f, flags[f], 0);
   };
-  return { row, readOk, note, write, status, mark };
+  return { row, readOk: readState === "ok", readState, note, write, status, mark };
 }

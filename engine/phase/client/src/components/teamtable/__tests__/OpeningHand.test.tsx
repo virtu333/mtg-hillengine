@@ -402,7 +402,10 @@ describe("mulligan note saves", () => {
   let server: Record<string, unknown>;
   let reads: number;
   let readFails: number;
+  /** Reads held until the test lets them go (each answers with the server as it is then). */
+  let held: (() => void)[] | null;
   beforeEach(() => {
+    held = null;
     vi.useFakeTimers();
     forgetMulliganNotes();
     useMultiplayerStore.setState({ activePlayerId: 0 });
@@ -418,6 +421,11 @@ describe("mulligan note saves", () => {
         if (init?.method !== "PUT") {
           reads += 1;
           if (reads <= readFails) return Promise.resolve(new Response("{}", { status: 502 }));
+          if (held) {
+            // The read is served now; its answer arrives when the test lets it go.
+            const rows = JSON.stringify([server]);
+            return new Promise<Response>((resolve) => held!.push(() => resolve(new Response(rows, { status: 200 }))));
+          }
           return Promise.resolve(new Response(JSON.stringify([server]), { status: 200 }));
         }
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -508,7 +516,7 @@ describe("mulligan note saves", () => {
     await type("ship it");
     puts[0].answer(502);
     await settle();
-    expect(screen.getByText("Couldn't save. Try again.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't save. Trying again.")).toBeInTheDocument();
     await settle(3000);
     expect(puts.map((p) => p.body.note)).toEqual(["ship it", "ship it"]);
     puts[1].answer();
@@ -526,13 +534,72 @@ describe("mulligan note saves", () => {
       ["one", false],
       ["one two", true],
     ]);
-    // The workspace answers the copy first, then the older save, which overwrites it.
+    // The workspace answers the copy first: the older save is still out, so nothing goes yet.
     puts[1].answer();
+    await settle();
+    expect(puts).toHaveLength(2);
+    // Then the older save, which overwrites the copy: the latest goes again.
     puts[0].answer();
     await settle();
     expect(puts.map((p) => p.body.note)).toEqual(["one", "one two", "one two"]);
     puts[2].answer();
     await settle();
     expect(server.note).toBe("one two");
+  });
+
+  // Fresh review 2026-12-16: a save that never answered held up every later save, at "Saving…".
+  it("gives up on a save that never answers and tries again", async () => {
+    await open();
+    await type("one");
+    await type("one two");
+    expect(puts).toHaveLength(1);
+    await settle(10000);
+    expect(screen.getByText("Couldn't save. Trying again.")).toBeInTheDocument();
+    await settle(3000);
+    expect(puts.map((p) => p.body.note)).toEqual(["one", "one two"]);
+    puts[1].answer();
+    await settle();
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  // Fresh review 2026-12-16: a read served before Later was saved answered after it and
+  // brought the Later and Dismiss buttons back.
+  it("keeps Later shown when an older read answers after the save", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n)] };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    await settle();
+    cleanup();
+    held = [];
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    puts[0].answer();
+    await settle();
+    expect(screen.getByText("On the deck's Hands tab for later")).toBeInTheDocument();
+    held.forEach((go) => go());
+    await settle();
+    expect(screen.getByText("On the deck's Hands tab for later")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
+  });
+
+  // Fresh review 2026-12-16: the after-game box could show (from a save's answer) before its
+  // read landed, and dropped what was typed without a sign.
+  it("keeps the after-game box read-only until its read lands", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n)], note: "abc" };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    await type("abcd");
+    cleanup();
+    held = [];
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    puts[0].answer();
+    await settle();
+    expect(box()).toHaveAttribute("readonly");
+    held.forEach((go) => go());
+    await settle();
+    expect(box()).not.toHaveAttribute("readonly");
+    expect(box()).toHaveValue("abcd");
   });
 });

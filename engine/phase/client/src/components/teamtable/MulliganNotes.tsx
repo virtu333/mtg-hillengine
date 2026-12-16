@@ -2,11 +2,25 @@ import { useState } from "react";
 
 import { useGameStore } from "../../stores/gameStore.ts";
 import { NameCard } from "./read/NameCard.tsx";
-import { useMulliganNote } from "./mulliganNote.ts";
+import { type NoteStatus, type ReadState, useMulliganNote } from "./mulliganNote.ts";
 import { MAX_FILED_GAME, useOpeningKey } from "./openingHand.ts";
 
-const statusText = (s: string) =>
-  s === "saving" ? "Saving…" : s === "saved" ? "Saved to the workspace" : s === "failed" ? "Couldn't save. Try again." : "";
+const STATUS_TEXT: Record<NoteStatus, string> = {
+  "": "",
+  saving: "Saving…",
+  saved: "Saved to the workspace",
+  failed: "Couldn't save. Trying again.",
+  refused: "Couldn't save this note.",
+  signin: "Sign in to the workspace to save.",
+};
+const statusText = (s: NoteStatus) => STATUS_TEXT[s];
+const bad = (s: NoteStatus) => s === "failed" || s === "refused" || s === "signin";
+const READ_TEXT: Record<ReadState, string> = {
+  loading: "Loading…",
+  failed: "Couldn't load your saved note. Trying again.",
+  signin: "Sign in to the workspace to see your note.",
+  ok: "",
+};
 
 /**
  * On the keep-or-mulligan prompt: a quiet way to write down why, while the decision is fresh.
@@ -28,7 +42,7 @@ export function MulliganNoteField() {
 }
 
 function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game: number; autoFocus?: boolean }) {
-  const { note, write, status, readOk } = useMulliganNote(matchKey, game);
+  const { note, write, status, readOk, readState } = useMulliganNote(matchKey, game);
   return (
     <div className="tt-notes tt-mull-box">
       <label>
@@ -40,11 +54,11 @@ function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game
           autoFocus={autoFocus}
           // Until the saved note is read, typing could replace it unseen.
           readOnly={!readOk}
-          placeholder={readOk ? "Why you'd keep or mulligan this" : "Loading…"}
+          placeholder={readOk ? "Why you'd keep or mulligan this" : READ_TEXT[readState]}
           onChange={(e) => write(e.target.value)}
         />
       </label>
-      <span className={`tt-notes-status${status === "failed" ? " bad" : ""}`} aria-live="polite">{statusText(status)}</span>
+      <span className={`tt-notes-status${bad(status) ? " bad" : ""}`} aria-live="polite">{statusText(status)}</span>
     </div>
   );
 }
@@ -54,8 +68,7 @@ function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game
  * later (the hand is marked on the deck's Hands tab), or dismiss the prompt for this game.
  */
 export function MulliganNotes({ matchKey, game }: { matchKey: string; game: number }) {
-  const { row, note, write, status, mark } = useMulliganNote(matchKey, game);
-  // Shown only once the saved row is read, so the box below never covers a note unseen.
+  const { row, note, write, status, mark, readOk } = useMulliganNote(matchKey, game);
   const [writing, setWriting] = useState(false);
   if (game > MAX_FILED_GAME || !row || row.dismissed || (!row.seen.length && !row.note)) return null;
 
@@ -97,10 +110,12 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
             value={note}
             autoFocus={writing}
             id={`tt-mull-note-${game}`}
+            // A save's answer can show the row before the read lands: until then, no typing.
+            readOnly={!readOk}
             placeholder="Why you kept or mulliganed, what you'd do next time"
             onChange={(e) => write(e.target.value)}
           />
-          <span className={`tt-notes-status${status === "failed" ? " bad" : ""}`} aria-live="polite">{statusText(status)}</span>
+          <span className={`tt-notes-status${bad(status) ? " bad" : ""}`} aria-live="polite">{statusText(status)}</span>
         </div>
       ) : row.later ? (
         <div className="tt-mull-actions">
@@ -120,7 +135,7 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
           <button type="button" className="tt-link" onClick={() => mark({ dismissed: true })}>
             Dismiss
           </button>
-          {status === "failed" && <span className="tt-notes-status bad">Couldn't save. Try again.</span>}
+          {bad(status) && <span className="tt-notes-status bad">{statusText(status)}</span>}
         </div>
       )}
     </div>
