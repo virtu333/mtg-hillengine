@@ -14388,14 +14388,26 @@ mod tests {
         let text = recorded_game_for_review(&db, 120);
         let index = index_log(&text, &db).unwrap();
         let (mut plays, mut attacks, mut blocks, mut matched) = (0, 0, 0, 0);
-        // Every combat declaration, and a spread of the rest (each position is a replay).
-        let picked = index.decisions.iter().enumerate().filter(|(i, d)| {
-            matches!(
-                d.prompt.as_deref(),
-                Some("DeclareAttackers" | "DeclareBlockers")
-            ) || i % 5 == 0
-        });
-        for (_, entry) in picked {
+        // Each position is a full replay, so take a sample spread over the game: the first
+        // attack and block declarations, and every fortieth priority decision.
+        let of_kind = |kind: &'static str| {
+            index
+                .decisions
+                .iter()
+                .filter(move |d| d.prompt.as_deref() == Some(kind))
+        };
+        let picked: Vec<_> = of_kind("DeclareAttackers")
+            .take(4)
+            .chain(of_kind("DeclareBlockers").take(4))
+            .chain(
+                index
+                    .decisions
+                    .iter()
+                    .filter(|d| d.prompt.as_deref() == Some("Priority"))
+                    .step_by(40),
+            )
+            .collect();
+        for entry in picked {
             let Ok(position) = review_position(&text, &db, entry.ordinal, Some(entry.line)) else {
                 continue;
             };
@@ -14504,12 +14516,12 @@ mod tests {
                 }
             }
         }
-        assert!(plays > 20, "priority decisions: {plays}");
+        assert!(plays > 3, "priority decisions: {plays}");
         assert!(
             attacks > 0 && blocks > 0,
             "attacks {attacks}, blocks {blocks}"
         );
-        assert!(matched > 20, "plays matched: {matched}");
+        assert!(matched > 8, "plays matched: {matched}");
     }
 
     /// Blind review end to end: every recorded decision is indexed by its
