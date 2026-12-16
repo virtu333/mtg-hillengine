@@ -22,8 +22,21 @@ export interface SeatView {
   you: SideView; opponent: SideView; stack: StackView[];
 }
 export interface HistoryLine { turn: number; phase: string; text: string }
-export interface ReviewPrompt { v: number; board: SeatView; history: HistoryLine[]; history_partial?: boolean }
-export interface ReviewReveal { played: HistoryLine[]; continuation: HistoryLine[]; game_result?: 'won' | 'lost' | 'draw'; match_result?: 'won' | 'lost' }
+/**
+ * The plays a reviewer picks from, as the engine offered them to the seat. Two answers are the
+ * same play when their keys are equal. Attack keys are `attack:` plus the chosen refs in the
+ * listed order; block keys are `block:` plus `blocker>attacker` pairs in the listed order.
+ */
+export type ReviewChoices =
+  | { kind: 'plays'; plays: { key: string; label: string }[] }
+  | { kind: 'attack'; attackers: string[] }
+  | { kind: 'block'; blockers: { r: string; attackers: string[] }[] };
+export interface ReviewPrompt { v: number; board: SeatView; history: HistoryLine[]; history_partial?: boolean; choices?: ReviewChoices }
+export interface ReviewReveal {
+  played: HistoryLine[]; continuation: HistoryLine[]; game_result?: 'won' | 'lost' | 'draw'; match_result?: 'won' | 'lost';
+  /** The key of the play that was made, when it was one of the choices. */
+  play?: string;
+}
 
 /** One decision in a log, as the curator picks from them (phase-server /review/index). */
 export interface IndexEntry {
@@ -52,9 +65,15 @@ export interface Review {
   createdBy?: string;
   createdAt: string;
   resolution?: { outcome: Outcome; note: string; owner?: string; questionId?: string; by?: string; at: string };
+  /** Put in teammates' queues by the ranking, with why it was picked. */
+  auto?: { reasons: string[]; score?: number; assigned?: Record<string, string> };
+  /** The Question opened when blind answers split. */
+  splitQuestionId?: string;
 }
 
-export interface Answer { line: string; why: string; confidence: Confidence; at: string }
+/** `play` is a choice key, or OTHER_PLAY for something not listed; absent on prompts without choices. */
+export interface Answer { line: string; why: string; confidence: Confidence; at: string; play?: string }
+export const OTHER_PLAY = 'other';
 export interface ReviewAnswer {
   /** `${reviewId}:${playerId}` */
   id: string;
@@ -82,3 +101,75 @@ export const kindLabel = (k: string) => k.replace(/([a-z])([A-Z])/g, '$1 $2').re
 export const reviewTitle = (p: ReviewPrompt) => `Game ${p.board.game} · Turn ${p.board.turn} · ${phaseLabel(p.board.phase)}`;
 
 export const DEFAULT_QUESTION = 'What would you do here, and what are you playing around?';
+
+// ---------- plays ----------
+
+const refNames = (b: SeatView) => {
+  const m = new Map<string, string>();
+  for (const side of [b.you, b.opponent]) for (const p of side.battlefield) if (p.name) m.set(p.r, p.name);
+  return m;
+};
+
+/**
+ * The canonical key for a picked play, or undefined when it is not one of the choices. Attack and
+ * block picks may come in any order; the key lists them in the prompt's order.
+ */
+export function canonicalPlay(choices: ReviewChoices, key: string): string | undefined {
+  if (key === OTHER_PLAY) return key;
+  if (choices.kind === 'plays') return choices.plays.some((p) => p.key === key) ? key : undefined;
+  const [kind, rest] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  const parts = rest ? rest.split(',') : [];
+  if (new Set(parts).size !== parts.length) return undefined;
+  if (choices.kind === 'attack') {
+    if (kind !== 'attack' || !parts.every((r) => choices.attackers.includes(r))) return undefined;
+    return `attack:${choices.attackers.filter((r) => parts.includes(r)).join(',')}`;
+  }
+  if (kind !== 'block') return undefined;
+  const pairs = parts.map((x) => x.split('>'));
+  if (!pairs.every(([b, a]) => choices.blockers.some((o) => o.r === b && o.attackers.includes(a)))) return undefined;
+  // One blocker blocks one attacker here; a blocker that may block several lists them all.
+  const ordered: string[] = [];
+  for (const o of choices.blockers) for (const a of o.attackers) if (parts.includes(`${o.r}>${a}`)) ordered.push(`${o.r}>${a}`);
+  return `block:${ordered.join(',')}`;
+}
+
+/** Words for a play key on this board: "Cast Shock", "Attack with Grizzly Bears", "No blocks". */
+export function playLabel(prompt: ReviewPrompt, key: string): string {
+  if (key === OTHER_PLAY) return 'Something else';
+  const c = prompt.choices;
+  if (c?.kind === 'plays') return c.plays.find((p) => p.key === key)?.label ?? key;
+  const names = refNames(prompt.board);
+  const name = (r: string) => names.get(r) ?? 'a creature';
+  const rest = key.slice(key.indexOf(':') + 1);
+  const parts = rest ? rest.split(',') : [];
+  if (key.startsWith('attack:')) return parts.length ? `Attack with ${parts.map(name).join(', ')}` : 'No attack';
+  if (key.startsWith('block:')) {
+    if (!parts.length) return 'No blocks';
+    return parts.map((x) => { const [b, a] = x.split('>'); return `${name(b)} blocks ${name(a)}`; }).join(', ');
+  }
+  return key;
+}
+
+export interface SpreadRow { key: string; label: string; count: number; players: string[]; played: boolean }
+
+/** How the blind first answers split over plays, most picked first. "Something else" is listed but never counts as agreement. */
+export function playSpread(prompt: ReviewPrompt, played: string | undefined, answers: { player: string; play?: string }[]): SpreadRow[] {
+  const rows = new Map<string, SpreadRow>();
+  for (const a of answers) {
+    if (!a.play) continue;
+    const row = rows.get(a.play) ?? { key: a.play, label: playLabel(prompt, a.play), count: 0, players: [], played: a.play === played };
+    row.count++; row.players.push(a.player);
+    rows.set(a.play, row);
+  }
+  return [...rows.values()].sort((x, y) => y.count - x.count || Number(x.key === OTHER_PLAY) - Number(y.key === OTHER_PLAY));
+}
+
+/** Enough blind answers to judge, and how many picked the most common listed play. */
+export const AGREEMENT = { minAnswers: 4, minSame: 3 } as const;
+export type Agreement = 'open' | 'agreed' | 'split';
+export function agreement(spread: SpreadRow[]): Agreement {
+  const counted = spread.reduce((n, r) => n + r.count, 0);
+  if (counted < AGREEMENT.minAnswers) return 'open';
+  const top = spread.find((r) => r.key !== OTHER_PLAY)?.count ?? 0;
+  return top >= AGREEMENT.minSame ? 'agreed' : 'split';
+}

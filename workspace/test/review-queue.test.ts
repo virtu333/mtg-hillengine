@@ -1,0 +1,209 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../server/app.ts';
+import { rankDecisions } from '../server/reviewQueue.ts';
+import { Store } from '../server/store.ts';
+import type { IndexEntry } from '../shared/review.ts';
+import { cards } from './fixtures.ts';
+
+type App = ReturnType<typeof createApp>;
+
+function browser(app: App, host = 'ws.test') {
+  const jar = new Map<string, string>();
+  const req = async (method: string, p: string, body?: unknown) => {
+    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+    const res = await app.request(`http://${host}${p}`, {
+      method,
+      headers: { host, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    for (const sc of res.headers.getSetCookie()) {
+      const [kv] = sc.split(';');
+      const [k, v] = kv.split('=');
+      if (/max-age=0/i.test(sc) || v === '') jar.delete(k); else jar.set(k, v);
+    }
+    const text = await res.text();
+    let json: any; try { json = JSON.parse(text); } catch { json = text; }
+    return { status: res.status, json };
+  };
+  return { req };
+}
+
+// A declare-attackers spot (seat 0) and a priority spot, as the Phase server returns them.
+const board = (decision: string) => ({
+  game: 1, turn: 5, phase: decision === 'Priority' ? 'PreCombatMain' : 'DeclareAttackers', your_turn: true, decision,
+  you: { life: 12, library: 30, hand_count: 2, hand: [{ r: 'o1', name: 'Shock' }, { r: 'o2', name: 'Mountain' }], graveyard: [], exile: [], battlefield: [
+    { r: 'o3', name: 'Grizzly Bears', types: ['creature'], power: 2, toughness: 2 },
+    { r: 'o4', name: 'Raging Goblin', types: ['creature'], power: 1, toughness: 1 },
+  ] },
+  opponent: { life: 9, library: 30, hand_count: 3, hand: [], graveyard: [], exile: [], battlefield: [{ r: 'o5', name: 'Llanowar Elves', types: ['creature'], power: 1, toughness: 1 }] },
+  stack: [],
+});
+const attackSpot = {
+  ordinal: 7, line: 12, seat: 0,
+  prompt: { v: 2, board: board('DeclareAttackers'), history: [], choices: { kind: 'attack', attackers: ['o3', 'o4'] } },
+  reveal: { played: [{ turn: 5, phase: 'DeclareAttackers', text: 'You attack with Grizzly Bears' }], continuation: [], game_result: 'lost', play: 'attack:o3' },
+};
+const playSpot = {
+  ordinal: 3, line: 6, seat: 0,
+  prompt: { v: 2, board: board('Priority'), history: [], choices: { kind: 'plays', plays: [{ key: 'cast:Shock', label: 'Cast Shock' }, { key: 'land:Mountain', label: 'Play Mountain' }, { key: 'pass', label: 'Pass' }] } },
+  reveal: { played: [{ turn: 5, phase: 'PreCombatMain', text: 'You cast Shock' }], continuation: [], play: 'cast:Shock' },
+};
+
+const decision = (o: Partial<IndexEntry> & { ordinal: number }): IndexEntry =>
+  ({ line: o.ordinal + 2, actor: 0, game: 1, turn: 1, phase: 'PreCombatMain', prompt: 'Priority', label: 'x', verified: true, ms: 2000, ...o });
+
+let app: App;
+let store: Store;
+let positions: number;
+const TEAM = 'team-secret';
+
+beforeEach(() => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'review-queue-'));
+  store = new Store(':memory:');
+  positions = 0;
+  const fakePhase = (async (url: string) => {
+    if (url.includes('/review/index')) {
+      // Ordinal 7 is a long think; 3 was redone after a takeback of 2; 9 is quick and plain.
+      return Response.json({ build: 'abc', decisions: [
+        decision({ ordinal: 2, turn: 3, taken_back: true }),
+        decision({ ordinal: 3, turn: 3 }),
+        decision({ ordinal: 7, turn: 5, prompt: 'DeclareAttackers', ms: 60_000 }),
+        decision({ ordinal: 9, turn: 6 }),
+      ] });
+    }
+    positions++;
+    return Response.json(url.includes('ordinal=7') ? attackSpot : playSpot);
+  }) as unknown as typeof fetch;
+  app = createApp({ store, cards, teamPassword: TEAM, auth: { adminToken: 'admin-token' }, decisionsDir: dir, phase: { url: 'http://phase.internal', token: TEAM, fetch: fakePhase, queue: { perDay: 2 } } });
+});
+
+async function signup(name: string) {
+  const b = browser(app);
+  const r = await b.req('POST', '/api/auth/signup', { name, password: 'long enough', invite: TEAM });
+  expect(r.status).toBe(201);
+  return b;
+}
+
+async function recordedMatch(recordId: string, aPlayer: string, bPlayer: string) {
+  const res = await app.request(`/api/ingest/decisions?recordId=${recordId}`, { method: 'POST', headers: { authorization: `Bearer ${TEAM}` }, body: new Uint8Array(gzipSync('{"t":"start"}\n')) });
+  expect(res.status).toBe(201);
+  store.put('matches', { id: `m-${recordId}`, sessionId: 's1', aVersionId: 'v1', aPlayer, bPlayer, games: [{ number: 1, aOnPlay: true, winner: 'b', lossReason: 'flood' }], complete: true, source: 'engine', engine: { name: 'phase-rs', version: '1', recordId }, notes: '', tags: [] });
+}
+
+describe('review answers as plays', () => {
+  it('counts picked plays, keeps the players of the match out of the count, and files a split once', async () => {
+    const dave = await signup('Dave'); // admin
+    const team = await Promise.all(['Ana', 'Ben', 'Cal', 'Dee', 'Eve'].map(signup));
+    const sam = await signup('Sam'); // played the match
+    await recordedMatch('R-1', 'Sam', 'Tom');
+    const made = await dave.req('POST', '/api/reviews', { recordId: 'R-1', ordinal: 7, line: 12 });
+    expect(made.status).toBe(201);
+    const id = made.json.id;
+
+    // The blind view carries the choices but not the play made.
+    const [ana, ben, cal, dee, eve] = team;
+    const blind = await ana.req('GET', `/api/reviews/${id}`);
+    expect(blind.json.prompt.choices).toEqual({ kind: 'attack', attackers: ['o3', 'o4'] });
+    expect(JSON.stringify(blind.json)).not.toContain('attack:o3');
+    expect(blind.json.spread).toBeUndefined();
+
+    // A pick is required, and must be one of the choices; order of attackers doesn't matter.
+    expect((await ana.req('POST', `/api/reviews/${id}/answer`, { line: 'Swing', confidence: 'low' })).status).toBe(400);
+    expect((await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o5', confidence: 'low' })).status).toBe(400);
+    expect((await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3,o3', confidence: 'low' })).status).toBe(400);
+    const a1 = await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o4,o3', confidence: 'high' });
+    expect(a1.status).toBe(200);
+    expect(a1.json.mine.first.play).toBe('attack:o3,o4');
+    expect(a1.json.spread).toEqual([{ key: 'attack:o3,o4', label: 'Attack with Grizzly Bears, Raging Goblin', count: 1, players: ['Ana'], played: false }]);
+    expect(a1.json.agreement).toBe('open');
+
+    // The match's own player answers, but isn't blind, so isn't counted.
+    await sam.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'high' });
+    await ben.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'medium' });
+    await cal.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:', confidence: 'medium' });
+    let view = await cal.req('GET', `/api/reviews/${id}`);
+    expect(view.json.spread.map((r: any) => [r.label, r.count, r.played])).toEqual([
+      ['Attack with Grizzly Bears, Raging Goblin', 1, false], ['Attack with Grizzly Bears', 1, true], ['No attack', 1, false],
+    ]);
+    expect(store.all('questions')).toHaveLength(0);
+
+    // The fourth blind answer makes it a split (no play has three): one Question, linked.
+    const d = await dee.req('POST', `/api/reviews/${id}/answer`, { play: 'other', line: 'Shock first', confidence: 'low' });
+    expect(d.json.agreement).toBe('split');
+    const qs = store.all<any>('questions');
+    expect(qs).toHaveLength(1);
+    expect(qs[0].decision).toBe(`#/review/${id}`);
+    expect(d.json.splitQuestionId).toBe(qs[0].id);
+    // A later answer or a change of mind doesn't open another.
+    await eve.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'low' });
+    await dee.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3', confidence: 'low' });
+    expect(store.all('questions')).toHaveLength(1);
+    view = await eve.req('GET', `/api/reviews/${id}`);
+    expect(view.json.spread[0]).toMatchObject({ key: 'attack:o3', count: 2, played: true });
+  });
+});
+
+describe('the daily queue', () => {
+  it('hands each teammate two spots a day from games they did not play, sharing spots so answers pile up', async () => {
+    const dave = await signup('Dave');
+    for (const n of ['Ana', 'Ben', 'Sam']) await signup(n);
+    await recordedMatch('R-1', 'Sam', 'Tom');
+    // Members can't run it.
+    expect((await (await signup('Zed')).req('POST', '/api/review/queue/fill')).status).toBe(403);
+
+    const first = await dave.req('POST', '/api/review/queue/fill');
+    expect(first.status).toBe(200);
+    expect(first.json.scanned).toBe(1);
+    const reviews = store.all<any>('reviews');
+    // Two ranked spots (the long think and the redo after a takeback); the quick plain one is left out.
+    expect(reviews.map((r) => r.ordinal).sort()).toEqual([3, 7]);
+    expect(positions).toBe(2);
+    const byName = new Map(store.all<any>('players').map((p) => [p.id, p.name]));
+    for (const r of reviews) {
+      const asked = r.assignedTo.map((id: string) => byName.get(id)).sort();
+      expect(asked).toEqual(['Ana', 'Ben', 'Dave', 'Zed']); // everyone but Sam, who played it
+      expect(r.auto.reasons.length).toBeGreaterThan(0);
+    }
+    expect(reviews.find((r) => r.ordinal === 3).auto.reasons).toContain('after a takeback');
+    expect(reviews.find((r) => r.ordinal === 7).auto.reasons).toContain('long think');
+
+    // Run again the same day: nothing new, no more replays.
+    const again = await dave.req('POST', '/api/review/queue/fill');
+    expect(again.json).toEqual({ scanned: 0, created: 0, assigned: 0 });
+    expect(positions).toBe(2);
+
+    // Why it was picked can say the game was lost, so a reviewer sees it only after answering.
+    const list = await dave.req('GET', '/api/reviews');
+    expect(list.json.every((r: any) => r.forMe)).toBe(true);
+    const blind = await dave.req('GET', `/api/reviews/${reviews[0].id}`);
+    expect(JSON.stringify(blind.json)).not.toMatch(/long think|takeback|lost game/);
+    const shown = await dave.req('POST', `/api/reviews/${reviews[0].id}/skip`);
+    expect(shown.json.source.picked.length).toBeGreaterThan(0);
+  });
+});
+
+describe('ranking a log', () => {
+  const games = [{ number: 1, aOnPlay: true, winner: 'a' as const, lossReason: 'mana screw' }];
+  it('never offers a decision that was taken back, replayed badly, or is not a play, attack or block', () => {
+    const ds = [
+      decision({ ordinal: 0, ms: 90_000, taken_back: true }),
+      decision({ ordinal: 1, ms: 90_000, verified: false }),
+      decision({ ordinal: 2, ms: 90_000, prompt: 'MulliganDecision' }),
+      decision({ ordinal: 3, ms: 90_000, prompt: 'DeclareBlockers', actor: 1, turn: 2 }),
+    ];
+    expect(rankDecisions(ds).map((c) => c.ordinal)).toEqual([3]);
+  });
+  it('judges a long think against the player’s own pace and picks the loser’s last two turns', () => {
+    const slow = Array.from({ length: 9 }, (_, i) => decision({ ordinal: i, actor: 1, turn: i + 1, ms: 20_000 }));
+    const fast = Array.from({ length: 9 }, (_, i) => decision({ ordinal: 20 + i, actor: 0, turn: i + 1, ms: 1_000 }));
+    const ranked = rankDecisions([...slow, decision({ ordinal: 40, actor: 1, turn: 10, ms: 25_000 }), ...fast, decision({ ordinal: 41, actor: 0, turn: 10, ms: 16_000 })], { games });
+    // 25 s is normal for the slow player; 16 s is long for the fast one. Seat 1 lost: turns 9 and 10.
+    expect(ranked.find((c) => c.ordinal === 41)?.reasons).toEqual(['long think']);
+    expect(ranked.filter((c) => c.reasons.includes('late in a lost game')).map((c) => c.ordinal).sort()).toEqual([40, 8]);
+    expect(ranked.some((c) => c.actor === 1 && c.reasons.includes('long think'))).toBe(false);
+  });
+});

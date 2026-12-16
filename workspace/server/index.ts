@@ -60,7 +60,11 @@ const app = createApp({
     spectateKey: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD'),
   },
   // Blind review asks the Phase server to replay logs. Its PHASE_WORKSPACE_TOKEN is the team password.
-  phase: { url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD') },
+  phase: {
+    url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD'),
+    // New Review spots per teammate per day, from the ranking of recorded games. 0 turns it off.
+    queue: { perDay: Number(process.env.REVIEW_QUEUE_PER_DAY ?? 2) || 0, timeZone: env('TEAM_TIME_ZONE') ?? 'America/Los_Angeles' },
+  },
   meta: { seedUrls },
   cardGaps, seedFormat,
   // Reading pasted event links and screenshots. Off without a key; spend limits are in the app.
@@ -93,6 +97,17 @@ if (process.env.META_REFRESH !== '0') {
   };
   // First look a few minutes after start, then hourly; a run happens only when the last is a week old.
   setTimeout(() => { void check().catch((e) => console.error('Meta refresh:', e)); setInterval(() => void check().catch((e) => console.error('Meta refresh:', e)), 3_600_000).unref(); }, 5 * 60_000).unref();
+}
+
+// The daily Review queue: hourly, so a new day or a newly filed match is picked up within the hour.
+if (env('PHASE_SERVER_URL') && Number(process.env.REVIEW_QUEUE_PER_DAY ?? 2) > 0) {
+  const fill = async () => {
+    const res = await app.request('/api/review/queue/fill', { method: 'POST', headers: { authorization: `Bearer ${internalToken}` } });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) console.error(`Review queue not filled: ${r.error ?? res.status}`);
+    else if (r.created || r.assigned) console.log(`Review queue: ${r.scanned} games ranked, ${r.created} spots made, ${r.assigned} handed out.`);
+  };
+  setTimeout(() => { void fill().catch((e) => console.error('Review queue:', e)); setInterval(() => void fill().catch((e) => console.error('Review queue:', e)), 3_600_000).unref(); }, 10 * 60_000).unref();
 }
 
 const port = Number(process.env.PORT ?? 8787);
