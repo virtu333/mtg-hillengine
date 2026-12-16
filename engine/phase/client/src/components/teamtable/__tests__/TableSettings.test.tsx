@@ -67,12 +67,16 @@ describe("team table settings", () => {
     }
   });
 
-  it("moved Motion and Sounds out of the game menu", () => {
+  it("moved Motion, Sounds and Pay mana out of the game menu and into the sheet", () => {
     table();
     fireEvent.click(screen.getByRole("button", { name: "Game menu" }));
     const menu = screen.getByRole("menu");
     expect(within(menu).queryByText("Motion")).toBeNull();
     expect(within(menu).queryByText("Sounds")).toBeNull();
+    expect(within(menu).queryByText("Pay mana")).toBeNull();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Settings" }));
+    const sheet = screen.getByRole("dialog", { name: "Settings" });
+    expect(within(sheet).getByRole("group", { name: "Pay mana" })).toBeInTheDocument();
   });
 
   it("writes the same stored values the table reads", () => {

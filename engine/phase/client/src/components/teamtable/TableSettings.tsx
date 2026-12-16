@@ -6,6 +6,7 @@ import { useMotionLevel, useMotionPrefs } from "./motion/prefs.ts";
 import { playCue } from "./motion/sounds.ts";
 import type { MotionLevel } from "./motion/timing.ts";
 import { cancelPassPress } from "./passPress.ts";
+import { PayManaRow } from "./PayManaRow.tsx";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -31,6 +32,7 @@ export function TableSettings({ top, right }: { top: number; right: number }) {
       </div>
 
       <Group title="Play">
+        <PayManaRow />
         <Row label="Stops">
           <button type="button" className="tt-set-btn" onClick={() => setOpenPanel("stops")}>
             Edit

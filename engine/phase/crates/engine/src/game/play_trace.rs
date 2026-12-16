@@ -1538,6 +1538,24 @@ pub(crate) fn cast_mana_abilities_reversed(state: &mut GameState) {
     }
 }
 
+/// CR 733.1: a cancel also reversed the mana ability that tapped `source` while
+/// the play in progress was made (fixed stops: Cancel untaps the lands tapped
+/// for the cast). A tap from before the play began is not part of it.
+pub(crate) fn mana_source_reversed(state: &mut GameState, source: ObjectId) {
+    if let Some(trace) = state.play_trace.as_deref_mut() {
+        let made = trace
+            .undo
+            .iter()
+            .rev()
+            .take_while(|point| point.undoes != Reversal::Process)
+            .find_map(|point| match point.undoes {
+                Reversal::ManaAbility(made, place) if made == source => Some((made, place)),
+                Reversal::ManaAbility(..) | Reversal::Process | Reversal::ManaSource(_) => None,
+            });
+        trace.reversed.extend(made);
+    }
+}
+
 /// CR 733.1: a failed casting procedure reverses the same play as CancelCast.
 pub(crate) fn casting_procedure_reversed(state: &mut GameState) {
     if let Some(trace) = state.play_trace.as_deref_mut() {

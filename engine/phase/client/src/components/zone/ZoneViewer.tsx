@@ -1,6 +1,6 @@
 import type { ParseKeys } from "i18next";
 import { AbilityChoiceRing } from "../card/AbilityChoiceRing.tsx";
-import { useCallback, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { GameAction, GameObject } from "../../adapter/types.ts";
@@ -143,6 +143,10 @@ export function ZoneViewer({
     },
     [dispatch, dismissPreview, onClose, onPrepareActionClose, setPendingAbilityChoice],
   );
+
+  // Fork: a viewer can close without the pointer leaving its card (a target
+  // picked, the choice over), so its hover preview goes with it.
+  useEffect(() => () => dismissPreview(), [dismissPreview]);
 
   const zoneLabel = t(ZONE_TITLE_KEYS[zone]);
   const libraryPositionLabel = (index: number) =>
