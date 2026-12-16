@@ -4,6 +4,11 @@
 #   pick-phase-tests.sh BASE HEAD   tests for the files changed from BASE to HEAD
 #   pick-phase-tests.sh --full      the full set
 #
+# Pull request picks leave out tests for formats the team doesn't play
+# (Commander and its variants, two-headed giant and other multiplayer games,
+# Planechase, Archenemy, Horde, Conspiracy), matched by test name, unless the
+# PR changes that test's own file. The --full set keeps them; main runs it.
+#
 # Prints one line per cargo-nextest invocation: its package and target
 # arguments, a tab, and an optional filterset. No lines: nothing to test.
 # Run from the repository root.
@@ -15,10 +20,18 @@ INTEGRATION=$CRATES/engine/tests/integration
 # One invocation per crate keeps the build's peak memory down.
 FULL_PACKAGES="phase-engine phase-parser phase-server server-core"
 
+# Test names (module path included) for formats the team doesn't play. We play
+# 1v1 Standard, Modern and Pioneer, Limited later. Monarch and initiative stay
+# in: Modern has monarch cards. Horde and Conspiracy match only as a module
+# name, so card tests such as Unbreathing Horde still run.
+UNPLAYED='(?i)commander|brawl|oathbreaker|tiny_leader|cedh|bracket|two_headed|2hg|teammate|multiplayer|free_for_all|three_player|four_player|_3p|_4p|planechase|archenemy|(^|::)(horde|conspiracy)'
+PLAYED="not test(/$UNPLAYED/)"
+
 emit() { printf '%s\t%s\n' "$1" "$2"; }
 finish() { exit 0; }
+# Every test of the full package set; on a pull request, only played formats.
 full() {
-  for p in $FULL_PACKAGES; do emit "-p $p" ""; done
+  for p in $FULL_PACKAGES; do emit "-p $p" "${1:-}"; done
   finish
 }
 
@@ -49,7 +62,7 @@ for f in "${changed[@]}"; do
     .github/workflows/phase-engine-tests.yml | .github/scripts/pick-phase-tests.sh | \
       "$PHASE"/Cargo.toml | "$PHASE"/Cargo.lock | "$PHASE"/.cargo/* | \
       "$PHASE"/.config/nextest.toml | "$PHASE"/rust-toolchain.toml)
-      full ;;
+      full "$PLAYED" ;;
     # A shard root changes when a module is added or removed; an added module
     # is a changed file of its own, so the root itself picks nothing.
     "$INTEGRATION"/main.rs | "$INTEGRATION"/shard_*.rs) ;;
@@ -80,16 +93,18 @@ for f in "${changed[@]}"; do
 done
 
 if $engine_all; then
-  emit "-p phase-engine" ""
+  emit "-p phase-engine" "$PLAYED"
 elif $engine_lib || [ ${#targets[@]} -gt 0 ]; then
   args="-p phase-engine"
   $engine_lib && args="$args --lib"
   for t in $(printf '%s\n' "${!targets[@]}" | sort); do args="$args --test $t"; done
-  filter=""
+  # A changed integration module runs in full, whatever format it tests.
   if [ ${#modules[@]} -gt 0 ]; then
     alternatives=$(printf '%s\n' "${!modules[@]}" | sort | paste -sd'|')
     filter="test(/^($alternatives)::/)"
-    $engine_lib && filter="kind(lib) | $filter"
+    $engine_lib && filter="(kind(lib) & $PLAYED) | $filter"
+  else
+    filter="$PLAYED"
   fi
   emit "$args" "$filter"
 fi
@@ -97,7 +112,7 @@ fi
 if [ ${#packages[@]} -gt 0 ]; then
   args=""
   for p in $(printf '%s\n' "${!packages[@]}" | sort); do args="$args -p $p"; done
-  emit "${args# }" ""
+  emit "${args# }" "$PLAYED"
 fi
 
 finish

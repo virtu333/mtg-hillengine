@@ -5,9 +5,13 @@
 # (.github/scripts/pick-phase-tests.sh):
 #   - an engine source change runs every engine unit test (the lib tests);
 #   - each changed engine integration test file runs that test module only;
-#   - a change in another crate runs that crate's tests.
-# Main, manual runs, and a PR that changes this workflow or the picker run
-# the full set for the crates we change most (engine, parser, server).
+#   - a change in another crate runs that crate's tests;
+#   - tests for formats the team doesn't play (Commander, two-headed giant,
+#     other multiplayer, Planechase...) are left out, by test name.
+# Main and manual runs run every test of the crates we change most (engine,
+# parser, server), so a break in an unplayed format still shows there. A PR
+# that changes this workflow, the picker or the Cargo files runs that same
+# set without the unplayed formats.
 name: Phase engine tests
 
 on:
