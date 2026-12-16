@@ -13,12 +13,42 @@
 name: Phase images
 
 on:
+  # Main builds, pushes and redeploys. Changes that cannot alter what the
+  # images run (tests, docs, upstream's own CI and planning files) are left
+  # out, so a test-only merge doesn't spend an hour rebuilding and redeploy
+  # the same game.
   push:
     branches: [main]
-    paths: ['engine/phase/**', 'deploy/phase/**', '.github/workflows/phase-images.yml']
-  # Pull requests build without pushing, so a change that breaks the images shows before merge.
+    paths:
+      - 'engine/phase/**'
+      - '!engine/phase/crates/*/tests/**'
+      - '!engine/phase/client/e2e/**'
+      - '!engine/phase/client/e2e-team/**'
+      - '!engine/phase/**/__tests__/**'
+      - '!engine/phase/**/*.test.ts'
+      - '!engine/phase/**/*.test.tsx'
+      - '!engine/phase/**/*.md'
+      - '!engine/phase/docs/**'
+      - '!engine/phase/.planning/**'
+      - '!engine/phase/.github/**'
+      - '!engine/phase/.claude/**'
+      - 'deploy/phase/**'
+      - '.github/workflows/phase-images.yml'
+  # Pull requests build the images (without pushing) only when the image
+  # recipe itself or the toolchain/dependencies change. Other engine and
+  # client changes are already built by the table E2E workflow (server and
+  # WASM engines) on every pull request; building the images there too took
+  # four runners and up to 90 minutes per push. Run it by hand
+  # (workflow_dispatch on the branch) to check an image build before merging.
   pull_request:
-    paths: ['engine/phase/**', 'deploy/phase/**', '.github/workflows/phase-images.yml']
+    paths:
+      - 'deploy/phase/**'
+      - 'engine/phase/Cargo.lock'
+      - 'engine/phase/rust-toolchain.toml'
+      - 'engine/phase/client/pnpm-lock.yaml'
+      - 'engine/phase/scripts/build-wasm.sh'
+      - 'engine/phase/scripts/gen-card-data.sh'
+      - '.github/workflows/phase-images.yml'
   workflow_dispatch:
 
 permissions:

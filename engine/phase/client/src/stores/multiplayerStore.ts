@@ -10,6 +10,7 @@ import type { PlayerAvatarIdentity } from "../services/playerAvatars.ts";
 
 import type {
   AssistMode,
+  Decklists,
   BuiltInGameFormat,
   CustomGameFormat,
   FormatConfig,
@@ -1541,6 +1542,8 @@ export interface HostingSettings {
   loopDetection: LoopDetectionMode;
   /** Team play: the match's assistance mode. Left out means Practice. */
   assist?: AssistMode;
+  /** Team play: open or closed decklists. Left out means Closed. */
+  decklists?: Decklists;
   aiSeats: AiSeatConfig[];
   localSleeves?: GameSleeveBindings;
   startWhenFull: boolean;
@@ -3495,6 +3498,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
                 match_type: settings.matchType,
                 loop_detection: settings.loopDetection,
                 ...(settings.assist && settings.assist !== "Practice" ? { assist: settings.assist } : {}),
+                ...(settings.decklists === "Open" ? { decklists: "Open" as const } : {}),
               },
               format_config: settings.formatConfig,
               ai_seats: aiSeats.map(aiSeatRequest),

@@ -213,7 +213,7 @@ export class ProtocolSeat {
   }
 
   /** Host a game with a fixed code. A sandbox game lets this seat send debug actions. */
-  async host(deck: DeckList, opts: { code: string; sandbox?: boolean; match?: "Bo1" | "Bo3" }): Promise<void> {
+  async host(deck: DeckList, opts: { code: string; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed" }): Promise<void> {
     this.send({
       type: "CreateGameWithSettings",
       data: {
@@ -223,7 +223,7 @@ export class ProtocolSeat {
         password: null,
         timer_seconds: null,
         player_count: 2,
-        match_config: { match_type: opts.match ?? "Bo1" },
+        match_config: { match_type: opts.match ?? "Bo1", ...(opts.decklists ? { decklists: opts.decklists } : {}) },
         ai_seats: [],
         format_config: standardConfig(opts.sandbox ?? false),
         requested_code: opts.code,
