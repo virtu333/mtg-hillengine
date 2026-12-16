@@ -757,6 +757,16 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-read-note p { margin: 2px 0 0; font-size: 12.5px; color: var(--tt-text-2); }
 .tt-read-open { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 
+/* Hotkeys: the main button fills while a pass is held (Space or a long press). */
+.tt-btn { position: relative; overflow: hidden; }
+.tt-fill { position: absolute; inset: 0; background: rgba(23, 24, 28, 0.22); transform-origin: left center; animation: tt-hold-fill var(--tt-hold-ms, 500ms) linear forwards; }
+@keyframes tt-hold-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tt-keys { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; width: 420px; }
+.tt-keys-group { display: flex; flex-direction: column; gap: 6px; }
+.tt-keys-title { font-size: 11px; letter-spacing: 0.06em; color: var(--tt-muted); text-transform: uppercase; }
+.tt-keys-row { display: flex; align-items: baseline; gap: 12px; font-size: 13px; color: var(--tt-text); }
+.tt-kc { flex: none; min-width: 96px; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--tt-text); }
+
 /* ── Card states (design board "Card states", 2026-12-15) ──
    Drawn with child spans, never ::before/::after on the card (hand cards use
    ::after for their hover bridge). What each state is comes from the engine. */

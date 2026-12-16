@@ -107,10 +107,12 @@ describe("Enter on the table", () => {
     expect(armed()).toBe(0);
   });
 
-  it("on the team table, still passes to end of turn from a priority window", () => {
+  // Hotkeys design (Dave, 2026-12-15): on the team table Enter only confirms
+  // the main button; passing lives on Space (a held Space passes the turn).
+  it("on the team table, never passes the turn from a priority window", () => {
     document.documentElement.setAttribute("data-team-table", "");
     render(<Harness />);
     enter(window);
-    expect(armed()).toBe(1);
+    expect(armed()).toBe(0);
   });
 });

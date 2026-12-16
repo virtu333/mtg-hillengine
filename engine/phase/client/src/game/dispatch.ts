@@ -60,6 +60,7 @@ import { recordStackResolutions } from "../utils/stackThroughput";
 import { applySpellPaymentPreference } from "./castPaymentMode";
 import { currentPass, currentPassTurn, needsBoundPass } from "../viewmodel/passAdmission";
 import { endPriorityHold } from "./priorityHold.ts";
+import { passRunCoversNow } from "./passRun.ts";
 
 /** Localized, upper-cased turn-banner headline. The whole template goes
  *  through i18n so a translated player name never lands inside an English
@@ -526,12 +527,15 @@ function passDropCause(pass: PassBinding | undefined, actor: number, automated: 
   }
   // A press deciding this window may be queued behind an older automatic pass:
   // the pass gives way, or it would take the press's decision first.
+  // mtg-hillengine fork: a held pass the player started passes the windows it
+  // covers whatever the engine recommends and whatever the passing mode.
+  const running = store.gameState != null && passRunCoversNow(store.gameState, actor);
   if (
     automated &&
     (isAutomaticPassHeld() ||
-      !store.autoPassRecommended ||
+      (!running && !store.autoPassRecommended) ||
       actor !== getPlayerId() ||
-      holdsFullControl(usePreferencesStore.getState()))
+      (!running && holdsFullControl(usePreferencesStore.getState())))
   ) {
     return "queue-dropped";
   }
