@@ -141,4 +141,3 @@
 .tb-f-bottom-right { right: -40px; bottom: -40px; transform-origin: 100% 100%; animation-duration: 9s; }
 @keyframes tb-sway { to { rotate: 2.5deg; } }
 
-/* The board list in the ⋯ menu. */
