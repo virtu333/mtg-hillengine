@@ -1230,6 +1230,7 @@ mod tests {
                         snapshot,
                         None,
                         Vec::new(),
+                        None,
                     )
                     .await;
                 }
