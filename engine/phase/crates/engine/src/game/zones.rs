@@ -652,6 +652,7 @@ pub(crate) fn apply_zone_exit_cleanup(
         // deliberately absent: those are granted at the exile side of the same
         // move and must survive it.
         clear_hand_or_graveyard_casting_permissions_on_exit(obj_mut, from, to);
+        end_outside_game_origin_on_exit(obj_mut, to);
 
         if from == Zone::Battlefield {
             obj_mut.reset_for_battlefield_exit();
@@ -1327,6 +1328,20 @@ pub(crate) fn clear_cast_origin_off_provenance_zones(
     }
 }
 
+/// CR 400.7 + CR 400.11b: a card brought in under a "play a card from outside
+/// the game" permission (Wish's pick) is played from outside the game, and its
+/// spell and the permanent it becomes keep that origin. Anywhere else it is a
+/// new object in a zone like any other card, so the marker ends. Garth
+/// One-Eye's copies (CR 707.13) keep it, also once a resolved permanent copy is
+/// a token: they cease to exist outside the stack and the battlefield
+/// (CR 704.5d, CR 704.5e). Both the live cleanup and resolved-command replay
+/// call this authority.
+fn end_outside_game_origin_on_exit(object: &mut GameObject, to: Zone) {
+    if !(object.is_copy || object.is_token) && !matches!(to, Zone::Stack | Zone::Battlefield) {
+        object.created_outside_game = false;
+    }
+}
+
 /// CR 400.7 + CR 118.9: an in-place hand/graveyard cast or play permission
 /// cannot survive a zone change other than the permitted cast to the stack.
 /// Both the live cleanup and resolved-command replay call this authority.
@@ -1562,6 +1577,7 @@ pub fn apply_resolved_zone_change(
         install_rebound_owner(object, command.owner);
     }
     clear_hand_or_graveyard_casting_permissions_on_exit(object, command.from, command.to);
+    end_outside_game_origin_on_exit(object, command.to);
     // CR 400.7 + CR 601.2i: replay bypasses `apply_zone_exit_cleanup`, so it
     // must reproduce the live Stack-exit carrier clear from the recorded move.
     if command.from == Zone::Stack && command.to != Zone::Stack {

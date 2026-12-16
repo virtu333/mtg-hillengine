@@ -913,7 +913,10 @@ describe("engine recovery session fencing", () => {
       expect(live.localPosition).toBe(newest.localPosition);
       expect(live.stateHistory).toHaveLength(1);
       expect(live.eventHistory).toEqual([{ type: "LifeChanged", data: { player_id: 1, amount: -1, new_total: { total: 19 } } }]);
-      expect(live.logHistory[0].segments).toEqual([{ type: "Text", value: "Verified successor" }]);
+      // Resuming the same game continues its log (mtg-hillengine fork): the
+      // successor's entry follows the earlier ones.
+      expect(live.logHistory.at(-1)!.segments).toEqual([{ type: "Text", value: "Verified successor" }]);
+      expect(live.logHistory.map(({ seq }) => seq)).toEqual(live.logHistory.map((_, i) => i));
       expect(idb.records.get(gameKey)).toEqual({ state: newest.state });
       if (receipt.outcome.status !== "applied") throw new Error("Expected old sidecars");
       const oldPublish = { ...advanced, seq: nextSnapshotSeq() };
