@@ -27,7 +27,7 @@
 //! pricing converts damage through the evaluator's own learned weights: life
 //! over hand size. The evaluator prices it at its life weight directly.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use engine::game::combat::{
     attack_forfeited_by_tap, attacker_declaration_pending_for, can_block_pair_with_precomputed,
@@ -135,9 +135,8 @@ fn attack_candidates(state: &GameState, player: PlayerId) -> AttackCandidates {
 /// lifelink's life as damage (both move the life differential by the same
 /// amount): power, twice with double strike (CR 702.4b), and again with
 /// lifelink (CR 702.15b). CR 509.1a: each untapped opposing creature can block
-/// one attacker. Biggest attacker first, an attacker is stopped when enough
-/// unassigned creatures can block it (CR 702.111b: two for menace) and one of
-/// them survives its damage; those blockers are then used up.
+/// one attacker, and an attacker is stopped when enough of them can block it
+/// (CR 702.111b: two for menace) and one survives its damage.
 fn damage_through(
     state: &GameState,
     legality: &BlockLegality<'_>,
@@ -183,9 +182,40 @@ fn damage_through(
         .collect();
     ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
 
-    let mut used: HashSet<ObjectId> = HashSet::new();
+    // An attacker is stopped by a blocker that can block it and survives its
+    // damage (a wall). Attackers that one creature can block are matched to
+    // walls first, biggest first, each taking a wall only if every attacker
+    // already stopped can still be (an augmenting path): that stops the most
+    // damage there is to stop, whichever walls are shared between them.
+    let walls_for = |attacker: ObjectId, damage: i32| -> Vec<ObjectId> {
+        blockers
+            .iter()
+            .filter(|&&(blocker, toughness)| {
+                toughness > damage && legality.can_block(blocker, attacker)
+            })
+            .map(|&(blocker, _)| blocker)
+            .collect()
+    };
+    let (single, multi): (Vec<_>, Vec<_>) = ranked
+        .into_iter()
+        .partition(|&(attacker, _, _)| legality.blockers_needed(attacker) <= 1);
+    let single_walls: Vec<Vec<ObjectId>> = single
+        .iter()
+        .map(|&(attacker, damage, _)| walls_for(attacker, damage))
+        .collect();
+    let mut matched: HashMap<ObjectId, usize> = HashMap::new();
     let mut total = 0.0;
-    for (attacker, damage, value) in ranked {
+    for (index, &(_, _, value)) in single.iter().enumerate() {
+        let mut visited = HashSet::new();
+        if !augment(index, &single_walls, &mut matched, &mut visited) {
+            total += value;
+        }
+    }
+    // CR 702.111b: menace (and "can't be blocked except by N or more") needs
+    // that many blockers, one of them a wall, from the creatures left over.
+    let mut used: HashSet<ObjectId> = matched.keys().copied().collect();
+    for (attacker, damage, value) in multi {
+        let needed = legality.blockers_needed(attacker);
         let able: Vec<(ObjectId, i32)> = blockers
             .iter()
             .copied()
@@ -193,9 +223,7 @@ fn damage_through(
                 !used.contains(&blocker) && legality.can_block(blocker, attacker)
             })
             .collect();
-        let wall = able.iter().find(|&&(_, toughness)| toughness > damage);
-        let needed = legality.blockers_needed(attacker).max(1);
-        match wall {
+        match able.iter().find(|&&(_, toughness)| toughness > damage) {
             Some(&(wall, _)) if able.len() >= needed => {
                 used.insert(wall);
                 for &(other, _) in able.iter().filter(|&&(id, _)| id != wall).take(needed - 1) {
@@ -206,6 +234,30 @@ fn damage_through(
         }
     }
     total
+}
+
+/// Finds a wall for attacker `index`, moving already-stopped attackers to
+/// other walls where that frees one (Kuhn's augmenting path).
+fn augment(
+    index: usize,
+    walls: &[Vec<ObjectId>],
+    matched: &mut HashMap<ObjectId, usize>,
+    visited: &mut HashSet<ObjectId>,
+) -> bool {
+    for &wall in &walls[index] {
+        if !visited.insert(wall) {
+            continue;
+        }
+        let free = match matched.get(&wall).copied() {
+            None => true,
+            Some(other) => augment(other, walls, matched, visited),
+        };
+        if free {
+            matched.insert(wall, index);
+            return true;
+        }
+    }
+    false
 }
 
 /// Damage `player`'s attacks this turn lost because creatures that would make
@@ -266,15 +318,16 @@ impl<'a> TapPricing<'a> {
     }
 
     /// Card value given up by tapping `object` for something other than its
-    /// own mana: its combat ([`Self::combat_cost`]) and, for a mana source,
-    /// the mana it would have made this turn.
+    /// own mana: its combat ([`Self::combat_cost`]) or, for a mana source, the
+    /// mana it would have made this turn, whichever is worth more. Attacking,
+    /// blocking and tapping for mana each tap it, so it could do only one.
     pub(crate) fn cost(&self, object: ObjectId) -> f64 {
         let mana = if self.is_ready_mana_source(object) {
             mana_kept_value(self.state, self.player, self.context, None, 1, 1)
         } else {
             0.0
         };
-        self.combat_cost(object) + mana
+        self.combat_cost(object).max(mana)
     }
 
     /// Whether `object` is the player's untapped mana source that can add mana now.
@@ -377,8 +430,7 @@ impl<'a> TapPricing<'a> {
         if is_on_attacking_team(self.state, self.player) {
             return true;
         }
-        let next = players::next_player_in_turn_order(self.state, self.state.active_player);
-        if players::opponents(self.state, self.player).contains(&next) {
+        if players::opponents(self.state, self.player).contains(&self.next_turn_player()) {
             return true;
         }
         matches!(
@@ -390,6 +442,24 @@ impl<'a> TapPricing<'a> {
                 | Phase::BeginCombat
                 | Phase::DeclareAttackers
         )
+    }
+}
+
+impl TapPricing<'_> {
+    /// CR 805.4: the first player after the active player, in turn
+    /// order, who is not on the active player's team. Teammates who share a
+    /// turn take it together, so the next turn is the next team's.
+    fn next_turn_player(&self) -> PlayerId {
+        let active = self.state.active_player;
+        let opponents_of_active = players::opponents(self.state, active);
+        let mut next = players::next_player_in_turn_order(self.state, active);
+        for _ in 0..self.state.players.len() {
+            if next == active || opponents_of_active.contains(&next) {
+                break;
+            }
+            next = players::next_player_in_turn_order(self.state, next);
+        }
+        next
     }
 }
 
@@ -410,8 +480,10 @@ pub(crate) fn mana_kept_value(
         return 0.0;
     }
     let weights = ZoneWeights::for_archetype(context.deck_profile.archetype);
-    let without = available_mana(state, player).saturating_sub(still_to_pay);
-    let with = without + kept;
+    // Kept mana pays any shortfall first; only what is left over is open.
+    let available = available_mana(state, player);
+    let without = available.saturating_sub(still_to_pay);
+    let with = (available + kept).saturating_sub(still_to_pay);
     let enabled = state.players[player.0 as usize]
         .hand
         .iter()
@@ -486,6 +558,31 @@ mod tests {
             4.0,
             "with one 2/2 left, the wall stops it, so both taps cost 2 each"
         );
+    }
+
+    /// Walls are shared out to stop the most damage: the reach 0/4 takes the
+    /// flyer and the 0/5 the 3/3, so neither attack gets through and tapping
+    /// either gives nothing up.
+    #[test]
+    fn walls_go_where_they_stop_the_most_damage() {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let ground = scenario.add_creature(P0, "Ground", 3, 3).id();
+        let flyer = {
+            let mut flyer = scenario.add_creature(P0, "Flyer", 2, 2);
+            flyer.with_keyword(Keyword::Flying);
+            flyer.id()
+        };
+        scenario
+            .add_creature(P1, "Reach Wall", 0, 4)
+            .with_keyword(Keyword::Reach);
+        scenario.add_creature(P1, "Tall Wall", 0, 5);
+        let mut state = scenario.build().state().clone();
+        state.active_player = P0;
+        let legality = BlockLegality::new(&state);
+        assert_eq!(damage_through(&state, &legality, P0, &[ground, flyer]), 0.0);
+        tap(&mut state, flyer);
+        assert_eq!(forfeited_attack_damage(&state, P0), 0.0);
     }
 
     /// CR 702.111b: menace needs two blockers, so a lone wall doesn't stop it.

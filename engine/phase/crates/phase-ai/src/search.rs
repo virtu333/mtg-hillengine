@@ -24692,13 +24692,14 @@ one on the bottom of your library.";
 
     /// [`strand_board`] in the Upkeep with a ready Wellwisher. Returns the runner, Wellwisher,
     /// Strand and the Island. Wellwisher is made first, so of the two equal holds it's the one
-    /// a narrow beam keeps. The opponent's wall keeps Wellwisher from having an attack to lose
-    /// by tapping (CR 509.1a), so its line is priced on the life it gains and the fetch it
-    /// carries, not on combat.
+    /// a narrow beam keeps. The opponent's walls, one for each of P0's creatures, keep
+    /// Wellwisher from having an attack to lose by tapping (CR 509.1a), so its line is priced
+    /// on the life it gains and the fetch it carries, not on combat.
     fn wellwisher_strand_board() -> (GameRunner, ObjectId, ObjectId, ObjectId) {
         let mut scenario = GameScenario::new();
         scenario.at_phase(Phase::Upkeep);
         scenario.add_creature(P1, "Wall", 0, 4);
+        scenario.add_creature(P1, "Second wall", 0, 4);
         let wellwisher = add_wellwisher(&mut scenario);
         let (runner, strand, island, _) = strand_board_on(scenario);
         (runner, wellwisher, strand, island)
