@@ -13,6 +13,7 @@ import { startServer, type RunningServer } from "./harness/server";
  */
 
 const deck = { main: copies([60, "Swamp"]) };
+const bo3Deck = { main: copies([60, "Swamp"]), sideboard: copies([15, "Island"]) };
 let server: RunningServer;
 
 test.beforeAll(async () => { server = await startServer(); });
@@ -61,6 +62,14 @@ async function syncWithAna(t: Table): Promise<void> {
 
 function anasBears(state: GameState, t: Table): number {
   return Object.values(state.objects).filter((o) => o.name === "Grizzly Bears" && o.zone === "Battlefield" && o.owner === t.host.player).length;
+}
+
+/** Whether `events` include the Swamp's tap: a line held back while Ben paid, since Pay taps nothing more. */
+function swampTapIn(events: unknown[], swamp: number): boolean {
+  return events.some((e) => {
+    const text = JSON.stringify(e);
+    return /"(PermanentTapped|TappedForMana)"/.test(text) && new RegExp(`:${swamp}\\b`).test(text);
+  });
 }
 
 /** What Ana was shown of the cast in `seen`: anything that gives it away, described. */
@@ -124,11 +133,7 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       expect(JSON.stringify(state.stack[0])).toContain(String(setup.bears[0]));
       // Raise Dead costs {B}, which the Swamp Ben tapped himself paid: Pay taps
       // nothing, so the Swamp's tap in this update is one that was held back.
-      const swampTapped = events.some((e) => {
-        const text = JSON.stringify(e);
-        return /"(PermanentTapped|TappedForMana)"/.test(text) && new RegExp(`:${setup.swamp}\\b`).test(text);
-      });
-      expect(swampTapped).toBe(true);
+      expect(swampTapIn(events, setup.swamp)).toBe(true);
       expect(JSON.stringify([events, log])).toContain("Raise Dead");
     } finally {
       await closeTable(t);
@@ -172,6 +177,45 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
     }
   });
 
+  test("a match game Ana concedes mid-cast keeps the cast from her through sideboarding", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, bo3Deck, { match: "Bo3" });
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      const setup = await setUp(t);
+      await castAndTap(page, setup);
+
+      const seen = host.record();
+      host.send({ type: "Concede" });
+      await host.until("sideboarding", () => host.state?.waiting_for.type === "BetweenGamesSideboard");
+      // Ben gets ready on the board that still holds his cast; Ana, still sideboarding, is not shown it.
+      await page.getByRole("button", { name: "Ready" }).click();
+      await host.until("Ben's Ready", () => {
+        const wf = host.state!.waiting_for;
+        return wf.type !== "BetweenGamesSideboard" || !(wf.data as { pending: Array<{ player: number }> }).pending.some((e) => e.player === t.me);
+      });
+      const shownBetweenGames = seen.slice();
+      expect(shownBetweenGames.length).toBeGreaterThan(1);
+      for (const [i, { state, events, log }] of shownBetweenGames.entries()) {
+        expect(state.stack, `#${i}`).toEqual([]);
+        expect(state.objects[String(setup.swamp)]?.tapped, `#${i}`).toBe(false);
+        expect(state.players[t.me].hand.length, `#${i}`).toBe(setup.handSize);
+        expect(state.pending_cast ?? null, `#${i}`).toBeNull();
+        expect(JSON.stringify([events, log]), `#${i}`).not.toContain("Raise Dead");
+      }
+
+      // Game 2 begins on a board of its own, shown to Ana as it is.
+      const choose = host.legal.find((a) => a.type === "ChoosePlayDraw" && (a.data as { play_first: boolean }).play_first);
+      if (choose) await host.play(choose);
+      const submit = host.legal.find((a) => a.type === "SubmitSideboard");
+      if (submit) await host.play(submit);
+      await host.until("game 2's opening", () => host.state?.waiting_for.type === "MulliganDecision");
+      expect(host.objectsNamed("Raise Dead", "Stack")).toEqual([]);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("Ana coming back on a new connection mid-cast is shown the board from before it", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {
@@ -191,7 +235,7 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       await host.until("Raise Dead on Ana's stack", () => host.objectsNamed("Raise Dead", "Stack").length === 1);
       const shown = seen.find((r) => r.state.stack.length > 0)!;
       expect(shown.state.objects[String(setup.swamp)].tapped).toBe(true);
-      expect(JSON.stringify([shown.events, shown.log])).toContain("Raise Dead");
+      expect(swampTapIn(shown.events, setup.swamp), "the lines held back before the reconnect").toBe(true);
     } finally {
       await closeTable(t);
     }

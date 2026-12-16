@@ -2276,7 +2276,6 @@ impl GameSession {
                 state: &self.state,
                 events: &result.events,
                 log_entries: &result.log_entries,
-                applied: result.disposition.is_applied(),
                 rolled_back: takeback == Some(TakebackResolution::Approved),
             },
         );
@@ -2413,7 +2412,6 @@ impl GameSession {
                 state: &self.state,
                 events: &applied.result.events,
                 log_entries: &applied.result.log_entries,
-                applied: applied.result.disposition.is_applied(),
                 rolled_back: false,
             },
         );
@@ -5289,6 +5287,9 @@ mod tests {
             .board_for(&session.state, PlayerId(u8::MAX))
             .is_some());
         assert!(session.cast_hold.board_for(&session.state, P0).is_none());
+        // The decision there is is the caster's.
+        assert!(session.cast_hold.withholds_decision(&session.state, P1));
+        assert!(!session.cast_hold.withholds_decision(&session.state, P0));
 
         let (tap, view) = tap_forest(&mut session, &token0, forests[0]);
         assert!(session.state.objects[&forests[0]].tapped);
@@ -5382,6 +5383,49 @@ mod tests {
             other => panic!("expected the concession on the board before the cast, got {other:?}"),
         }
         assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+    }
+
+    #[test]
+    fn a_match_game_conceded_mid_cast_keeps_the_cast_hidden_until_the_next_game() {
+        use engine::types::match_config::{MatchConfig, MatchPhase, MatchType};
+
+        let (mgr, code, token0, token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.state.set_match_config(MatchConfig {
+            match_type: MatchType::Bo3,
+            ..MatchConfig::default()
+        });
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let (_, view) = act_seen(&mut session, &token1, GameAction::Concede { player_id: P1 });
+        assert_eq!(session.state.match_phase, MatchPhase::BetweenGames);
+        let base = held_base(&view);
+        assert_eq!(base.match_phase, MatchPhase::BetweenGames);
+        assert!(!base.objects[&forests[0]].tapped);
+        assert!(base.pending_cast.is_none());
+        // Sideboarding happens on the board that still holds the cast: the
+        // other seat keeps the one from before it.
+        assert!(session.state.objects[&forests[0]].tapped);
+        assert!(std::ptr::eq(
+            session.cast_hold.board_for(&session.state, P1).unwrap(),
+            base.as_ref()
+        ));
+        assert!(session.cast_hold.board_for(&session.state, P0).is_none());
+        // Both sideboard: each gets its own decisions on the board shown.
+        assert!(!session.cast_hold.withholds_decision(&session.state, P1));
+        assert!(matches!(
+            view.as_deref(),
+            Some(CastView::Held {
+                decisions: true,
+                ..
+            })
+        ));
+
+        // The next game's board holds nothing of it.
+        let mut next = session.state.clone();
+        next.match_phase = MatchPhase::InGame;
+        assert!(session.cast_hold.board_for(&next, P1).is_none());
     }
 
     #[test]

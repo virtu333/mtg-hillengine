@@ -10,7 +10,10 @@
 //! play the player backs out of is never shown.
 //!
 //! Anything another seat does meanwhile (a setting, a concession) is applied
-//! to the board the others are shown as well, so they see it at once.
+//! to the board the others are shown as well, so they see it at once. A game
+//! of a match that ends in the middle of a play (a concession) leaves the play
+//! on the real board between games, so the others keep the board from before
+//! it, with the between-games choices applied, until the next game's board.
 //!
 //! Presentation policy only, like `pass_hold`: the engine and the caster's own
 //! view are unchanged. Runtime bookkeeping, never persisted: a play under way
@@ -20,9 +23,10 @@
 use std::sync::Arc;
 
 use engine::types::actions::GameAction;
-use engine::types::events::GameEvent;
+use engine::types::events::{ActivatedAbilityKind, GameEvent};
 use engine::types::game_state::{GameState, WaitingFor};
 use engine::types::log::GameLogEntry;
+use engine::types::match_config::MatchPhase;
 use engine::types::player::PlayerId;
 
 /// What one transition shows every seat but the caster, and spectators.
@@ -36,17 +40,23 @@ pub enum CastView {
         base: Arc<GameState>,
         events: Vec<GameEvent>,
         log_entries: Vec<GameLogEntry>,
+        /// The others decide on `base` themselves (between games, after a
+        /// game that ended mid-play): they get their decisions. While the play
+        /// is under way the decision is the caster's, and they get none.
+        decisions: bool,
     },
-    /// The play is on the stack (or a land played through a face choice is
-    /// on the battlefield): the others get the events and log lines that were
-    /// withheld, ahead of this transition's own.
+    /// The play is made (a spell cast, an ability activated, a land played),
+    /// or another seat has to answer in the middle of it: the others get the
+    /// events and log lines that were withheld, ahead of this transition's
+    /// own.
     Released {
         caster: PlayerId,
         events: Vec<GameEvent>,
         log_entries: Vec<GameLogEntry>,
     },
-    /// The caster backed out: the others see the state as it is now, with
-    /// none of this transition's events or log lines.
+    /// The play ended without being made (the caster backed out, or the
+    /// engine withdrew it): the others see the state as it is now, with none
+    /// of this transition's events or log lines.
     Withdrawn { caster: PlayerId },
 }
 
@@ -67,15 +77,44 @@ struct Held {
     base: Arc<GameState>,
     events: Vec<GameEvent>,
     log_entries: Vec<GameLogEntry>,
+    /// The game ended in the middle of the play; the hold lasts while the
+    /// match is between games after this game number (`between_games`).
+    ended: Option<u8>,
 }
 
 impl Held {
+    /// Applies another seat's action (or the caster's concession) to `base`
+    /// as well, returning the lines it makes there.
+    fn replay(
+        &mut self,
+        actor: PlayerId,
+        action: &GameAction,
+    ) -> (Vec<GameEvent>, Vec<GameLogEntry>) {
+        let mut base = (*self.base).clone();
+        match engine::game::engine::apply(&mut base, actor, action.clone()) {
+            Ok(result) => {
+                self.base = Arc::new(base);
+                (result.events, result.log_entries)
+            }
+            Err(_) => (Vec::new(), Vec::new()),
+        }
+    }
+
+    /// Whether the others are still shown `base` for `state`.
+    fn holds(&self, state: &GameState) -> bool {
+        match self.ended {
+            Some(game_number) => between_games(state, game_number),
+            None => still_casting(state, self.caster),
+        }
+    }
+
     fn view(&self, events: Vec<GameEvent>, log_entries: Vec<GameLogEntry>) -> Arc<CastView> {
         Arc::new(CastView::Held {
             caster: self.caster,
             base: Arc::clone(&self.base),
             events,
             log_entries,
+            decisions: self.ended.is_some(),
         })
     }
 }
@@ -95,22 +134,45 @@ pub struct Transition<'a> {
     pub state: &'a GameState,
     pub events: &'a [GameEvent],
     pub log_entries: &'a [GameLogEntry],
-    /// The engine applied the action, rather than ending an activation it
-    /// could not complete.
-    pub applied: bool,
     /// The transition was replaced by an approved takeback (`after_rollback`
     /// has settled the hold).
     pub rolled_back: bool,
 }
 
-/// Whether `caster` is still the one deciding, short of getting priority back.
+/// Whether a game is being played (not over, not between games of a match).
+fn in_game(state: &GameState) -> bool {
+    state.match_phase == MatchPhase::InGame
+        && state.game_end.is_none()
+        && !matches!(state.waiting_for, WaitingFor::GameOver { .. })
+}
+
+/// Whether the match is between games, after the game numbered `game_number`
+/// began (the engine numbers the next game as soon as one ends).
+fn between_games(state: &GameState, game_number: u8) -> bool {
+    state.match_phase == MatchPhase::BetweenGames && state.game_number == game_number
+}
+
+/// Whether `caster` is still the one deciding in a game under way, short of
+/// getting priority back.
 fn still_casting(state: &GameState, caster: PlayerId) -> bool {
     state.format_config.fixed_stops
+        && in_game(state)
         && crate::is_acting(state, caster)
-        && !matches!(
-            state.waiting_for,
-            WaitingFor::Priority { .. } | WaitingFor::GameOver { .. }
-        )
+        && !matches!(state.waiting_for, WaitingFor::Priority { .. })
+}
+
+/// Whether `events` make `caster`'s play: the spell becomes cast (CR 601.2i),
+/// the ability activated (CR 602.2i), or the land played (CR 305.1). Mana
+/// abilities activated while paying do not.
+fn makes_play(events: &[GameEvent], caster: PlayerId) -> bool {
+    events.iter().any(|event| match event {
+        GameEvent::SpellCast { controller, .. } => *controller == caster,
+        GameEvent::AbilityActivated {
+            player_id, kind, ..
+        } => *player_id == caster && *kind != ActivatedAbilityKind::Mana,
+        GameEvent::LandPlayed { player_id, .. } => *player_id == caster,
+        _ => false,
+    })
 }
 
 /// Whether `action`, taken at priority, can begin a play. Passing, settings
@@ -132,11 +194,7 @@ impl CastHold {
         action: Option<&GameAction>,
     ) -> Option<GameState> {
         self.transition = None;
-        if self
-            .held
-            .as_ref()
-            .is_some_and(|held| !still_casting(state, held.caster))
-        {
+        if self.held.as_ref().is_some_and(|held| !held.holds(state)) {
             self.held = None;
         }
         let could_start = self.held.is_none()
@@ -157,7 +215,6 @@ impl CastHold {
             state,
             events,
             log_entries,
-            applied,
             rolled_back,
         } = transition;
         if rolled_back {
@@ -168,7 +225,10 @@ impl CastHold {
             let Some(before) = before else {
                 return;
             };
-            if engine::game::announcing_player(state).is_none() || !still_casting(state, actor) {
+            if engine::game::announcing_player(state).is_none()
+                || !still_casting(state, actor)
+                || makes_play(events, actor)
+            {
                 return;
             }
             let held = Held {
@@ -176,28 +236,51 @@ impl CastHold {
                 base: Arc::new(before),
                 events: events.to_vec(),
                 log_entries: log_entries.to_vec(),
+                ended: None,
             };
             self.transition = Some(held.view(Vec::new(), Vec::new()));
             self.held = Some(held);
             return;
         };
         let caster = held.caster;
+        if let Some(game_number) = held.ended {
+            // Between games after a game that ended mid-play: once the next
+            // game's board (or the match's end) replaces the one holding the
+            // play, everyone is shown the state as it is.
+            if !between_games(state, game_number) {
+                return;
+            }
+            let shown = held.replay(actor, action);
+            self.transition = Some(held.view(shown.0, shown.1));
+            self.held = Some(held);
+            return;
+        }
         // Another seat acted (a setting, a concession), or the caster
         // conceded: the board the others are shown takes the same action, so
         // they see it and its lines, and still nothing of the play.
         if actor != caster || matches!(action, GameAction::Concede { .. }) {
-            let mut base = (*held.base).clone();
-            let shown = match engine::game::engine::apply(&mut base, actor, action.clone()) {
-                Ok(result) => {
-                    held.base = Arc::new(base);
-                    (result.events, result.log_entries)
-                }
-                Err(_) => (Vec::new(), Vec::new()),
-            };
+            let shown = held.replay(actor, action);
             self.transition = Some(held.view(shown.0, shown.1));
             if still_casting(state, caster) {
                 self.held = Some(held);
+            } else if state.match_phase == MatchPhase::BetweenGames
+                && between_games(&held.base, state.game_number)
+            {
+                // The game ended mid-play and the match goes on: the real
+                // board still holds the play until the next game.
+                held.ended = Some(state.game_number);
+                self.held = Some(held);
             }
+            return;
+        }
+        if makes_play(events, caster) {
+            // This transition's own lines are already in the update; the
+            // withheld ones ride ahead of them.
+            self.transition = Some(Arc::new(CastView::Released {
+                caster,
+                events: held.events,
+                log_entries: held.log_entries,
+            }));
             return;
         }
         if still_casting(state, caster) {
@@ -207,19 +290,20 @@ impl CastHold {
             self.held = Some(held);
             return;
         }
-        self.transition = Some(Arc::new(
-            if matches!(action, GameAction::CancelCast) || !applied {
-                CastView::Withdrawn { caster }
-            } else {
-                // This transition's own lines are already in the update; the
-                // withheld ones ride ahead of them.
-                CastView::Released {
-                    caster,
-                    events: held.events,
-                    log_entries: held.log_entries,
-                }
-            },
-        ));
+        let answered_elsewhere = in_game(state)
+            && engine::game::announcing_player(state) == Some(caster)
+            && !matches!(action, GameAction::CancelCast);
+        self.transition = Some(Arc::new(if answered_elsewhere {
+            // Another seat has to answer in the middle of the play (an
+            // opponent's choice while paying): it is shown from here on.
+            CastView::Released {
+                caster,
+                events: held.events,
+                log_entries: held.log_entries,
+            }
+        } else {
+            CastView::Withdrawn { caster }
+        }));
     }
 
     /// Called once an approved takeback has installed its state. A play the
@@ -230,7 +314,10 @@ impl CastHold {
         let Some(mut held) = self.held.take() else {
             return;
         };
-        if still_casting(state, held.caster) && engine::game::announcing_player(state).is_some() {
+        if held.ended.is_none()
+            && still_casting(state, held.caster)
+            && engine::game::announcing_player(state).is_some()
+        {
             held.events.clear();
             held.log_entries.clear();
             self.transition = Some(held.view(Vec::new(), Vec::new()));
@@ -248,6 +335,16 @@ impl CastHold {
     /// unless `viewer` is making it.
     pub fn board_for<'a>(&'a self, state: &GameState, viewer: PlayerId) -> Option<&'a GameState> {
         let held = self.held.as_ref()?;
-        (held.caster != viewer && still_casting(state, held.caster)).then(|| held.base.as_ref())
+        (held.caster != viewer && held.holds(state)).then(|| held.base.as_ref())
+    }
+
+    /// Whether `viewer`'s full snapshot of `state` must carry no decision:
+    /// the board shown is from before a play under way, and the decision is
+    /// the caster's. Between games after a game that ended mid-play the
+    /// others decide for themselves again.
+    pub fn withholds_decision(&self, state: &GameState, viewer: PlayerId) -> bool {
+        self.held
+            .as_ref()
+            .is_some_and(|held| held.caster != viewer && held.ended.is_none() && held.holds(state))
     }
 }

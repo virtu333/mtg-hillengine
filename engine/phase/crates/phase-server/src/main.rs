@@ -850,13 +850,23 @@ fn build_game_started_message(
     player_token: Option<String>,
     events: Vec<GameEvent>,
 ) -> ServerMessage {
-    let legal_actions = &decision.legal_actions;
     // mtg-hillengine fork: a play another seat is still putting on the stack
-    // stays hidden (`server_core::cast_hold`).
-    let state = session
-        .cast_hold
-        .board_for(&session.state, player)
-        .unwrap_or(&session.state);
+    // stays hidden (`server_core::cast_hold`), and so does its decision.
+    let held = session.cast_hold.board_for(&session.state, player);
+    let no_decision;
+    let decision = if session.cast_hold.withholds_decision(&session.state, player) {
+        no_decision = DecisionSnapshot {
+            legal_actions: Vec::new(),
+            auto_pass_recommended: false,
+            spell_costs: HashMap::new(),
+            legal_actions_by_object: HashMap::new(),
+        };
+        &no_decision
+    } else {
+        decision
+    };
+    let legal_actions = &decision.legal_actions;
+    let state = held.unwrap_or(&session.state);
     let is_actor = server_core::is_acting(state, player);
     let auto_pass = engine_auto_pass_for_viewer(state, player, legal_actions);
     let end_continuous_effect_offers = if is_actor {
@@ -13006,15 +13016,15 @@ fn build_resync_state_message(
         .key;
     // mtg-hillengine fork: a play another seat is still putting on the stack
     // stays hidden (`server_core::cast_hold`).
-    let state = session
+    let held = session
         .cast_hold
-        .board_for(&session.state, player.unwrap_or(SPECTATOR_PLAYER_ID))
-        .unwrap_or(&session.state);
+        .board_for(&session.state, player.unwrap_or(SPECTATOR_PLAYER_ID));
+    let state = held.unwrap_or(&session.state);
     match player {
         Some(player) => {
-            let decision = session
-                .game_started
-                .then(|| DecisionSnapshot::from_state(&session.state));
+            let decision = (session.game_started
+                && !session.cast_hold.withholds_decision(&session.state, player))
+            .then(|| DecisionSnapshot::from_state(&session.state));
             let source = game_executor::StateUpdateSource {
                 revision: session.state_revision,
                 state,

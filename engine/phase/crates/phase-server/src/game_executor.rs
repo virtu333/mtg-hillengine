@@ -740,18 +740,20 @@ impl StateUpdatePublisher {
         let others = match cast_view.as_deref() {
             None => None,
             // The board before the play, with only what another seat did
-            // meanwhile (its own action, replayed there).
+            // meanwhile (its own action, replayed there), and no decision
+            // while the one there is belongs to the play.
             Some(CastView::Held {
                 base,
                 events,
                 log_entries,
+                decisions,
                 ..
             }) => Some(StateUpdateSource {
                 revision: source.revision,
                 state: base,
                 events: Cow::Borrowed(events.as_slice()),
                 log_entries: log_entries.as_slice(),
-                decision: source.decision,
+                decision: source.decision.filter(|_| *decisions),
             }),
             Some(CastView::Withdrawn { .. }) => Some(StateUpdateSource {
                 revision: source.revision,
