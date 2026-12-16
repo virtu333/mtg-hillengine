@@ -851,20 +851,26 @@ fn build_game_started_message(
     events: Vec<GameEvent>,
 ) -> ServerMessage {
     let legal_actions = &decision.legal_actions;
-    let is_actor = server_core::is_acting(&session.state, player);
-    let auto_pass = engine_auto_pass_for_viewer(&session.state, player, legal_actions);
+    // mtg-hillengine fork: a play another seat is still putting on the stack
+    // stays hidden (`server_core::cast_hold`).
+    let state = session
+        .cast_hold
+        .board_for(&session.state, player)
+        .unwrap_or(&session.state);
+    let is_actor = server_core::is_acting(state, player);
+    let auto_pass = engine_auto_pass_for_viewer(state, player, legal_actions);
     let end_continuous_effect_offers = if is_actor {
         engine_end_continuous_effect_offers(legal_actions)
     } else {
         Vec::new()
     };
     let mana_payment_shortcut_actions = if is_actor {
-        engine_mana_payment_shortcut_actions(&session.state, &decision.legal_actions_by_object)
+        engine_mana_payment_shortcut_actions(state, &decision.legal_actions_by_object)
     } else {
         Vec::new()
     };
-    let mut filtered = server_core::filter_state_for_player(&session.state, player);
-    let opponent_name = engine::game::players::opponents(&session.state, player)
+    let mut filtered = server_core::filter_state_for_player(state, player);
+    let opponent_name = engine::game::players::opponents(state, player)
         .first()
         .and_then(|opp| {
             let name = &session.display_names[opp.0 as usize];
@@ -874,15 +880,14 @@ fn build_game_started_message(
                 Some(name.clone())
             }
         });
-    let mut derived = derive_transport_views(&session.state, &filtered, Some(player));
-    let viewer_interaction = derive_viewer_interaction(&session.state, &filtered, player);
-    conceal_transport_projection(&session.state, &mut filtered, Some(player), &mut derived);
+    let mut derived = derive_transport_views(state, &filtered, Some(player));
+    let viewer_interaction = derive_viewer_interaction(state, &filtered, player);
+    conceal_transport_projection(state, &mut filtered, Some(player), &mut derived);
     // CR 118.3 + CR 117.1: derived per recipient from the same raw pre-filter
     // state binding its sibling `spell_costs` came from. No `if is_actor`
     // wrapper: the entry point self-gates on `turn_control::is_authorized_submitter`,
     // which is the SAME function `server_core::is_acting` delegates to.
-    let activation_block_reasons =
-        engine_activation_block_reasons_for_viewer(&session.state, player);
+    let activation_block_reasons = engine_activation_block_reasons_for_viewer(state, player);
     debug_assert!(
         activation_block_reasons.is_empty() || is_actor,
         "a non-empty CR 118.3 read-out implies an authorized viewer"
@@ -894,7 +899,7 @@ fn build_game_started_message(
         your_player: player,
         opponent_name,
         player_names: session.display_names.clone(),
-        legal_actions: legal_actions_for_seat(&session.state, player, legal_actions),
+        legal_actions: legal_actions_for_seat(state, player, legal_actions),
         auto_pass_recommended: auto_pass,
         end_continuous_effect_offers,
         mana_payment_shortcut_actions,
@@ -916,7 +921,7 @@ fn build_game_started_message(
             .full_runtime
             .as_ref()
             .map(|runtime| runtime.key.clone()),
-        events: server_core::filter_events_for_player(&events, &session.state, player),
+        events: server_core::filter_events_for_player(&events, state, player),
         // Read from the session rather than taken as a parameter: every caller
         // already hands this function the authoritative session, and there is
         // no caller that should publish anything else. A parameter every site
@@ -1001,12 +1006,17 @@ fn build_state_update_message(
 /// keeps all seat-private data redacted and guarantees no legal-action payload.
 fn build_spectator_game_started_message(session: &GameSession) -> Result<ServerMessage, String> {
     guard_game_state_for_broadcast(&session.state)?;
-    let mut filtered = server_core::filter_state_for_player(&session.state, SPECTATOR_PLAYER_ID);
-    let mut derived = derive_transport_views(&session.state, &filtered, None);
-    let viewer_interaction =
-        derive_viewer_interaction(&session.state, &filtered, SPECTATOR_PLAYER_ID);
+    // mtg-hillengine fork: a play still being put on the stack stays hidden
+    // (`server_core::cast_hold`).
+    let state = session
+        .cast_hold
+        .board_for(&session.state, SPECTATOR_PLAYER_ID)
+        .unwrap_or(&session.state);
+    let mut filtered = server_core::filter_state_for_player(state, SPECTATOR_PLAYER_ID);
+    let mut derived = derive_transport_views(state, &filtered, None);
+    let viewer_interaction = derive_viewer_interaction(state, &filtered, SPECTATOR_PLAYER_ID);
     conceal_transport_projection(
-        &session.state,
+        state,
         &mut filtered,
         Some(SPECTATOR_PLAYER_ID),
         &mut derived,
@@ -12074,6 +12084,7 @@ async fn handle_full_game_submission(
             session.observe_pass_window(Instant::now());
             let ai = session.begin_ai_run();
             let mut publisher = publisher.expect("a non-noop submission captures its routes");
+            publisher.set_cast_view(session.cast_hold.take_transition());
             let (takeback_before, takeback_after) = concession_takeback_notices(takeback, seat);
             if let Some(notice) = takeback_before {
                 publisher.notify_players(notice);

@@ -158,6 +158,7 @@ pub mod planechase;
 #[path = "planechase_tests.rs"]
 mod planechase_tests;
 pub mod planeswalker;
+pub mod play_announcement;
 pub mod players;
 pub(crate) mod pre_entry_view;
 pub(crate) mod precast_copy_shortcut;
@@ -310,6 +311,7 @@ pub use engine_resolve_batch::{
 pub use game_object::{BackFaceData, GameObject, PhaseOutCause, PhaseStatus};
 pub use keywords::parse_keywords;
 pub use mana_payment::{can_pay, pay_from_pool, produce_mana, PaymentError};
+pub use play_announcement::announcing_player;
 pub use printed_cards::{
     install_card_db, rehydrate_game_from_card_db, rehydrate_game_from_card_db_with_finalization,
     CardDbRehydrationFinalization,

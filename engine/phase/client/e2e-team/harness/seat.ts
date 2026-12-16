@@ -64,6 +64,13 @@ export function copies(...entries: Array<[number, string]>): string[] {
   return entries.flatMap(([n, name]) => Array<string>(n).fill(name));
 }
 
+/** One snapshot a seat received: the state as sent to it, and the events and log lines that came with it. */
+export interface Received {
+  state: GameState;
+  events: unknown[];
+  log: unknown[];
+}
+
 export class ProtocolSeat {
   private ws!: WebSocket;
   private queue: Json[] = [];
@@ -83,6 +90,8 @@ export class ProtocolSeat {
   private closedBy: string | null = null;
   /** ActionNoOp answers received: the server took an action and changed nothing. */
   noOps = 0;
+  /** While recording (see `record`), every snapshot received, oldest first. */
+  private recording: Received[] | null = null;
 
   private constructor(readonly name: string) {}
 
@@ -160,7 +169,16 @@ export class ProtocolSeat {
     waiting.forEach((w) => w());
   }
 
+  /** Keeps every snapshot this seat receives from now on, with its events and log lines; returns the list it fills. */
+  record(): Received[] {
+    this.recording = [];
+    return this.recording;
+  }
+
   private take(data: Json): void {
+    if (this.recording && data.state) {
+      this.recording.push({ state: data.state as GameState, events: (data.events as unknown[]) ?? [], log: (data.log_entries as unknown[]) ?? [] });
+    }
     if (typeof data.state_revision === "number" && data.state_revision < this.revision) return;
     if (typeof data.state_revision === "number") this.revision = data.state_revision;
     if (data.state) this.state = data.state as GameState;
