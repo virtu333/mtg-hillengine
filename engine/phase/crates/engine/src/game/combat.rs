@@ -6493,12 +6493,18 @@ pub fn attacker_declaration_pending_for(state: &GameState, obj_id: ObjectId) -> 
 }
 
 /// CR 508.1 + CR 510.1: whether the combat in progress has declared its
-/// attackers and not yet dealt combat damage.
-pub fn attackers_declared_before_damage(state: &GameState) -> bool {
+/// attackers and has combat damage still to deal: before the combat damage
+/// step, during its damage assignment (CR 510.1 comes before CR 510.2 deals
+/// the damage), and, CR 510.4, between a first-strike combat damage step and
+/// the regular one.
+pub fn combat_damage_ahead(state: &GameState) -> bool {
     matches!(
         state.phase,
-        Phase::DeclareAttackers | Phase::DeclareBlockers
-    ) && state.combat.is_some()
+        Phase::DeclareAttackers | Phase::DeclareBlockers | Phase::CombatDamage
+    ) && state
+        .combat
+        .as_ref()
+        .is_some_and(|combat| !combat.regular_damage_done)
         && !declaration_pending_at_current_phase(state)
 }
 

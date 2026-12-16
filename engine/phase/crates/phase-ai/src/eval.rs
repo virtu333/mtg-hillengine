@@ -578,11 +578,10 @@ pub fn evaluate_features(state: &GameState, player: PlayerId) -> Result<EvalFeat
     // combat damage moves the life totals themselves. Positions before and
     // after combat then score alike, a creature tapped before its declaration
     // (CR 508.1a) loses its share, and a turn that ends without the attack
-    // shows the damage it never dealt. The damage reaches one opponent, so the
-    // average over opponents moves by its share.
-    // `tap_cost::pending_attack_damage` is the same team measure the payment
-    // policies price taps with.
-    features.life += crate::tap_cost::pending_attack_damage(state, player) / opp_count;
+    // shows the damage it never dealt. `tap_cost::pending_attack_damage` is the
+    // same team measure the payment policies price taps with.
+    features.life +=
+        crate::tap_cost::pending_attack_damage(state, player).life_differential(opponents.len());
 
     // CR 107.14: Energy counters are a minor resource — value each energy point
     // as a small fraction of a card (comparable to scry). Fixed-coefficient
