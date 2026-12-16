@@ -345,7 +345,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           </div>
         )}
         {openPanel === "report" && (
-          <div className="tt-menu" style={{ top: 60, right: 28 }}>
+          <div className="tt-menu" style={{ top: 60, right: 28 }} role="dialog" aria-label="Report a problem">
             <ReportForm viewer={me} onClose={() => setOpenPanel(null)} />
           </div>
         )}
