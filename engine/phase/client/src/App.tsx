@@ -31,6 +31,9 @@ import { rememberGameAddress } from "./components/teamtable/gameAddress";
 const GamePage = lazy(() =>
   import("./pages/GamePage").then((m) => ({ default: m.GamePage })),
 );
+const TeamReplayPage = lazy(() =>
+  import("./components/teamtable/replay/TeamReplayPage.tsx").then((m) => ({ default: m.TeamReplayPage })),
+);
 const TeamStart = lazy(() =>
   import("./components/teamtable/TeamStart").then((m) => ({ default: m.TeamStart })),
 );
@@ -177,6 +180,7 @@ function AppContent() {
           <Route element={<GamePresentationLayout />}>
             <Route path="/game/:id" element={<GameRouteElement />} />
             <Route path="/replay" element={<ReplayPage />} />
+            <Route path="/replay/team/:recordId" element={<TeamReplayPage />} />
           </Route>
           <Route path="/open-desktop" element={<OpenDesktopPage />} />
         </Routes>
