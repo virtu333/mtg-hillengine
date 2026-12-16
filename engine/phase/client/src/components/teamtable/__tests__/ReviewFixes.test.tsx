@@ -172,7 +172,7 @@ describe("team table review fixes", () => {
     expect(dispatchMock).toHaveBeenCalledWith({ type: "PassPriority" });
     dispatchMock.mockClear();
 
-    const combat = { kind: "blockers" as const, prompt: "Choose blockers", preview: null, button: { text: "No blocks", onClick: vi.fn() }, menu: [] };
+    const combat = { kind: "blockers" as const, prompt: "Choose blockers", preview: null, button: { text: "No blocks", onClick: vi.fn() }, side: null, menu: [] };
     rerender(<ActionCorner opponentName="Ana" combat={combat} />);
     now += 60;
     fireEvent.click(screen.getByRole("button", { name: "No blocks" }));

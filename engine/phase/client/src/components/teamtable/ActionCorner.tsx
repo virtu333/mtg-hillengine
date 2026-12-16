@@ -371,6 +371,21 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {combat?.side && (
+            <button
+              type="button"
+              className="tt-pill"
+              style={{ height: 40 }}
+              disabled={actionPending}
+              onClick={(event) => {
+                // The second click of a double-click lands on whatever moved under it.
+                if (event.detail > 1 || actionPending) return;
+                combat.side?.onClick();
+              }}
+            >
+              {combat.side.text}
+            </button>
+          )}
           {button && (
             <MainButton
               text={button.text}

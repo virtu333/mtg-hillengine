@@ -17,6 +17,7 @@ import { aimAtPlayer, canAimAtPlayer } from "./attackAim.ts";
 import { clickObject } from "./objectClick.ts";
 import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
+import { useUiStore } from "../../stores/uiStore.ts";
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
@@ -57,7 +58,10 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
   const canAct = useCanActForWaitingState();
   // While declaring attackers, a picked attacker can be sent at this player.
   const aiming = useTableStore((s) => s.aimingAttacker);
-  const aimable = canAct && waitingFor?.type === "DeclareAttackers" && canAimAtPlayer(useGameStore.getState().gameState, aiming, playerId);
+  const aimingAll = useTableStore((s) => s.aimingAll);
+  const attackers = useUiStore((s) => s.selectedAttackers);
+  const aimable = canAct && waitingFor?.type === "DeclareAttackers"
+    && canAimAtPlayer(useGameStore.getState().gameState, aiming, playerId, aimingAll ? attackers : null);
   const targetable = (canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId)) || aimable;
   const targeted = useStackHighlights().players.get(playerId);
   const fresh = usePromptClickGuard();
