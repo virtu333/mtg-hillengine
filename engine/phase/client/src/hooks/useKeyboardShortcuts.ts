@@ -33,8 +33,8 @@ import { priorityWindowKey, useTableStore } from "../components/teamtable/tableS
 type TablePanel = ReturnType<typeof useTableStore.getState>["openPanel"];
 
 /**
- * mtg-hillengine fork: the keys that still act while a table sheet is open, or
- * null when the open panel (or none) leaves every game key working. Esc goes on
+ * mtg-hillengine fork: the keys that still act while a table sheet or menu is
+ * open, or null when nothing is open and every game key works. Esc goes on
  * everywhere (the table closes the sheet); ? opens or swaps to the keys sheet;
  * S opens or closes Stops. Keys typed into the sheet's own inputs (the volume
  * slider, the report's text) never reach this check.
@@ -43,12 +43,15 @@ function keysThroughTableSheet(panel: TablePanel): readonly string[] | null {
   switch (panel) {
     case "keys":
       return ["?", "Escape"];
+    // The game menu (⋯) and the pass menu count too: while either is open,
+    // Space or Enter on the page must not pass behind it. A focused item in it
+    // still answers them itself (see the [role=menu] check in the handler).
     case "stops":
     case "settings":
     case "report":
-      return ["s", "S", "?", "Escape"];
     case "more":
     case "menu":
+      return ["s", "S", "?", "Escape"];
     case null:
       return null;
   }
@@ -193,8 +196,8 @@ export function useKeyboardShortcuts({
       `${JSON.stringify(s.waitingFor)}|${priorityWindowKey(s.gameState)}`;
     let seenWindow = windowKey(useGameStore.getState());
     let windowOpenedAt = Number.NEGATIVE_INFINITY;
-    // mtg-hillengine fork: opening one of the table's sheets (Stops, keys,
-    // Settings, the problem report) ends any passing in progress: a Space or
+    // mtg-hillengine fork: opening one of the table's sheets or menus (Stops,
+    // keys, Settings, the problem report, ⋯, the pass menu) ends any passing in progress: a Space or
     // main-button press still held (it would pass on release) and a held pass
     // that is running. Passing waits until the player is back at the table.
     const unsubscribePanel = useTableStore.subscribe((table, previous) => {
@@ -225,12 +228,12 @@ export function useKeyboardShortcuts({
       // Capture already cancelled any native activation of a held key.
       if (suppressedKeys.has(e.code || e.key)) return;
 
-      // Nested dialog/stack controls must not also invoke global game shortcuts. A stack
+      // Nested dialog/menu/stack controls must not also invoke global game shortcuts. A stack
       // ability's callout is portaled to <body>, outside its entry, so it is named too.
       if (
         isActivationKey(e.key) &&
         target instanceof Element &&
-        target.closest("[role=dialog], [data-stack-entry], [data-stack-callout]") !== null
+        target.closest("[role=dialog], [role=menu], [data-stack-entry], [data-stack-callout]") !== null
       ) {
         return;
       }

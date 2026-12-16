@@ -111,3 +111,60 @@ test("with Settings open, game keys never act, even after a click on the sheet's
     await closeTable(t);
   }
 });
+
+test("Space or Enter on a focused game menu item opens it, and passes nothing", async ({ browser }) => {
+  // Release review 2026-12-16: with spells on the stack, ⋯ then Tab to
+  // Settings and Space passed priority; the menu stayed open and Settings
+  // never opened.
+  const t = await sandboxGame(browser, server, deck);
+  try {
+    const { host, guest } = t;
+    const page = guest.page;
+    await twoSpellsForBen(t);
+    await page.waitForTimeout(900);
+    for (const key of [" ", "Enter"]) {
+      await page.getByRole("button", { name: "Game menu" }).click();
+      const item = page.getByRole("menuitem", { name: "Settings" });
+      await item.focus();
+      await page.keyboard.press(key);
+      const sheet = page.getByRole("dialog", { name: "Settings" });
+      await expect(sheet).toBeVisible();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await page.waitForTimeout(1_000);
+      expect(host.state!.stack).toHaveLength(2);
+      expect(host.waitingSeat()).toBe(t.me);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    }
+  } finally {
+    await closeTable(t);
+  }
+});
+
+test("Space held while the game menu opens, then let go, passes nothing; the open menu blocks Space", async ({ browser }) => {
+  const t = await sandboxGame(browser, server, deck);
+  try {
+    const { host, guest } = t;
+    const page = guest.page;
+    await twoSpellsForBen(t);
+    await page.waitForTimeout(900);
+    await page.keyboard.down(" ");
+    await page.waitForTimeout(150);
+    await page.getByRole("button", { name: "Game menu" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.up(" ");
+    await page.waitForTimeout(1_000);
+    expect(host.state!.stack).toHaveLength(2);
+    expect(host.waitingSeat()).toBe(t.me);
+    await expect(page.getByRole("button", { name: /Resolving the stack/ })).toBeHidden();
+
+    // With the menu still open and focus on the page, Space does nothing either.
+    await page.locator("body").evaluate((body) => { (document.activeElement as HTMLElement | null)?.blur(); body.focus(); });
+    await page.keyboard.press(" ");
+    await page.waitForTimeout(1_000);
+    expect(host.state!.stack).toHaveLength(2);
+    expect(host.waitingSeat()).toBe(t.me);
+  } finally {
+    await closeTable(t);
+  }
+});

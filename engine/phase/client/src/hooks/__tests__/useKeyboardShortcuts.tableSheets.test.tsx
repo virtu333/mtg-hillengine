@@ -11,14 +11,15 @@ import { useKeyboardShortcuts } from "../useKeyboardShortcuts";
 const dispatchActionMock = vi.hoisted(() => vi.fn<(action: GameAction) => Promise<void>>());
 vi.mock("../../game/dispatch", () => ({ dispatchAction: dispatchActionMock }));
 
-type Panel = "settings" | "report";
+type Panel = "settings" | "report" | "more" | "menu";
 
-/** The table with one of its sheets drawn, as TeamTable draws them: a dialog with buttons. */
+/** The table with one of its sheets or menus drawn, as the table draws them: a dialog or a menu with buttons. */
 function Harness({ panel }: { panel: Panel }) {
   useKeyboardShortcuts();
+  const menu = panel === "more" || panel === "menu";
   return (
-    <div className="tt-menu" role="dialog" aria-label={panel}>
-      <button type="button">Send</button>
+    <div className="tt-menu" role={menu ? "menu" : "dialog"} aria-label={panel}>
+      <button type="button" role={menu ? "menuitem" : undefined}>Send</button>
     </div>
   );
 }
@@ -50,7 +51,7 @@ function press(target: EventTarget, key: string): KeyboardEvent {
   return down;
 }
 
-describe("game keys behind the table's Settings and problem report", () => {
+describe("game keys behind the table's sheets and menus", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     dispatchActionMock.mockReset();
@@ -67,7 +68,7 @@ describe("game keys behind the table's Settings and problem report", () => {
     document.documentElement.removeAttribute("data-team-table");
   });
 
-  for (const panel of ["settings", "report"] as const) {
+  for (const panel of ["settings", "report", "more", "menu"] as const) {
     it(`${panel}: Space, Enter and F on the page do nothing while it is open`, () => {
       render(<Harness panel={panel} />);
       act(() => useTableStore.getState().setOpenPanel(panel));
@@ -76,10 +77,20 @@ describe("game keys behind the table's Settings and problem report", () => {
       expect(dispatchActionMock).not.toHaveBeenCalled();
     });
 
+    it(`${panel}: a Space already going down when it opens does not pass on release`, () => {
+      render(<Harness panel={panel} />);
+      const down = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+      act(() => { document.body.dispatchEvent(down); });
+      act(() => useTableStore.getState().setOpenPanel(panel));
+      act(() => { document.body.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true })); });
+      act(() => { vi.advanceTimersByTime(2_000); });
+      expect(dispatchActionMock).not.toHaveBeenCalled();
+    });
+
     it(`${panel}: a button in it still answers Enter and Space`, () => {
       const { getByRole } = render(<Harness panel={panel} />);
       act(() => useTableStore.getState().setOpenPanel(panel));
-      const send = getByRole("button", { name: "Send" });
+      const send = getByRole(panel === "more" || panel === "menu" ? "menuitem" : "button", { name: "Send" });
       expect(press(send, "Enter").defaultPrevented).toBe(false);
       expect(press(send, " ").defaultPrevented).toBe(false);
       expect(dispatchActionMock).not.toHaveBeenCalled();
