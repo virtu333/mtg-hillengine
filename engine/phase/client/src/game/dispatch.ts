@@ -660,6 +660,41 @@ function shouldShowActionError(err: unknown): boolean {
   return !isStateLost(err) && !isEnginePanic(err) && !isEngineUnresponsive(err) && !isStaleAction(err);
 }
 
+/**
+ * mtg-hillengine fork: commands the server may refuse as made against an older
+ * game without the player needing to hear about it. A pass meant for a window
+ * that already closed passes nothing worth repeating, and preferences are
+ * synced again on their own.
+ */
+const QUIET_STALE_COMMANDS: ReadonlySet<DispatchCommand["type"]> = new Set([
+  "PassPriority",
+  "PassTurnInteraction",
+  "SetAutoPass",
+  "CancelAutoPass",
+  "SetPhaseStops",
+  "SetPriorityPassingMode",
+  "SetPriorityYield",
+  "SetMayTriggerAutoChoice",
+  "SetReplacementAutoChoice",
+  "SetTriggerOrderTemplate",
+  "ReorderHand",
+]);
+
+/**
+ * mtg-hillengine fork: a player's choice the server refused because the game
+ * had changed when it arrived (the other player acted first). Nothing was
+ * done, so say so: the player may need to make it again on the new board.
+ */
+function noteStaleChoice(action: DispatchCommand): void {
+  if (QUIET_STALE_COMMANDS.has(action.type)) return;
+  // Only turning un-card actions on or off is a preference; a played un-action is a choice.
+  if (action.type === "UnAction" && action.data.action.type === "SetEnabled") return;
+  useAppNotificationStore.getState().showNotification({
+    title: i18n.t("actionError.staleTitle"),
+    description: i18n.t("actionError.staleDescription"),
+  });
+}
+
 export function reportActionError(err: unknown, action?: GameAction): void {
   if (!shouldShowActionError(err)) return;
   const title = i18n.t("actionError.title", {
@@ -938,7 +973,10 @@ async function runAction(
         return lost();
       }
       if (!isDispatchContextCurrent(generation, session)) return lost();
-      if (isStaleAction(error)) return decide({ status: "refused", error });
+      if (isStaleAction(error)) {
+        if (!automated) noteStaleChoice(action);
+        return decide({ status: "refused", error });
+      }
       if (isEngineUnresponsive(error)) notifyEngineLost(`${reason}-timeout`);
       return refuse(error);
     };

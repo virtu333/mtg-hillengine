@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { persistedGameStateView, type GameFormat, type LobbyGame, type MatchType } from "../../adapter/types.ts";
 import { ASSIST_LABEL, assistFromQuery, assistQueryValue } from "../../config/assist.ts";
@@ -222,6 +222,8 @@ function resumeRoute(meta: ActiveGameMeta): string {
 export function TeamStart() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // A game this page started that couldn't begin comes back here with the reason.
+  const startError = (useLocation().state as { startError?: unknown } | null)?.startError;
   // The workspace's Rejoin link: /start?resume=<game code> goes straight back to that game.
   // `resume=1` takes whatever game this browser has.
   const resumeParam = params.get("resume");
@@ -251,6 +253,22 @@ export function TeamStart() {
     if (resume && unfinished) back(unfinished.meta);
   }, [resume, unfinished, back]);
 
+  if (typeof startError === "string") {
+    const workspace = teamWorkspaceUrl();
+    return (
+      <main className="tt tt-start">
+        <div className="tt-start-box">
+          <h1>The game couldn't start</h1>
+          <p className="tt-start-error">{startError}</p>
+          {workspace && (
+            <div className="tt-start-foot">
+              <a className="tt-btn tt-quiet" href={workspace}>Back to the workspace</a>
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
   if (unfinished === undefined || (resume && unfinished)) return <main className="tt tt-start" />;
   if (resume) {
     const workspace = teamWorkspaceUrl();
@@ -397,9 +415,11 @@ function TeamStartFlow() {
     const listsParam = opponent === "goldfish" ? "" : `&lists=${decklists.toLowerCase()}`;
     navigate(
       `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}${listsParam}`,
-      { replace: true, state: { formatConfig } },
+      // The deck this page loaded goes with the game, as in a teammate game: the active deck
+      // in storage is shared by every tab, and another Play link may change it while this game loads.
+      { replace: true, state: { formatConfig, launchDeck: captureLaunchDeck(deckName) } },
     );
-  }, [navigate, opponent, matchType, params, assist, format, decklists]);
+  }, [navigate, opponent, matchType, params, assist, format, decklists, deckName]);
 
   useEffect(() => {
     if (deckReady && botReady && opponent !== "teammate") playBot();

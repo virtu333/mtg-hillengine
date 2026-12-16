@@ -346,7 +346,9 @@
     "title": "{{action}} nie powiodła się",
     "skipTarget": "Pomiń cel",
     "genericAction": "Akcja",
-    "unknownEngineError": "Nieznany błąd silnika"
+    "unknownEngineError": "Nieznany błąd silnika",
+    "staleTitle": "That didn't go through",
+    "staleDescription": "The game changed before it arrived, so nothing was done. Do it again if you still want to."
   },
   "troubleshooting": {
     "title": "Rozwiązywanie problemów",
