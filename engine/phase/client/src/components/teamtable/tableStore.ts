@@ -28,7 +28,7 @@ interface TableUiState {
   payIds: ReadonlySet<ObjectId>;
   /** Stack entry under the pointer: its source and targets are ringed. */
   stackFocusId: ObjectId | null;
-  openPanel: "stops" | "menu" | "more" | "report" | "keys" | null;
+  openPanel: "stops" | "menu" | "more" | "report" | "keys" | "settings" | null;
   /**
    * The hand card the player picked up. A click only picks a card up; a second
    * click, the main button or a drop on the table plays it, and Esc puts it back.

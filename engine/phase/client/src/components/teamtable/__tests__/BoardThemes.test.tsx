@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,12 +24,17 @@ function table() {
   useGameStore.setState({ gameMode: "online", gameState: state, waitingFor, legalActions: [] });
   return render(
     <MemoryRouter initialEntries={["/game/x?mode=online"]}>
-      <TeamTable onViewZone={() => {}} onOpenSettings={() => {}} />
+      <TeamTable onViewZone={() => {}} />
     </MemoryRouter>,
   );
 }
 
 const root = (c: HTMLElement) => c.querySelector<HTMLElement>(".tt") as HTMLElement;
+
+function openSettings() {
+  fireEvent.click(screen.getByRole("button", { name: "Game menu" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+}
 
 describe("board themes", () => {
   beforeEach(() => {
@@ -45,21 +50,20 @@ describe("board themes", () => {
     expect(root(container).dataset.board).toBe("felt");
     expect(container.querySelector(".tt-board")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Game menu" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Board/ }));
-    const grid = screen.getByRole("menuitemradio", { name: "Grid" });
+    openSettings();
+    const grid = screen.getByRole("radio", { name: "Grid" });
     fireEvent.pointerDown(grid);
     fireEvent.click(grid);
 
     expect(root(container).dataset.board).toBe("grid");
     expect(root(container).style.getPropertyValue("--tt-felt-2")).toBe("#070a14");
     expect(container.querySelector(".tt-board")?.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(screen.getByRole("menuitemradio", { name: "Grid" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Grid" })).toHaveAttribute("aria-checked", "true");
     expect(JSON.parse(localStorage.getItem("hill-table-board") ?? "{}").state.board).toBe("grid");
 
     // Back to Felt: the room and every override go away.
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Felt" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Felt" }));
     expect(root(container).dataset.board).toBe("felt");
     expect(root(container).style.getPropertyValue("--tt-felt-2")).toBe("");
     expect(container.querySelector(".tt-board")).toBeNull();
@@ -67,13 +71,12 @@ describe("board themes", () => {
 
   it("offers a board sound only on a board that has one", () => {
     table();
-    fireEvent.click(screen.getByRole("button", { name: "Game menu" }));
-    expect(screen.queryByRole("menuitemcheckbox", { name: /Board sound/ })).toBeNull();
-    fireEvent.click(screen.getByRole("menuitem", { name: /Board/ }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Forest" }));
-    const sound = screen.getByRole("menuitemcheckbox", { name: /Board sound/ });
-    expect(sound).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(sound);
+    openSettings();
+    expect(screen.queryByRole("group", { name: "Board sound" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Forest" }));
+    const on = within(screen.getByRole("group", { name: "Board sound" })).getByRole("button", { name: "On" });
+    expect(on).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(on);
     expect(useBoardPrefs.getState().sound).toBe(true);
   });
 
@@ -86,7 +89,7 @@ describe("board themes", () => {
       useMotionPrefs.setState({ level });
       rerender(
         <MemoryRouter initialEntries={["/game/x?mode=online"]}>
-          <TeamTable onViewZone={() => {}} onOpenSettings={() => {}} />
+          <TeamTable onViewZone={() => {}} />
         </MemoryRouter>,
       );
       expect(room()?.hasAttribute("data-still")).toBe(true);

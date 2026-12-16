@@ -1994,7 +1994,6 @@ function GamePageContent({
               ? handleRequestTakeback
               : undefined
           }
-          onOpenSettings={() => openPreferences()}
           holdOpening={startingContestActive}
         />
         </div>
