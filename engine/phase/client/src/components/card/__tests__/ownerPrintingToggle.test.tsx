@@ -1282,7 +1282,7 @@ describe("owner printing remaining carrier surfaces (group 2)", () => {
     expect(Object.values(helpers).reduce((sum, count) => sum + count, 0)).toBe(41);
     expect(Object.keys(helpers)).toHaveLength(12);
     expect(exclusions).toEqual({
-      "components/modal/BoosterPackModal.tsx": 1, "pages/GamePage.tsx": 1, "components/teamtable/TableSideboard.tsx": 2,
+      "components/modal/BoosterPackModal.tsx": 1, "pages/GamePage.tsx": 1, "components/teamtable/TableSideboard.tsx": 3,
       "components/teamtable/read/NameCard.tsx": 1,
     });
     expect(intermediates).toEqual({ HandCard: 1, ZoneFanCard: 2, DrawerCard: 1, CardTextboxPreview: 4 });

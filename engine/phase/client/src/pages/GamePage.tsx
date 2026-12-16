@@ -258,6 +258,7 @@ import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
+import { decklistsFromQuery } from "../config/decklists.ts";
 
 type ZoneRailStyle = CSSProperties & {
   "--card-w": string;
@@ -348,6 +349,8 @@ export function GamePage() {
   const loopParam = searchParams.get("loop");
   // Team play: the workspace's assistance mode (rehearsal / practice / review).
   const assistParam = searchParams.get("assist");
+  // Team play: open decklists (`?lists=open`) let a sideboarding player see the other's game 1 lists.
+  const decklists = decklistsFromQuery(searchParams.get("lists"));
   const firstParam = searchParams.get("first");
   const roomNameParam = searchParams.get("roomName");
   const sourceParam = searchParams.get("source") ?? undefined;
@@ -405,8 +408,9 @@ export function GamePage() {
       // game-setup screen; immutable once the game starts (engine default Off).
       loop_detection: loopDetectionModeFromQuery(loopParam),
       ...(assistParam ? { assist: assistFromQuery(assistParam) } : {}),
+      ...(decklists ? { decklists } : {}),
     }),
-    [matchParam, loopParam, assistParam],
+    [matchParam, loopParam, assistParam, decklists],
   );
 
   // Map URL modes to GameProvider modes

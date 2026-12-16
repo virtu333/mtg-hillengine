@@ -1266,7 +1266,9 @@ fn is_blocked_by_cast_only_from_zones(
                     .map(|source_obj| source_obj.controller);
                 let caster_affected =
                     restriction_scope_matches_player(source_controller, affected_players, caster);
-                caster_affected && !allowed_zones.contains(&obj.zone)
+                // CR 400.11b: a card played from outside the game is cast from
+                // no zone, so no allowed-zone list admits it.
+                caster_affected && (obj.is_outside_game() || !allowed_zones.contains(&obj.zone))
             }
             _ => false,
         })
@@ -1299,7 +1301,10 @@ pub(crate) fn is_blocked_by_prohibit_play_from_zone(
                     .get(source)
                     .map(|source_obj| source_obj.controller);
                 restriction_scope_matches_player(source_controller, affected_players, player)
+                    // CR 400.11b: a card played from outside the game is
+                    // played from no zone, though it waits in the hand.
                     && obj.zone == *zone
+                    && !obj.is_outside_game()
             }
             _ => false,
         })
@@ -9049,7 +9054,7 @@ fn cast_free_origin_admits_object(
         return false;
     }
     match origin {
-        CastFreeOrigin::Hand => obj.zone == Zone::Hand,
+        CastFreeOrigin::Hand => obj.is_castable_from_hand_zone(),
         CastFreeOrigin::DefaultCastPermission => match obj.zone {
             Zone::Hand => true,
             Zone::Command => {
@@ -9876,7 +9881,10 @@ pub fn for_each_structurally_selectable_alternate_spell_payload(
         }
     }
 
+    // CR 702.102a: fuse applies only while the card is in a player's hand, not
+    // to a card played from outside the game that waits there (CR 400.11b).
     if owned_hand_card
+        && object.is_castable_from_hand_zone()
         && object
             .keywords
             .iter()
@@ -10170,7 +10178,7 @@ fn prepare_casting_variant_on_face(
 
 fn is_uncommitted_hand_fuse_pair(state: &GameState, object_id: ObjectId) -> bool {
     state.objects.get(&object_id).is_some_and(|object| {
-        object.zone == Zone::Hand
+        object.is_castable_from_hand_zone()
             && object
                 .keywords
                 .iter()
@@ -11240,7 +11248,7 @@ fn casting_candidates(
     // the card is in a player's hand. It lets the caster cast both halves as a
     // fused split spell. Only offered when the back face is the right (Split)
     // half so single-faced cards never surface it.
-    let has_fuse_candidate = obj.zone == Zone::Hand
+    let has_fuse_candidate = obj.is_castable_from_hand_zone()
         && obj
             .keywords
             .iter()
@@ -11795,7 +11803,7 @@ fn prepare_spell_cast_announced_inner(
     // the graveyard under the permission resolved for this warp cast ("using
     // its warp ability", Timeline Culler). A compound warp cost's non-mana
     // residual ("Pay 2 life") is paid by `pay_additional_cost`.
-    let warp_cost = if obj.zone == Zone::Hand
+    let warp_cost = if obj.is_castable_from_hand_zone()
         || (obj.zone == Zone::Graveyard && rider_graveyard_authority.is_some())
     {
         object_warp_cost_components(obj)
@@ -17739,10 +17747,13 @@ fn split_spell_face_choice_available(obj: &crate::game::game_object::GameObject)
     if back.layout_kind != Some(LayoutKind::Split) {
         return false;
     }
-    if obj
-        .keywords
-        .iter()
-        .any(|k| matches!(k, crate::types::keywords::Keyword::Fuse))
+    // CR 702.102a: fuse works only while the card is in its owner's hand; a
+    // fuse card played from outside the game (Wish) offers its halves alone.
+    if !obj.is_outside_game()
+        && obj
+            .keywords
+            .iter()
+            .any(|k| matches!(k, crate::types::keywords::Keyword::Fuse))
     {
         return false;
     }
@@ -22685,7 +22696,7 @@ fn continue_cast_after_face_choice(
     // Warp: when a hand card has Keyword::Warp and both costs are affordable,
     // present a choice. Auto-skip when only one cost is viable.
     if let Some(obj) = state.objects.get(&object_id) {
-        if obj.zone == Zone::Hand {
+        if obj.is_castable_from_hand_zone() {
             if let Some((warp_mana, warp_residual)) = object_warp_cost_components(obj) {
                 let warp_cost = warp_mana.unwrap_or_else(crate::types::mana::ManaCost::zero);
                 let (normal_cost, normal_affordable) =
@@ -42269,8 +42280,10 @@ fn is_blocked_from_casting_from_zone(
     caster: PlayerId,
 ) -> bool {
     // CR 601.2a: Casting from hand is never restricted by this class — the hand is
-    // every printed allowed zone. Guard it before any filter evaluation.
-    if obj.zone == Zone::Hand {
+    // every printed allowed zone. Guard it before any filter evaluation. A card
+    // played from outside the game (Wish's pick, waiting in the hand) is not
+    // cast from the hand (CR 400.11b).
+    if obj.is_castable_from_hand_zone() {
         return false;
     }
 
@@ -42279,6 +42292,8 @@ fn is_blocked_from_casting_from_zone(
     if !static_kind_present(state, StaticModeKind::CantCastFrom) {
         return false;
     }
+    // CR 400.11: outside the game is not a zone, so no zone filter names it.
+    let outside_game = obj.is_outside_game();
     crate::game::perf_counters::record_static_full_scan();
     // CR 702.26b + CR 604.1: Functioning gate owned by `battlefield_active_statics`.
     for (bf_obj, def) in super::functioning_abilities::battlefield_active_statics(state) {
@@ -42291,6 +42306,12 @@ fn is_blocked_from_casting_from_zone(
         }
         // CR 601.3: The affected filter encodes the prohibited zones via InAnyZone.
         if let Some(ref filter) = def.affected {
+            if outside_game {
+                if prohibits_every_zone_but_the_hand(filter) {
+                    return true;
+                }
+                continue;
+            }
             if super::filter::matches_target_filter(
                 state,
                 object_id,
@@ -42302,6 +42323,27 @@ fn is_blocked_from_casting_from_zone(
         }
     }
     false
+}
+
+/// CR 601.3 + CR 400.11b: whether a `CantCastFrom` filter prohibits casting from
+/// every zone a card can be cast from other than the hand — the lowered form of
+/// "can't cast spells from anywhere other than their hands" (Drannith
+/// Magistrate). "Anywhere other than" also covers outside the game, which is not
+/// a zone (CR 400.11) and so has no entry of its own in the list; a filter that
+/// names only some zones (Grafdigger's Cage: graveyards and libraries) does not.
+fn prohibits_every_zone_but_the_hand(filter: &TargetFilter) -> bool {
+    let TargetFilter::Typed(typed) = filter else {
+        return false;
+    };
+    typed.properties.iter().any(|property| match property {
+        FilterProp::InAnyZone { zones } => {
+            !zones.contains(&Zone::Hand)
+                && [Zone::Library, Zone::Graveyard, Zone::Exile, Zone::Command]
+                    .iter()
+                    .all(|zone| zones.contains(zone))
+        }
+        _ => false,
+    })
 }
 
 /// CR 601.3 + CR 101.2: the reason `player` cannot begin to cast `obj` from its current zone,
