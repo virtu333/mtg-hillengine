@@ -70,7 +70,9 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     try { return readFileSync(file); } catch { throw fail(404, 'Decision log not found.'); }
   };
   const callPhase = async (path: string, body: Buffer) => {
-    if (!phase?.url) throw fail(503, 'Review needs the game server: set PHASE_SERVER_URL.');
+    // `unreachable` tells the daily queue to stop and try later, rather than set the log aside.
+    const down = (status: number, msg: string) => Object.assign(fail(status, msg), { unreachable: true });
+    if (!phase?.url) throw down(503, 'Review needs the game server: set PHASE_SERVER_URL.');
     let res: Response;
     try {
       res = await doFetch(`${phase.url.replace(/\/$/, '')}${path}`, {
@@ -79,7 +81,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
         body: new Uint8Array(body),
       });
     } catch {
-      throw fail(502, 'The game server did not answer.');
+      throw down(502, 'The game server did not answer.');
     }
     const data: any = await res.json().catch(() => ({}));
     if (res.status === 422) throw fail(422, `Position unavailable: ${data.reason ?? 'replay failed'}`);

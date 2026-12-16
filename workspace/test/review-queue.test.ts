@@ -69,8 +69,10 @@ beforeEach(() => {
   positions = 0;
   down = false;
   positionsDown = false;
-  const fakePhase = (async (url: string) => {
+  const fakePhase = (async (url: string, init: RequestInit) => {
     if (down) throw new Error('connection refused');
+    // A log whose replay panics on the game server.
+    if ((init.body as Uint8Array).length === broken.length) return Response.json({ error: 'replay panicked' }, { status: 500 });
     if (positionsDown && url.includes('/review/position')) return Response.json({ error: 'busy' }, { status: 503 });
     if (url.includes('/review/index')) {
       // Ordinal 7 is a long think; 3 was redone after a takeback of 2; 9 is quick and plain.
@@ -94,8 +96,10 @@ async function signup(name: string) {
   return b;
 }
 
-async function recordedMatch(recordId: string, aPlayer: string, bPlayer: string) {
-  const res = await app.request(`/api/ingest/decisions?recordId=${recordId}`, { method: 'POST', headers: { authorization: `Bearer ${TEAM}` }, body: new Uint8Array(gzipSync('{"t":"start"}\n')) });
+const broken = new Uint8Array(gzipSync('{"t":"start","broken":true,"padding":"xxxxxxxxxxxxxxxxxxxxxxxx"}\n'));
+
+async function recordedMatch(recordId: string, aPlayer: string, bPlayer: string, log = new Uint8Array(gzipSync('{"t":"start"}\n'))) {
+  const res = await app.request(`/api/ingest/decisions?recordId=${recordId}`, { method: 'POST', headers: { authorization: `Bearer ${TEAM}` }, body: log });
   expect(res.status).toBe(201);
   store.put('matches', { id: `m-${recordId}`, sessionId: 's1', aVersionId: 'v1', aPlayer, bPlayer, games: [{ number: 1, aOnPlay: true, winner: 'b', lossReason: 'flood' }], complete: true, source: 'engine', engine: { name: 'phase-rs', version: '1', recordId }, notes: '', tags: [] });
 }
@@ -184,6 +188,15 @@ describe('the daily queue', () => {
     expect(again.json).toEqual({ scanned: 0, created: 0, assigned: 0 });
     expect(positions).toBe(2);
 
+    // A spot whose split is already public isn't handed to someone new.
+    const filed = reviews.find((r) => r.ordinal === 7);
+    store.put('reviews', { ...filed, splitQuestionId: 'q1' });
+    await signup('Newt');
+    await dave.req('POST', '/api/review/queue/fill');
+    const newt = store.all<any>('players').find((p) => p.name === 'Newt').id;
+    expect(store.get<any>('reviews', filed.id).assignedTo).not.toContain(newt);
+
+
     // Why it was picked can say the game was lost, so a reviewer sees it only after answering.
     const list = await dave.req('GET', '/api/reviews');
     expect(list.json.every((r: any) => r.forMe)).toBe(true);
@@ -220,6 +233,18 @@ describe('the daily queue when the game server is down', () => {
     const r3 = await dave.req('POST', '/api/review/queue/fill');
     expect(r3.json.created).toBe(0);
     expect(store.all('reviews')).toHaveLength(1);
+  });
+});
+
+describe('a log the game server fails on', () => {
+  it('is tried a few times, then set aside, and never holds up the other games', async () => {
+    const dave = await signup('Dave');
+    await recordedMatch('R-0', 'Sam', 'Tom', broken);
+    await recordedMatch('R-1', 'Sam', 'Tom');
+    const first = await dave.req('POST', '/api/review/queue/fill');
+    expect(first.json).toMatchObject({ scanned: 1, created: 2 });
+    for (let i = 0; i < 4; i++) await dave.req('POST', '/api/review/queue/fill');
+    expect(store.get<any>('reviewScans', 'R-0')).toMatchObject({ candidates: [], fails: 3 });
   });
 });
 

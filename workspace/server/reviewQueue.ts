@@ -19,8 +19,8 @@ export interface QueueOptions {
   timeZone?: string;
 }
 
-export interface Candidate { ordinal: number; line: number; actor: number; game: number; turn: number; score: number; reasons: string[]; used?: boolean }
-interface Scan { id: string; at: string; candidates: Candidate[]; error?: string }
+export interface Candidate { ordinal: number; line: number; actor: number; game: number; turn: number; score: number; reasons: string[]; used?: boolean; fails?: number }
+interface Scan { id: string; at: string; candidates: Candidate[]; error?: string; fails?: number }
 type AutoReview = Review & { auto: NonNullable<Review['auto']> };
 
 const DECISIONS = new Set(['Priority', 'DeclareAttackers', 'DeclareBlockers']);
@@ -109,8 +109,11 @@ interface FillCtx {
   now?: Date;
 }
 
-/** The game server said this decision or log can't be replayed, as opposed to being unreachable. */
-const unreplayable = (e: unknown) => (e as { status?: number })?.status === 422;
+/** The game server could not be reached (or isn't set up): stop the run and try next hour. */
+const unreachable = (e: unknown) => !!(e as { unreachable?: boolean })?.unreachable;
+/** It said this can't be replayed: set it aside now. Any other failure is set aside after a few runs. */
+const unreplayable = (e: unknown) => [400, 404, 413, 422].includes((e as { status?: number })?.status ?? 0);
+const MAX_FAILS = 3;
 
 let running: Promise<FillResult> | undefined;
 type FillResult = { scanned: number; created: number; assigned: number; error?: string };
@@ -132,16 +135,20 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
   // Rank each finished match's log once.
   const logs = store.all<{ recordId: string; engine?: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
   for (const { recordId } of logs) {
-    if (store.get<Scan>('reviewScans', recordId)) continue;
+    const prior = store.get<Scan>('reviewScans', recordId);
+    if (prior && !(prior.error && (prior.fails ?? 0) < MAX_FAILS)) continue;
     const match = ctx.matchOf(recordId);
     if (!match?.complete || !ctx.logPath(recordId)) continue;
     try {
       const { decisions } = await ctx.indexOf(recordId);
       store.put<Scan>('reviewScans', { id: recordId, at: new Date().toISOString(), candidates: rankDecisions(decisions, match) });
     } catch (e: any) {
-      // A log the server can't replay is set aside; an unreachable server is tried next time.
-      if (!unreplayable(e)) return { ...out, error: String(e?.message ?? e) };
-      store.put<Scan>('reviewScans', { id: recordId, at: new Date().toISOString(), candidates: [], error: String(e?.message ?? e) });
+      // An unreachable server is tried next time. A log it can't replay is set aside, at once or
+      // after a few runs; the other logs carry on.
+      if (unreachable(e)) { ctx.afterFill?.(); return { ...out, error: String(e?.message ?? e) }; }
+      const fails = unreplayable(e) ? MAX_FAILS : (prior?.fails ?? 0) + 1;
+      store.put<Scan>('reviewScans', { id: recordId, at: new Date().toISOString(), candidates: [], error: String(e?.message ?? e), fails });
+      continue;
     }
     out.scanned++;
   }
@@ -167,7 +174,8 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
     while (need > 0) {
       // First, spots others already have, so answers pile up where they can be compared.
       const open = auto()
-        .filter((r) => !r.resolution && !r.assignedTo.includes(p.id) && r.assignedTo.length < maxAsked && r.createdBy !== p.id && !answered(r.id, p.id) && !played(r.recordId, p))
+        // A split already filed is public, so nobody new is asked to answer it blind.
+        .filter((r) => !r.resolution && !r.splitQuestionId && !r.assignedTo.includes(p.id) && r.assignedTo.length < maxAsked && r.createdBy !== p.id && !answered(r.id, p.id) && !played(r.recordId, p))
         .sort((a, b) => Number(blindAnswers(a) >= AGREEMENT.minAnswers) - Number(blindAnswers(b) >= AGREEMENT.minAnswers) || (b.auto.score ?? 0) - (a.auto.score ?? 0))[0];
       if (open) {
         store.put<Review>('reviews', { ...open, assignedTo: [...open.assignedTo, p.id], auto: { ...open.auto, assigned: { ...open.auto.assigned, [p.id]: today } } });
@@ -178,18 +186,19 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
       const i = pool.findIndex((c) => !played(c.recordId, p));
       if (i < 0) break;
       const [c] = pool.splice(i, 1);
-      const mark = (keep: boolean) => {
+      const mark = (change: Partial<Candidate> | 'drop') => {
         const scan = store.get<Scan>('reviewScans', c.recordId);
-        if (scan) store.put<Scan>('reviewScans', { ...scan, candidates: keep ? scan.candidates.map((x) => (x.ordinal === c.ordinal ? { ...x, used: true } : x)) : scan.candidates.filter((x) => x.ordinal !== c.ordinal) });
+        if (scan) store.put<Scan>('reviewScans', { ...scan, candidates: change === 'drop' ? scan.candidates.filter((x) => x.ordinal !== c.ordinal) : scan.candidates.map((x) => (x.ordinal === c.ordinal ? { ...x, ...change } : x)) });
       };
       try {
         await ctx.createReview({ recordId: c.recordId, ordinal: c.ordinal, line: c.line, assignedTo: [p.id], auto: { reasons: c.reasons, score: c.score, assigned: { [p.id]: today } } });
-        mark(true);
+        mark({ used: true });
         out.created++; out.assigned++; need--;
       } catch (e: any) {
-        // Unavailable on replay: drop it for good. Anything else (server down): stop, try next hour.
-        if (!unreplayable(e)) { ctx.afterFill?.(); return { ...out, error: String(e?.message ?? e) }; }
-        mark(false);
+        // Server down: stop, try next hour. Can't be replayed: drop it, at once or after a few runs.
+        if (unreachable(e)) { ctx.afterFill?.(); return { ...out, error: String(e?.message ?? e) }; }
+        const fails = (c.fails ?? 0) + 1;
+        if (unreplayable(e) || fails >= MAX_FAILS) mark('drop'); else mark({ fails });
       }
     }
   }
