@@ -45,7 +45,7 @@ function keysThroughTableSheet(panel: TablePanel): readonly string[] | null {
       return ["?", "Escape"];
     // The game menu (⋯) and the pass menu count too: while either is open,
     // Space or Enter on the page must not pass behind it. A focused item in it
-    // still answers them itself (see the [role=menu] check in the handler).
+    // still answers them itself (see the .tt-menu[role=menu] check in the handler).
     case "stops":
     case "settings":
     case "report":
@@ -228,12 +228,14 @@ export function useKeyboardShortcuts({
       // Capture already cancelled any native activation of a held key.
       if (suppressedKeys.has(e.code || e.key)) return;
 
-      // Nested dialog/menu/stack controls must not also invoke global game shortcuts. A stack
+      // Nested dialog/stack controls must not also invoke global game shortcuts. A stack
       // ability's callout is portaled to <body>, outside its entry, so it is named too.
+      // mtg-hillengine fork: so must items of the team table's own menus (.tt-menu);
+      // Phase's menus elsewhere keep letting game keys bubble, by design.
       if (
         isActivationKey(e.key) &&
         target instanceof Element &&
-        target.closest("[role=dialog], [role=menu], [data-stack-entry], [data-stack-callout]") !== null
+        target.closest("[role=dialog], .tt-menu[role=menu], [data-stack-entry], [data-stack-callout]") !== null
       ) {
         return;
       }
