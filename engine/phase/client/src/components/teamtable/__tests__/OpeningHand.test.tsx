@@ -9,7 +9,7 @@ import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFa
 import { MulliganNotes } from "../MulliganNotes.tsx";
 import { OpeningPrompt } from "../OpeningPrompt.tsx";
 import { forgetMulliganNotes } from "../mulliganNote.ts";
-import { forgetOpeningCaptures, MAX_SEND_TRIES, type OpeningCapture, type OpeningView, stepCapture } from "../openingHand.ts";
+import { forgetOpeningCaptures, MAX_SEND_TRIES, SEND_TIMEOUT_MS, type OpeningCapture, type OpeningView, stepCapture } from "../openingHand.ts";
 
 vi.mock("../../../game/dispatch.ts", () => ({ dispatchAction: () => Promise.resolve() }));
 vi.mock("../GameNotes.tsx", async (orig) => ({
@@ -295,6 +295,55 @@ describe("opening hands on the team table", () => {
     expect(puts()).toHaveLength(MAX_SEND_TRIES);
   });
 
+  for (const end of [
+    { type: "GameOver", data: { winner: 0 } },
+    { type: "BetweenGamesSideboard", data: { pending: [], game_number: 2, score: { p0_wins: 1, p1_wins: 0, draws: 0 } } },
+  ] as WaitingFor[]) {
+    it(`files no hand when the opponent concedes before this player decides (${end.type})`, async () => {
+      // Outside review 2026-12-16: the hand on screen was filed as "Kept 7".
+      table(first, decide(0));
+      const { rerender } = render(<OpeningPrompt {...props} />);
+      table(first, end);
+      await act(async () => {
+        rerender(<OpeningPrompt {...props} />);
+      });
+      expect(puts()).toEqual([]);
+    });
+  }
+
+  it("sends game 2's hand while game 1's send hangs, and tries game 1 again once it times out", async () => {
+    // Outside review 2026-12-16: one send at a time for the whole match, with no time limit.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "PUT" && JSON.parse(String(init.body)).game === 1 && puts().length === 1) {
+        return new Promise<Response>((_, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted"))));
+      }
+      return answer(url, init);
+    });
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    table(first, { type: "Priority", data: { player: 0 } } as WaitingFor);
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    expect(puts().map((p) => p.game)).toEqual([1]);
+    table(second, decide(0), 2);
+    rerender(<OpeningPrompt {...props} />);
+    table(second, { type: "Priority", data: { player: 1 } } as WaitingFor, 2);
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    expect(puts().map((p) => p.game)).toEqual([1, 2]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS);
+    });
+    table(second, { type: "Priority", data: { player: 0 } } as WaitingFor, 2);
+    await act(async () => {
+      rerender(<OpeningPrompt {...props} />);
+    });
+    expect(puts().map((p) => p.game)).toEqual([1, 2, 1]);
+  });
+
   it("sends nothing outside team games", async () => {
     table(first, decide(0));
     useGameStore.setState({ gameMode: "ai" });
@@ -472,15 +521,15 @@ describe("mulligan note saves", () => {
     await type("one two");
     // "one" is still out: "one two" waits for its answer.
     expect(puts).toHaveLength(1);
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     puts[0].answer();
     await settle();
     expect(puts.map((p) => p.body.note)).toEqual(["one", "one two"]);
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     puts[1].answer();
     await settle();
     expect(server.note).toBe("one two");
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   it("sends only the field that changed: Later alone, then the note alone", async () => {
@@ -521,7 +570,7 @@ describe("mulligan note saves", () => {
     expect(puts.map((p) => p.body.note)).toEqual(["ship it", "ship it"]);
     puts[1].answer();
     await settle();
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   it("on page hide with a save out, sends the latest at once and again once both are answered", async () => {
@@ -559,7 +608,7 @@ describe("mulligan note saves", () => {
     expect(puts.map((p) => p.body.note)).toEqual(["one", "one two"]);
     puts[1].answer();
     await settle();
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // Fresh review 2026-12-16: a read served before Later was saved answered after it and

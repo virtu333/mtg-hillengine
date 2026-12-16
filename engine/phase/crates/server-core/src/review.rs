@@ -22,6 +22,7 @@ use std::sync::Arc;
 use engine::database::CardDatabase;
 use engine::game::engine::{apply, apply_interaction};
 use engine::game::game_object::{AttachTarget, GameObject};
+use engine::game::match_flow::apply_trusted_match_forfeit;
 use engine::game::visibility::HIDDEN_CARD_NAME;
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
@@ -30,6 +31,7 @@ use engine::types::game_state::{ActionResult, GameState, StackEntryKind};
 use engine::types::identifiers::ObjectId;
 use engine::types::log::{GameLogEntry, LogBoundary, LogImportance, LogSegment, LogVisibility};
 use engine::types::mana::ManaType;
+use engine::types::match_config::MatchForfeitCause;
 use engine::types::player::PlayerId;
 use engine::types::replay::RecordedActionKind;
 use engine::types::zones::Zone;
@@ -70,7 +72,8 @@ pub(crate) enum Line {
     Snap(Value),
     Act(Act),
     Takeback(Value),
-    Concede,
+    /// A match concession, by the seat that conceded (absent in old logs).
+    Concede(Option<PlayerId>),
     End(Value),
 }
 
@@ -98,7 +101,12 @@ pub(crate) fn read_lines(text: &str) -> Result<Vec<Line>, String> {
                 ordinal += 1;
             }
             Some("takeback") => out.push(Line::Takeback(entry)),
-            Some("concede") => out.push(Line::Concede),
+            Some("concede") => out.push(Line::Concede(
+                entry["actor"]
+                    .as_u64()
+                    .and_then(|a| u8::try_from(a).ok())
+                    .map(PlayerId),
+            )),
             Some("end") => out.push(Line::End(entry)),
             _ => {}
         }
@@ -123,6 +131,10 @@ pub(crate) trait Visitor {
     /// Replay could not reach or reproduce this action.
     fn unverified(&mut self, _act: &Act, _reason: &'static str) {}
     fn takeback(&mut self, _marker: &Value) {}
+    /// A seat conceded the match. `state` is the position with the
+    /// concession applied, when replay was on track; replay picks up again
+    /// from the next snapshot.
+    fn match_conceded(&mut self, _actor: Option<PlayerId>, _state: Option<&GameState>) {}
     fn end(&mut self, _entry: &Value) {}
 }
 
@@ -139,7 +151,23 @@ pub(crate) fn replay(
                 visitor.takeback(marker);
                 state = None;
             }
-            Line::Concede => state = None,
+            Line::Concede(actor) => {
+                // The server applies a match concession outside the action
+                // stream (it is not a `GameAction`); apply it the same way so
+                // the match's last position can be shown.
+                let conceded = match (state.as_mut(), actor) {
+                    (Some(current), Some(actor)) => apply_trusted_match_forfeit(
+                        current,
+                        *actor,
+                        MatchForfeitCause::MatchConcede,
+                    )
+                    .is_ok()
+                    .then_some(&*current),
+                    _ => None,
+                };
+                visitor.match_conceded(*actor, conceded);
+                state = None;
+            }
             Line::End(entry) => visitor.end(entry),
             Line::Act(act) => {
                 let Some(current) = state.as_mut() else {

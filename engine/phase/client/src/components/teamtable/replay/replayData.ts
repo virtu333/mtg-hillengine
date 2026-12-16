@@ -15,7 +15,10 @@ export type ReplayViewName = "both" | "0" | "1";
 
 export interface ReplayStep {
   kind: "start" | "act";
-  /** The action's ordinal in the log (what blind review anchors on). Absent on a start step. */
+  /**
+   * The action's ordinal in the log (what blind review anchors on). Absent on a start step and
+   * on a match concession (the match's last step).
+   */
   ordinal?: number;
   line?: number;
   actor?: 0 | 1;
@@ -27,7 +30,7 @@ export interface ReplayStep {
   prompt?: string;
   /** The public log text. Seats are written P1 and P2. */
   label: string;
-  /** Nothing public happened: a pass that moved nothing. */
+  /** A priority pass that moved nothing. Other decisions without a log line are not quiet. */
   quiet?: boolean;
   /** False when replay lost track here: no board. */
   verified: boolean;
@@ -187,6 +190,46 @@ export function thinkTime(ms: number | undefined): string {
   if (!ms || ms < 1000) return "";
   const s = Math.round(ms / 1000);
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+}
+
+/**
+ * Where a step sits among the log's decisions: the last decision at or before it, and how many
+ * steps without one (a game's start, a match concession) follow that decision up to it.
+ */
+export interface StepPlace {
+  /** -1 before the first decision. */
+  ordinal: number;
+  after: number;
+}
+
+export function placeOf(steps: readonly ReplayStep[], index: number): StepPlace {
+  let i = Math.min(index, steps.length - 1);
+  let after = 0;
+  while (i >= 0 && steps[i].ordinal === undefined) {
+    i -= 1;
+    after += 1;
+  }
+  return { ordinal: i >= 0 ? (steps[i].ordinal as number) : -1, after };
+}
+
+/**
+ * The same place in another view's steps. A player's own view leaves out the other player's
+ * plays they weren't shown, so a decision missing there lands on the last step before it.
+ */
+export function indexOfPlace(steps: readonly ReplayStep[], place: StepPlace): number {
+  let at = -1;
+  steps.forEach((s, i) => {
+    if (s.ordinal !== undefined && s.ordinal <= place.ordinal) at = i;
+  });
+  const exact = place.ordinal < 0 || (at >= 0 && steps[at].ordinal === place.ordinal);
+  if (exact) {
+    for (let k = 0; k < place.after; k++) {
+      const n = at + 1;
+      if (n >= steps.length || steps[n].ordinal !== undefined) break;
+      at = n;
+    }
+  }
+  return Math.max(0, at);
 }
 
 /** The step for a log ordinal, else the nearest step before where it would be. */
