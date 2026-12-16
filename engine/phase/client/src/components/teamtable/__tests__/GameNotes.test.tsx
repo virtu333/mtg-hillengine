@@ -266,7 +266,7 @@ describe("game notes", () => {
     expect(ws.puts.filter((p) => p.note === "new")).toEqual([]);
   });
 
-  // Same review: a reason saved alone showed "Saved to the workspace" while
+  // Same review: a reason saved alone showed "Saved to the workshop" while
   // the note written earlier was still waiting to be sent.
   it("sends a note this page couldn't save from the next box, before its read", async () => {
     // A note this page wrote whose save failed, then the box closed.
@@ -294,7 +294,7 @@ describe("game notes", () => {
 
     await act(async () => vi.advanceTimersByTimeAsync(3000));
     expect(screen.getByRole("textbox")).toHaveValue("Flooded.");
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // Fresh review of the fix: two saves in flight at once could land out of
@@ -329,14 +329,14 @@ describe("game notes", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(puts.map((p) => p.note)).toEqual(["Flooded", "Flooded twice"]);
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     expect(screen.getByText("Saving…")).toBeInTheDocument();
 
     await act(async () => {
       answers[1](true);
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   it("sends a reason picked before the read when the box closes", async () => {
@@ -396,13 +396,13 @@ describe("game notes", () => {
     );
     render(<GameNotes matchKey="ABCD-20" game={1} lost={false} />);
     await act(async () => vi.advanceTimersByTimeAsync(0));
-    expect(screen.getByText("Sign in to the workspace to save notes.")).toBeInTheDocument();
+    expect(screen.getByText("Sign in to the workshop to save notes.")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
 
     // Signed in again (another tab): the next read opens the box.
     signedIn = true;
     await act(async () => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.queryByText("Sign in to the workspace to save notes.")).toBeNull();
+    expect(screen.queryByText("Sign in to the workshop to save notes.")).toBeNull();
     expect(screen.getByRole("textbox")).toHaveValue("old");
   });
 
@@ -474,9 +474,9 @@ describe("game notes", () => {
 
     await ws.answer(0);
     expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v3"]);
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     await ws.answer(1);
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
     await act(async () => vi.advanceTimersByTimeAsync(60000));
     expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v3"]);
   });
@@ -506,7 +506,7 @@ describe("game notes", () => {
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(ws.puts.map((p) => p.note)).toEqual(["v1", "v2", "v2"]);
     await ws.answer(2);
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   it("asks to sign in when a save is refused, and saves once signed in again", async () => {
@@ -516,12 +516,12 @@ describe("game notes", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Flooded." } });
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     await ws.answer(0, 401);
-    expect(screen.getByText("Sign in to the workspace to save notes.")).toBeInTheDocument();
+    expect(screen.getByText("Sign in to the workshop to save notes.")).toBeInTheDocument();
 
     await act(async () => vi.advanceTimersByTimeAsync(3000));
     expect(ws.puts).toHaveLength(2);
     await ws.answer(1);
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // Same review: this page's last write always won over the saved copy, so a
@@ -563,7 +563,7 @@ describe("game notes", () => {
     expect(ws.puts.filter((p) => p.key === "ABCD-26")).toEqual([{ key: "ABCD-26", game: 1, note: "Flooded." }]);
     await act(async () => vi.advanceTimersByTimeAsync(2000));
     expect(ws.puts.filter((p) => p.key === "ABCD-26")).toHaveLength(1);
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // A read asked before a save was answered can be older than the save: this
@@ -624,11 +624,11 @@ describe("game notes", () => {
 
     // The copy sent on hide lands first; v1 answers after it.
     await ws.answer(ws.puts.findIndex((p) => p.key === "ABCD-28" && p.note === "v3"));
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     await ws.answer(ws.puts.findIndex((p) => p.key === "ABCD-28" && p.note === "v1"));
     expect(mine()).toEqual(["v1", "v3", "v3"]);
     await ws.answer(ws.puts.length - 1);
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // Same review: a save sent as the box closed (Ready) was never tried again
@@ -726,15 +726,15 @@ describe("game notes", () => {
     );
     render(<GameNotes matchKey="ABCD-33" game={1} lost />);
     await act(async () => vi.advanceTimersByTimeAsync(0));
-    expect(screen.getByText("Sign in to the workspace to save notes.")).toBeInTheDocument();
+    expect(screen.getByText("Sign in to the workshop to save notes.")).toBeInTheDocument();
 
     // Signed in again in another tab; a reason picked now saves, and the box opens at once.
     signedIn = true;
     fireEvent.click(screen.getByRole("button", { name: "Matchup" }));
     await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(screen.queryByText("Sign in to the workspace to save notes.")).toBeNull();
+    expect(screen.queryByText("Sign in to the workshop to save notes.")).toBeNull();
     expect(screen.getByRole("textbox")).toHaveValue("old");
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // Same review: a save was matched by its text, so typing A, AB, then A
@@ -750,10 +750,10 @@ describe("game notes", () => {
     fireEvent.change(box, { target: { value: "A" } });
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     await ws.answer(0);
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     expect(ws.puts.map((p) => p.note)).toEqual(["A", "A"]);
     await ws.answer(1);
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   it("sends only what changed, so a reason saved earlier isn't sent again with the note", async () => {
@@ -797,9 +797,9 @@ describe("game notes", () => {
     // The copy is answered: now the latest text goes, and only it.
     await ws.answer(at("v2"));
     expect(mine()).toEqual(["v1", "v2", "v3"]);
-    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    expect(screen.queryByText("Saved to the workshop")).toBeNull();
     await ws.answer(at("v3"));
-    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   it("shows no loss reason when the saved copy has none, though this page picked one before", async () => {
