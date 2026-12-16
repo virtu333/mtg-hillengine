@@ -258,7 +258,7 @@ fn crew_or_saddle_score(ctx: &PolicyContext<'_>) -> Option<f64> {
         .sum();
     // Crew/saddle taps the creatures rather than giving them up, so they are
     // priced by the shared tap authority: the attack or block each one gives
-    // up ([`TapPricing::cost`]).
+    // up, and the mana a mana creature would have made ([`TapPricing::cost`]).
     let pricing = TapPricing::new(ctx.state, ctx.ai_player, ctx.context);
     let preservation_cost: f64 = creature_ids.iter().map(|&id| pricing.cost(id)).sum();
 
@@ -424,7 +424,7 @@ fn station_counter() -> CounterType {
 /// card comes back, `RemoveCounter` scales it because the permanent is not
 /// given up at all, and the exile family pays it in full. `TapCreatures` is
 /// not a give-up at all: it is priced by `tap_cost`, the shared tap authority
-/// ([`TapPricing::cost`]), which reads the attack or block the tap forfeits.
+/// ([`TapPricing::cost`]), which reads the attack, block or mana the tap forfeits.
 fn payment_cost(
     state: &GameState,
     obj_id: ObjectId,

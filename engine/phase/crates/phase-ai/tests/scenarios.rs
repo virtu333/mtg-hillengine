@@ -3133,7 +3133,7 @@ fn harmonize_does_not_tap_the_pumped_attacker_before_combat() {
             state.waiting_for = WaitingFor::Priority { player: P0 };
         }
 
-        let config = create_config(difficulty, Platform::Native);
+        let config = create_config(difficulty, Platform::Native).into_measurement(6);
         let run = run_own_turn_through_combat(&mut runner, &config);
 
         assert!(
@@ -3199,7 +3199,7 @@ fn convoke_does_not_tap_a_ready_attacker_when_lands_pay() {
             state.waiting_for = WaitingFor::Priority { player: P0 };
         }
 
-        let config = create_config(difficulty, Platform::Native);
+        let config = create_config(difficulty, Platform::Native).into_measurement(6);
         let run = run_own_turn_through_combat(&mut runner, &config);
 
         assert!(
@@ -3261,7 +3261,7 @@ fn convoke_still_taps_a_ready_creature_when_lands_fall_short() {
             state.waiting_for = WaitingFor::Priority { player: P0 };
         }
 
-        let config = create_config(difficulty, Platform::Native);
+        let config = create_config(difficulty, Platform::Native).into_measurement(6);
         let run = run_own_turn_through_combat(&mut runner, &config);
 
         assert!(
@@ -3329,9 +3329,11 @@ fn convoke_taps_a_walled_creature_to_cast_a_second_spell() {
             state.waiting_for = WaitingFor::Priority { player: P0 };
         }
 
-        let config = create_config(difficulty, Platform::Native);
+        let config = create_config(difficulty, Platform::Native).into_measurement(6);
         let run = run_own_turn_through_combat(&mut runner, &config);
 
+        // Either order of the two casts needs one tap beyond the four lands;
+        // the walled 1/1, with nothing to give up, is a fine one to make it.
         assert!(
             run.actions.iter().any(|action| matches!(
                 action,
@@ -3348,6 +3350,78 @@ fn convoke_taps_a_walled_creature_to_cast_a_second_spell() {
                 run.actions
             );
         }
+    }
+}
+
+/// One blocker stops one attacker (CR 509.1a). Facing a single 0/4, three
+/// 2/2s still have 4 damage to deal, so convoking with one of them is not free
+/// when lands pay for the spell: the bot pays with lands and attacks.
+///
+/// Known gap: at the default search budgets the bot still convokes here. The
+/// tap is priced (see `tap_cost`'s unit tests), but the lookahead stops the
+/// convoke line at a shallower point than the pay-with-lands line, before the
+/// combat that shows what the tap cost, and that shallower leaf scores about
+/// eight points higher. With fifty times the node budget the same pricing
+/// picks the lands. Run it with `--ignored` after a search change.
+#[test]
+#[ignore = "search depth: the convoke line is cut off before combat (see doc)"]
+fn one_wall_does_not_make_convoking_an_attacker_free() {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        for _ in 0..4 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        let troopers: Vec<_> = (0..3)
+            .map(|i| {
+                scenario
+                    .add_creature(P0, &format!("Trooper {i}"), 2, 2)
+                    .id()
+            })
+            .collect();
+        scenario.add_creature(P1, "Lone Wall", 0, 4);
+        scenario
+            .add_creature_to_hand(P0, "Convoke Giant", 4, 4)
+            .with_mana_cost(engine::types::mana::ManaCost::Cost {
+                shards: vec![engine::types::mana::ManaCostShard::Green],
+                generic: 3,
+            })
+            .with_color(vec![ManaColor::Green])
+            .from_oracle_text_with_keywords(&["Convoke"], "Convoke");
+        for _ in 0..5 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Island");
+        }
+        let mut runner = scenario.build();
+        {
+            let state = runner.state_mut();
+            state.turn_number = 6;
+            state.active_player = P0;
+            state.priority_player = P0;
+            state.waiting_for = WaitingFor::Priority { player: P0 };
+        }
+
+        let config = create_config(difficulty, Platform::Native).into_measurement(6);
+        let run = run_own_turn_through_combat(&mut runner, &config);
+
+        assert!(
+            !run.actions.iter().any(|action| matches!(
+                action,
+                GameAction::TapForConvoke { object_id, .. } if troopers.contains(object_id)
+            )),
+            "{difficulty:?}: convoked with a 2/2 that had an attack: {:?}",
+            run.actions
+        );
+        let attackers = run
+            .attacked_with
+            .iter()
+            .filter(|id| troopers.contains(id))
+            .count();
+        assert!(
+            attackers >= 2,
+            "{difficulty:?}: attacked with {attackers} of the 2/2s: {:?}",
+            run.actions
+        );
     }
 }
 
@@ -3385,7 +3459,7 @@ fn mana_creature_with_an_open_attack_is_not_tapped_for_mana_when_lands_pay() {
             state.waiting_for = WaitingFor::Priority { player: P0 };
         }
 
-        let config = create_config(difficulty, Platform::Native);
+        let config = create_config(difficulty, Platform::Native).into_measurement(6);
         let run = run_own_turn_through_combat(&mut runner, &config);
 
         assert!(

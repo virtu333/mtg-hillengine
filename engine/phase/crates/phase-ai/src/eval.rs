@@ -576,10 +576,12 @@ pub fn evaluate_features(state: &GameState, player: PlayerId) -> Result<EvalFeat
     // CR 508.1a: a creature tapped before its attack declaration can't attack.
     // Its attack was worth that much of the opponent's life, so count it against
     // the life differential while the declaration is still ahead. The term
-    // exists only then: it penalizes a tapped would-be attacker relative to the
-    // same position with it untapped, and never rewards an untapped one, so
-    // moving on to combat changes nothing by itself. One measure of the attack
-    // (`tap_cost::attack_at_stake`) serves this and the payment policies.
+    // penalizes a tapped would-be attacker relative to the same position with it
+    // untapped and never rewards an untapped one. One measure of the team's
+    // attack (`tap_cost::forfeited_attack_damage`) serves this and the payment
+    // policies. It reads the board as it is, so a creature tapped before the
+    // search began (by an opponent, or one that didn't untap) counts too, until
+    // the declaration passes; siblings at the same step all carry it alike.
     features.life -= crate::tap_cost::forfeited_attack_damage(state, player);
 
     // CR 107.14: Energy counters are a minor resource — value each energy point

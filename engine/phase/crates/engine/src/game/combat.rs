@@ -6484,11 +6484,19 @@ fn declaration_pending_for_reading(
     obj_id: ObjectId,
     reading: TapReading,
 ) -> bool {
+    let pending_now = declaration_pending_at_current_phase(state);
+    let combat_scheduled = state
+        .extra_phases
+        .iter()
+        .any(|extra| extra.segment == TurnSegment::Phase(PhaseGroup::Combat));
+    if !pending_now && !combat_scheduled {
+        return false;
+    }
     // CR 604.1: one hoisted static-presence sweep for every arm below, as
     // `get_valid_attacker_ids` does for its list.
     let gates = CombatStaticGates::compute(state);
     let active_team = active_attacking_team(state);
-    if declaration_pending_at_current_phase(state)
+    if pending_now
         && team_attacker_eligible_reading(
             state,
             obj_id,

@@ -165,6 +165,16 @@ pub(crate) fn is_intrinsic_mana_source(obj: &engine::game::game_object::GameObje
             .any(mana_abilities::is_renewable_mana_ability)
 }
 
+/// An untapped permanent that can add mana now: a land, or a permanent with a
+/// mana ability that summoning sickness doesn't stop (CR 302.6).
+pub(crate) fn is_ready_mana_source(obj: &engine::game::game_object::GameObject) -> bool {
+    !obj.tapped
+        && (obj.card_types.core_types.contains(&CoreType::Land)
+            || (!combat::has_summoning_sickness(obj)
+                // CR 701.10f: a pool doubling is a mana ability but adds no mana by itself.
+                && obj.abilities.iter().any(mana_abilities::is_mana_source_ability)))
+}
+
 /// Count untapped mana sources controlled by the player plus mana already in their pool.
 /// Includes lands and non-land permanents with mana abilities (dorks, mana rocks).
 /// CR 302.6: Creatures with summoning sickness cannot activate tap abilities,
@@ -174,14 +184,10 @@ pub(crate) fn available_mana(state: &GameState, player: PlayerId) -> u32 {
         .battlefield
         .iter()
         .filter(|&&id| {
-            state.objects.get(&id).is_some_and(|obj| {
-                obj.controller == player
-                    && !obj.tapped
-                    && (obj.card_types.core_types.contains(&CoreType::Land)
-                        || (!combat::has_summoning_sickness(obj)
-                            // CR 701.10f: a pool doubling is a mana ability but adds no mana by itself.
-                            && obj.abilities.iter().any(mana_abilities::is_mana_source_ability)))
-            })
+            state
+                .objects
+                .get(&id)
+                .is_some_and(|obj| obj.controller == player && is_ready_mana_source(obj))
         })
         .count();
     let pool_mana = state.players[player.0 as usize].mana_pool.total();
