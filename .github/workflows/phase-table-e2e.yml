@@ -4,9 +4,16 @@
 # double-clicks, two seats, whole game steps), not component internals.
 #
 # Two build jobs run side by side, then the tests:
-#   client   wasm-dev engines + `vite build` (15-20 min cold, a few min cached)
+#   client   wasm-dev engines, the team integration tests that need them,
+#            then `vite build` (15-20 min cold)
 #   server   phase-server, dev profile at opt-level 1 (about 10 min cold)
 #   e2e      Playwright, about 5 min
+#
+# The WASM engines and the server binary are cached by a hash of the Rust
+# inputs (crates without their tests/ folders, Cargo files, toolchain, and the
+# data the crates embed). Main saves them, so a pull request that leaves the
+# Rust alone (client-only, or tests-only) restores main's build in seconds
+# instead of rebuilding.
 name: Phase table E2E
 
 on:
@@ -50,13 +57,28 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: WASM cache key
+        id: wasm-key
+        working-directory: .
+        run: echo "key=wasm-dev-${{ hashFiles('engine/phase/crates/**', '!engine/phase/crates/*/tests/**', 'engine/phase/Cargo.toml', 'engine/phase/Cargo.lock', 'engine/phase/.cargo/**', 'engine/phase/rust-toolchain.toml', 'engine/phase/scripts/build-wasm.sh', 'engine/phase/data/**', 'engine/phase/protocol/**', 'engine/phase/fixtures/**') }}" >> "$GITHUB_OUTPUT"
+      - name: Restore the WASM engines
+        id: wasm-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: engine/phase/client/src/wasm
+          key: ${{ steps.wasm-key.outputs.key }}
       - name: Install the Rust toolchain
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
         with:
           workspaces: engine/phase -> target
           shared-key: phase-wasm-dev
+          # Main's dependency cache serves every branch; branch saves only crowd it out.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@v2
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
         with:
           tool: wasm-bindgen-cli@0.2.121
       - uses: pnpm/action-setup@v4
@@ -71,7 +93,26 @@ jobs:
         working-directory: engine/phase/client
         run: pnpm install --frozen-lockfile
       - name: Build the WASM engines
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
         run: ./scripts/build-wasm.sh wasm-dev
+      # Saved right after the build, so a later failure or a cancelled run
+      # still leaves the engines for the next one.
+      - name: Save the WASM engines
+        if: steps.wasm-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: engine/phase/client/src/wasm
+          key: ${{ steps.wasm-key.outputs.key }}
+      # Client tests that need the real WASM engine (vitest.config.ts leaves
+      # *.integration.test.* out of the unit-test lane). Name them here as they
+      # are added.
+      - name: Team integration tests
+        working-directory: engine/phase/client
+        run: >-
+          pnpm exec vitest run --config vitest.integration.config.ts --pool=forks --isolate
+          --coverage.enabled=false --reporter=verbose
+          src/components/hand/__tests__/PlayerHand.teamPriority.integration.test.tsx
+          src/game/__tests__/localMatchConcede.integration.test.ts
       - name: Build the client
         working-directory: engine/phase/client
         run: node --max-old-space-size=6144 node_modules/vite/bin/vite.js build
@@ -94,14 +135,35 @@ jobs:
       CARGO_PROFILE_DEV_OVERFLOW_CHECKS: 'false'
     steps:
       - uses: actions/checkout@v4
+      # The key names this job's build settings too: change them together.
+      - name: Server cache key
+        id: server-key
+        working-directory: .
+        run: echo "key=phase-server-e2e-o1-${{ hashFiles('engine/phase/crates/**', '!engine/phase/crates/*/tests/**', 'engine/phase/Cargo.toml', 'engine/phase/Cargo.lock', 'engine/phase/.cargo/**', 'engine/phase/rust-toolchain.toml', 'engine/phase/data/**', 'engine/phase/protocol/**', 'engine/phase/fixtures/**') }}" >> "$GITHUB_OUTPUT"
+      - name: Restore phase-server
+        id: server-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: engine/phase/target/debug/phase-server
+          key: ${{ steps.server-key.outputs.key }}
       - name: Install the Rust toolchain
+        if: steps.server-cache.outputs.cache-hit != 'true'
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
+        if: steps.server-cache.outputs.cache-hit != 'true'
         with:
           workspaces: engine/phase -> target
           shared-key: phase-server-e2e
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build phase-server
+        if: steps.server-cache.outputs.cache-hit != 'true'
         run: cargo build -p phase-server
+      - name: Save phase-server
+        if: steps.server-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: engine/phase/target/debug/phase-server
+          key: ${{ steps.server-key.outputs.key }}
       - uses: actions/upload-artifact@v4
         with:
           name: phase-server
