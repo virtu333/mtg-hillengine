@@ -261,6 +261,9 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
           {names[0]} <span>vs</span> {names[1]}
         </div>
         <div className="rv-grow" />
+        <div className="rv-access">
+          {meta.access === "players" ? "Only the two players can watch" : "Teammates can see both hands"}
+        </div>
         <div className="rv-seg" role="group" aria-label="View">
           {views.map(([v, label]) => (
             <button

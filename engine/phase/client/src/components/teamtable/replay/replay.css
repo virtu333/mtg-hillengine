@@ -38,6 +38,7 @@
 .rv-title { font-size: 15px; font-weight: 600; }
 .rv-title span { color: var(--tt-muted); font-weight: 400; margin: 0 4px; }
 
+.rv-access { font-size: 12px; color: var(--tt-muted); }
 .rv-seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--tt-line); background: var(--tt-panel); }
 .rv-seg button { border: 0; border-radius: 999px; padding: 5px 12px; font-size: 12px; background: transparent; color: var(--tt-muted); }
 .rv-seg button.on { background: var(--tt-text); color: #111c16; font-weight: 500; }

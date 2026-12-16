@@ -53,7 +53,7 @@ const step = (s: Partial<ReplayStep> & Pick<ReplayStep, "label" | "turn">): Repl
  * Ana's turn 2, one decision replay could not reproduce, then the game goes on.
  * Game 2 starts on Ana's turn.
  */
-function replay(view: ReplayViewName): ReplayResponse {
+function replay(view: ReplayViewName, access: "team" | "players" = "team"): ReplayResponse {
   const steps: ReplayStep[] = [
     step({ kind: "start", label: "Game 1 begins", turn: 1 }),
     step({ ordinal: 0, line: 3, actor: 0, label: "P1 casts Shock targeting P2", turn: 1, ms: 4200 }),
@@ -83,7 +83,7 @@ function replay(view: ReplayViewName): ReplayResponse {
       players: ["Sam", "Ana"],
       games: [{ number: 1, winner: "a" }, { number: 2, winner: null }],
       view,
-      access: "team",
+      access,
     },
     replay: { v: 1, build: "abc", seat: view === "1" ? 1 : 0, hands: view === "both" ? "both" : "seat", steps, frames },
   };
@@ -184,6 +184,7 @@ describe("replay viewer", () => {
     await screen.findByText("Game 1 begins");
     const far = screen.getByTestId("replay-far-hand");
     expect([...far.querySelectorAll("[data-known-card]")].map((n) => n.getAttribute("data-known-card"))).toEqual(["Llanowar Elves", "Forest"]);
+    expect(screen.getByText("Teammates can see both hands")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
     await waitFor(() => expect(asked).toEqual(["both", "1"]));
@@ -247,6 +248,14 @@ describe("replay viewer", () => {
     expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTestId("replay-far-hand")).toBeTruthy();
     expect(current()).toContain("Sam casts Shock");
+  });
+
+  it("says when only the two players can watch", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(replay("both", "players")), { status: 200 })) as unknown as typeof fetch;
+    open("", fetchImpl);
+    await screen.findByText("Game 1 begins");
+    expect(screen.getByText("Only the two players can watch")).toBeTruthy();
+    expect(screen.queryByText("Teammates can see both hands")).toBeNull();
   });
 
   it("tells a teammate when the players kept the replay to themselves", async () => {
