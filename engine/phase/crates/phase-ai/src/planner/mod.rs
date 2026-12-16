@@ -2129,6 +2129,11 @@ impl<'a> PlannerServices<'a> {
             let quiesced = self.quiesce_at(node, state);
             if !matches!(quiesced, QuiesceCursor::Borrowed(_)) {
                 let settled = quiesced.state().clone();
+                // Recurse only once the pause is past, so a quiescence that
+                // stops on another paused prompt can't loop without progress.
+                if resolution_paused_on_prompt(&settled) {
+                    return self.quiesced_leaf_eval_at(None, &settled);
+                }
                 return self.rollout_estimate_at(None, &settled, depth);
             }
         }

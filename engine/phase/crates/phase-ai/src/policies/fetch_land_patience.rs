@@ -40,7 +40,7 @@ use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
 use engine::types::zones::{EtbTapState, Zone};
 
-use super::context::PolicyContext;
+use super::context::{PolicyContext, SearchDepth};
 use super::registry::{DecisionKind, PolicyId, PolicyReason, PolicyVerdict, TacticalPolicy};
 use crate::features::mana_ramp::target_filter_references_land;
 use crate::features::DeckFeatures;
@@ -160,7 +160,12 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
                 // not when the crack changes this turn: a trigger that sees the
                 // land enter or the fetch leave, or a rider that untaps the
                 // fetched land. Then the search judges the crack like any play.
-                if crack_changes_this_turn(ctx.state, ctx.ai_player, &ctx.candidate.action) {
+                // The preview plays the crack out on a copy of the game, so it
+                // runs only for the decision itself; inside the lookahead the
+                // hold stands as before.
+                if ctx.search_depth == SearchDepth::Root
+                    && crack_changes_this_turn(ctx.state, ctx.ai_player, &ctx.candidate.action)
+                {
                     return PolicyVerdict::neutral(PolicyReason::new("fetch_patience_pays_now"));
                 }
                 // Any earlier window: hold the fetch. Hard-`Reject` rather than
@@ -220,29 +225,39 @@ fn crack_changes_this_turn(state: &GameState, ai_player: PlayerId, action: &Game
     if apply_as_current_for_simulation(&mut sim, action.clone()).is_err() {
         return true;
     }
-    let Some(crack) = sim
-        .stack
-        .iter()
-        .map(|entry| entry.id)
-        .find(|id| !stack_before.contains(id))
-    else {
-        return true;
-    };
-
+    // The crack's stack entry, once its payment has put it there (a fetch with
+    // a mana cost can stop at a payment prompt first, CR 602.2b).
+    let mut crack: Option<ObjectId> = None;
     for _ in 0..MAX_STEPS {
-        // Anything else on the stack besides what was there and the crack
-        // itself was put there by a trigger.
-        if sim
+        let new_entries: Vec<ObjectId> = sim
             .stack
             .iter()
-            .any(|entry| entry.id != crack && !stack_before.contains(&entry.id))
-        {
-            return true;
+            .map(|entry| entry.id)
+            .filter(|id| !stack_before.contains(id))
+            .collect();
+        if crack.is_none() {
+            crack = new_entries.first().copied();
         }
-        if !sim.stack.iter().any(|entry| entry.id == crack) {
-            break;
+        if let Some(crack) = crack {
+            // Anything else new on the stack was put there by a trigger.
+            if new_entries.iter().any(|id| *id != crack) {
+                return true;
+            }
+            // CR 608.2: the entry leaves the stack as it starts resolving and is
+            // done only when the resolution finishes, prompts included.
+            let resolving = sim.stack.iter().any(|entry| entry.id == crack)
+                || sim
+                    .resolving_stack_entry
+                    .as_ref()
+                    .is_some_and(|entry| entry.id == crack);
+            if !resolving {
+                break;
+            }
         }
         let next = match &sim.waiting_for {
+            // Priority with nothing of ours on the stack: the activation never
+            // got there, so there is nothing to judge.
+            WaitingFor::Priority { .. } if crack.is_none() => return true,
             WaitingFor::Priority { .. } => GameAction::PassPriority,
             WaitingFor::GameOver { .. } => return true,
             _ => match legal_actions_full(&sim).0.pop() {
@@ -254,11 +269,17 @@ fn crack_changes_this_turn(state: &GameState, ai_player: PlayerId, action: &Game
             return true;
         }
     }
-    // Still unresolved, or a prompt left after it resolved (a trigger choosing
-    // its target or its order).
-    if sim.stack.iter().any(|entry| entry.id == crack)
-        || !matches!(sim.waiting_for, WaitingFor::Priority { .. })
-    {
+    let Some(crack) = crack else {
+        return true;
+    };
+    // Still resolving after the step cap, or a prompt left after it resolved
+    // (a trigger choosing its target or its order).
+    let still_resolving = sim.stack.iter().any(|entry| entry.id == crack)
+        || sim
+            .resolving_stack_entry
+            .as_ref()
+            .is_some_and(|entry| entry.id == crack);
+    if still_resolving || !matches!(sim.waiting_for, WaitingFor::Priority { .. }) {
         return true;
     }
 
@@ -791,6 +812,55 @@ mod tests {
                     PolicyVerdict::Score { ref reason, .. } if reason.kind == "fetch_untapped_own_turn"
                 );
                 assert_eq!(preferred, stocked, "{ai:?} stocked={stocked}");
+            }
+        }
+    }
+
+    /// Real Fabled Passage on the AI's precombat main, with `forests` Forests
+    /// out, `creatures` on the battlefield and Forests to find in the library.
+    fn real_passage_board(forests: usize, creatures: &[&str]) -> (GameState, ObjectId) {
+        use engine::game::scenario::GameScenario;
+        use engine::game::scenario_db::GameScenarioDbExt;
+
+        let db = engine::database::CardDatabase::from_integration_fixture_cached()
+            .expect("integration card fixture");
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let passage = scenario.add_real_card(AI, "Fabled Passage", Zone::Battlefield, &db);
+        for _ in 0..forests {
+            scenario.add_real_card(AI, "Forest", Zone::Battlefield, &db);
+        }
+        for name in creatures {
+            scenario.add_real_card(AI, name, Zone::Battlefield, &db);
+        }
+        for _ in 0..4 {
+            scenario.add_real_card(AI, "Forest", Zone::Library, &db);
+        }
+        (scenario.build().state().clone(), passage)
+    }
+
+    /// The crack's preview plays the whole resolution out, the library search
+    /// included: a Fabled Passage whose land stays tapped and wakes nothing is
+    /// still held, while one that untaps its land (four lands) or sets off
+    /// landfall (CR 603.2) is left to the search.
+    #[test]
+    fn real_fabled_passage_is_held_only_when_nothing_changes_this_turn() {
+        let (state, passage) = real_passage_board(1, &[]);
+        match verdict_for(&state, passage) {
+            PolicyVerdict::Reject { reason } => assert_eq!(reason.kind, "fetch_patience_hold"),
+            other => panic!("inert crack should be held, got {other:?}"),
+        }
+
+        for (forests, creatures) in [(1, &["Sazh's Chocobo"][..]), (3, &[][..])] {
+            let (state, passage) = real_passage_board(forests, creatures);
+            match verdict_for(&state, passage) {
+                PolicyVerdict::Score { delta, reason } => {
+                    assert_eq!(reason.kind, "fetch_patience_pays_now");
+                    assert_eq!(delta, 0.0);
+                }
+                other => {
+                    panic!("{forests} forests, {creatures:?}: crack pays this turn, got {other:?}")
+                }
             }
         }
     }
