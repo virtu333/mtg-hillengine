@@ -603,6 +603,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-report { display: flex; flex-direction: column; gap: 10px; }
 .tt-report label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
 .tt-report textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-report-sent { padding: 14px 12px; font-size: 14px; color: var(--tt-text); }
 .tt-report-foot { display: flex; align-items: center; gap: 8px; }
 .tt-report-foot .tt-notes-status { flex: 1; }
 .tt-report-foot .tt-pill:disabled { opacity: 0.5; }
