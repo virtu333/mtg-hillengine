@@ -451,6 +451,7 @@
 .tt-auto { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--tt-gold); background: #2a2513; color: var(--tt-gold); font-size: 12px; font-weight: 600; }
 .tt-pill { height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--tt-line); background: var(--tt-panel-2); font-size: 13px; color: var(--tt-text-2); }
 .tt-pill.on { background: var(--tt-gold); color: #17181c; border-color: var(--tt-gold); font-weight: 600; }
+.tt-pill:disabled { opacity: 0.5; cursor: default; }
 .tt-menu {
   position: absolute;
   background: var(--tt-panel);

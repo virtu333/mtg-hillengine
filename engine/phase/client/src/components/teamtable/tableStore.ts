@@ -44,6 +44,11 @@ interface TableUiState {
   aimingAttacker: ObjectId | null;
   /** What Z does on this table (undo, or asking for a takeback); null where table help is off. */
   takeback: (() => void) | null;
+  /**
+   * Attack all was pressed with a planeswalker or battle to choose from: the
+   * next click on one, or on a player, says where every attacker goes.
+   */
+  aimingAll: boolean;
   peek: (id: ObjectId, note?: string[]) => void;
   unpeek: (id: ObjectId) => void;
   peekCard: (name: string, note?: string[]) => void;
@@ -57,6 +62,7 @@ interface TableUiState {
   openDetail: (id: ObjectId | null) => void;
   aimAttacker: (attacker: ObjectId, target: AttackTarget | null) => void;
   setAimingAttacker: (id: ObjectId | null) => void;
+  setAimingAll: (on: boolean) => void;
   clearAttackAims: () => void;
   reset: () => void;
 }
@@ -77,6 +83,7 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   detailId: null,
   attackAims: NO_AIMS,
   aimingAttacker: null,
+  aimingAll: false,
   peek: (id, note = []) => set({ peekId: id, peekName: null, peekNote: note }),
   unpeek: (id) => {
     if (get().peekId === id) set({ peekId: null, peekNote: [], payIds: NONE });
@@ -99,10 +106,11 @@ export const useTableStore = create<TableUiState>((set, get) => ({
     set({ attackAims: next });
   },
   setAimingAttacker: (id) => set({ aimingAttacker: id }),
-  clearAttackAims: () => set({ attackAims: NO_AIMS, aimingAttacker: null }),
+  setAimingAll: (on) => set({ aimingAll: on }),
+  clearAttackAims: () => set({ attackAims: NO_AIMS, aimingAttacker: null, aimingAll: false }),
   reset: () => set({
     peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null,
-    liftedId: null, draggingId: null, detailId: null, attackAims: NO_AIMS, aimingAttacker: null,
+    liftedId: null, draggingId: null, detailId: null, attackAims: NO_AIMS, aimingAttacker: null, aimingAll: false,
   }),
 }));
 
