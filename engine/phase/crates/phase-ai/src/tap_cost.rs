@@ -14,8 +14,9 @@
 //!   that mana this turn.
 //!
 //! Attacks are measured for the whole team at once ([`damage_through`]): the
-//! opponents' untapped creatures are assigned to the attackers they can stop,
-//! one blocker per attacker (more for menace), biggest attacker first. A
+//! opponents' untapped creatures are shared out over the attackers they can
+//! stop, one blocker per attacker (more for menace), so as to stop the most
+//! damage. A
 //! creature's attack is worth what the team's damage drops by without it, so a
 //! creature that a wall would stop still costs something to tap when the wall
 //! would then stop another attacker instead. The evaluator credits the same
@@ -226,10 +227,127 @@ fn damage_through(
     ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
 
     // An attacker is stopped by a blocker that can block it and survives its
-    // damage (a wall). Attackers that one creature can block are matched to
-    // walls first, biggest first, each taking a wall only if every attacker
-    // already stopped can still be (an augmenting path): that stops the most
-    // damage there is to stop, whichever walls are shared between them.
+    // damage (a wall), together with enough other blockers when it needs more
+    // than one (CR 702.111b). The blockers are shared out to stop the most
+    // damage: exactly on boards small enough to try every sharing, and
+    // otherwise by matching first.
+    let total_attack: f64 = ranked.iter().map(|&(_, _, value)| value).sum();
+    let stopped = if blockers.len() <= EXACT_ALLOCATION_MAX_BLOCKERS {
+        let options: Vec<BlockOption> = ranked
+            .iter()
+            .map(|&(attacker, damage, value)| {
+                let mut able = 0u32;
+                let mut walls = 0u32;
+                for (bit, &(blocker, toughness)) in blockers.iter().enumerate() {
+                    if legality.can_block(blocker, attacker) {
+                        able |= 1 << bit;
+                        if toughness > damage {
+                            walls |= 1 << bit;
+                        }
+                    }
+                }
+                BlockOption {
+                    needed: legality.blockers_needed(attacker).max(1),
+                    able,
+                    walls,
+                    value,
+                }
+            })
+            .collect();
+        most_stopped_exact(&options, blockers.len())
+    } else {
+        most_stopped_by_matching(&ranked, &blockers, legality)
+    };
+    let total = (total_attack - stopped).max(0.0);
+    AttackDamage {
+        to_opponents: total,
+        life_gain,
+    }
+}
+
+/// Boards with at most this many opposing untapped creatures share them out
+/// exactly ([`most_stopped_exact`]); 2^8 sets of used blockers keep the search
+/// cheap enough for the evaluator, which calls it at every leaf.
+const EXACT_ALLOCATION_MAX_BLOCKERS: usize = 8;
+
+/// One attacker's blocking options: the blockers that may block it (`able`)
+/// and the ones among them that survive its damage (`walls`), as bit sets
+/// over the opposing untapped creatures.
+struct BlockOption {
+    needed: usize,
+    able: u32,
+    walls: u32,
+    value: f64,
+}
+
+/// The most attack damage `blockers` creatures can stop, trying every way to
+/// share them out. CR 509.1a: each creature blocks at most one attacker; an
+/// attacker is stopped by `needed` of them (CR 702.111b), one a wall. Taking
+/// exactly `needed` is enough: an extra blocker stops nothing more.
+fn most_stopped_exact(options: &[BlockOption], blockers: usize) -> f64 {
+    fn best(
+        index: usize,
+        used: u32,
+        options: &[BlockOption],
+        stride: usize,
+        memo: &mut [f64],
+    ) -> f64 {
+        let Some(option) = options.get(index) else {
+            return 0.0;
+        };
+        let slot = index * stride + used as usize;
+        if !memo[slot].is_nan() {
+            return memo[slot];
+        }
+        let mut most = best(index + 1, used, options, stride, memo);
+        let free_walls = option.walls & !used;
+        let mut walls = free_walls;
+        while walls != 0 {
+            let wall = walls & walls.wrapping_neg();
+            walls &= walls - 1;
+            let others = option.able & !used & !wall;
+            for_each_subset_of_size(others, option.needed - 1, &mut |helpers| {
+                let stopped =
+                    option.value + best(index + 1, used | wall | helpers, options, stride, memo);
+                if stopped > most {
+                    most = stopped;
+                }
+            });
+        }
+        memo[slot] = most;
+        most
+    }
+    let stride = 1usize << blockers;
+    let mut memo = vec![f64::NAN; options.len() * stride];
+    best(0, 0, options, stride, &mut memo)
+}
+
+/// Calls `visit` with every subset of `set` that has `size` members.
+fn for_each_subset_of_size(set: u32, size: usize, visit: &mut impl FnMut(u32)) {
+    fn walk(rest: u32, size: usize, chosen: u32, visit: &mut impl FnMut(u32)) {
+        if size == 0 {
+            visit(chosen);
+            return;
+        }
+        if (rest.count_ones() as usize) < size {
+            return;
+        }
+        let low = rest & rest.wrapping_neg();
+        walk(rest & !low, size - 1, chosen | low, visit);
+        walk(rest & !low, size, chosen, visit);
+    }
+    walk(set, size, 0, visit);
+}
+
+/// Large boards: attackers that one creature can block are matched to walls
+/// first, biggest first, each taking a wall only if every attacker already
+/// stopped can still be (an augmenting path); attackers that need more
+/// blockers then take what is left.
+fn most_stopped_by_matching(
+    ranked: &[(ObjectId, i32, f64)],
+    blockers: &[(ObjectId, i32)],
+    legality: &BlockLegality<'_>,
+) -> f64 {
     let walls_for = |attacker: ObjectId, damage: i32| -> Vec<ObjectId> {
         blockers
             .iter()
@@ -240,18 +358,19 @@ fn damage_through(
             .collect()
     };
     let (single, multi): (Vec<_>, Vec<_>) = ranked
-        .into_iter()
+        .iter()
+        .copied()
         .partition(|&(attacker, _, _)| legality.blockers_needed(attacker) <= 1);
     let single_walls: Vec<Vec<ObjectId>> = single
         .iter()
         .map(|&(attacker, damage, _)| walls_for(attacker, damage))
         .collect();
     let mut matched: HashMap<ObjectId, usize> = HashMap::new();
-    let mut total = 0.0;
+    let mut stopped = 0.0;
     for (index, &(_, _, value)) in single.iter().enumerate() {
         let mut visited = HashSet::new();
-        if !augment(index, &single_walls, &mut matched, &mut visited) {
-            total += value;
+        if augment(index, &single_walls, &mut matched, &mut visited) {
+            stopped += value;
         }
     }
     // CR 702.111b: menace (and "can't be blocked except by N or more") needs
@@ -266,20 +385,17 @@ fn damage_through(
                 !used.contains(&blocker) && legality.can_block(blocker, attacker)
             })
             .collect();
-        match able.iter().find(|&&(_, toughness)| toughness > damage) {
-            Some(&(wall, _)) if able.len() >= needed => {
+        if let Some(&(wall, _)) = able.iter().find(|&&(_, toughness)| toughness > damage) {
+            if able.len() >= needed {
                 used.insert(wall);
                 for &(other, _) in able.iter().filter(|&&(id, _)| id != wall).take(needed - 1) {
                     used.insert(other);
                 }
+                stopped += value;
             }
-            _ => total += value,
         }
     }
-    AttackDamage {
-        to_opponents: total,
-        life_gain,
-    }
+    stopped
 }
 
 /// Finds a wall for attacker `index`, moving already-stopped attackers to
@@ -743,6 +859,86 @@ mod tests {
             0.0,
             "two blockers, one of them a wall, stop it"
         );
+    }
+
+    /// CR 702.111b: the blockers are shared out to stop the most damage, not
+    /// the cheapest attacker first. A 1/1 and a 5/5 with menace face two 0/6s:
+    /// both walls on the 5/5 let only the 1/1 through, so tapping the 1/1
+    /// gives up 1 damage, not 5.
+    #[test]
+    fn walls_double_block_menace_when_that_stops_more() {
+        let (mut state, ids) = board(
+            Phase::PreCombatMain,
+            &[(1, 1, None), (5, 5, Some(Keyword::Menace))],
+            &[(0, 6), (0, 6)],
+        );
+        assert_eq!(worth(&state), 1.0);
+        tap(&mut state, ids[0]);
+        assert_eq!(worth(&state), 0.0);
+    }
+
+    /// The exact sharing never stops less than matching does, on random
+    /// small boards with menace, flying and reach in the mix.
+    #[test]
+    fn exact_sharing_stops_at_least_as_much_as_matching() {
+        use rand::rngs::SmallRng;
+        use rand::{Rng, SeedableRng};
+
+        let mut rng = SmallRng::seed_from_u64(170);
+        for _ in 0..300 {
+            let mut scenario = GameScenario::new();
+            scenario.at_phase(Phase::PreCombatMain);
+            let mut attackers = Vec::new();
+            for i in 0..rng.random_range(1..=4) {
+                let power = rng.random_range(1..=6);
+                let mut creature = scenario.add_creature(P0, &format!("A{i}"), power, power);
+                match rng.random_range(0..4) {
+                    0 => {
+                        creature.with_keyword(Keyword::Menace);
+                    }
+                    1 => {
+                        creature.with_keyword(Keyword::Flying);
+                    }
+                    _ => {}
+                }
+                attackers.push(creature.id());
+            }
+            for i in 0..rng.random_range(0..=EXACT_ALLOCATION_MAX_BLOCKERS) {
+                let toughness = rng.random_range(1..=7);
+                let mut wall = scenario.add_creature(P1, &format!("W{i}"), 0, toughness);
+                if rng.random_bool(0.3) {
+                    wall.with_keyword(Keyword::Reach);
+                }
+            }
+            let mut state = scenario.build().state().clone();
+            state.active_player = P0;
+            let legality = BlockLegality::new(&state);
+            let mut blockers: Vec<(ObjectId, i32)> = state
+                .battlefield
+                .iter()
+                .filter_map(|&id| {
+                    let o = state.objects.get(&id)?;
+                    (o.controller == P1).then(|| (id, o.toughness.unwrap_or(0)))
+                })
+                .collect();
+            blockers.sort_by_key(|&(id, toughness)| (toughness, id));
+            let mut ranked: Vec<(ObjectId, i32, f64)> = attackers
+                .iter()
+                .map(|&id| {
+                    let power = state.objects[&id].power.unwrap_or(0);
+                    (id, power, f64::from(power))
+                })
+                .collect();
+            ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
+            let matching = most_stopped_by_matching(&ranked, &blockers, &legality);
+            let total: f64 = ranked.iter().map(|r| r.2).sum();
+            let through = pending_attack_damage(&state, P0).to_opponents;
+            assert!(
+                total - through >= matching,
+                "exact stopped {} < matching {matching}",
+                total - through
+            );
+        }
     }
 
     /// CR 702.15b: a lifelinker the wall stops still gains its controller
