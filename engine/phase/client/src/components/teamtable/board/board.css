@@ -1,0 +1,144 @@
+/*
+ * Board themes for the team table (board/boards.ts). The decoration layer sits
+ * behind the stage and takes no clicks. Ambient movement uses transform and
+ * opacity only, and stops unless Motion is Full ([data-still]).
+ */
+.tt-board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tt-board[data-still] .tb-amb { animation: none !important; }
+.tt-board > * { position: absolute; }
+
+/* Words that sit straight on the board get a quiet backing on the busier
+   boards, so lines and light in the room never run behind them. A spread
+   shadow pads the backing without moving the text. */
+.tt[data-board]:not([data-board="felt"]) :is(.tt-event, .tt-reveal, .tt-sline),
+.tt[data-board]:not([data-board="felt"]) div:has(> .tt-strip) > span:first-child {
+  /* !important: the event line sets its own transparent background inline. */
+  background: var(--tt-board-scrim) !important;
+  box-shadow: 0 0 0 6px var(--tt-board-scrim);
+  border-radius: 6px;
+}
+.tt[data-board]:not([data-board="felt"]) .tt-plate {
+  background: var(--tt-board-scrim);
+  box-shadow: 0 0 0 8px var(--tt-board-scrim);
+  border-radius: 12px;
+}
+
+/* Grid: a dark arena with a floor grid running toward a glowing horizon. */
+.tb-g-floor,
+.tb-g-ceil {
+  left: -60%;
+  right: -60%;
+  height: 120vh;
+  overflow: hidden;
+}
+.tb-g-floor {
+  top: var(--tb-mid-y);
+  transform-origin: 50% 0;
+  transform: perspective(520px) rotateX(70deg);
+  mask-image: linear-gradient(transparent 0%, #000 8%, #000 40%, transparent 80%);
+}
+.tb-g-ceil {
+  top: calc(var(--tb-mid-y) - 120vh);
+  transform-origin: 50% 100%;
+  transform: perspective(520px) rotateX(-70deg);
+  opacity: 0.55;
+  mask-image: linear-gradient(transparent 20%, #000 60%, #000 92%, transparent 100%);
+}
+.tb-g-plane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -70px;
+  bottom: -70px;
+  background-image:
+    linear-gradient(rgba(61, 224, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(61, 224, 255, 0.2) 1px, transparent 1px);
+  background-size: 70px 70px;
+  animation: tb-g-run 3.5s linear infinite;
+}
+.tb-g-ceil .tb-g-plane { animation-direction: reverse; }
+@keyframes tb-g-run { to { transform: translateY(70px); } }
+.tb-g-hz {
+  left: 0;
+  right: 0;
+  top: calc(var(--tb-mid-y) - 7px);
+  height: 14px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 61, 189, 0.5), rgba(255, 61, 189, 0) 70%);
+}
+
+/* Temple: cool stone, pillars at the edges, light falling from high windows. */
+.tb-t-pillar {
+  top: 0;
+  bottom: 0;
+  width: 120px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.03) 50%, rgba(0, 0, 0, 0.35));
+}
+.tb-t-ring {
+  left: var(--tb-mid-x);
+  top: var(--tb-mid-y);
+  width: calc(760px * var(--tb-s));
+  height: calc(760px * var(--tb-s));
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid rgba(200, 225, 220, 0.07);
+}
+.tb-t-ring.tb-t-inner {
+  width: calc(600px * var(--tb-s));
+  height: calc(600px * var(--tb-s));
+  border: 1px dashed rgba(200, 225, 220, 0.07);
+}
+.tb-t-shaft {
+  top: -10%;
+  width: 130px;
+  height: 125%;
+  transform: skewX(-14deg);
+  background: linear-gradient(rgba(215, 235, 228, 0.13), rgba(215, 235, 228, 0.02) 75%, transparent);
+  animation: tb-breathe 11s ease-in-out infinite alternate;
+}
+@keyframes tb-breathe { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* Shared: a 1px element whose box-shadow draws many dots. */
+.tb-dots { left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; }
+.tb-rise { animation: tb-rise 40s linear infinite; }
+@keyframes tb-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  10%, 90% { opacity: 1; }
+  100% { transform: translateY(-180px); opacity: 0; }
+}
+.tb-twinkle { animation: tb-twinkle 6s ease-in-out infinite alternate; }
+@keyframes tb-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+
+/* Night sky: slow stars and a faint band of light. */
+.tb-n-aurora {
+  left: -10%;
+  right: -10%;
+  top: 12%;
+  height: 30%;
+  background: linear-gradient(100deg, transparent 20%, rgba(90, 200, 170, 0.07) 40%, rgba(120, 140, 255, 0.06) 60%, transparent 80%);
+  animation: tb-breathe 24s ease-in-out infinite alternate;
+}
+.tb-n-low { left: 0; right: 0; bottom: 0; height: 18%; background: linear-gradient(transparent, rgba(30, 40, 80, 0.4)); }
+
+/* Forest: moss, ferns at the corners, light moving through leaves. */
+.tb-f-light {
+  inset: -60px;
+  background:
+    radial-gradient(circle at 22% 30%, rgba(220, 235, 150, 0.1), transparent 9%),
+    radial-gradient(circle at 64% 22%, rgba(220, 235, 150, 0.08), transparent 12%),
+    radial-gradient(circle at 40% 70%, rgba(220, 235, 150, 0.07), transparent 10%),
+    radial-gradient(circle at 82% 64%, rgba(220, 235, 150, 0.09), transparent 8%),
+    radial-gradient(circle at 12% 82%, rgba(220, 235, 150, 0.06), transparent 11%);
+  animation: tb-drift 16s ease-in-out infinite alternate;
+}
+@keyframes tb-drift { to { transform: translate(36px, 18px); } }
+.tb-f-fern { animation: tb-sway 7s ease-in-out infinite alternate; }
+.tb-f-top-left { left: -40px; top: -30px; transform-origin: 0 0; }
+.tb-f-bottom-right { right: -40px; bottom: -40px; transform-origin: 100% 100%; animation-duration: 9s; }
+@keyframes tb-sway { to { rotate: 2.5deg; } }
+
+/* The board list in the ⋯ menu. */

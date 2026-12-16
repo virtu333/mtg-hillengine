@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { audioManager } from "../../audio/AudioManager.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
+import { BoardRow, BoardSoundRow } from "./board/BoardRows.tsx";
 import { useMotionLevel, useMotionPrefs } from "./motion/prefs.ts";
 import { playCue } from "./motion/sounds.ts";
 import type { MotionLevel } from "./motion/timing.ts";
@@ -46,6 +47,7 @@ export function TableSettings({ top, right }: { top: number; right: number }) {
       </Group>
 
       <Group title="Look">
+        <BoardRow />
         <MotionRow />
         <CardArtRow />
       </Group>
@@ -53,6 +55,7 @@ export function TableSettings({ top, right }: { top: number; right: number }) {
       <Group title="Sound">
         <VolumeRow />
         <GameSoundsRow />
+        <BoardSoundRow />
         <TurnAlertRow />
       </Group>
     </div>

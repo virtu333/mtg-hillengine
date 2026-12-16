@@ -1,6 +1,6 @@
 import "./teamTable.css";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { AssistMode, PlayerId } from "../../adapter/types.ts";
 import { useAssist } from "../../config/assist.ts";
@@ -22,6 +22,9 @@ import { CardDetail } from "./CardDetail.tsx";
 import { Hand, HandDropZone, OpponentHand } from "./Hand.tsx";
 import { RevealReceipt } from "./RevealReceipt.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
+import { BoardBackdrop } from "./board/BoardBackdrop.tsx";
+import { boardById } from "./board/boards.ts";
+import { useBoardPrefs } from "./board/boardPrefs.ts";
 import { useMotionLevel } from "./motion/prefs.ts";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
@@ -126,6 +129,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const resetTable = useTableStore((s) => s.reset);
   const toggleLog = useUiStore((s) => s.toggleLogPanel);
+  const board = boardById(useBoardPrefs((s) => s.board));
   useFullControlPerTurn();
   useLogClosedByDefault();
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
@@ -248,11 +252,12 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const motionLevel = useMotionLevel();
   const acting = display.actors;
 
-  if (!gameState) return <div ref={ref} className="tt" />;
+  if (!gameState) return <div ref={ref} className="tt" data-board={board.id} style={board.vars as CSSProperties} />;
 
   return (
     // Card-state effects (a leaving card's glint, a hexproof sheen) hold still below full motion.
-    <div ref={ref} className="tt" data-team-table="" data-motion={motionLevel}>
+    <div ref={ref} className="tt" data-team-table="" data-motion={motionLevel} data-board={board.id} style={board.vars as CSSProperties}>
+      <BoardBackdrop board={board.id} scale={stage.scale} stageLeft={rail * stage.scale} stageWidth={stage.width * stage.scale} />
       {readOpen && (
         <div className="tt-read-dock" style={{ height: stage.height, transform: `scale(${stage.scale})` }}>
           <ReadRail opponent={opponent} me={me} oppName={oppName} height={stage.height} />
