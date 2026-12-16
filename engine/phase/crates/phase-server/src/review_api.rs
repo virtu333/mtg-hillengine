@@ -8,6 +8,10 @@
 //! - `POST /review/index`: every decision in the log, for the curator.
 //! - `POST /review/position?ordinal=N&line=L`: one decision's seat-only prompt
 //!   and the reveal, which the workspace holds back until the reviewer answers.
+//! - `POST /review/replay?seat=S&hands=seat|both`: every step of a finished
+//!   match as seat `S` saw it, or with both hands face up, for the replay
+//!   viewer (see `server_core::replay_view`). The workspace decides who may
+//!   ask for which view.
 //!
 //! Both need `Authorization: Bearer $PHASE_WORKSPACE_TOKEN` and are mounted only
 //! when that variable is set.
@@ -24,6 +28,7 @@ use axum::{Json, Router};
 use flate2::read::GzDecoder;
 use serde::Deserialize;
 use serde_json::json;
+use server_core::replay_view::{replay_frames, ReplayHands, ReplayView};
 use server_core::review::{index_log, review_position, PositionError};
 use tokio::sync::Semaphore;
 
@@ -67,6 +72,7 @@ pub fn mount(app: Router<AppState>, token: &str) -> Router<AppState> {
     let routes: Router<AppState> = Router::new()
         .route("/review/index", post(index))
         .route("/review/position", post(position))
+        .route("/review/replay", post(replay))
         .layer(DefaultBodyLimit::max(MAX_LOG))
         .route_layer(auth);
     app.merge(routes)
@@ -157,6 +163,33 @@ async fn position(
         )
             .into_response(),
         Some(Ok(Err(PositionError::Bad(e)))) => error(http::StatusCode::BAD_REQUEST, e),
+        Some(Err(e)) => e.response(),
+        None => error(http::StatusCode::INTERNAL_SERVER_ERROR, "replay stopped"),
+    }
+}
+
+#[derive(Deserialize)]
+struct ReplayQuery {
+    seat: u8,
+    hands: ReplayHands,
+}
+
+async fn replay(
+    State(state): State<AppState>,
+    Query(query): Query<ReplayQuery>,
+    body: Bytes,
+) -> Response {
+    if query.seat > 1 {
+        return error(http::StatusCode::BAD_REQUEST, "seat is 0 or 1");
+    }
+    let db = state.db.clone();
+    let view = ReplayView {
+        seat: engine::types::player::PlayerId(query.seat),
+        hands: query.hands,
+    };
+    match run(move || log_text(&body).map(|text| replay_frames(&text, &db, view))).await {
+        Some(Ok(Ok(frames))) => Json(frames).into_response(),
+        Some(Ok(Err(e))) => error(http::StatusCode::BAD_REQUEST, e),
         Some(Err(e)) => e.response(),
         None => error(http::StatusCode::INTERNAL_SERVER_ERROR, "replay stopped"),
     }

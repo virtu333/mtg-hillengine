@@ -147,6 +147,9 @@ pub enum PolicyId {
     EnergyPayoff,
     ChaliceAvoidance,
     PaymentSelection,
+    /// Prices tapping a permanent to pay a cost: the attack or block it gives
+    /// up against the mana it keeps open.
+    TapCost,
     SeparatePilesTiming,
     XCastGate,
     LoopShortcut,
@@ -437,6 +440,7 @@ impl Default for PolicyRegistry {
             Box::new(PayoffPolicy::new(&ENERGY_PAYOFF)),
             Box::new(ChaliceAvoidancePolicy),
             Box::new(PaymentSelectionPolicy),
+            Box::new(super::tap_cost::TapCostPolicy),
             Box::new(CrewTimingPolicy),
             Box::new(CombatWithdrawalPolicy),
             Box::new(SeparatePilesTimingPolicy),

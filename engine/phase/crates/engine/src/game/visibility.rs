@@ -1455,6 +1455,16 @@ pub fn filter_state_for_viewer_with_hand_disclosure(
     filtered
 }
 
+/// (mtg-hillengine) A seated viewer's projection with every hand face up:
+/// the after-the-match replay view, where both players' hands may be shown.
+/// Libraries and other hidden piles stay hidden. Never use it for a game in
+/// progress.
+pub fn filter_state_for_viewer_showing_hands(state: &GameState, viewer: PlayerId) -> GameState {
+    let mut filtered = filter_state_for_viewer(state, viewer);
+    disclose_hidden_hand_identities(state, &mut filtered);
+    filtered
+}
+
 /// Restore the canonical identity of every projected hand card the viewer
 /// projection hid. Only cards the canonical state also holds in a hand are
 /// restored, so a staged shadow that moved a card out of hand keeps its

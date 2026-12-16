@@ -586,9 +586,24 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-notes-tags button.on { background: var(--tt-text); color: #17181c; border-color: var(--tt-text); font-weight: 600; }
 .tt-notes-status { font-size: 12px; color: #9bd3ae; min-height: 16px; }
 .tt-notes-status.bad { color: #e8a87c; }
+/* Opening hand and mulligan notes (mulligan trainer in the workspace) */
+.tt-mull { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--tt-line); padding-top: 14px; font-size: 13px; color: var(--tt-text-2); }
+.tt-mull-cards { display: flex; gap: 6px; }
+.tt-mull-card { width: 62px; height: 86px; border-radius: 5px; overflow: hidden; background: #0d0d0d; flex: 0 0 auto; }
+.tt-mull-card img { width: 100%; height: 100%; display: block; }
+.tt-mull-card > div { width: 100%; height: 100%; }
+.tt-mull-card.down { opacity: 0.4; }
+.tt-mull-note { display: flex; flex-direction: column; gap: 8px; }
+.tt-mull-note textarea, .tt-mull-box textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-mull-note textarea[readonly], .tt-mull-box textarea[readonly] { opacity: 0.6; }
+.tt-mull-actions { display: flex; align-items: center; gap: 10px; }
+.tt-mull-actions .tt-link { margin-right: 0; }
+.tt-mull-btn { min-width: 0; height: 36px; padding: 0 14px; font-size: 13px; }
+.tt-mull-box { width: min(560px, 90vw); }
 .tt-report { display: flex; flex-direction: column; gap: 10px; }
 .tt-report label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tt-text-2); }
 .tt-report textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-report-sent { padding: 14px 12px; font-size: 14px; color: var(--tt-text); }
 .tt-report-foot { display: flex; align-items: center; gap: 8px; }
 .tt-report-foot .tt-notes-status { flex: 1; }
 .tt-report-foot .tt-pill:disabled { opacity: 0.5; }

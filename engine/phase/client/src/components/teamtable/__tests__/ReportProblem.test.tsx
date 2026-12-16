@@ -6,7 +6,7 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { setTeamProfileName } from "../../../stores/teamIdentity.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { buildReport, canReport, ReportForm, visibleLogLines } from "../ReportProblem.tsx";
+import { buildReport, canReport, REPORT_SENT_MS, ReportForm, visibleLogLines } from "../ReportProblem.tsx";
 
 const PUBLIC: LogPresentation = { importance: "Essential", tone: "Neutral", boundary: "None", visibility: "Public" } as LogPresentation;
 
@@ -74,7 +74,11 @@ describe("report a problem", () => {
 
   it("posts the note with the game details", async () => {
     const onClose = vi.fn();
-    render(<ReportForm viewer={0} matchKey="ABCD-3" onClose={onClose} />);
+    const { container } = render(<ReportForm viewer={0} matchKey="ABCD-3" onClose={onClose} />);
+    // Screen readers read changes to a live region already on the page, so the
+    // one that announces "Sent" must be there before sending.
+    const live = container.querySelector(".sr-only[aria-live]");
+    expect(live?.textContent).toBe("");
     const send = screen.getByRole("button", { name: "Send" });
     expect((send as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "The blocker prompt never showed" } });
@@ -85,6 +89,56 @@ describe("report a problem", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/auth/table-reports");
     expect(JSON.parse(init.body as string)).toMatchObject({ kind: "player", note: "The blocker prompt never showed", key: "ABCD-3", prompt: "NamedChoice" });
-    expect(screen.getByText("Sent")).toBeTruthy();
+    // The form gives way to a plain confirmation, which stays long enough to read
+    // even while the table keeps re-rendering, then closes.
+    expect(container.querySelector(".tt-report-sent")?.textContent).toBe("Sent. Thanks for the report.");
+    expect(container.querySelector(".sr-only[aria-live]")).toBe(live);
+    expect(live?.textContent).toBe("Sent. Thanks for the report.");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps the confirmation up through re-renders, then closes", async () => {
+    vi.useFakeTimers();
+    try {
+      const closes: number[] = [];
+      const ui = (n: number) => <ReportForm viewer={0} matchKey="ABCD-3" onClose={() => closes.push(n)} />;
+      const { rerender } = render(ui(0));
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "stuck" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      });
+      expect(document.querySelector(".tt-report-sent")).not.toBeNull();
+      // The table re-renders with a fresh onClose many times a second.
+      for (let i = 1; i <= 10; i++) {
+        await act(async () => {
+          vi.advanceTimersByTime(REPORT_SENT_MS / 10 - 1);
+        });
+        rerender(ui(i));
+      }
+      expect(closes).toEqual([]);
+      await act(async () => {
+        vi.advanceTimersByTime(20);
+      });
+      expect(closes).toEqual([10]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says so when sending fails, and lets the player try again", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response("{}", { status: 502 })));
+    render(<ReportForm viewer={0} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "stuck" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    });
+    screen.getByText("Couldn't send. Try again.");
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(document.querySelector(".tt-report-sent")).not.toBeNull();
   });
 });
