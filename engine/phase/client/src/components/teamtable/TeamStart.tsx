@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { persistedGameStateView, type GameFormat, type LobbyGame, type MatchType } from "../../adapter/types.ts";
 import { ASSIST_LABEL, assistFromQuery, assistQueryValue } from "../../config/assist.ts";
+import { teamDecklists } from "../../config/decklists.ts";
 import { TEAM_FORMAT, teamDecksFeedId, teamFormat } from "../../config/teamMode.ts";
 import { ACTIVE_DECK_KEY, loadSavedDeck } from "../../constants/storage.ts";
 import { GOLDFISH_DIFFICULTY } from "../../constants/ai.ts";
@@ -13,7 +14,7 @@ import { clearWsSession, loadWsSession } from "../../services/multiplayerSession
 import { loadActiveGame, loadGame, saveActiveGame, useGameStore, type ActiveGameMeta } from "../../stores/gameStore.ts";
 import { FORMAT_DEFAULTS, useMultiplayerStore, type LobbySource } from "../../stores/multiplayerStore.ts";
 import { teamProfileName, teamWorkspaceUrl } from "../../stores/teamIdentity.ts";
-import { deckNameTakenLocally, pickedDeckLoaded } from "./teamDeck.ts";
+import { botDeckLoaded, botDeckNameTaken, deckNameTakenLocally, feedEntryAt, pickedDeckLoaded } from "./teamDeck.ts";
 import { bracketToEngineTier } from "../../types/bracketEstimate.ts";
 import { gameAddress, gameIdForCode, seatBelongsTo } from "./gameAddress.ts";
 import "./teamTable.css";
@@ -127,13 +128,14 @@ export function teamBotDifficulty(read: string | null, lists: string | null = nu
 /**
  * The bot's deck from `?bot=` (its name in the format's team feed), as an AI deck
  * catalog id, or null for a random deck. Team decks are mirrored as saved
- * decks under their feed names; a feed entry not mirrored yet is still in the
- * catalog under its feed id.
+ * decks under their feed names; the mirror plays when it is the feed's copy at
+ * the picked `?botVersion=`. Otherwise the feed entry plays, never a deck of
+ * the player's own that has the same name.
  */
-export function teamBotDeckId(name: string | null, format: string | null = null): string | null {
+export function teamBotDeckId(name: string | null, format: string | null = null, version: string | null = null): string | null {
   const trimmed = name?.trim();
   if (!trimmed) return null;
-  return loadSavedDeck(trimmed) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(teamDecksFeedId(format), trimmed);
+  return botDeckLoaded(trimmed, version, format) ? savedDeckCatalogId(trimmed) : feedDeckCatalogId(teamDecksFeedId(format), trimmed);
 }
 
 function readMatch(value: string | null): MatchType {
@@ -301,6 +303,9 @@ function TeamStartFlow() {
   const matchType = readMatch(params.get("match"));
   // Rehearsal, practice or review: the host's pick holds for the whole match.
   const assist = assistFromQuery(params.get("assist"));
+  // Open or closed decklists: the host's pick, like table help. Closed lists mean
+  // "one of the team's decks", which only Standard has, so other formats are open.
+  const decklists = teamDecklists(format === TEAM_FORMAT ? params.get("lists") : null);
   const me = teamProfileName() ?? useMultiplayerStore.getState().displayName;
   // The workspace lobby: ?lobby=<id>&code=<CODE> opens that listed game under its code and waits;
   // ?join=<CODE> joins a teammate's listed game. Without either, the older look-then-host below.
@@ -350,38 +355,51 @@ function TeamStartFlow() {
   }, [deckName, deckReady, version, format]);
 
   // The bot's deck from the workspace may be newer than this browser's copy of the team feed.
-  // Wait for it like the player's deck, then go anyway: the feed entry (or a random deck) plays.
+  // Wait for it like the player's deck. Then the feed entry plays if it is the picked version
+  // (or the link names none); an older one doesn't start. Neither does a deck of the player's
+  // own with the bot deck's name, which hides the team's list.
   const botName = opponent === "bot" ? params.get("bot")?.trim() || null : null;
-  const [botReady, setBotReady] = useState(() => botName == null || loadSavedDeck(botName) != null);
+  const botVersion = botName ? params.get("botVersion") : null;
+  const [botReady, setBotReady] = useState(() => botName == null || botDeckLoaded(botName, botVersion, format));
+  const [botMissing, setBotMissing] = useState<"taken" | "older" | "absent" | null>(null);
   useEffect(() => {
     if (botReady || botName == null) return;
     const started = Date.now();
     const timer = window.setInterval(() => {
-      if (loadSavedDeck(botName) || Date.now() - started > BOT_DECK_WAIT_MS) {
+      if (botDeckLoaded(botName, botVersion, format)) {
         setBotReady(true);
+        window.clearInterval(timer);
+      } else if (botDeckNameTaken(botName, format)) {
+        setBotMissing("taken");
+        window.clearInterval(timer);
+      } else if (Date.now() - started > BOT_DECK_WAIT_MS) {
+        // A link without a version (an older workspace) plays whatever the feed has, as before.
+        if (!botVersion || feedEntryAt(botName, botVersion, format)) setBotReady(true);
+        else setBotMissing(feedEntryAt(botName, null, format) ? "older" : "absent");
         window.clearInterval(timer);
       }
     }, 400);
     return () => window.clearInterval(timer);
-  }, [botName, botReady]);
+  }, [botName, botVersion, botReady, format]);
 
   const playBot = useCallback(() => {
     // Closed lists mean "one of the team's decks", which only Standard has.
-    const lists = format === TEAM_FORMAT ? params.get("lists") : null;
-    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), lists, params.get("style"));
+    const difficulty = opponent === "goldfish" ? GOLDFISH_DIFFICULTY : teamBotDifficulty(params.get("read"), decklists.toLowerCase(), params.get("style"));
     // Bot and goldfish games stop where team matches do (MTGO-style fixed
     // stops), so practice feels like the real thing.
     const formatConfig = { ...FORMAT_DEFAULTS[format], fixed_stops: true };
     const gameId = crypto.randomUUID();
-    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot"), format) : null;
+    const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot"), format, params.get("botVersion")) : null;
     saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
+    // A goldfish has no list to show.
+    const listsParam = opponent === "goldfish" ? "" : `&lists=${decklists.toLowerCase()}`;
     navigate(
-      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}`,
+      `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}${listsParam}`,
       { replace: true, state: { formatConfig } },
     );
-  }, [navigate, opponent, matchType, params, assist, format]);
+  }, [navigate, opponent, matchType, params, assist, format, decklists]);
 
   useEffect(() => {
     if (deckReady && botReady && opponent !== "teammate") playBot();
@@ -458,6 +476,7 @@ function TeamStartFlow() {
           matchType,
           loopDetection: { type: "Off" },
           assist,
+          decklists,
           aiSeats: [],
           startWhenFull: true,
           ranked: false,
@@ -473,7 +492,7 @@ function TeamStartFlow() {
     } finally {
       setBusy(false);
     }
-  }, [deckName, hostingServer, matchType, assist, me, lobbyCode, format]);
+  }, [deckName, hostingServer, matchType, assist, decklists, me, lobbyCode, format]);
 
   const join = useCallback((code: string, serverUrl: string) => {
     if (!deckName) return;
@@ -597,6 +616,9 @@ function TeamStartFlow() {
   else if (deckMissing && loadSavedDeck(deckName)) status = `This is an older list of ${deckName} than the one you picked. Reload the page to get it.`;
   else if (deckMissing) status = `${deckName} isn't in the team decks.`;
   else if (!deckReady) status = "Getting your deck…";
+  else if (botMissing === "taken") status = `You have another deck named ${botName}, so the bot can't get the team's list. Rename yours, then reload.`;
+  else if (botMissing === "older") status = `This browser has an older list of ${botName} than the one you picked for the bot. Reload the page to get it.`;
+  else if (botMissing === "absent") status = `${botName} isn't in the team decks.`;
   else if (!botReady) status = "Getting the bot's deck…";
   else if (opponent !== "teammate") status = "Starting…";
   else if (joinCode) status = error ? "Couldn't join" : "Joining…";

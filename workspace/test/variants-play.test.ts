@@ -96,8 +96,11 @@ describe('Play sheet', () => {
     const p = await call('POST', '/api/play', { versionId: d.version.id, opponent: 'bot', match: 'bo1', botVersionId: d.version.id });
     expect(new URL(p.json.url).searchParams.get('bot')).toBe('Izzet (team)');
     expect(p.json.botDeckName).toBe('Izzet (team)');
+    // The client checks it deals that version, not an older copy or a deck of the player's own with the same name.
+    expect(new URL(p.json.url).searchParams.get('botVersion')).toBe(d.version.id);
     const random = await call('POST', '/api/play', { versionId: d.version.id, opponent: 'bot', match: 'bo1' });
     expect(new URL(random.json.url).searchParams.get('bot')).toBeNull();
+    expect(new URL(random.json.url).searchParams.get('botVersion')).toBeNull();
     const mate = await call('POST', '/api/play', { versionId: d.version.id, mode: 'practice', botVersionId: d.version.id });
     expect(new URL(mate.json.url).searchParams.get('bot')).toBeNull();
     expect((await call('POST', '/api/play', { versionId: d.version.id, opponent: 'bot', botVersionId: 'nope' })).status).toBe(400);

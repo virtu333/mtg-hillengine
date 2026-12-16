@@ -258,6 +258,7 @@ import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
+import { decklistsFromQuery } from "../config/decklists.ts";
 
 type ZoneRailStyle = CSSProperties & {
   "--card-w": string;
@@ -348,6 +349,8 @@ export function GamePage() {
   const loopParam = searchParams.get("loop");
   // Team play: the workspace's assistance mode (rehearsal / practice / review).
   const assistParam = searchParams.get("assist");
+  // Team play: open decklists (`?lists=open`) let a sideboarding player see the other's game 1 lists.
+  const decklists = decklistsFromQuery(searchParams.get("lists"));
   const firstParam = searchParams.get("first");
   const roomNameParam = searchParams.get("roomName");
   const sourceParam = searchParams.get("source") ?? undefined;
@@ -405,8 +408,9 @@ export function GamePage() {
       // game-setup screen; immutable once the game starts (engine default Off).
       loop_detection: loopDetectionModeFromQuery(loopParam),
       ...(assistParam ? { assist: assistFromQuery(assistParam) } : {}),
+      ...(decklists ? { decklists } : {}),
     }),
-    [matchParam, loopParam, assistParam],
+    [matchParam, loopParam, assistParam, decklists],
   );
 
   // Map URL modes to GameProvider modes
@@ -1140,6 +1144,10 @@ function GamePageContent({
   const gameMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const preferencesReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
   const zoneViewerReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
+  // Fork: whether the open zone viewer was opened while a choice in a pile was
+  // open, and whether one is open now (both kept by the auto-open effect).
+  const zoneViewerForChoice = useRef(false);
+  const pileChoiceOpen = useRef(false);
   const resolvedZoneViewerReturnFocusRef = useMemo<
     RefObject<HTMLElement | SVGElement | null>
   >(
@@ -1522,7 +1530,19 @@ function GamePageContent({
       return;
     }
     const wf = engineWaitingFor;
+    // Fork: a viewer opened while a choice in a pile was open (by this effect,
+    // or by the player clicking a glowing pile) closes once no such choice is
+    // open: the pick was made, or the turn moved on. Left open, its backdrop
+    // covered the table's main button (team launch smoke test, 2026-12-15).
+    // A pile the player opened outside a choice stays open.
+    const closeForChoice = () => {
+      pileChoiceOpen.current = false;
+      if (!zoneViewerForChoice.current) return;
+      zoneViewerForChoice.current = false;
+      setViewingZone(null);
+    };
     if (!canActForWaitingState) {
+      closeForChoice();
       return;
     }
 
@@ -1538,15 +1558,22 @@ function GamePageContent({
       groups.add(`${pile.zone}:${pile.playerId}`);
       if (!firstHit) firstHit = pile;
     }
+    if (groups.size === 0) {
+      closeForChoice();
+      return;
+    }
+    pileChoiceOpen.current = true;
     // Only auto-open when there's a single zone+owner to open. Otherwise the
     // zone control glow prompts the user to pick.
     if (groups.size === 1 && firstHit) {
       zoneViewerReturnFocusRef.current = gameMenuTriggerRef.current;
+      zoneViewerForChoice.current = true;
       setViewingZone(firstHit);
     }
   }, [canActForWaitingState, engineWaitingFor, objects, gameState]);
 
   const handleZoneViewerClose = useCallback(() => {
+    zoneViewerForChoice.current = false;
     setViewingZone(null);
   }, []);
 
@@ -1783,6 +1810,7 @@ function GamePageContent({
     ) => {
       zoneViewerReturnFocusRef.current =
         launcher ?? gameMenuTriggerRef.current;
+      zoneViewerForChoice.current = pileChoiceOpen.current;
       setViewingZone({ zone, playerId: zonePlayerId });
     },
     [],

@@ -3,6 +3,7 @@ import { useId, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import { isTeamMode } from "../../config/teamMode.ts";
 import { FocusScope } from "./FocusScope";
 
 interface ModalPanelShellProps {
@@ -37,7 +38,9 @@ export function ModalPanelShell({
   const titleId = useId();
   const overlayRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const resolvedEyebrow = eyebrow ?? t("modal.defaultEyebrow");
+  // Fork: the team build shows no generic "Workspace Tool" line over a window
+  // that names none of its own (the graveyard viewer, for one).
+  const resolvedEyebrow = eyebrow ?? (isTeamMode() ? "" : t("modal.defaultEyebrow"));
   return (
     <FocusScope
       active={open}

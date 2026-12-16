@@ -36,6 +36,11 @@ describe('Play link into the game client', () => {
     const closed = new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'bot', match: 'bo3', read: 'standard', lists: 'closed' }));
     expect(closed.searchParams.get('lists')).toBe('closed');
     expect(bot.searchParams.get('lists')).toBeNull();
+    // A teammate game's host picks the lists for both seats; the joiner's page gets them from the game.
+    const host = { lobbyId: 'g1', code: 'ABC123' };
+    expect(new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'teammate', match: 'bo3', lists: 'closed', host })).searchParams.get('lists')).toBe('closed');
+    expect(new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'teammate', match: 'bo3', lists: 'open', host })).searchParams.get('lists')).toBeNull();
+    expect(new URL(phaseStartUrl('https://game.test/', 'Dimir Control (team)', { format: 'standard', opponent: 'teammate', match: 'bo3', lists: 'closed', join: 'ABC123' })).searchParams.get('lists')).toBeNull();
   });
 
   it('only offers decks the feed carries', () => {

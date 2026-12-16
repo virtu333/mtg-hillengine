@@ -799,7 +799,14 @@ export interface MatchConfig {
   /** Team play: how much help the table gives both players (engine
    *  `AssistMode`). Optional on the wire: omitted means `Practice`. */
   assist?: AssistMode;
+  /** Team play: whether the players see each other's lists registered for
+   *  the match (engine `Decklists`). Optional on the wire: omitted means `Closed`. */
+  decklists?: Decklists;
 }
+
+/** Team play: open (each player may see the other's game 1 lists while
+ *  sideboarding) or closed (only your own). */
+export type Decklists = "Open" | "Closed";
 
 /** Team play: rehearsal (required information only, no takebacks), practice
  *  (memory aids, odds, read panel) or review (also branching and a
