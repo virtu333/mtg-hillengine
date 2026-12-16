@@ -232,6 +232,14 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       expect(giveaways(seen, t, setup)).toEqual([]);
       expect(host.legal.length, "nothing for Ana to do while Ben casts").toBe(0);
 
+      // Back on, Ana's client sends her stops again, as the team client does
+      // after a rejoin. That moves the revision mid-cast; she gets her stops
+      // and still nothing of the cast, and Ben's cast carries on.
+      const stops = [{ phase: "End", scope: "AllTurns" }];
+      await host.play({ type: "SetPhaseStops", data: { stops } });
+      expect((host.state!.phase_stops as Record<string, unknown> | undefined)?.[String(host.player)]).toEqual(stops);
+      expect(giveaways(seen, t, setup)).toEqual([]);
+
       // The cast goes on to reach her new connection whole.
       await page.getByRole("button", { name: "Pay", exact: true }).click();
       await host.until("Raise Dead on Ana's stack", () => host.objectsNamed("Raise Dead", "Stack").length === 1);
