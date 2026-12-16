@@ -404,11 +404,33 @@ permission for the turn (`GameState::outside_game_play_permissions`).
 - Wish is told apart by its parsed "this turn" duration (only Wish and
   Playtest Wish carry one on this effect). Burning Wish and the other "put it
   into your hand" wishes still choose at resolution.
-- Tests: `wish_play_this_turn.rs` (13), table E2E `e2e-team/wish.spec.ts`.
+- The pick is played from outside the game, not from the hand
+  (`GameObject::created_outside_game`, set when it is picked; it ends when the
+  card goes anywhere other than the stack or battlefield). So Drannith
+  Magistrate stops casting it (a land can still be played), hand-only rules
+  don't apply (no fuse, no warp, no Omniscience-style "cast from your hand"
+  free casts, no rebound), and "cast from your hand" triggers and checks
+  don't see it. Memory Vessel's "can't play cards from their hand" doesn't
+  stop it.
+- Cards brought in from outside the game (Wish, Burning Wish, booster packs)
+  now get their other half from the game's card database: before this, Wear //
+  Tear from a sideboard came in as Wear alone. A fuse card picked with Wish
+  offers each half alone.
+- The table shows "Play from Sideboard" beside the usual controls for the rest
+  of the turn, so a picked-up card keeps Cast and Put back.
+- Under a custom format with the pre-M10 Wish scope (the search also reaches
+  exile), Wish still chooses at resolution: the play-time pick offers the
+  sideboard only.
+- Tests: `wish_play_this_turn.rs` (20: Drannith, Wear // Tear halves and no
+  fuse, rebound, cast origin), `wish_outside_game_scope.rs` (opens the pick
+  under the modern scope), table E2E `e2e-team/wish.spec.ts`.
 - Known gaps: in Two-Headed Giant, a teammate who is not the window's holder
   can't start a pick from the priority preflight, and after a pick priority
   goes to the picker. Bots may pick a card they can't cast yet; it goes back
-  when they pass.
+  when they pass. A land played with Wish is recorded as played from the hand
+  ("played a land from anywhere other than your hand" misses it). A fuse card
+  cast from a graveyard still offers only its left half (unchanged upstream
+  behavior).
 - Removed its `confirmed-misparses.toml` row.
 
 ## Surgical Extraction, Sanctum Prelate, The Wandering Minstrel (Dec 15)
