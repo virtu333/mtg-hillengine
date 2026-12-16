@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import type { GameState, PlayerId } from "../../adapter/types.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
@@ -74,6 +74,7 @@ export function TableGameOver({ opponentName }: TableGameOverProps) {
   const me = usePlayerId();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const [folded, setFolded] = useState(false);
   const [reporting, setReporting] = useState(false);
   // Only a server game has a match the workspace will hear about: ?mode=host
@@ -123,7 +124,9 @@ export function TableGameOver({ opponentName }: TableGameOverProps) {
         aiSeats: meta.aiSeats.map((seat) => ({ difficulty: seat.difficulty, deckId: seat.deckId ?? null })),
       });
     }
-    navigate(`/game/${nextId}?${params.toString()}`, { state: { formatConfig: gameState.format_config } });
+    // The rematch plays the deck this game was launched with, not whatever deck another tab made active since.
+    const launchDeck = (location.state as { launchDeck?: unknown } | null)?.launchDeck;
+    navigate(`/game/${nextId}?${params.toString()}`, { state: { formatConfig: gameState.format_config, launchDeck } });
   };
   const leave = () => {
     // Team builds: back to the workspace the player came from.

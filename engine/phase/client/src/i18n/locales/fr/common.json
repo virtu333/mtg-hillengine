@@ -346,7 +346,9 @@
     "title": "Échec de {{action}}",
     "skipTarget": "Ignorer la cible",
     "genericAction": "Action",
-    "unknownEngineError": "Erreur moteur inconnue"
+    "unknownEngineError": "Erreur moteur inconnue",
+    "staleTitle": "That didn't go through",
+    "staleDescription": "The game changed before it arrived, so nothing was done. Do it again if you still want to."
   },
   "troubleshooting": {
     "title": "Dépannage",

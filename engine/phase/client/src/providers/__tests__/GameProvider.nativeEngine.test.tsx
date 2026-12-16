@@ -1674,6 +1674,8 @@ describe("GameProvider native AI routing", () => {
   it("keeps the game's seat snapshot when the native fallback rewrites the resume pointer", async () => {
     preferences.aiSeats = [{ difficulty: "Easy", deckId: "Random" }];
     const hostSeats = [{ difficulty: "VeryHard", deckId: "saved:Host Deck" }];
+    const hostDeck = aiCandidate("saved:Host Deck", ["Island"], null);
+    vi.mocked(buildLegalAiDeckCatalog).mockResolvedValue({ candidates: [hostDeck], allCandidates: [hostDeck] });
     loadActiveGame.mockReturnValue({
       id: "native-fallback-seats",
       mode: "ai",
@@ -1705,6 +1707,8 @@ describe("GameProvider native AI routing", () => {
 
   it("keeps the bot's chosen deck and dealt deck name on the native resume pointer", async () => {
     const seats = [{ difficulty: "Medium", deckId: "saved:Dimir Control (team)", deckName: "Dimir Control (team)" }];
+    const botDeck = aiCandidate("saved:Dimir Control (team)", ["Swamp"], null);
+    vi.mocked(buildLegalAiDeckCatalog).mockResolvedValue({ candidates: [botDeck], allCandidates: [botDeck] });
     loadActiveGame.mockReturnValue({ id: "native-bot-deck", mode: "ai", difficulty: "Medium", aiSeats: seats });
 
     render(

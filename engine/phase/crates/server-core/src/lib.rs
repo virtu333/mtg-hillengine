@@ -27,6 +27,7 @@ pub mod lobby_subscriber_wire_guard;
 pub mod p2p_backup_guard;
 pub mod pass_hold;
 pub mod persist;
+pub mod preference_tail;
 pub mod protocol;
 pub mod reconnect;
 pub mod review;

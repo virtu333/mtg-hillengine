@@ -348,6 +348,56 @@ test.describe("deciding and other keys", () => {
     }
   });
 
+  test("with Stops open, Space never passes, even after a click on the sheet's background", async ({ browser }) => {
+    // Outside review 2026-12-16: a click on the Stops sheet away from its
+    // buttons left focus on the page, and Space then resolved a spell.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await twoSpellsForBen(t);
+      await page.waitForTimeout(SETTLE);
+      await page.keyboard.press("s");
+      const stops = page.getByRole("dialog", { name: "Stops" });
+      await expect(stops).toBeVisible();
+      // The sheet's own padding: inside it, on no button.
+      await stops.click({ position: { x: 4, y: 4 } });
+      await expect(stops).toBeVisible();
+      await page.keyboard.press(" ");
+      await holdSpace(page, 800);
+      await page.waitForTimeout(1_000);
+      expect(host.state!.stack).toHaveLength(2);
+      expect(host.waitingSeat()).toBe(t.me);
+      await expect(stops).toBeVisible();
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("opening Stops while Space is going down cancels the press: no pass on release", async ({ browser }) => {
+    // Outside review 2026-12-16: Space down, S, Space up resolved a spell
+    // with the Stops sheet open.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await twoSpellsForBen(t);
+      await page.waitForTimeout(SETTLE);
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(150);
+      await page.keyboard.press("s");
+      await expect(page.getByRole("dialog", { name: "Stops" })).toBeVisible();
+      await page.waitForTimeout(600);
+      await page.keyboard.up(" ");
+      await page.waitForTimeout(1_000);
+      expect(host.state!.stack).toHaveLength(2);
+      expect(host.waitingSeat()).toBe(t.me);
+      await expect(page.getByRole("button", { name: /Resolving the stack/ })).toBeHidden();
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("? shows the keys, Esc closes them", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {
