@@ -14,6 +14,9 @@ export function nextCode(): string {
   return `E${(process.pid % 1296).toString(36).padStart(2, "0")}${codes.toString(36).padStart(3, "0")}`.toUpperCase();
 }
 
+/** The table drops a click this soon after a new prompt shows (client PROMPT_SETTLE_MS). */
+const PROMPT_SETTLE_MS = 400;
+
 /**
  * A second click that races the server: click, wait until `answered` says the
  * first click took effect (the server answered and the prompt is back), then
@@ -21,18 +24,41 @@ export function nextCode(): string {
  * separate click. A person's double-click is about 400 ms end to end; when
  * this machine's round trip is slower than that, the race can't be staged and
  * the test is skipped rather than passing or failing for the wrong reason.
+ *
+ * With `shown` (a CSS selector for what the new prompt puts on screen), the
+ * page itself times the gap between that appearing and the second click. A
+ * quick click that comes PROMPT_SETTLE_MS or more after the new prompt is a
+ * real second answer, not a carried-over click; on a slow runner the test
+ * would otherwise fail for the wrong reason, so it is skipped instead.
  */
 export async function raceSecondClick(
   page: Page,
   target: Locator,
   answered: () => boolean | Promise<boolean>,
   second: "double-click" | "quick click" = "double-click",
+  shown?: string,
   windowMs = 400,
 ): Promise<void> {
   const box = await target.boundingBox();
   if (!box) throw new Error("target is not on screen");
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+  if (shown) {
+    await page.evaluate((selector) => {
+      const race = { shownAt: null as number | null, presses: [] as number[] };
+      (window as unknown as { __race: typeof race }).__race = race;
+      if (document.querySelector(selector)) throw new Error(`${selector} is on screen before the first click`);
+      const observer = new MutationObserver(() => {
+        if (race.shownAt === null && document.querySelector(selector)) {
+          race.shownAt = performance.now();
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      // Pointer events still fire when the button is disabled (sent); click would not.
+      window.addEventListener("pointerup", () => race.presses.push(performance.now()), true);
+    }, shown);
+  }
   const start = Date.now();
   await page.mouse.move(x, y);
   await page.mouse.down({ clickCount: 1 });
@@ -50,6 +76,16 @@ export async function raceSecondClick(
   if (second === "quick click") await page.mouse.move(x + 3, y + 2);
   await page.mouse.down({ clickCount });
   await page.mouse.up({ clickCount });
+  if (shown) {
+    const race = await page.evaluate(() => (window as unknown as { __race: { shownAt: number | null; presses: number[] } }).__race);
+    if (race.shownAt === null) throw new Error(`${shown} never showed`);
+    if (race.presses.length < 2) throw new Error("the second press was not seen by the page");
+    const gap = Math.round(race.presses[1] - race.shownAt);
+    console.log(`${test.info().title}: second click ${gap} ms after the new prompt showed`);
+    // A few ms of slack: the table stamps the prompt's arrival in the same commit the observer sees.
+    // A double-click's second press is dropped however late it comes, so only a quick click can be too late.
+    test.skip(second === "quick click" && gap >= PROMPT_SETTLE_MS - 10, `the second click came ${gap} ms after the new prompt, too late to be carried over`);
+  }
 }
 
 export interface Table {

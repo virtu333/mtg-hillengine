@@ -107,10 +107,57 @@ describe("Enter on the table", () => {
     expect(armed()).toBe(0);
   });
 
-  it("on the team table, still passes to end of turn from a priority window", () => {
+  // Hotkeys design (Dave, 2026-12-15): on the team table Enter only confirms
+  // the main button; passing lives on Space (a held Space passes the turn).
+  it("on the team table, never passes the turn from a priority window", () => {
     document.documentElement.setAttribute("data-team-table", "");
     render(<Harness />);
     enter(window);
-    expect(armed()).toBe(1);
+    expect(armed()).toBe(0);
+  });
+});
+
+describe("Space while paying by hand on the team table", () => {
+  beforeEach(() => {
+    dispatchActionMock.mockReset();
+    seedPriority();
+    const waitingFor = { type: "ManaPayment", data: { player: 0 } } as never;
+    act(() => useGameStore.setState({ waitingFor }));
+    document.documentElement.setAttribute("data-team-table", "");
+  });
+  afterEach(() => {
+    cleanup();
+    document.documentElement.removeAttribute("data-team-table");
+  });
+
+  function space(target: EventTarget): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  }
+
+  // Review 2026-12-15: a land clicked to tap it keeps focus, and Space
+  // clicked it again, untapping it.
+  it("does not click again a land the player tapped with the mouse", () => {
+    const { getByRole } = render(<Harness />);
+    const land = getByRole("button", { name: "Watery Grave" });
+    act(() => {
+      land.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      land.focus();
+    });
+    expect(space(land).defaultPrevented).toBe(true);
+    expect(dispatchActionMock).not.toHaveBeenCalled();
+  });
+
+  it("still lets Space click a control reached with the keyboard", () => {
+    const { getByRole } = render(<Harness />);
+    const land = getByRole("button", { name: "Watery Grave" });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      land.focus();
+    });
+    expect(space(land).defaultPrevented).toBe(false);
   });
 });

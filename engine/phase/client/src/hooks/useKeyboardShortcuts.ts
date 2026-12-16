@@ -18,10 +18,17 @@ import {
   copyGameStateDebugSnapshot,
   exportAuthoritativeGameStateZip,
 } from "../services/gameStateExport";
-import { setFullControl } from "../components/teamtable/ActionCorner.tsx";
+import { pressMainConfirm, setFullControl } from "../components/teamtable/ActionCorner.tsx";
 import { PROMPT_SETTLE_MS } from "../components/teamtable/promptClick.ts";
-import { priorityWindowKey } from "../components/teamtable/tableStore.ts";
-import { togglePriorityHold } from "../game/priorityHold.ts";
+import { togglePriorityHold, usePriorityHold } from "../game/priorityHold.ts";
+import { usePassRun } from "../game/passRun.ts";
+import {
+  beginPassPress,
+  cancelPassPress,
+  endPassPress,
+  isPassPressPending,
+} from "../components/teamtable/passPress.ts";
+import { priorityWindowKey, useTableStore } from "../components/teamtable/tableStore.ts";
 
 function isActivationKey(key: string): boolean {
   return key === "Enter" || key === " " || key === "Spacebar";
@@ -101,6 +108,13 @@ export function keepActivationKeysLocal(event: ReactKeyboardEvent<HTMLElement>):
  * - Ctrl+Shift+L: Toggle Flex Layout edit mode
  * - Escape (in Flex Layout): Exit edit mode
  * - Triple-tap (touch): Toggle debug panel (iPad/mobile)
+ *
+ * mtg-hillengine fork: the team table changes some of these (its keys sheet,
+ * opened with ?, lists them): Space passes when let go, and held passes on;
+ * Shift + held Space passes the turn even if they act; Enter only confirms the
+ * main button (it never passes); Shift + Enter confirms and keeps priority;
+ * S opens Stops; Z takes back where table help allows it; the debug keys
+ * (D, `, K) are off.
  */
 export function useKeyboardShortcuts({
   sandboxToolsAvailable = false,
@@ -264,10 +278,39 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      const teamTable = document.documentElement.hasAttribute("data-team-table");
+
+      // mtg-hillengine fork: while the table's keys sheet is open, no game key
+      // acts behind it (reading about Space must not pass). Only ? (closes
+      // it) and Esc (the table closes the panel) go on.
+      if (teamTable && useTableStore.getState().openPanel === "keys" && e.key !== "?" && e.key !== "Escape") {
+        if (isActivationKey(e.key)) e.preventDefault();
+        return;
+      }
+
       switch (e.key) {
         case "?":
           e.preventDefault();
+          // mtg-hillengine fork: the team table has its own keys sheet.
+          if (teamTable) {
+            if (waitingFor?.type === "GameOver") break;
+            const table = useTableStore.getState();
+            table.setOpenPanel(table.openPanel === "keys" ? null : "keys");
+            break;
+          }
           uiState.setHelpSheetOpen(true);
+          break;
+
+        case "s":
+        case "S":
+          // mtg-hillengine fork: S opens and closes the team table's Stops.
+          if (!teamTable || e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
+          if (isSpectatorModeNow() || waitingFor?.type === "GameOver") break;
+          e.preventDefault();
+          {
+            const table = useTableStore.getState();
+            table.setOpenPanel(table.openPanel === "stops" ? null : "stops");
+          }
           break;
 
         case " ":
@@ -277,13 +320,31 @@ export function useKeyboardShortcuts({
             e.preventDefault();
             break;
           }
-          if (waitingFor?.type === "Priority" && getCanActForWaitingState()) {
+          if (teamTable && waitingFor?.type === "Priority" && getCanActForWaitingState()) {
+            // mtg-hillengine fork: on the team table the press is answered
+            // when it is let go (the keyup handler below), so a held press
+            // can become a held pass. A press this soon after a new window
+            // was meant for the window before it and starts nothing.
+            e.preventDefault();
+            if (e.ctrlKey || e.metaKey || e.altKey) break;
+            const settling = performance.now() - windowOpenedAt < PROMPT_SETTLE_MS;
+            if (!settling) beginPassPress(e.shiftKey, "key");
+          } else if (waitingFor?.type === "Priority" && getCanActForWaitingState()) {
             // Space stays claimed so it cannot activate a focused button instead.
             e.preventDefault();
             // Same one answer as the pass buttons: nothing is sent while the pass is withheld.
             const settling = document.documentElement.hasAttribute("data-team-table")
               && performance.now() - windowOpenedAt < PROMPT_SETTLE_MS;
             if (!settling && !isPassWithheld(useGameStore.getState())) dispatchAction({ type: "PassPriority" });
+          } else if (
+            document.documentElement.hasAttribute("data-team-table")
+            && waitingFor?.type === "ManaPayment"
+            && !keyboardFocusedControl(e.target)
+          ) {
+            // Paying by hand: a land keeps focus from the click that tapped
+            // it, and Space would click it again (untapping it). Space still
+            // clicks a control the player reached with the keyboard.
+            e.preventDefault();
           } else if (
             document.documentElement.hasAttribute("data-team-table")
             && (waitingFor?.type === "DeclareAttackers" || waitingFor?.type === "DeclareBlockers")
@@ -305,8 +366,32 @@ export function useKeyboardShortcuts({
             e.preventDefault();
             break;
           }
+          // mtg-hillengine fork: on the team table Enter never presses the main
+          // button while it passes, even when keyboard focus sits on it (it
+          // was "Cast X" and became the pass after the cast).
+          if (
+            teamTable && e.target instanceof Element
+            && e.target.closest("[data-main-button]") != null && e.target.closest("[data-confirm]") == null
+          ) {
+            e.preventDefault();
+            break;
+          }
           if (keyboardFocusedControl(e.target)) break;
           e.preventDefault();
+          // mtg-hillengine fork: on the team table Enter only confirms what
+          // the main button says (attackers, blockers, a cast). It never
+          // passes: passing lives on Space. Shift + Enter also stops at the
+          // next priority, so the player can act after their own spell.
+          if (teamTable) {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) break;
+            // The stop is armed only if the button takes the press.
+            pressMainConfirm(() => {
+              if (!e.shiftKey || holdsFullControl(usePreferencesStore.getState())) return;
+              const hold = usePriorityHold.getState();
+              if (!hold.armed && hold.active == null) togglePriorityHold();
+            });
+            break;
+          }
           // Toggle auto-pass: if the engine says a request can be cancelled,
           // cancel it; otherwise set an UntilTurnBoundary session ending at the
           // current turn's end.
@@ -359,6 +444,18 @@ export function useKeyboardShortcuts({
 
         case "z":
         case "Z":
+          // mtg-hillengine fork: the team table's takeback: undo in a local
+          // game, ask the opponent in a teammate game, nothing where table
+          // help is off.
+          if (teamTable) {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
+            e.preventDefault();
+            // A takeback puts back a window the held pass would pass again at once.
+            cancelPassPress();
+            usePassRun.getState().cancel();
+            useTableStore.getState().takeback?.();
+            break;
+          }
           // Only plain Z (no Ctrl/Cmd modifier to avoid conflict with browser undo).
           // Suppressed in multiplayer: undoLastAction() already does nothing
           // in that mode, but gating the shortcut here also avoids swallowing
@@ -396,6 +493,14 @@ export function useKeyboardShortcuts({
 
         case "Escape": {
           e.preventDefault();
+          // mtg-hillengine fork: on the team table Esc first stops passing:
+          // a held pass that is running, or a press of Space or the main
+          // button that has not become one yet (it then passes nothing).
+          if (teamTable && (usePassRun.getState().run || isPassPressPending())) {
+            cancelPassPress();
+            usePassRun.getState().cancel();
+            break;
+          }
           // The same engine-published answer as Enter.
           if (canCancelAutoPass) {
             dispatchAction({ type: "CancelAutoPass" });
@@ -422,6 +527,8 @@ export function useKeyboardShortcuts({
 
         case "d":
         case "D":
+          // mtg-hillengine fork: no debug keys on the team table.
+          if (teamTable) break;
           if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
             e.preventDefault();
             if (adapter?.exportPersistenceState && canExportAuthoritativeState(gameMode)) {
@@ -450,6 +557,7 @@ export function useKeyboardShortcuts({
           break;
 
         case "`":
+          if (teamTable) break;
           e.preventDefault();
           uiState.toggleDebugPanel();
           break;
@@ -458,7 +566,7 @@ export function useKeyboardShortcuts({
         case "K":
           // Plain K only: Ctrl/Cmd+K are browser shortcuts. Click Mode reroutes card
           // clicks to debug menus, so it is only offered where debug actions apply.
-          if (sandboxToolsAvailable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (sandboxToolsAvailable && !teamTable && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             uiState.toggleDebugInteractionMode();
           }
@@ -520,12 +628,22 @@ export function useKeyboardShortcuts({
     // closed instead, cancel that release before it can click restored focus.
     // Capture also covers controls that stop bubbling.
     const keyupHandler = (e: KeyboardEvent) => {
+      // mtg-hillengine fork: the team table's Space acts when let go: a tap
+      // passes the window it was pressed in, if that window is still open.
+      if (e.key === " " && isPassPressPending()) {
+        // The release belongs to the press: it never also clicks a focused control.
+        e.preventDefault();
+        if (endPassPress("key") === "tap") void dispatchAction({ type: "PassPriority" });
+      }
       if (suppressedKeys.delete(e.code || e.key)
         && useUiStore.getState().pendingAbilityChoice == null) {
         e.preventDefault();
       }
     };
-    const blurHandler = () => suppressedKeys.clear();
+    const blurHandler = () => {
+      suppressedKeys.clear();
+      cancelPassPress();
+    };
 
     const stopTrackingFocus = trackFocusOrigin();
     window.addEventListener("keydown", captureHeldKeyHandler, true);
@@ -534,6 +652,7 @@ export function useKeyboardShortcuts({
     window.addEventListener("keydown", handler);
     return () => {
       unsubscribeWindow();
+      cancelPassPress();
       mounted = false;
       stopTrackingFocus();
       window.removeEventListener("keydown", captureHeldKeyHandler, true);

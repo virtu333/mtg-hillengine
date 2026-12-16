@@ -352,6 +352,30 @@ describe("mulligan notes after a game", () => {
     expect(sent()).toEqual([{ key: "ABCD-3", game: 2, dismissed: true }]);
   });
 
+  it("sits under the game notes, each saving to its own place", async () => {
+    const notesCalls: { url: string; init?: RequestInit }[] = [];
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/auth/game-notes")) {
+        notesCalls.push({ url, init });
+        return new Response(init?.method === "PUT" ? "{}" : "[]", { status: 200 });
+      }
+      if (init?.method === "PUT") server = { ...server, ...JSON.parse(String(init.body)) };
+      return new Response(JSON.stringify(url.includes("?key=") ? [server] : server), { status: 200 });
+    });
+    // Loaded here: importing GameNotes first would bind openingHand to the real gameNotesKey
+    // (the three modules import each other) before the mock above takes its place.
+    const { GameNotes } = await import("../GameNotes.tsx");
+    render(<GameNotes matchKey="ABCD-3" game={2} lost={false} />);
+    const section = await screen.findByRole("group", { name: "Opening hand" });
+    expect(section).toHaveTextContent(/Kept 6 after a mulligan/);
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(await screen.findByText("On the deck's Hands tab for later")).toBeInTheDocument();
+    expect(sent()).toEqual([{ key: "ABCD-3", game: 2, later: true }]);
+    // The game notes read their own endpoint and sent nothing for the hand.
+    expect(notesCalls.some(({ init }) => init?.method === "PUT")).toBe(false);
+    expect(notesCalls.length).toBeGreaterThan(0);
+  });
+
   it("opens with the note written at the mulligan", async () => {
     server = { ...row, note: "Ship the Islands." };
     render(<MulliganNotes matchKey="ABCD-3" game={2} />);
