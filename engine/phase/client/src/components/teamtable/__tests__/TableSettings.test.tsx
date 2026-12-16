@@ -49,6 +49,8 @@ describe("team table settings", () => {
       masterVolume: 80,
       masterMuted: false,
       priorityAlertSound: false,
+      sfxMuted: false,
+      sfxVolume: 70,
       priorityAlertTitle: true,
     });
   });
@@ -94,14 +96,33 @@ describe("team table settings", () => {
     expect(alerts.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("volume at zero mutes, and moving it up unmutes", () => {
+  it("the slider sets the volume; a muted player moving it up is unmuted", () => {
+    usePreferencesStore.setState({ masterMuted: true });
     table();
     const slider = within(openSettings()).getByRole("slider", { name: "Volume" });
-    fireEvent.change(slider, { target: { value: "0" } });
-    expect(usePreferencesStore.getState().masterMuted).toBe(true);
     expect(slider).toHaveValue("0");
     fireEvent.change(slider, { target: { value: "40" } });
     expect(usePreferencesStore.getState()).toMatchObject({ masterMuted: false, masterVolume: 40 });
+    fireEvent.change(slider, { target: { value: "0" } });
+    expect(usePreferencesStore.getState().masterVolume).toBe(0);
+  });
+
+  it("Sound shows off while sound effects are muted, and turning it on lets them play", () => {
+    usePreferencesStore.setState({ priorityAlertSound: true, sfxMuted: true, sfxVolume: 0 });
+    table();
+    const sound = row(openSettings(), "Your turn to act").getByRole("button", { name: "Sound" });
+    expect(sound).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(sound);
+    expect(usePreferencesStore.getState()).toMatchObject({ priorityAlertSound: true, sfxMuted: false, sfxVolume: 70 });
+    expect(sound).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(sound);
+    expect(usePreferencesStore.getState().priorityAlertSound).toBe(false);
+  });
+
+  it("puts focus inside when it opens", () => {
+    table();
+    openSettings();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close settings" }));
   });
 
   it("a muted player sees the slider at zero", () => {

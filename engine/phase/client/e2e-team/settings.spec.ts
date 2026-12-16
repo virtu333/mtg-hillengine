@@ -35,7 +35,8 @@ test("Settings opens the table's sheet, and its choices hold across a reload", a
     await sheet.getByRole("group", { name: "Motion" }).getByRole("button", { name: "Off" }).click();
     await sheet.getByRole("group", { name: "Card art" }).getByRole("button", { name: "Mine" }).click();
     await sheet.getByRole("group", { name: "Your turn to act" }).getByRole("button", { name: "Tab title" }).click();
-    await sheet.getByRole("slider", { name: "Volume" }).fill("0");
+    // The harness starts every seat at volume 0, so set something else.
+    await sheet.getByRole("slider", { name: "Volume" }).fill("40");
 
     // Esc closes it; the game is still Ben's to play.
     await page.keyboard.press("Escape");
@@ -47,7 +48,7 @@ test("Settings opens the table's sheet, and its choices hold across a reload", a
     await expect(again.getByRole("group", { name: "Motion" }).getByRole("button", { name: "Off" })).toHaveAttribute("aria-pressed", "true");
     await expect(again.getByRole("group", { name: "Card art" }).getByRole("button", { name: "Mine" })).toHaveAttribute("aria-pressed", "true");
     await expect(again.getByRole("group", { name: "Your turn to act" }).getByRole("button", { name: "Tab title" })).toHaveAttribute("aria-pressed", "false");
-    await expect(again.getByRole("slider", { name: "Volume" })).toHaveValue("0");
+    await expect(again.getByRole("slider", { name: "Volume" })).toHaveValue("40");
 
     // Stops opens the stops sheet in its place.
     await again.getByRole("button", { name: "Edit" }).click();

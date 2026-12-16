@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
+import { audioManager } from "../../audio/AudioManager.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useMotionLevel, useMotionPrefs } from "./motion/prefs.ts";
 import { playCue } from "./motion/sounds.ts";
 import type { MotionLevel } from "./motion/timing.ts";
+import { cancelPassPress } from "./passPress.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -13,11 +15,17 @@ import { useTableStore } from "./tableStore.ts";
  */
 export function TableSettings({ top, right }: { top: number; right: number }) {
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
+  const close = useRef<HTMLButtonElement>(null);
+  // Opening it drops a Space press still going down, and puts focus inside.
+  useEffect(() => {
+    cancelPassPress();
+    close.current?.focus();
+  }, []);
   return (
     <div className="tt-menu tt-settings" style={{ top, right }} role="dialog" aria-label="Settings">
       <div className="tt-set-head">
         <h2>Settings</h2>
-        <button type="button" className="tt-set-x" aria-label="Close settings" onClick={() => setOpenPanel(null)}>
+        <button ref={close} type="button" className="tt-set-x" aria-label="Close settings" onClick={() => setOpenPanel(null)}>
           ×
         </button>
       </div>
@@ -148,8 +156,10 @@ function GameSoundsRow() {
   );
 }
 
+/** Phase's master volume. Mute stays the speaker button's: a muted player sees 0, and moving the slider up unmutes, as that button's own slider does. */
 function VolumeRow() {
   const volume = usePreferencesStore((s) => (s.masterMuted ? 0 : s.masterVolume));
+  const muted = usePreferencesStore((s) => s.masterMuted);
   const setVolume = usePreferencesStore((s) => s.setMasterVolume);
   const setMuted = usePreferencesStore((s) => s.setMasterMuted);
   return (
@@ -159,13 +169,16 @@ function VolumeRow() {
           type="range"
           min={0}
           max={100}
-          step={5}
           value={volume}
           aria-label="Volume"
           onChange={(e) => {
             const v = Number(e.target.value);
             setVolume(v);
-            setMuted(v === 0);
+            if (muted && v > 0) {
+              setMuted(false);
+              // Muting tore Phase's audio down; this brings it back for the turn chime.
+              audioManager.ensurePlayback();
+            }
           }}
         />
         <span aria-hidden="true">{volume}</span>
@@ -181,18 +194,35 @@ const ALERTS: Choice<AlertKind>[] = [
   { value: "title", label: "Tab title" },
 ];
 
-/** How the table tells you it is your turn to act after a wait. Either, both or neither. */
+/**
+ * How the table tells you it is your turn to act after a wait. Either, both or
+ * neither. The chime is a Phase sound effect, so Sound shows on only when sound
+ * effects can play, and turning it on lets them.
+ */
 function TurnAlertRow() {
-  const sound = usePreferencesStore((s) => s.priorityAlertSound);
+  const sound = usePreferencesStore((s) => s.priorityAlertSound && !s.sfxMuted && s.sfxVolume > 0);
   const title = usePreferencesStore((s) => s.priorityAlertTitle);
-  const setSound = usePreferencesStore((s) => s.setPriorityAlertSound);
   const setTitle = usePreferencesStore((s) => s.setPriorityAlertTitle);
+  const pickSound = () => {
+    const prefs = usePreferencesStore.getState();
+    if (sound) {
+      prefs.setPriorityAlertSound(false);
+      return;
+    }
+    prefs.setPriorityAlertSound(true);
+    if (prefs.sfxMuted) prefs.setSfxMuted(false);
+    if (prefs.sfxVolume <= 0) prefs.setSfxVolume(SFX_VOLUME_FOR_ALERT);
+    audioManager.ensurePlayback();
+  };
   return (
     <Choices
       label="Your turn to act"
       choices={ALERTS}
       isOn={(v) => (v === "sound" ? sound : title)}
-      pick={(v) => (v === "sound" ? setSound(!sound) : setTitle(!title))}
+      pick={(v) => (v === "sound" ? pickSound() : setTitle(!title))}
     />
   );
 }
+
+/** Phase's own default sound-effect volume, for a player who had turned effects all the way down. */
+const SFX_VOLUME_FOR_ALERT = 70;
