@@ -8,6 +8,7 @@ import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { MulliganNotes } from "../MulliganNotes.tsx";
 import { OpeningPrompt } from "../OpeningPrompt.tsx";
+import { forgetMulliganNotes } from "../mulliganNote.ts";
 import { forgetOpeningCaptures, MAX_SEND_TRIES, type OpeningCapture, type OpeningView, stepCapture } from "../openingHand.ts";
 
 vi.mock("../../../game/dispatch.ts", () => ({ dispatchAction: () => Promise.resolve() }));
@@ -151,6 +152,7 @@ describe("opening hands on the team table", () => {
   beforeEach(() => {
     sessionStorage.clear();
     forgetOpeningCaptures();
+    forgetMulliganNotes();
     fetchMock.mockClear();
     fetchMock.mockImplementation(answer);
     vi.stubGlobal("fetch", fetchMock);
@@ -158,6 +160,7 @@ describe("opening hands on the team table", () => {
   });
   afterEach(() => {
     cleanup();
+    forgetMulliganNotes();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -310,6 +313,11 @@ describe("opening hands on the team table", () => {
     table(first, decide(0));
     render(<OpeningPrompt {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Add mulligan notes" }));
+    // The box takes typing once the saved note is read.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("textbox", { name: "Mulligan notes" })).not.toHaveAttribute("readonly");
     fireEvent.change(screen.getByRole("textbox", { name: "Mulligan notes" }), { target: { value: "No spells, ship it." } });
     await act(async () => {
       vi.advanceTimersByTime(1000);
@@ -326,12 +334,14 @@ describe("mulligan notes after a game", () => {
     return new Response(JSON.stringify(url.includes("?key=") ? [server] : server), { status: 200 });
   });
   beforeEach(() => {
+    forgetMulliganNotes();
     server = { ...row };
     fetchMock.mockClear();
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => {
     cleanup();
+    forgetMulliganNotes();
     vi.unstubAllGlobals();
   });
   const sent = () => fetchMock.mock.calls.filter(([, i]) => i?.method === "PUT").map(([, i]) => JSON.parse(String(i?.body)));
@@ -381,5 +391,148 @@ describe("mulligan notes after a game", () => {
     render(<MulliganNotes matchKey="ABCD-3" game={2} />);
     expect(await screen.findByDisplayValue("Ship the Islands.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
+  });
+});
+
+// Outside review 2026-12-16: a save could leave while an older one was still out; the workspace
+// could apply them in either order, so an older note could win while the box said Saved.
+describe("mulligan note saves", () => {
+  type Pending = { body: Record<string, unknown>; keepalive: boolean; answer: (status?: number) => void };
+  let puts: Pending[];
+  let server: Record<string, unknown>;
+  let reads: number;
+  let readFails: number;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    forgetMulliganNotes();
+    useMultiplayerStore.setState({ activePlayerId: 0 });
+    puts = [];
+    reads = 0;
+    readFails = 0;
+    server = { game: 1, mulligans: 0, seen: [], bottom: [], note: "", later: false, dismissed: false, filed: false };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        // Card art on the prompt asks for image data: not what these tests look at.
+        if (!url.startsWith("/api/auth/opening-hands")) return Promise.resolve(new Response("{}", { status: 404 }));
+        if (init?.method !== "PUT") {
+          reads += 1;
+          if (reads <= readFails) return Promise.resolve(new Response("{}", { status: 502 }));
+          return Promise.resolve(new Response(JSON.stringify([server]), { status: 200 }));
+        }
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return new Promise<Response>((resolve) => {
+          puts.push({
+            body,
+            keepalive: !!init.keepalive,
+            answer: (status = 200) => {
+              // The workspace applies a save when it answers it, in whatever order that is.
+              if (status === 200) server = { ...server, ...body };
+              resolve(new Response(JSON.stringify(server), { status }));
+            },
+          });
+        });
+      }),
+    );
+  });
+  afterEach(() => {
+    cleanup();
+    forgetMulliganNotes();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const box = () => screen.getByRole("textbox", { name: "Mulligan notes" });
+  const settle = (ms = 0) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  const type = async (text: string) => {
+    fireEvent.change(box(), { target: { value: text } });
+    await settle(1000);
+  };
+  const open = async () => {
+    table(first, decide(0));
+    render(<OpeningPrompt opponent={1} opponentName="Ana" hold={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add mulligan notes" }));
+    await settle();
+  };
+
+  it("sends one save at a time, so an older note can't land after a newer one", async () => {
+    await open();
+    await type("one");
+    expect(puts.map((p) => p.body.note)).toEqual(["one"]);
+    await type("one two");
+    // "one" is still out: "one two" waits for its answer.
+    expect(puts).toHaveLength(1);
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    puts[0].answer();
+    await settle();
+    expect(puts.map((p) => p.body.note)).toEqual(["one", "one two"]);
+    expect(screen.queryByText("Saved to the workspace")).toBeNull();
+    puts[1].answer();
+    await settle();
+    expect(server.note).toBe("one two");
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  it("sends only the field that changed: Later alone, then the note alone", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n)] };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    await settle();
+    expect(puts.map((p) => p.body)).toEqual([{ key: "ABCD-3", game: 1, later: true }]);
+    puts[0].answer();
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Add notes now" }));
+    await type("Should have kept.");
+    expect(puts.map((p) => p.body).at(-1)).toEqual({ key: "ABCD-3", game: 1, note: "Should have kept." });
+  });
+
+  it("takes no typing until the saved note is read, and reads again after a failure", async () => {
+    readFails = 1;
+    server = { ...server, note: "Saved earlier." };
+    await open();
+    expect(box()).toHaveAttribute("readonly");
+    fireEvent.change(box(), { target: { value: "typed over" } });
+    await settle(1000);
+    expect(puts).toEqual([]);
+    await settle(3000);
+    expect(reads).toBe(2);
+    expect(box()).toHaveValue("Saved earlier.");
+    expect(box()).not.toHaveAttribute("readonly");
+  });
+
+  it("says a failed save failed, and tries it again", async () => {
+    await open();
+    await type("ship it");
+    puts[0].answer(502);
+    await settle();
+    expect(screen.getByText("Couldn't save. Try again.")).toBeInTheDocument();
+    await settle(3000);
+    expect(puts.map((p) => p.body.note)).toEqual(["ship it", "ship it"]);
+    puts[1].answer();
+    await settle();
+    expect(screen.getByText("Saved to the workspace")).toBeInTheDocument();
+  });
+
+  it("on page hide with a save out, sends the latest at once and again once both are answered", async () => {
+    await open();
+    await type("one");
+    fireEvent.change(box(), { target: { value: "one two" } });
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    expect(puts.map((p) => [p.body.note, p.keepalive])).toEqual([
+      ["one", false],
+      ["one two", true],
+    ]);
+    // The workspace answers the copy first, then the older save, which overwrites it.
+    puts[1].answer();
+    puts[0].answer();
+    await settle();
+    expect(puts.map((p) => p.body.note)).toEqual(["one", "one two", "one two"]);
+    puts[2].answer();
+    await settle();
+    expect(server.note).toBe("one two");
   });
 });

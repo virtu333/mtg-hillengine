@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { HIDDEN_CARD_NAME, type GameObject, type ObjectId, type PlayerId, type WaitingFor } from "../../adapter/types.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
@@ -165,7 +165,7 @@ function namesOf(ids: ObjectId[] | undefined, objects: Record<ObjectId, GameObje
   return ids.map((id) => objects[id]?.name ?? "");
 }
 
-export function putOpeningHand(body: Record<string, unknown>, keepalive = false) {
+function putOpeningHand(body: Record<string, unknown>, keepalive = false) {
   return fetch("/api/auth/opening-hands", {
     method: "PUT",
     credentials: "same-origin",
@@ -221,85 +221,4 @@ export function useOpeningHandCapture(): void {
         sending.current = false;
       });
   }, [key, me, game, waitingFor, handIds, objects]);
-}
-
-export interface TableHandRow {
-  game: number;
-  mulligans: number;
-  seen: string[][];
-  bottom: string[];
-  note: string;
-  later: boolean;
-  dismissed: boolean;
-  filed: boolean;
-}
-
-const SAVE_DELAY_MS = 800;
-
-/**
- * This player's mulligan note for one game, read from the workspace and saved as they type.
- * `row` is what the workspace holds for the game, including the hand once it was sent.
- */
-export function useMulliganNote(key: string, game: number) {
-  const [row, setRow] = useState<TableHandRow | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [note, setNote] = useState("");
-  const [status, setStatus] = useState<"" | "saving" | "saved" | "failed">("");
-  const touched = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const pending = useRef<Record<string, unknown> | null>(null);
-  /** Only the newest save's answer counts: an older one can arrive after it. */
-  const seq = useRef(0);
-
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/auth/opening-hands?key=${encodeURIComponent(key)}`, { credentials: "same-origin", headers: { accept: "application/json" } })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: TableHandRow[]) => {
-        if (!live || !Array.isArray(rows)) return;
-        const mine = rows.find((r) => r.game === game) ?? null;
-        setRow(mine);
-        if (mine && !touched.current) setNote(mine.note);
-      })
-      .catch(() => {})
-      .finally(() => live && setLoaded(true));
-    return () => {
-      live = false;
-    };
-  }, [key, game]);
-
-  const send = (body: Record<string, unknown>) => {
-    const mine = ++seq.current;
-    setStatus("saving");
-    return putOpeningHand({ key, game, ...body })
-      .then(async (r) => {
-        const saved = r.ok ? ((await r.json()) as TableHandRow) : null;
-        if (mine !== seq.current) return;
-        setStatus(saved ? "saved" : "failed");
-        if (saved) setRow(saved);
-      })
-      .catch(() => mine === seq.current && setStatus("failed"));
-  };
-  const write = (next: string) => {
-    touched.current = true;
-    setNote(next);
-    clearTimeout(timer.current);
-    setStatus("saving");
-    pending.current = { note: next };
-    timer.current = setTimeout(() => {
-      const body = pending.current;
-      pending.current = null;
-      if (body) void send(body);
-    }, SAVE_DELAY_MS);
-  };
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      const body = pending.current;
-      if (body) void putOpeningHand({ key, game, ...body }, true).catch(() => {});
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount only
-    [],
-  );
-  return { row, loaded, note, write, status, mark: (flags: { later?: boolean; dismissed?: boolean }) => send(flags) };
 }

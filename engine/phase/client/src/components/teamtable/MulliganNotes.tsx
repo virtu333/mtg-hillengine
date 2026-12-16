@@ -2,7 +2,8 @@ import { useState } from "react";
 
 import { useGameStore } from "../../stores/gameStore.ts";
 import { NameCard } from "./read/NameCard.tsx";
-import { MAX_FILED_GAME, useMulliganNote, useOpeningKey } from "./openingHand.ts";
+import { useMulliganNote } from "./mulliganNote.ts";
+import { MAX_FILED_GAME, useOpeningKey } from "./openingHand.ts";
 
 const statusText = (s: string) =>
   s === "saving" ? "Saving…" : s === "saved" ? "Saved to the workspace" : s === "failed" ? "Couldn't save. Try again." : "";
@@ -27,7 +28,7 @@ export function MulliganNoteField() {
 }
 
 function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game: number; autoFocus?: boolean }) {
-  const { note, write, status } = useMulliganNote(matchKey, game);
+  const { note, write, status, readOk } = useMulliganNote(matchKey, game);
   return (
     <div className="tt-notes tt-mull-box">
       <label>
@@ -37,7 +38,9 @@ function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game
           maxLength={2000}
           value={note}
           autoFocus={autoFocus}
-          placeholder="Why you'd keep or mulligan this"
+          // Until the saved note is read, typing could replace it unseen.
+          readOnly={!readOk}
+          placeholder={readOk ? "Why you'd keep or mulligan this" : "Loading…"}
           onChange={(e) => write(e.target.value)}
         />
       </label>
@@ -52,6 +55,7 @@ function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game
  */
 export function MulliganNotes({ matchKey, game }: { matchKey: string; game: number }) {
   const { row, note, write, status, mark } = useMulliganNote(matchKey, game);
+  // Shown only once the saved row is read, so the box below never covers a note unseen.
   const [writing, setWriting] = useState(false);
   if (game > MAX_FILED_GAME || !row || row.dismissed || (!row.seen.length && !row.note)) return null;
 
@@ -85,18 +89,19 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
         </div>
       )}
       {showBox ? (
-        <label className="tt-mull-note">
-          <span>Mulligan notes</span>
+        <div className="tt-mull-note">
+          <label htmlFor={`tt-mull-note-${game}`}>Mulligan notes</label>
           <textarea
             rows={2}
             maxLength={2000}
             value={note}
             autoFocus={writing}
+            id={`tt-mull-note-${game}`}
             placeholder="Why you kept or mulliganed, what you'd do next time"
             onChange={(e) => write(e.target.value)}
           />
           <span className={`tt-notes-status${status === "failed" ? " bad" : ""}`} aria-live="polite">{statusText(status)}</span>
-        </label>
+        </div>
       ) : row.later ? (
         <div className="tt-mull-actions">
           <span className="tt-notes-status">On the deck's Hands tab for later</span>
@@ -109,10 +114,10 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
           <button type="button" className="tt-btn tt-quiet tt-mull-btn" onClick={() => setWriting(true)}>
             Add mulligan notes
           </button>
-          <button type="button" className="tt-btn tt-quiet tt-mull-btn" onClick={() => void mark({ later: true })}>
+          <button type="button" className="tt-btn tt-quiet tt-mull-btn" onClick={() => mark({ later: true })}>
             Later
           </button>
-          <button type="button" className="tt-link" onClick={() => void mark({ dismissed: true })}>
+          <button type="button" className="tt-link" onClick={() => mark({ dismissed: true })}>
             Dismiss
           </button>
           {status === "failed" && <span className="tt-notes-status bad">Couldn't save. Try again.</span>}

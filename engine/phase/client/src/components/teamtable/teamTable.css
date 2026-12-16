@@ -594,6 +594,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-mull-card.down { opacity: 0.4; }
 .tt-mull-note { display: flex; flex-direction: column; gap: 8px; }
 .tt-mull-note textarea, .tt-mull-box textarea { font: inherit; font-size: 14px; color: var(--tt-text); background: #16221c; border: 1px solid var(--tt-line); border-radius: 10px; padding: 10px 12px; resize: none; }
+.tt-mull-note textarea[readonly], .tt-mull-box textarea[readonly] { opacity: 0.6; }
 .tt-mull-actions { display: flex; align-items: center; gap: 10px; }
 .tt-mull-actions .tt-link { margin-right: 0; }
 .tt-mull-btn { min-width: 0; height: 36px; padding: 0 14px; font-size: 13px; }
