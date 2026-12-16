@@ -58,6 +58,11 @@ jobs:
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
+      # Light optimization: rules tests replay whole games, and at opt-level 0
+      # running them took far longer than compiling them. Debug assertions and
+      # overflow checks stay on (opt-level does not change them).
+      CARGO_PROFILE_DEV_OPT_LEVEL: '1'
+      CARGO_PROFILE_TEST_OPT_LEVEL: '1'
       # Deep engine recursion (loop proofs, stack replays) overflows the
       # default 2 MiB test-thread stack in debug builds.
       RUST_MIN_STACK: '16777216'
