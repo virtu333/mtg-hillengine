@@ -57,6 +57,9 @@ jobs:
       # Deep engine recursion (loop proofs, stack replays) overflows the
       # default 2 MiB test-thread stack in debug builds.
       RUST_MIN_STACK: '16777216'
+      # Four parallel rustc jobs on the engine's test crates ran the runner
+      # out of memory (it stopped answering); two fit in RAM plus swap.
+      CARGO_BUILD_JOBS: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,7 +91,7 @@ jobs:
         if: steps.pick.outputs.runs != '0'
         run: |
           sudo swapoff -a || true
-          sudo fallocate -l 12G /swapfile2 && sudo chmod 600 /swapfile2
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2
           sudo mkswap /swapfile2 && sudo swapon /swapfile2
           free -h
       - name: Install the Rust toolchain

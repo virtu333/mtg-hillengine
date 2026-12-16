@@ -12,15 +12,17 @@ set -euo pipefail
 PHASE=engine/phase
 CRATES=$PHASE/crates
 INTEGRATION=$CRATES/engine/tests/integration
-FULL_ARGS="-p phase-engine -p phase-parser -p phase-server -p server-core"
+# One invocation per crate keeps the build's peak memory down.
+FULL_PACKAGES="phase-engine phase-parser phase-server server-core"
 
 emit() { printf '%s\t%s\n' "$1" "$2"; }
 finish() { exit 0; }
-
-if [ "${1:-}" = "--full" ]; then
-  emit "$FULL_ARGS" ""
+full() {
+  for p in $FULL_PACKAGES; do emit "-p $p" ""; done
   finish
-fi
+}
+
+if [ "${1:-}" = "--full" ]; then full; fi
 
 base=$1 head=$2
 mapfile -t changed < <(git diff --name-only "$base...$head")
@@ -47,8 +49,7 @@ for f in "${changed[@]}"; do
     .github/workflows/phase-engine-tests.yml | .github/scripts/pick-phase-tests.sh | \
       "$PHASE"/Cargo.toml | "$PHASE"/Cargo.lock | "$PHASE"/.cargo/* | \
       "$PHASE"/.config/nextest.toml | "$PHASE"/rust-toolchain.toml)
-      emit "$FULL_ARGS" ""
-      finish ;;
+      full ;;
     # A shard root changes when a module is added or removed; an added module
     # is a changed file of its own, so the root itself picks nothing.
     "$INTEGRATION"/main.rs | "$INTEGRATION"/shard_*.rs) ;;
