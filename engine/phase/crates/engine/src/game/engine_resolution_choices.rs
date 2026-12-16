@@ -14146,9 +14146,50 @@ fn bind_standard_search_selection(
     chosen: &[ObjectId],
 ) {
     if !effects::bind_inherited_search_delivery(chain, player, chosen) {
+        let pre_search_targets = chain.targets.clone();
         let targets = search_selection_targets(chain, player, chosen);
         chain.set_unpinned_targets(targets.clone());
         propagate_targets_through_search_shuffle(chain, &targets);
+        keep_pre_search_owner_for_owner_shuffle(chain, &pre_search_targets);
+    }
+}
+
+/// CR 608.2c + CR 107.1c + CR 701.24a: "Choose target card in a graveyard. Search its
+/// owner's graveyard, hand, and library for any number of cards with the same
+/// name as that card and exile them. Then that player shuffles." (Surgical
+/// Extraction). "That player" is the TARGET's owner, not the owner of whatever
+/// was found: the found set replaces the delivery's targets, so a shuffle tail
+/// reading `ParentTargetOwner` would otherwise inherit the found cards, and
+/// with zero cards chosen ("any number" includes zero) it would name no
+/// player and the shuffle would be skipped. Bind the first such tail, before
+/// any later search, to the objects targeted before this search.
+fn keep_pre_search_owner_for_owner_shuffle(
+    chain: &mut ResolvedAbility,
+    pre_search_targets: &[TargetRef],
+) {
+    let pre_search_objects: Vec<TargetRef> = pre_search_targets
+        .iter()
+        .filter(|target| matches!(target, TargetRef::Object(_)))
+        .cloned()
+        .collect();
+    if pre_search_objects.is_empty() {
+        return;
+    }
+    let mut cursor = chain.sub_ability.as_deref_mut();
+    while let Some(node) = cursor {
+        match &node.effect {
+            Effect::SearchLibrary { .. } => return,
+            Effect::Shuffle {
+                target: crate::types::ability::TargetFilter::ParentTargetOwner,
+            } => {
+                if node.targets.is_empty() {
+                    node.set_unpinned_targets(pre_search_objects);
+                }
+                return;
+            }
+            _ => {}
+        }
+        cursor = node.sub_ability.as_deref_mut();
     }
 }
 
