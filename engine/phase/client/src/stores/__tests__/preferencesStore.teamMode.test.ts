@@ -7,6 +7,7 @@ vi.mock("../../config/teamMode.ts", async (importOriginal) => ({
 
 const PREFS = "phase-preferences";
 const SWITCHED = "phase-team-instant-animations";
+const MANUAL_PAYMENT = "phase-team-manual-payment";
 
 async function loadStore() {
   vi.resetModules();
@@ -21,10 +22,12 @@ describe("preferences in the team build", () => {
   beforeEach(() => {
     localStorage.removeItem(PREFS);
     localStorage.removeItem(SWITCHED);
+    localStorage.removeItem(MANUAL_PAYMENT);
   });
   afterEach(() => {
     localStorage.removeItem(PREFS);
     localStorage.removeItem(SWITCHED);
+    localStorage.removeItem(MANUAL_PAYMENT);
   });
 
   it("starts new players with instant animations and a plain board", async () => {
@@ -54,5 +57,27 @@ describe("preferences in the team build", () => {
     const store = await loadStore();
     store.getState().resetPacing();
     expect(store.getState().animationSpeedMultiplier).toBe(0);
+  });
+
+  // Dave, 2026-12-15: team players tap their own lands for spells.
+  it("starts new players paying for spells by hand", async () => {
+    const store = await loadStore();
+    expect(store.getState().spellPaymentMode).toBe("manual");
+  });
+
+  it("moves a player saved with the old automatic default to paying by hand, once", async () => {
+    savePrefs({ spellPaymentMode: "auto" });
+    let store = await loadStore();
+    expect(store.getState().spellPaymentMode).toBe("manual");
+
+    store.getState().setSpellPaymentMode("auto");
+    store = await loadStore();
+    expect(store.getState().spellPaymentMode).toBe("auto");
+  });
+
+  it("keeps Ask before sacrificing", async () => {
+    savePrefs({ spellPaymentMode: "autoExceptSacrificialMana" });
+    const store = await loadStore();
+    expect(store.getState().spellPaymentMode).toBe("autoExceptSacrificialMana");
   });
 });

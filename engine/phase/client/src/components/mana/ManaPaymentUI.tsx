@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
@@ -8,6 +8,7 @@ import type {
   PhyrexianShard,
   ShardChoice,
 } from "../../adapter/types.ts";
+import { isTeamTableEnabled, subscribeTeamTable } from "../../config/teamTable.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import {
@@ -54,6 +55,7 @@ export function ManaPaymentUI() {
     ? waitingFor.data.player
     : null;
   const convokeMode = isManaPayment ? waitingFor.data.convoke_mode : undefined;
+  const onTeamTable = useSyncExternalStore(subscribeTeamTable, isTeamTableEnabled);
   const player = playerId != null ? gameState?.players[playerId] : null;
   // CR 601.2g + CR 605.3a: the engine publishes a manual mana ability's payment
   // window to its payer only; an automatic window has no view and is paid by
@@ -384,7 +386,9 @@ export function ManaPaymentUI() {
               panel off any creature it overlaps so the player can tap it. Only
               shown while the panel is in place (peeked state surfaces the
               DialogHost restore tab instead). */}
-          {convokeMode && peek && !peek.peeked && (
+          {/* mtg-hillengine fork: on the team table every payment can slide
+              away, since players tap their lands by hand there. */}
+          {(convokeMode || onTeamTable) && peek && !peek.peeked && (
             <PeekTab
               direction={isNarrow ? "bottom" : "right"}
               onClick={peek.togglePeek}

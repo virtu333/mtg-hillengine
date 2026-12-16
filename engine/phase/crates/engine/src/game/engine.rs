@@ -14815,6 +14815,9 @@ fn apply_action(
         // an activation that was never accepted; its mana-undo window was left
         // intact and must survive the reversal.
         GameAction::CancelCast if activation_cost_still_open(state, &state.waiting_for) => {}
+        // Fork: the ManaPayment cancel arm reverses the lands tapped while paying
+        // and then clears the tracking itself (`cancel_reverses_payment_taps`).
+        GameAction::CancelCast if cancel_reverses_payment_taps(state) => {}
         // CR 602.2b + CR 605.3b: withdrawing a mana ability at its payment window ends
         // neither the play it was paying for nor the mana abilities already resolved.
         GameAction::CancelCast
@@ -17428,11 +17431,29 @@ fn apply_non_priority_pass_action(
             // its origin zone via `cancel_pending_cast`.
             ensure_assist_cancellation_is_allowed(state)?;
             let player = *player;
-            match state.pending_cast.as_deref().cloned() {
-                Some(pending) => {
+            // Fork: read before the cancel; the pre-dispatch clear left the
+            // tracking in place for this (`cancel_reverses_payment_taps`).
+            let tapped_while_paying = cancel_reverses_payment_taps(state).then(|| {
+                state
+                    .lands_tapped_for_mana
+                    .get(&player)
+                    .cloned()
+                    .unwrap_or_default()
+            });
+            match (state.pending_cast.as_deref().cloned(), tapped_while_paying) {
+                (Some(pending), Some(lands)) => engine_casting::cancel_pending_cast_then(
+                    state,
+                    player,
+                    &pending,
+                    &mut events,
+                    |state, events| {
+                        reverse_lands_tapped_while_paying(state, player, &lands, events)
+                    },
+                )?,
+                (Some(pending), None) => {
                     engine_casting::cancel_pending_cast(state, player, &pending, &mut events)?
                 }
-                None => WaitingFor::Priority { player },
+                (None, _) => WaitingFor::Priority { player },
             }
         }
         (
@@ -22906,6 +22927,43 @@ pub(super) fn handle_tap_land_for_mana(
     // production is applied.
     let option = mana_sources::live_land_mana_option_for_selection(state, player, selection)?;
     mana_sources::activate_mana_source_option(state, player, &option, events, resume)
+}
+
+/// Fork (team table): under fixed stops (matches between people), cancelling a
+/// spell at mana payment also untaps the lands the caster tapped by hand while
+/// paying for it, so backing out leaves the board as it was.
+/// CR 733.1: the player may reverse the legal mana abilities they activated
+/// while casting the undone spell; Phase otherwise keeps them, with their mana
+/// floating. Activations keep Phase's own handling (their mana-undo window
+/// survives a cancel before the cost locks).
+fn cancel_reverses_payment_taps(state: &GameState) -> bool {
+    state.format_config.fixed_stops
+        && matches!(state.waiting_for, WaitingFor::ManaPayment { .. })
+        && state
+            .pending_cast
+            .as_deref()
+            .is_some_and(|pending| pending.activation_ability_index.is_none())
+}
+
+/// Untaps each of `lands` whose tap is still on record with unspent mana, as
+/// `UntapLandForMana` would, then ends the undo window as any cancel does. A
+/// tap the cancel already reversed (a cast whose costs were rewound restores
+/// the tracking from before the cast) or whose mana is gone is skipped.
+fn reverse_lands_tapped_while_paying(
+    state: &mut GameState,
+    player: PlayerId,
+    lands: &[ObjectId],
+    events: &mut Vec<GameEvent>,
+) -> Result<(), EngineError> {
+    for &land in lands {
+        if super::mana_sources::check_mana_tap_undoable(state, player, land).is_ok() {
+            handle_untap_land_for_mana(state, player, land, events)?;
+            super::play_trace::mana_source_reversed(state, land);
+        }
+    }
+    state.lands_tapped_for_mana.remove(&player);
+    super::mana_sources::prune_mana_tap_life_paid(state);
+    Ok(())
 }
 
 /// CR 605.3b: Reverse a manual land tap — untap source and remove its mana from pool.
