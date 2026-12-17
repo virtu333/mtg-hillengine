@@ -28,7 +28,7 @@ import { useBoardPrefs } from "./board/boardPrefs.ts";
 import { useMotionLevel } from "./motion/prefs.ts";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
-import { useShownCounts } from "./openingConceal.ts";
+import { useOpeningHidesOthers, useShownCounts } from "./openingConceal.ts";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
 import { TableSettings } from "./TableSettings.tsx";
@@ -121,7 +121,10 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const me = usePerspectivePlayerId();
   const { mode: assist, features: assistFeatures } = useAssist();
   const readOn = assistFeatures.readPanel;
-  const readOpen = useReadStore((s) => s.open) && readOn;
+  // Nothing to read before the game starts, and the rail's counts would show the
+  // opponent's mulligans to a player still deciding (openingConceal.ts).
+  const openingHidden = useOpeningHidesOthers();
+  const readOpen = useReadStore((s) => s.open) && readOn && !openingHidden;
   const setReadOpen = useReadStore((s) => s.setOpen);
   const rail = readOpen ? READ_RAIL_W : 0;
   const stage = useStage(ref, rail);
@@ -273,7 +276,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           if (e.target === e.currentTarget && useTableStore.getState().liftedId != null) useTableStore.getState().lift(null);
         }}
       >
-        <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
+        <OpponentHand playerId={opponent} onRead={readOn && !openingHidden ? () => setReadOpen(!readOpen) : undefined} />
         <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
