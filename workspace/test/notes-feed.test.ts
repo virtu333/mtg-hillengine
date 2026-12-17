@@ -177,7 +177,7 @@ describe('the MCP server', () => {
     expect(init.status).toBe(200);
     expect(init.json.result).toMatchObject({ protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'team-notes' } });
     const unknownVersion = await rpc(key, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '1999-01-01' } });
-    expect(unknownVersion.json.result.protocolVersion).toBe('2025-06-18');
+    expect(unknownVersion.json.result.protocolVersion).toBe('2025-11-25');
     expect((await rpc(key, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
 
     const tools = (await rpc(key, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).json.result.tools;
