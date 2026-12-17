@@ -13,7 +13,6 @@ import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { NO_IDS, priorityWindowKey, useTableStore } from "./tableStore.ts";
 import { cancelPassPress } from "./passPress.ts";
-import { useShownCounts } from "./openingConceal.ts";
 
 const CARD_W = 130;
 const OVERLAP = 34;
@@ -301,12 +300,6 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
   );
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
-  // During the opening, cards they bottomed still show as backs (openingConceal.ts).
-  const shown = useShownCounts(playerId).hand;
-  const backs = useMemo(
-    () => (shown > hand.length ? [...hand, ...Array<ObjectId | null>(shown - hand.length).fill(null)] : hand),
-    [hand, shown],
-  );
   // Backs are keyed by position, never by card: which card left their hand is not ours to see.
   return (
     <div
@@ -314,7 +307,7 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
       style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44, pointerEvents: onRead ? "none" : undefined }}
     >
       {/* The backs open the read panel; the strip around them stays click-through. */}
-      {onRead && backs.length > 0 && (
+      {onRead && hand.length > 0 && (
         <button
           type="button"
           className="tt-read-open"
@@ -323,9 +316,9 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
           style={{ pointerEvents: "auto" }}
         />
       )}
-      {backs.map((id, i) => {
-        const obj = id == null ? undefined : objects?.[id];
-        const known = obj && drawn.has(obj.id) ? obj : null;
+      {hand.map((id, i) => {
+        const obj = objects?.[id];
+        const known = obj && drawn.has(id) ? obj : null;
         return (
           <div
             key={i}

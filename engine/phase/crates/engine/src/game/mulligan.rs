@@ -19,7 +19,7 @@ use super::players::{is_alive, turn_order_index};
 use super::turns;
 
 /// CR 103.5: A player's starting hand size is normally seven cards.
-const STARTING_HAND_SIZE: usize = 7;
+pub(crate) const STARTING_HAND_SIZE: usize = 7;
 /// CR 103.5 (final sentence): a player may take mulligans until their opening
 /// hand would be zero cards. In a standard game that means at most 7 mulligans
 /// (7→6→5→4→3→2→1→0; the 8th would be 0). CR 103.5c adds that in free-first

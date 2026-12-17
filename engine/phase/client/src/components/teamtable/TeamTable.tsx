@@ -28,7 +28,7 @@ import { useBoardPrefs } from "./board/boardPrefs.ts";
 import { useMotionLevel } from "./motion/prefs.ts";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
-import { useOpeningHidesOthers, useShownCounts } from "./openingConceal.ts";
+import { useOpeningHidesOthers } from "./openingConceal.ts";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
 import { TableSettings } from "./TableSettings.tsx";
@@ -250,7 +250,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const turnLabel = gameState
     ? `${myTurn ? "Your" : `${oppName}'s`} turn ${gameState.turn_number}`
     : "";
-  const oppHand = useShownCounts(opponent).hand;
+  const oppHand = gameState?.players[opponent]?.hand.length ?? 0;
   const oppKnown = knownCardsToDraw(knownPileCards(gameState, opponent, "hand"), assistFeatures.knownCards).length;
   const score = gameState?.match_score;
   const gameNumber = gameState?.game_number ?? 1;
