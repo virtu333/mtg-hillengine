@@ -1431,6 +1431,13 @@ pub(crate) fn in_opening(state: &GameState) -> bool {
 }
 
 pub(crate) fn opening_hides_others(state: &GameState, viewer: PlayerId) -> bool {
+    // A seat with debug identity access (the local seat of a game run in its
+    // own page, every seat of a sandbox) may see every hand, so there is
+    // nothing to shield it from; and in a local game the page also runs the
+    // AI seats, which act on what this seat is shown.
+    if viewer_has_debug_identity_access(state, viewer) {
+        return false;
+    }
     // A spectator could otherwise pass on what a seat still deciding may not
     // see, so it is shown every opening as undecided until all are done.
     let spectator = !state.players.iter().any(|player| player.id == viewer);

@@ -152,7 +152,7 @@ fn the_other_seat_gets_no_event_or_log_line_from_an_opening_decision() {
             .iter()
             .any(|s| matches!(s, LogSegment::PlayerName { player_id, .. } if *player_id == P1))
     };
-    let mut step = |state: &mut GameState, action: GameAction| {
+    let step = |state: &mut GameState, action: GameAction| {
         let before = state.clone();
         let result = apply(state, P1, action).expect("P1 decides");
         let log = resolve_log_entries(&result.events, &before, state);
@@ -396,4 +396,42 @@ fn previewing_a_keep_does_not_say_whether_the_other_seat_is_done() {
     let mut p1_done = state.clone();
     decide(&mut p1_done, P1, MulliganChoice::Keep);
     assert_eq!(both_deciding, preview_keep(&p1_done));
+}
+
+/// A game run in the player's own page (debug identity access for the local
+/// seat) runs the AI seats in that page too, and they act on what the local
+/// seat is shown: an AI seat that kept must not be shown as still deciding,
+/// or it is asked again and the game stalls.
+#[test]
+fn a_local_seat_with_debug_access_sees_the_real_opening() {
+    let mut state = opening(60);
+    state.debug_mode = true;
+    state.debug_permitted.insert(P0);
+
+    decide(&mut state, P1, MulliganChoice::Keep);
+    let view = filter_state_for_viewer(&state, P0);
+    let WaitingFor::MulliganDecision { pending, .. } = &view.waiting_for else {
+        panic!("P0 is still deciding");
+    };
+    assert_eq!(
+        pending.iter().map(|e| e.player).collect::<Vec<_>>(),
+        vec![P0],
+        "P1's keep is shown"
+    );
+    let interaction = derive_viewer_interaction(&state, &view, P0);
+    assert_eq!(interaction.authorized_submitters, vec![0]);
+
+    // A seat without that access is still shielded.
+    let mut other = opening(60);
+    other.debug_mode = true;
+    other.debug_permitted.insert(P0);
+    decide(&mut other, P0, MulliganChoice::Keep);
+    let view = filter_state_for_viewer(&other, P1);
+    let WaitingFor::MulliganDecision { pending, .. } = &view.waiting_for else {
+        panic!("P1 is still deciding");
+    };
+    assert!(
+        pending.iter().any(|e| e.player == P0),
+        "P0's keep is hidden from P1"
+    );
 }
