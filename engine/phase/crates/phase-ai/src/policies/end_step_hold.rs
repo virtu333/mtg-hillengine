@@ -128,3 +128,42 @@ pub(crate) fn repeats_at_end_step(
                     .all(|node| node.condition.is_none())
         })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::game::scenario::{GameScenario, P0, P1};
+
+    fn holds_at(active: PlayerId, phase: Phase) -> bool {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(phase);
+        let mut runner = scenario.build();
+        let state = runner.state_mut();
+        state.active_player = active;
+        state.priority_player = P0;
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        holds_for_end_step(state, P0, &[])
+    }
+
+    /// Combat can need a result at once (a blocker, a shield), on either turn, and the
+    /// opponent's end step is where the hold is released.
+    #[test]
+    fn released_in_combat_and_at_the_opponents_end_step() {
+        for active in [P0, P1] {
+            for phase in [
+                Phase::BeginCombat,
+                Phase::DeclareAttackers,
+                Phase::DeclareBlockers,
+                Phase::CombatDamage,
+                Phase::EndCombat,
+            ] {
+                assert!(!holds_at(active, phase), "{active:?} {phase:?}");
+            }
+        }
+        assert!(!holds_at(P1, Phase::End));
+        assert!(holds_at(P1, Phase::PreCombatMain));
+        assert!(holds_at(P0, Phase::PostCombatMain));
+        // Before the AI's own draw the upstream windows answer.
+        assert!(!holds_at(P0, Phase::Upkeep));
+    }
+}

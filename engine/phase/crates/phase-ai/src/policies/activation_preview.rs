@@ -129,8 +129,16 @@ fn prompt_answer(mut answers: Vec<GameAction>) -> Option<GameAction> {
 ///   mana ability.
 ///
 /// A trigger that saw the activation (CR 603.2) is a change, as is any new
-/// continuous effect, delayed trigger or damage replacement (a prevention or
-/// regeneration shield), and any change to another player or another zone.
+/// continuous effect, delayed trigger, damage replacement (a prevention or
+/// regeneration shield) or "next spell this turn" effect, the monarch or the
+/// initiative changing hands, and any change to another player or another
+/// zone. Permanents are compared on the fields a result can use (types,
+/// colors, face, attachment, power, toughness, counters, damage, keywords,
+/// abilities, replacement effects, tapped and controller).
+///
+/// Known gap: on the AI's own turn a new creature token could still be tapped
+/// for convoke, crew a Vehicle or be sacrificed this turn; the hold assumes the
+/// lent line doesn't need it.
 pub(crate) fn changes_this_turn(
     before: &GameState,
     preview: &Preview,
@@ -143,6 +151,11 @@ pub(crate) fn changes_this_turn(
     if after.next_continuous_effect_id != before.next_continuous_effect_id
         || after.next_delayed_trigger_token != before.next_delayed_trigger_token
         || after.pending_damage_replacements != before.pending_damage_replacements
+        // "The next spell you cast this turn ..." (CR 514.2: gone after cleanup).
+        || after.pending_spell_cost_reductions != before.pending_spell_cost_reductions
+        || after.pending_next_spell_modifiers != before.pending_next_spell_modifiers
+        || after.monarch != before.monarch
+        || after.initiative != before.initiative
         || after.exile != before.exile
         || after.command_zone != before.command_zone
         || !after.stack.is_empty()
@@ -182,6 +195,9 @@ pub(crate) fn changes_this_turn(
             && was.controller == now.controller
             && (was.tapped == now.tapped || cost_tap)
             && was.card_types == now.card_types
+            && was.color == now.color
+            && was.face_down == now.face_down
+            && was.attached_to == now.attached_to
             && was.damage_marked == now.damage_marked
             && was.power == now.power
             && was.toughness == now.toughness
@@ -283,6 +299,11 @@ mod tests {
             (
                 "{2}, {T}: This artifact deals 1 damage to each opponent.",
                 P1,
+            ),
+            // A discount that ends with the turn.
+            (
+                "{T}: The next creature spell you cast this turn costs {1} less to cast.",
+                P0,
             ),
             // A card the AI could play on its own turn, also behind "you may".
             ("{2}, {T}: You may draw a card.", P0),
