@@ -112,6 +112,34 @@ describe('opening hands from the game table', () => {
     expect((await sam('GET', '/api/auth/opening-hands?key=QRST-2')).json[0]).toMatchObject({ seen: [sevenA, sevenB], bottom: [M] });
   });
 
+  it('saves a note only over the note it was written from; a changed note answers 409 with the saved row', async () => {
+    // Outside review 2026-12-17: a box opened from the page's cached note took typing, and the
+    // save replaced a newer note written in another tab.
+    const { app, sam, deckId } = await setup();
+    const put = (body: object) => sam('PUT', '/api/auth/opening-hands', { key: 'WXYZ-1', game: 1, ...body });
+    expect((await put({ note: 'First', noteBase: '' })).json).toMatchObject({ note: 'First' });
+    expect((await put({ note: 'First + second tab', noteBase: 'First' })).status).toBe(200);
+    const stale = await put({ note: 'First + my edit', noteBase: 'First', later: true });
+    expect(stale.status).toBe(409);
+    expect(stale.json.hand).toMatchObject({ note: 'First + second tab', later: false });
+    expect((await sam('GET', '/api/auth/opening-hands?key=WXYZ-1')).json[0]).toMatchObject({ note: 'First + second tab', later: false });
+    // A first note for a game the workspace has nothing for: the base is empty.
+    expect((await sam('PUT', '/api/auth/opening-hands', { key: 'WXYZ-1', game: 2, note: 'x', noteBase: 'old' })).status).toBe(409);
+    // A list of bases: either may be the saved note.
+    expect((await put({ note: 'First + second tab, more', noteBase: ['First + other', 'First + second tab'] })).status).toBe(200);
+    expect((await put({ note: 'nope', noteBase: [] })).status).toBe(400);
+    // Without a base (an older table), a note still replaces.
+    expect((await put({ note: 'Plain' })).status).toBe(200);
+    // Once filed, the base is compared with the hand record's note, which the Hands tab edits.
+    await put({ seen: [sevenA], bottom: [] });
+    await engine(app, record('WXYZ-1-aa', true));
+    const [h] = (await sam('GET', `/api/decks/${deckId}/hands`)).json.hands as Hand[];
+    expect((await sam('PATCH', `/api/hands/${h.id}`, { note: 'Edited on the Hands tab' })).status).toBe(200);
+    expect((await put({ note: 'Plain, more', noteBase: 'Plain' })).status).toBe(409);
+    expect((await put({ note: 'Edited on the Hands tab, more', noteBase: 'Edited on the Hands tab' })).json).toMatchObject({ note: 'Edited on the Hands tab, more' });
+    expect(((await sam('GET', `/api/decks/${deckId}/hands`)).json.hands as Hand[])[0].note).toBe('Edited on the Hands tab, more');
+  });
+
   it('answers each player with only their own hands, and refuses hands the table could not have seen', async () => {
     const { app, sam, ana } = await setup();
     await sam('PUT', '/api/auth/opening-hands', { key: 'ABCD-3', game: 1, seen: [sevenB], bottom: [] });

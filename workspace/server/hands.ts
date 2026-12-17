@@ -300,6 +300,11 @@ export function mountHands(app: Hono, ctx: Ctx) {
    * The table sends the hand once it is kept, and the note, Later or Dismiss whenever the player
    * acts. Each request sets only the fields it carries. Once filed, the note lives on the hand
    * record, and the cards stay as filed.
+   *
+   * A note may carry `noteBase`, the saved note it was written from (or a list of them, when the
+   * table can't know which of its own saves lands first). When the saved note is none of them
+   * (another tab, or the Hands tab, changed it), nothing is saved and the answer is 409 with the
+   * saved row, so the table can keep both texts.
    */
   app.put('/api/auth/opening-hands', async (c) => {
     const p = playerOf(c);
@@ -323,8 +328,16 @@ export function mountHands(app: Hono, ctx: Ctx) {
     const flag = (v: unknown, what: string) => { if (v !== undefined && typeof v !== 'boolean') throw fail(400, `${what} must be true or false.`); return v as boolean | undefined; };
     const later = flag(b.later, 'later');
     const dismissed = flag(b.dismissed, 'dismissed');
+    // One base, or a few when the table cannot know which of its saves landed first.
+    const bases = b.noteBase === undefined ? undefined : Array.isArray(b.noteBase) ? b.noteBase : [b.noteBase];
+    if (bases && (!bases.length || bases.length > 5 || !bases.every((x: unknown) => typeof x === 'string'))) throw fail(400, 'noteBase must be text, or a list of up to five.');
+    const noteBase = note !== undefined && bases ? bases.map((x: string) => x.trim()) : undefined;
     const saved = store.transaction(() => {
       const existing = store.all<TableHand>('tableHands').find((t) => t.key === b.key && t.game === b.game && t.player === p.name);
+      if (noteBase !== undefined) {
+        const current = existing ? tableView(existing).note : '';
+        if (!noteBase.includes(current)) return { conflict: existing ? tableView(existing) : undefined };
+      }
       const at = now();
       const t: TableHand = existing ?? { id: store.newId(), key: b.key, game: b.game, player: p.name, mulligans: 0, seen: [], bottom: [], note: '', createdAt: at, updatedAt: at };
       if (cards && !t.handId) Object.assign(t, cards);
@@ -344,9 +357,10 @@ export function mountHands(app: Hono, ctx: Ctx) {
       // Sent after the match was filed (a note written on the result screen): file it now.
       const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === t.key);
       if (m) fileTableHands(m);
-      return store.get<TableHand>('tableHands', t.id)!;
+      return { row: store.get<TableHand>('tableHands', t.id)! };
     });
-    return c.json(tableView(saved));
+    if ('conflict' in saved) return c.json({ error: 'This note was changed somewhere else.', hand: saved.conflict ?? null }, 409);
+    return c.json(tableView(saved.row));
   });
 
   return { fileTableHands };

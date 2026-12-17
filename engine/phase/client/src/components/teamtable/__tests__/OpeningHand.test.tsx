@@ -389,7 +389,7 @@ describe("opening hands on the team table", () => {
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
-    expect(puts()).toEqual([{ key: "ABCD-3", game: 1, note: "No spells, ship it." }]);
+    expect(puts()).toEqual([{ key: "ABCD-3", game: 1, note: "No spells, ship it.", noteBase: [""] }]);
   });
 });
 
@@ -501,8 +501,18 @@ describe("mulligan note saves", () => {
             body,
             keepalive: !!init.keepalive,
             answer: (status = 200) => {
-              // The workspace applies a save when it answers it, in whatever order that is.
-              if (status === 200) server = { ...server, ...body };
+              // The workspace applies a save when it answers it, in whatever order that is,
+              // unless the note was written from a note it no longer holds.
+              const { noteBase, ...fields } = body;
+              if (status === 200 && fields.note !== undefined && noteBase !== undefined) {
+                const bases = (Array.isArray(noteBase) ? noteBase : [noteBase]).map((b) => String(b).trim());
+                if (!bases.includes(String(server.note))) {
+                  resolve(new Response(JSON.stringify({ error: "changed", hand: server }), { status: 409 }));
+                  return;
+                }
+              }
+              if (typeof fields.note === "string") fields.note = fields.note.trim();
+              if (status === 200) server = { ...server, ...fields };
               resolve(new Response(JSON.stringify(server), { status }));
             },
           });
@@ -561,7 +571,7 @@ describe("mulligan note saves", () => {
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Add notes now" }));
     await type("Should have kept.");
-    expect(puts.map((p) => p.body).at(-1)).toEqual({ key: "ABCD-3", game: 1, note: "Should have kept." });
+    expect(puts.map((p) => p.body).at(-1)).toEqual({ key: "ABCD-3", game: 1, note: "Should have kept.", noteBase: [""] });
   });
 
   it("takes no typing until the saved note is read, and reads again after a failure", async () => {
@@ -612,6 +622,8 @@ describe("mulligan note saves", () => {
     puts[2].answer();
     await settle();
     expect(server.note).toBe("one two");
+    // The older save was refused as written from an older note, but nothing was changed elsewhere.
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
   });
 
   // Fresh review 2026-12-16: a save that never answered held up every later save, at "Saving…".
@@ -676,6 +688,184 @@ describe("mulligan note saves", () => {
     puts[2].answer();
     await settle();
     expect(server.note).toBe("abcdef");
+  });
+
+  // Outside review 2026-12-17: a box reopened from this page's cached note took typing before
+  // the read, and its save replaced a newer note written in another tab.
+  it("keeps both texts when the note was changed in another tab, and says so", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n)], note: "First" };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    expect(box()).toHaveValue("First");
+    cleanup();
+    // Another tab adds to the note.
+    server = { ...server, note: "First + second tab edits" };
+    held = [];
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    expect(box()).toHaveValue("First");
+    await type("First + my edit");
+    expect(puts[0].body).toMatchObject({ note: "First + my edit", noteBase: ["First"] });
+    puts[0].answer();
+    await settle();
+    expect(server.note).toBe("First + second tab edits");
+    expect(box()).toHaveValue("First + second tab edits + my edit");
+    expect(puts[1].body).toMatchObject({ note: "First + second tab edits + my edit", noteBase: ["First + second tab edits"] });
+    puts[1].answer();
+    await settle();
+    expect(server.note).toBe("First + second tab edits + my edit");
+    expect(screen.getByText("Changed somewhere else too. Both texts kept and saved.")).toBeInTheDocument();
+    // The read held from before: it can't take the text back.
+    held.forEach((go) => go());
+    await settle();
+    expect(box()).toHaveValue("First + second tab edits + my edit");
+    expect(puts).toHaveLength(2);
+  });
+
+  it("keeps both texts when they don't share a start, and writes the next typing from the merged note", async () => {
+    server = { ...server, note: "Keep on the draw" };
+    await open();
+    expect(box()).toHaveValue("Keep on the draw");
+    server = { ...server, note: "Mull it" };
+    await type("Keep on the draw, maybe");
+    puts[0].answer();
+    await settle();
+    expect(box()).toHaveValue("Mull it\n\nKeep on the draw, maybe");
+    puts[1].answer();
+    await settle();
+    await type("Mull it\n\nKeep on the draw, maybe. Kept.");
+    expect(puts[2].body.noteBase).toEqual(["Mull it\n\nKeep on the draw, maybe"]);
+    puts[2].answer();
+    await settle();
+    expect(server.note).toBe("Mull it\n\nKeep on the draw, maybe. Kept.");
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
+  });
+
+  it("a copy sent on page hide beside a save still out lands whichever is answered first", async () => {
+    await open();
+    await type("one");
+    fireEvent.change(box(), { target: { value: "one two" } });
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    // The page is gone: the older save lands first, then the copy, which is written from either.
+    puts[0].answer();
+    puts[1].answer();
+    await settle(0);
+    expect(server.note).toBe("one two");
+  });
+
+  // Fresh review of the fix: a copy sent on page hide that landed made this page's next save
+  // look like a conflict with its own text ("Keep, mull; mull").
+  it("a landed page-hide copy is this page's own text: typing on from it is no conflict", async () => {
+    await open();
+    await type("Keep");
+    fireEvent.change(box(), { target: { value: "Keep, mull" } });
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    puts[0].answer();
+    await settle();
+    await type("Keep; mull");
+    puts[1].answer();
+    await settle();
+    expect(puts[2].body.note).toBe("Keep; mull");
+    puts[2].answer();
+    await settle();
+    expect(server.note).toBe("Keep; mull");
+    expect(box()).toHaveValue("Keep; mull");
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
+  });
+
+  it("an older save refused because this page's own copy landed first is no conflict", async () => {
+    await open();
+    await type("a");
+    fireEvent.change(box(), { target: { value: "ab" } });
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    fireEvent.change(box(), { target: { value: "abc" } });
+    await settle(1000);
+    puts[1].answer();
+    await settle();
+    puts[0].answer();
+    await settle();
+    expect(box()).toHaveValue("abc");
+    expect(puts[2].body.note).toBe("abc");
+    puts[2].answer();
+    await settle();
+    expect(server.note).toBe("abc");
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
+  });
+
+  it("keeps saving through any number of conflicts in a row, and after them", async () => {
+    await open();
+    await type("mine");
+    for (let i = 0; i < 5; i++) {
+      server = { ...server, note: `other ${i}` };
+      puts.at(-1)!.answer();
+      await settle();
+    }
+    puts.at(-1)!.answer();
+    await settle();
+    // Each other version was kept in turn, this page's text last.
+    expect(String(server.note).startsWith("other 4\n\nother 3")).toBe(true);
+    expect(String(server.note).endsWith("other 0\n\nmine")).toBe(true);
+    expect(screen.getByText("Changed somewhere else too. Both texts kept and saved.")).toBeInTheDocument();
+    await type(`${server.note} again`);
+    puts.at(-1)!.answer();
+    await settle();
+    expect(String(server.note).endsWith("mine again")).toBe(true);
+    expect(screen.getByText("Saved to the workshop")).toBeInTheDocument();
+  });
+
+  it("never drops either text: a saved note that holds this page's words, or one cleared elsewhere", async () => {
+    await open();
+    server = { ...server, note: "Should mulligan" };
+    await type("mull");
+    puts[0].answer();
+    await settle();
+    expect(box()).toHaveValue("Should mulligan\n\nmull");
+    puts[1].answer();
+    await settle();
+    expect(server.note).toBe("Should mulligan\n\nmull");
+    // Cleared on the Hands tab while this page adds to it: this page's text stays, and says so.
+    server = { ...server, note: "" };
+    await type("Should mulligan\n\nmull, more");
+    puts[2].answer();
+    await settle();
+    puts[3].answer();
+    await settle();
+    expect(server.note).toBe("Should mulligan\n\nmull, more");
+    expect(screen.getByText("Changed somewhere else too. Both texts kept and saved.")).toBeInTheDocument();
+  });
+
+  it("holds both texts when together they are over the limit, until the note is shortened", async () => {
+    server = { ...server, note: "x".repeat(1500) };
+    await open();
+    server = { ...server, note: "y".repeat(1500) };
+    await type(`${"x".repeat(1500)} z`);
+    puts[0].answer();
+    await settle(5000);
+    expect(puts).toHaveLength(1);
+    expect(box()).toHaveValue(`${"y".repeat(1500)}\n\n${"x".repeat(1500)} z`);
+    expect(screen.getByText(/over 2,000 characters/)).toBeInTheDocument();
+    await type("y and x, short");
+    expect(puts[1].body).toMatchObject({ note: "y and x, short", noteBase: ["y".repeat(1500)] });
+    puts[1].answer();
+    await settle();
+    expect(server.note).toBe("y and x, short");
+  });
+
+  it("names at most five notes as written from, however many copies go while a save hangs", async () => {
+    await open();
+    await type("a");
+    for (const text of ["ab", "abc", "abcd", "abcde", "abcdef", "abcdefg", "abcdefgh"]) {
+      fireEvent.change(box(), { target: { value: text } });
+      window.dispatchEvent(new Event("pagehide"));
+      await settle();
+    }
+    expect(puts.length).toBe(8);
+    for (const p of puts) expect((p.body.noteBase as string[]).length).toBeLessThanOrEqual(5);
+    // The newest copies name the newest notes sent.
+    expect(puts.at(-1)!.body.noteBase).toEqual(["", "abcdefg", "abcdef", "abcde", "abcd"]);
   });
 
   // Dave 2026-12-17: notes while mulliganing, on every screen of it, and every seven kept for later.
