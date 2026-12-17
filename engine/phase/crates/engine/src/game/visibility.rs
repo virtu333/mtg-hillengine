@@ -1495,19 +1495,12 @@ fn conceal_other_openings(state: &GameState, filtered: &mut GameState, viewer: P
     {
         declared.retain(|d| !is_concealed(d.player));
         pending.retain(|e| !is_concealed(e.player));
-        // Free reveals are public (they reveal the card to everyone), so their
-        // count stays; whether and how often they mulliganed does not.
-        let free_reveals = |player: PlayerId| match &state.waiting_for {
-            WaitingFor::MulliganDecision { pending, .. } => pending
-                .iter()
-                .find(|e| e.player == player)
-                .map_or(0, |e| e.free_reveals_taken),
-            _ => 0,
-        };
         pending.extend(concealed.iter().map(|&player| MulliganDecisionEntry {
             player,
             mulligan_count: 0,
-            free_reveals_taken: free_reveals(player),
+            // Not read from the raw entry: it is gone once they keep, so a
+            // count dropping to 0 would say so.
+            free_reveals_taken: 0,
             phase: MulliganDecisionPhase::default(),
         }));
         let seat = |player: PlayerId| state.seat_order.iter().position(|p| *p == player);

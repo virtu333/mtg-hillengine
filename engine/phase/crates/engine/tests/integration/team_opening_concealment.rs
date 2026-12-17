@@ -193,3 +193,36 @@ fn the_other_seat_gets_no_event_or_log_line_from_an_opening_decision() {
         .iter()
         .any(|e| names_p1(e)));
 }
+
+/// Top-level numbers of P0's projection (counters, ids, revisions) must not
+/// move when P1 makes an opening decision: a counter that steps by 14 per
+/// mulligan would count them.
+#[test]
+fn no_top_level_number_in_the_other_seats_view_moves_with_an_opening_decision() {
+    let mut state = opening(60);
+    let numbers = |state: &GameState| -> Vec<(String, serde_json::Value)> {
+        let view = filter_state_for_viewer(state, P0);
+        let serde_json::Value::Object(map) = serde_json::to_value(&view).unwrap() else {
+            panic!("state serializes as an object");
+        };
+        map.into_iter().filter(|(_, v)| v.is_number()).collect()
+    };
+    let mut before = numbers(&state);
+    let actions = [
+        GameAction::MulliganDecision {
+            choice: MulliganChoice::Mulligan,
+        },
+        GameAction::MulliganDecision {
+            choice: MulliganChoice::Keep,
+        },
+    ];
+    for action in actions {
+        apply(&mut state, P1, action).expect("P1 decides");
+        let after = numbers(&state);
+        assert_eq!(before, after);
+        before = after;
+    }
+    let bottom: Vec<_> = state.players[1].hand.iter().copied().take(1).collect();
+    apply(&mut state, P1, GameAction::SelectCards { cards: bottom }).expect("bottom one");
+    assert_eq!(before, numbers(&state));
+}
