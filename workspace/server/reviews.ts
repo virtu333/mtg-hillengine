@@ -122,9 +122,13 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // share the record id.
   const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
   /** The one test of who played a recorded game, for the queue and for counting blind answers. */
+  /** The player who sent a game against the bot (it has no Match; its log row names them). */
+  const botLogOwner = (recordId: string) =>
+    store.all<{ recordId: string; engine?: string; player?: string; bot?: string }>('decisionLogs')
+      .find((l) => (l.engine ?? 'phase-rs') === 'phase-rs' && l.recordId === recordId && l.bot)?.player;
   const playedIn = (recordId: string, name: string) => {
     const m = matchOf(recordId);
-    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer);
+    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer) || samePlayer(name, botLogOwner(recordId));
   };
 
   /** Card data for every name the person may see, for images. */

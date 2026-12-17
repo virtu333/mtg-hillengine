@@ -169,6 +169,32 @@ describe('review answers as plays', () => {
   });
 });
 
+describe('games against the bot', () => {
+  it('keeps the player who sent the log out of the count and out of their own queue', async () => {
+    const dave = await signup('Dave');
+    const ana = await signup('Ana');
+    const sam = await signup('Sam');
+    // Sam's game against the bot: no Match, the log row names who played it.
+    const res = await app.request('/api/ingest/decisions?recordId=bot-R-2', { method: 'POST', headers: { authorization: `Bearer ${TEAM}` }, body: new Uint8Array(gzipSync('{"t":"start"}\n')) });
+    expect(res.status).toBe(201);
+    const row = store.all<any>('decisionLogs').find((l) => l.recordId === 'bot-R-2');
+    store.put('decisionLogs', { ...row, player: 'sam', bot: 'VeryHard' });
+
+    const made = await dave.req('POST', '/api/reviews', { recordId: 'bot-R-2', ordinal: 7, line: 12 });
+    expect(made.status).toBe(201);
+    const id = made.json.id;
+    await sam.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:o3>opponent', confidence: 'high' });
+    const a = await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'attack:', confidence: 'high' });
+    expect(a.json.spread.map((r: any) => [r.key, r.count])).toEqual([['attack:', 1]]);
+
+    await dave.req('POST', '/api/review/queue/fill');
+    const queued = store.all<any>('reviews').filter((r) => r.recordId === 'bot-R-2');
+    const samId = store.all<any>('players').find((p) => p.name === 'Sam').id;
+    expect(queued.length).toBeGreaterThan(0);
+    expect(queued.every((r) => !r.assignedTo.includes(samId))).toBe(true);
+  });
+});
+
 describe('blocks picked as a whole', () => {
   it('refuses a block the rules don’t allow together, such as one blocker on a creature with menace', async () => {
     const dave = await signup('Dave');
