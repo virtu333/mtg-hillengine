@@ -25,16 +25,21 @@ export interface TableHandRow {
 }
 
 /** failed: tried again on a timer; refused: the workspace said no and won't change its mind; signin: signed out. */
-/** merged: saved, after the note was found changed somewhere else too and both texts were kept. */
-export type NoteStatus = "" | "saving" | "saved" | "merged" | "failed" | "refused" | "signin";
+/**
+ * merged: saved, after the note was found changed somewhere else too and both texts were kept.
+ * toolong: both texts together are over the workspace's limit; nothing goes until it is shortened.
+ */
+export type NoteStatus = "" | "saving" | "saved" | "merged" | "toolong" | "failed" | "refused" | "signin";
 export type ReadState = "loading" | "failed" | "signin" | "ok";
 
 const SAVE_DELAY_MS = 800;
 const RETRY_MS = [3000, 10000, 30000];
 const READ_TIMEOUT_MS = 8000;
 const SAVE_TIMEOUT_MS = 10000;
-/** Conflicts in a row before a note is given up as refused (another tab saving all the time). */
-const MAX_CONFLICTS = 3;
+/** The workspace's limit on a note (and the box's). */
+export const MAX_NOTE_CHARS = 2000;
+/** The most notes a save names as written from (the workspace takes five). */
+const MAX_BASES = 5;
 
 type Field = "note" | "later" | "dismissed";
 const FIELDS: Field[] = ["note", "later", "dismissed"];
@@ -61,10 +66,12 @@ interface Outbox {
   status: NoteStatus;
   /** The saved note the unsent note was written from: undefined until the box first takes typing. */
   noteBase?: string;
-  /** Notes in saves still out: a copy sent beside one of them may land after it. */
-  pendingNotes: string[];
-  /** Conflicts in a row, and whether the note now unsent holds both texts of one. */
-  conflicts: number;
+  /**
+   * Notes this page sent since `noteBase` was settled. The workspace may hold any of them (a
+   * copy sent on page hide lands in any order), and typing on from one is not a conflict.
+   */
+  sentNotes: string[];
+  /** Whether the note now unsent holds both texts of a conflict. */
   merged: boolean;
 }
 
@@ -115,7 +122,7 @@ function outboxFor(key: string, game: number): Outbox {
   const id = idOf(key, game);
   let o = outboxes.get(id);
   if (!o) {
-    o = { key, game, fields: {}, inFlight: 0, failure: null, failures: 0, status: "", pendingNotes: [], conflicts: 0, merged: false };
+    o = { key, game, fields: {}, inFlight: 0, failure: null, failures: 0, status: "", sentNotes: [], merged: false };
     outboxes.set(id, o);
   }
   return o;
@@ -162,20 +169,45 @@ function unsentSave(o: Outbox): { body: Record<string, unknown>; versions: Parti
       body[f] = w.value;
     }
   }
-  // A save still out may land first; then the note it carries is the one this was written from.
-  if (body.note !== undefined) body.noteBase = [o.noteBase ?? "", ...o.pendingNotes];
+  // Over the limit (both texts of a conflict): the rest goes, the note waits to be shortened.
+  if (typeof body.note === "string" && body.note.length > MAX_NOTE_CHARS) {
+    delete body.note;
+    delete versions.note;
+  }
+  if (body.note !== undefined) body.noteBase = basesOf(o);
   return Object.keys(versions).length ? { body, versions } : null;
 }
 
+/** The notes the workspace may hold from this page: the settled one and the newest sent since. */
+function basesOf(o: Outbox): string[] {
+  const all = [o.noteBase ?? "", ...o.sentNotes.slice().reverse()];
+  return [...new Set(all)].slice(0, MAX_BASES);
+}
+
+function noteTooLong(o: Outbox): boolean {
+  const w = o.fields.note;
+  return !!w && w.version > w.saved && typeof w.value === "string" && w.value.length > MAX_NOTE_CHARS;
+}
+
+/** This page's notes are settled: the workspace holds `note`, and nothing of the page's is out. */
+function settle(o: Outbox, note: string) {
+  o.noteBase = note;
+  if (o.inFlight === 0) o.sentNotes = [];
+}
+
+const same = (a: string, b: string) => a.trim() === b.trim();
+
 /**
- * Both texts of a note changed in two places since `base`: what each added after the base, or
- * the saved note and then this page's one.
+ * A note changed in two places since `base`: whether that is a real conflict, and the text that
+ * keeps both, what each added after the base or the saved note and then this page's one. Nothing
+ * of either is dropped: a note cleared elsewhere keeps this page's text.
  */
-function bothNotes(base: string, saved: string, mine: string): string {
-  if (saved === base || saved.trim() === mine.trim() || mine.includes(saved)) return mine;
-  if (mine === base || saved.includes(mine)) return saved;
-  if (base && saved.startsWith(base) && mine.startsWith(base)) return saved + mine.slice(base.length);
-  return `${saved}\n\n${mine}`;
+function bothNotes(base: string, saved: string, mine: string): { text: string; conflict: boolean } {
+  if (same(saved, base) || same(saved, mine)) return { text: mine, conflict: false };
+  if (same(mine, base)) return { text: saved, conflict: false };
+  if (!saved.trim()) return { text: mine, conflict: true };
+  if (base.trim() && saved.startsWith(base) && mine.startsWith(base)) return { text: saved + mine.slice(base.length), conflict: true };
+  return { text: `${saved}\n\n${mine}`, conflict: true };
 }
 
 /** Save what is unsent now, unless a save is in flight: its answer sends the rest. */
@@ -185,6 +217,7 @@ function flush(o: Outbox, keepalive: boolean) {
   if (o.inFlight > 0) return;
   const save = unsentSave(o);
   if (save) send(o, save, keepalive, true);
+  else if (noteTooLong(o)) report(o, "toolong");
 }
 
 /** The save's failure status (0: no answer), or null and the row it answered with. */
@@ -233,36 +266,35 @@ const refuses = (status: number) => status >= 400 && status < 500 && status !== 
 function send(o: Outbox, save: { body: Record<string, unknown>; versions: Partial<Record<Field, number>> }, keepalive: boolean, counts: boolean) {
   o.inFlight += 1;
   const sentNote = typeof save.body.note === "string" ? save.body.note : undefined;
-  if (sentNote !== undefined) o.pendingNotes.push(sentNote);
+  if (sentNote !== undefined) o.sentNotes.push(sentNote);
   void put(save.body, keepalive).then(({ failure, row }) => {
     o.inFlight -= 1;
-    if (sentNote !== undefined) o.pendingNotes.splice(o.pendingNotes.indexOf(sentNote), 1);
-    if (counts && failure === 409 && o.conflicts < MAX_CONFLICTS && o.fields.note) {
+    if (counts && failure === 409 && o.fields.note) {
       // Changed somewhere else since this page read it: keep both texts, and save them over
-      // the note the workspace holds now.
-      o.conflicts += 1;
+      // the note the workspace holds now. (Each conflict settles on the newer saved note, so
+      // this ends once the other place stops saving.)
       const w = o.fields.note;
       const saved = row?.note ?? "";
-      const both = bothNotes(o.noteBase ?? "", saved, w.value as string);
-      o.noteBase = saved;
-      o.fields.note = { ...w, value: both, version: w.version + 1 };
-      // Only when the box now shows more than this page wrote.
-      if (both !== w.value) o.merged = true;
+      // A note this page sent itself (a copy that landed) is no conflict.
+      const base = o.sentNotes.some((n) => same(n, saved)) ? saved : (o.noteBase ?? "");
+      const both = bothNotes(base, saved, w.value as string);
+      settle(o, saved);
+      o.fields.note = { ...w, value: both.text, version: w.version + 1 };
+      if (both.conflict) o.merged = true;
       const at = ++clock;
       const id = idOf(o.key, o.game);
       if (row && typeof row === "object") learn(id, row, at);
       for (const l of listeners.get(id) ?? []) {
         if (row && typeof row === "object") l.row(row, at);
-        l.note(both);
+        l.note(both.text);
       }
       o.failure = null;
     } else if (counts && failure === null) {
       o.failures = 0;
       o.failure = null;
-      o.conflicts = 0;
       const at = ++clock;
       // The workspace now holds this save's note: later typing is written from it.
-      if (sentNote !== undefined && row && typeof row === "object" && typeof row.note === "string") o.noteBase = row.note;
+      if (sentNote !== undefined && row && typeof row === "object" && typeof row.note === "string") settle(o, row.note);
       for (const f of FIELDS) {
         const w = o.fields[f];
         const v = save.versions[f];
@@ -290,12 +322,15 @@ function send(o: Outbox, save: { body: Record<string, unknown>; versions: Partia
     const failed = o.failure;
     o.failure = null;
     if (failed !== null && refuses(failed)) {
+      o.merged = false;
       report(o, "refused");
       if (unsent(o)) flush(o, false);
     } else if (failed !== null) {
       retryLater(o, failed);
     } else if (unsent(o)) {
       flush(o, false); // written while this save was out, or both texts of a conflict
+    } else if (noteTooLong(o)) {
+      report(o, "toolong");
     } else {
       report(o, o.merged ? "merged" : "saved");
       o.merged = false;
@@ -405,7 +440,7 @@ export function useMulliganNote(key: string, game: number) {
           const w = o?.fields.note;
           const mine = w && (w.version > w.saved || w.savedAt > askedAt) ? (w.value as string) : null;
           // Shown as saved, with nothing of this page's out: typing from here is written from it.
-          if (mine === null && saved && o && o.inFlight === 0) o.noteBase = saved.note;
+          if (mine === null && saved && o && o.inFlight === 0) settle(o, saved.note);
           setNote(mine ?? saved?.note ?? (typeof w?.value === "string" ? w.value : ""));
           read.current = true;
           setReadState("ok");

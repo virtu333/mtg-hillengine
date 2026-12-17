@@ -10,12 +10,13 @@ const STATUS_TEXT: Record<NoteStatus, string> = {
   saving: "Saving…",
   saved: "Saved to the workshop",
   merged: "Changed somewhere else too. Both texts kept and saved.",
+  toolong: "Changed somewhere else too. Both texts together are over 2,000 characters: shorten the note to save it.",
   failed: "Couldn't save. Trying again.",
   refused: "Couldn't save this note.",
   signin: "Sign in to the workshop to save.",
 };
 const statusText = (s: NoteStatus) => STATUS_TEXT[s];
-const bad = (s: NoteStatus) => s === "failed" || s === "refused" || s === "signin";
+const bad = (s: NoteStatus) => s === "failed" || s === "refused" || s === "signin" || s === "toolong";
 const READ_TEXT: Record<ReadState, string> = {
   loading: "Loading…",
   failed: "Couldn't load your saved note. Trying again.",
