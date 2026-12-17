@@ -134,6 +134,8 @@ test.describe("paying for a spell by hand", () => {
       const page = guest.page;
       const forests = await castBears(t);
       await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeVisible();
+      // Past the guard that drops a press right after the button changes (Cast to Pay).
+      await page.waitForTimeout(500);
       // No payment window over the board: the bar is the main button and a Cancel pill.
       await expect(page.getByText("Pay Mana Cost")).toHaveCount(0);
       expect(await coveredForests(page, forests)).toEqual([]);
@@ -143,7 +145,7 @@ test.describe("paying for a spell by hand", () => {
       await tapAnotherForest(t, forests);
       // The pool covers {1}{G}: nothing is owed.
       await expect.poll(() => owed(page)).toBe("");
-      // Pay is pressed as soon as it takes presses again after the last land (no settle wait).
+      // Enter right after the last land: a land tapped doesn't restart that guard.
       await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeEnabled();
       await page.keyboard.press("Enter");
       await host.until("Grizzly Bears on the stack", () => host.objectsNamed("Grizzly Bears", "Stack").length === 1);

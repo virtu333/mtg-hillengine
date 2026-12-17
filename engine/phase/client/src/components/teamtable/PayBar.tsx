@@ -41,7 +41,7 @@ export function OwedMana() {
   return (
     <span className="tt-owed" data-owed={shards.join(" ")} aria-hidden>
       {shards.map((shard, i) => (
-        <ManaSymbol key={i} shard={shard} size="sm" />
+        <ManaSymbol key={i} shard={shard} size="md" />
       ))}
     </span>
   );
