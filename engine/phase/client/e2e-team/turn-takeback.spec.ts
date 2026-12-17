@@ -376,6 +376,59 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
     }
   });
 
+  test("a step clicked on the bar stops Ben there this turn only; Shift + hold passes Ana's spell and stops there", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await create(t, "Mountain", host.player, "Battlefield", 2);
+      const [ritual] = await create(t, "Desperate Ritual", host.player, "Hand");
+      await waitingOnAna(t);
+      const end = page.locator('.tt-strip [data-step="End"]');
+      // Steps already gone this turn can't be marked.
+      await expect(page.locator('.tt-strip [data-step="Upkeep"]')).toBeDisabled();
+      await end.click();
+      await expect(end).toHaveAttribute("aria-pressed", "true");
+      // F6: Shift + hold sets up a pass to the end of the turn, even if Ana acts.
+      await page.keyboard.down("Shift");
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(800);
+      await page.keyboard.up(" ");
+      await page.keyboard.up("Shift");
+      await expect(page.getByRole("button", { name: /Passing to end of turn/ })).toBeVisible();
+      const anaTurn = host.state!.turn_number;
+      await hostCasts(t, ritual);
+      const stopAna = hostKeepsPassing(t);
+      try {
+        await host.until(
+          "Ben's stop in Ana's end step",
+          () => host.state!.phase === "End" && host.waitingSeat() === t.me,
+          30_000,
+        );
+        await page.waitForTimeout(1_500);
+        // He passed over the ritual (it resolved) and stopped where he marked.
+        expect(host.state!.turn_number).toBe(anaTurn);
+        expect(host.state!.phase).toBe("End");
+        expect(host.waitingSeat()).toBe(t.me);
+        expect(host.state!.stack).toHaveLength(0);
+        await expect(page.getByRole("button", { name: /Passing to end of turn/ })).toHaveCount(0);
+      } finally {
+        await stopAna();
+      }
+      // The mark belongs to that turn: once it ends, it is gone.
+      await page.keyboard.press(" ");
+      const stopAgain = hostKeepsPassing(t);
+      try {
+        await host.until("Ben's turn", () => host.state!.turn_number > anaTurn, 30_000);
+        await expect(page.locator(".tt-strip .tt-stp.once")).toHaveCount(0);
+      } finally {
+        await stopAgain();
+      }
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("the waiting button counts how long Ana has had the game, once it is a while", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {

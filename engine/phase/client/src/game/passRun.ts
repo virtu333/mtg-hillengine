@@ -19,8 +19,13 @@ import type { GameState, Phase, PlayerId } from "../adapter/types.ts";
  *   this turn and the opponent's turn while they do nothing (Dave,
  *   2026-12-17), so the player is back for their own turn and for anything
  *   the opponent does.
- * - "always" run ("pass the turn, even if they act"): the turn ends.
- * - either: the game asks the player anything but priority (attackers,
+ * - "always" run ("pass to end of turn, even if they act", MTGO's F6): the
+ *   turn ends.
+ * - "turn" or "always": a step the player marked for this turn alone (a
+ *   one-turn stop, set on the step bar; Dave, 2026-12-17), other than the one
+ *   the run started in. Their saved stops don't end a run: holding the pass
+ *   is how to go past them.
+ * - any: the game asks the player anything but priority (attackers,
  *   blockers, a target, a choice). A pass never answers those.
  *
  * A run belongs to one game: the game loop clears it when it stops.
@@ -35,6 +40,22 @@ interface PassRun {
   beforeMain: boolean;
   /** Stack ids when the run started: a "stack" run stops at any other. */
   stackIds: string[];
+  /** The step it started in (`game:turn:phase`): a one-turn stop there is already met. */
+  from: string;
+}
+
+function stepKey(state: GameState): string {
+  return `${state.game_number ?? 1}:${state.turn_number}:${state.phase}`;
+}
+
+/**
+ * Whether `me` has a one-turn stop (an engine-held `OnlyTurn` stop) on this
+ * step of this turn, at its opening window (nothing on the stack).
+ */
+export function oneTurnStopHere(state: GameState, me: PlayerId): boolean {
+  if (state.stack.length > 0) return false;
+  return (state.phase_stops?.[me] ?? []).some((stop) =>
+    stop.phase === state.phase && typeof stop.scope === "object" && stop.scope.OnlyTurn.turn_number === state.turn_number);
 }
 
 interface PassRunState {
@@ -55,6 +76,7 @@ export const usePassRun = create<PassRunState>((set) => ({
         turn: state.turn_number,
         beforeMain: BEFORE_MAIN.has(state.phase),
         stackIds: state.stack.map((entry) => String(entry.id)),
+        from: stepKey(state),
       },
     }),
   cancel: () => set({ run: null }),
@@ -77,6 +99,7 @@ export function passRunCovers(run: PassRun, state: GameState, me: PlayerId, deci
     const started = new Set(run.stackIds);
     return state.stack.every((entry) => started.has(String(entry.id)));
   }
+  if (oneTurnStopHere(state, me) && stepKey(state) !== run.from) return false;
   if (run.kind === "always") return state.turn_number === run.turn;
   // The player's own turn, from its first main phase, unless the run started
   // in that turn's main phases or later: they play their turn.

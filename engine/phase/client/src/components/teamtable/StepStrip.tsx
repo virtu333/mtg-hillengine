@@ -6,6 +6,8 @@ import { useMotionLevel } from "./motion/prefs.ts";
 import type { MotionLevel } from "./motion/timing.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useTableStore } from "./tableStore.ts";
+import { oneTurnPhases, useTurnStops } from "../../stores/turnStops.ts";
+import { useShallow } from "zustand/react/shallow";
 
 /** The steps a player can stop at, in turn order, with the strip's short names. */
 export const STRIP: ReadonlyArray<{ phase: Phase; label: string }> = [
@@ -90,49 +92,71 @@ interface StepStripProps {
 }
 
 /**
- * The steps with the current one lit, in the colour of whose turn it is. The
- * strip is also the Stops button. Your stops show as small arrows on both
- * turns at once: gold above a step for your turn, blue below it for the
- * opponent's.
+ * The steps with the current one lit, in the colour of whose turn it is. Your
+ * saved stops show as small arrows on both turns at once: gold above a step
+ * for your turn, blue below it for the opponent's. A click on a step still to
+ * come this turn stops you there this turn only (MTGO's one-turn stop; Dave,
+ * 2026-12-17), ringed until the turn ends; a second click removes it. The
+ * Stops pill beside it edits the saved stops.
  */
 export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripProps) {
   const phase = useGameStore((s) => s.gameState?.phase);
   const turn = useGameStore((s) => s.gameState?.turn_number ?? 0);
+  const game = useGameStore((s) => s.gameState?.game_number ?? 1);
   const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
   const stops = usePreferencesStore((s) => s.phaseStops);
+  const once = useTurnStops(useShallow((s) => oneTurnPhases({ turn_number: turn, game_number: game }, s)));
+  const toggleOnce = useTurnStops((s) => s.toggle);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const openPanel = useTableStore((s) => s.openPanel);
   const level = useMotionLevel();
-  const cur = useWalkingIndex(stripIndex(phase), turn, level);
+  const now = stripIndex(phase);
+  const cur = useWalkingIndex(now, turn, level);
   return (
-    <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", pointerEvents: "none" }}>
-      <button
-        type="button"
-        className="tt-strip"
-        data-turn={myTurn ? "mine" : "theirs"}
-        aria-label="Stops"
-        title="Stops: choose the steps where you stop"
-        style={{ pointerEvents: "auto" }}
-        onClick={(e) => {
-          // Focus left on the strip would let Space open Stops again.
-          e.currentTarget.blur();
-          setOpenPanel(openPanel === "stops" ? null : "stops");
-        }}
-      >
+    <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
+      <div className="tt-strip" data-turn={myTurn ? "mine" : "theirs"} role="group" aria-label="Steps">
         {STRIP.map((s, i) => {
           const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);
           const theirs = stopsOn(stops, s.phase, false);
-          const title = mine && theirs
+          const marked = once.includes(s.phase);
+          // Steps still to come this turn; Cleanup has no priority to stop in.
+          const markable = i > now && s.phase !== "Cleanup";
+          const saved = mine && theirs
             ? "You stop here on both turns"
-            : mine ? "You stop here on your turn" : theirs ? `You stop here on ${opponentName}'s turn` : undefined;
+            : mine ? "You stop here on your turn" : theirs ? `You stop here on ${opponentName}'s turn` : null;
+          const title = [
+            marked ? `You stop here this turn. Click: don't stop here this turn` : markable ? "Click: stop here this turn" : null,
+            saved,
+          ].filter(Boolean).join(". ") || undefined;
           return (
-            <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`} title={title}>
+            <button
+              key={s.phase}
+              type="button"
+              className={`tt-stp${i === cur ? " cur" : ""}${marked ? " once" : ""}`}
+              data-step={s.phase}
+              aria-pressed={markable || marked ? marked : undefined}
+              disabled={!markable && !marked}
+              title={title}
+              onClick={(e) => {
+                // Focus left on a step would let Space click it again.
+                e.currentTarget.blur();
+                toggleOnce(s.phase, game, turn);
+              }}
+            >
               {s.label}
               {mine && <i className="tt-arw up" />}
               {theirs && <i className="tt-arw dn" />}
-            </span>
+            </button>
           );
         })}
+      </div>
+      <button
+        type="button"
+        className="tt-pill"
+        style={{ height: 32, fontSize: 12 }}
+        onClick={() => setOpenPanel(openPanel === "stops" ? null : "stops")}
+      >
+        Stops
       </button>
     </div>
   );
