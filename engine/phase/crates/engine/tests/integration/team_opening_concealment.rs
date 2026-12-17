@@ -226,3 +226,113 @@ fn no_top_level_number_in_the_other_seats_view_moves_with_an_opening_decision() 
     apply(&mut state, P1, GameAction::SelectCards { cards: bottom }).expect("bottom one");
     assert_eq!(before, numbers(&state));
 }
+
+/// Seat 1 still deciding: nothing it is sent changes when seat 0 keeps seven
+/// (state, derived views, who may act and its order), and the order of who
+/// may act does not change when seat 0 mulligans either.
+#[test]
+fn a_keep_by_the_other_seat_changes_nothing_a_deciding_seat_is_sent() {
+    let mut state = opening(60);
+    let sent = |state: &GameState| {
+        let view = filter_state_for_viewer(state, P1);
+        let derived = derive_filtered_views(state, &view, Some(P1));
+        let interaction = derive_viewer_interaction(state, &view, P1);
+        (
+            serde_json::to_value(&view).unwrap(),
+            serde_json::to_value(&derived).unwrap(),
+            serde_json::to_value(&interaction).unwrap(),
+        )
+    };
+    let submitters = |state: &GameState| {
+        let view = filter_state_for_viewer(state, P1);
+        derive_viewer_interaction(state, &view, P1).authorized_submitters
+    };
+    assert_eq!(submitters(&state), vec![0, 1]);
+
+    let mut kept = state.clone();
+    let before = sent(&kept);
+    decide(&mut kept, P0, MulliganChoice::Keep);
+    assert!(matches!(
+        &kept.waiting_for,
+        WaitingFor::MulliganDecision { pending, .. } if pending.len() == 1
+    ));
+    let after = sent(&kept);
+    let mut changed = Vec::new();
+    diff("state", &before.0, &after.0, &mut changed);
+    diff("derived", &before.1, &after.1, &mut changed);
+    // The revision counts every action; it says something happened, not what
+    // (a known residual, like the server's state_revision).
+    changed.retain(|path| !path.starts_with("derived.state_revision:"));
+    diff("interaction", &before.2, &after.2, &mut changed);
+    assert!(
+        changed.is_empty(),
+        "P0's keep shows in what P1 is sent: {changed:?}"
+    );
+
+    decide(&mut state, P0, MulliganChoice::Mulligan);
+    assert_eq!(submitters(&state), vec![0, 1]);
+}
+
+/// A spectator is shown every opening as undecided until all seats are done.
+#[test]
+fn a_spectator_sees_no_opening_until_everyone_has_kept() {
+    let spectator = PlayerId(9);
+    let mut state = opening(60);
+    let before = state.clone();
+    let result = apply(
+        &mut state,
+        P1,
+        GameAction::MulliganDecision {
+            choice: MulliganChoice::Mulligan,
+        },
+    )
+    .expect("P1 mulligans");
+    assert!(filter_events_for_viewer(&result.events, &state, spectator).is_empty());
+    let log = resolve_log_entries(&result.events, &before, &state);
+    assert!(!log.is_empty(), "the raw log has the redraw");
+    assert!(filter_log_entries_for_viewer(&log, &state, spectator).is_empty());
+
+    decide(&mut state, P1, MulliganChoice::Keep);
+    let bottom: Vec<_> = state.players[1].hand.iter().copied().take(1).collect();
+    apply(&mut state, P1, GameAction::SelectCards { cards: bottom }).expect("bottom one");
+    let view = filter_state_for_viewer(&state, spectator);
+    assert_eq!(counts(&view, P1), (7, 53));
+    assert_eq!(mulligan_count(&view, P1), Some(0));
+    assert!(view.zone_changes_this_turn.iter().all(|r| r.owner != P1));
+    let derived = derive_filtered_views(&state, &view, None);
+    assert_eq!(derived.unique_authorized_submitter, None);
+    let interaction = derive_viewer_interaction(&state, &view, spectator);
+    assert_eq!(interaction.authorized_submitters, vec![0, 1]);
+
+    // Once everyone has kept, the spectator sees the truth.
+    decide(&mut state, P0, MulliganChoice::Keep);
+    assert_eq!(
+        counts(&filter_state_for_viewer(&state, spectator), P1),
+        (6, 54)
+    );
+}
+
+/// Paths where two JSON values differ.
+fn diff(path: &str, a: &serde_json::Value, b: &serde_json::Value, out: &mut Vec<String>) {
+    use serde_json::Value;
+    match (a, b) {
+        (Value::Object(x), Value::Object(y)) => {
+            for key in x.keys().chain(y.keys().filter(|k| !x.contains_key(*k))) {
+                let null = Value::Null;
+                diff(
+                    &format!("{path}.{key}"),
+                    x.get(key).unwrap_or(&null),
+                    y.get(key).unwrap_or(&null),
+                    out,
+                );
+            }
+        }
+        (Value::Array(x), Value::Array(y)) if x.len() == y.len() => {
+            for (i, (p, q)) in x.iter().zip(y).enumerate() {
+                diff(&format!("{path}[{i}]"), p, q, out);
+            }
+        }
+        _ if a != b => out.push(format!("{path}: {a} -> {b}")),
+        _ => {}
+    }
+}

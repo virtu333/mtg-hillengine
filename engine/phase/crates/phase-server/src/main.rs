@@ -1103,7 +1103,11 @@ fn build_spectator_state_update_message(
         end_continuous_effect_offers: Vec::new(),
         mana_payment_shortcut_actions: Vec::new(),
         eliminated_players,
-        log_entries: log_entries.to_vec(),
+        log_entries: server_core::filter_log_entries_for_player(
+            log_entries,
+            raw_state,
+            SPECTATOR_PLAYER_ID,
+        ),
         spell_costs: HashMap::new(),
         legal_actions_by_object: HashMap::new(),
         // CR 117.1: spectators have no action authority — empty by the same
@@ -25812,9 +25816,29 @@ mod game_submission_tests {
                 }
                 // The AI has kept, but the human, still deciding, is shown it as
                 // undecided too (opening concealment), so both seats are listed.
-                assert!(matches!(&state.waiting_for,
-                    WaitingFor::MulliganDecision { pending, .. }
-                        if pending.iter().any(|entry| entry.player == PlayerId(0))));
+                let WaitingFor::MulliganDecision { pending, .. } = &state.waiting_for else {
+                    panic!("{label}: still in the opening");
+                };
+                let shown: Vec<_> = pending
+                    .iter()
+                    .map(|entry| (entry.player, entry.mulligan_count, entry.phase.clone()))
+                    .collect();
+                assert_eq!(
+                    shown,
+                    vec![
+                        (
+                            PlayerId(0),
+                            0,
+                            engine::types::game_state::MulliganDecisionPhase::Declare
+                        ),
+                        (
+                            PlayerId(1),
+                            0,
+                            engine::types::game_state::MulliganDecisionPhase::Declare
+                        ),
+                    ],
+                    "{label}: the AI's keep is not shown to the human still deciding"
+                );
                 assert!(
                     legal_actions.contains(&GameAction::MulliganDecision {
                         choice: MulliganChoice::Keep,
@@ -25823,7 +25847,7 @@ mod game_submission_tests {
                 );
                 assert!(!auto_pass_recommended);
                 assert!(viewer_interaction.can_submit);
-                assert!(viewer_interaction.authorized_submitters.contains(&0));
+                assert_eq!(viewer_interaction.authorized_submitters, vec![0, 1]);
                 let session = lock_session(&app.sessions, &code).await.unwrap();
                 // The authoritative state still has only the human deciding.
                 assert!(matches!(&session.state.waiting_for,

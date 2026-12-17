@@ -3643,8 +3643,16 @@ fn is_live_battlefield_object(state: &GameState, object_id: ObjectId) -> bool {
 
 fn unique_authorized_submitter(state: &GameState, viewer: Option<PlayerId>) -> Option<PlayerId> {
     let mut submitters = crate::game::turn_control::authorized_submitters(state);
-    if let Some(viewer) = viewer {
-        crate::game::visibility::add_concealed_opening_submitters(state, viewer, &mut submitters);
+    match viewer {
+        Some(viewer) => crate::game::visibility::add_concealed_opening_submitters(
+            state,
+            viewer,
+            &mut submitters,
+        ),
+        // A view for no seat (spectators) must not single out the one seat
+        // still deciding its opening: openings are answered together.
+        None if crate::game::visibility::in_opening(state) => return None,
+        None => {}
     }
     submitters.sort_unstable_by_key(|player| player.0);
     submitters.dedup();

@@ -1421,11 +1421,25 @@ pub fn filter_state_for_viewer(state: &GameState, viewer: PlayerId) -> GameState
 /// (see `mulligan::start_mulligan`), rather than in turn order, and the team
 /// table's rule is that a player still deciding learns nothing about what the
 /// others chose. True while `viewer` has an opening decision pending.
+/// (mtg-hillengine) True while the players are still answering their opening
+/// hands (simultaneous mulligans).
+pub(crate) fn in_opening(state: &GameState) -> bool {
+    matches!(
+        state.waiting_for,
+        WaitingFor::MulliganDecision { .. } | WaitingFor::OpeningHandBottomCards { .. }
+    )
+}
+
 pub(crate) fn opening_hides_others(state: &GameState, viewer: PlayerId) -> bool {
+    // A spectator could otherwise pass on what a seat still deciding may not
+    // see, so it is shown every opening as undecided until all are done.
+    let spectator = !state.players.iter().any(|player| player.id == viewer);
     match &state.waiting_for {
-        WaitingFor::MulliganDecision { pending, .. } => pending.iter().any(|e| e.player == viewer),
+        WaitingFor::MulliganDecision { pending, .. } => {
+            spectator || pending.iter().any(|e| e.player == viewer)
+        }
         WaitingFor::OpeningHandBottomCards { pending, .. } => {
-            pending.iter().any(|e| e.player == viewer)
+            spectator || pending.iter().any(|e| e.player == viewer)
         }
         _ => false,
     }
@@ -1474,12 +1488,19 @@ pub(crate) fn add_concealed_opening_submitters(
     viewer: PlayerId,
     submitters: &mut Vec<PlayerId>,
 ) {
-    for player in opening_concealed_seats(state, viewer) {
+    let concealed = opening_concealed_seats(state, viewer);
+    if concealed.is_empty() {
+        return;
+    }
+    for player in concealed {
         let submitter = crate::game::turn_control::authorized_submitter_for_player(state, player);
         if !submitters.contains(&submitter) {
             submitters.push(submitter);
         }
     }
+    // In seat order, so the order does not say who was added back.
+    let seat = |player: &PlayerId| state.seat_order.iter().position(|p| p == player);
+    submitters.sort_by_key(seat);
 }
 
 fn conceal_other_openings(state: &GameState, filtered: &mut GameState, viewer: PlayerId) {
@@ -1505,6 +1526,11 @@ fn conceal_other_openings(state: &GameState, filtered: &mut GameState, viewer: P
         }));
         let seat = |player: PlayerId| state.seat_order.iter().position(|p| *p == player);
         pending.sort_by_key(|e| seat(e.player));
+        // The engine hands priority to the first seat still deciding; with
+        // everyone shown as deciding, that is the first in seat order.
+        if let Some(first) = pending.first() {
+            filtered.priority_player = first.player;
+        }
     }
     filtered
         .prepaid_mulligan_bottoms
@@ -4943,8 +4969,7 @@ pub fn filter_log_entries_for_viewer(
     state: &GameState,
     viewer: PlayerId,
 ) -> Vec<GameLogEntry> {
-    let spectator = !state.players.iter().any(|player| player.id == viewer);
-    if spectator || !opening_hides_others(state, viewer) {
+    if !opening_hides_others(state, viewer) {
         return entries.to_vec();
     }
     let names_another_player = |entry: &GameLogEntry| {
@@ -4988,7 +5013,7 @@ pub fn filter_events_for_viewer(
     };
     // (mtg-hillengine) see `conceal_other_openings`: another seat's redraw
     // ("drew 7") would tell a player still deciding that they mulliganed.
-    let hides_openings = !spectator && opening_hides_others(state, viewer);
+    let hides_openings = opening_hides_others(state, viewer);
     events
         .iter()
         .zip(hidden_search_viewers.iter())
