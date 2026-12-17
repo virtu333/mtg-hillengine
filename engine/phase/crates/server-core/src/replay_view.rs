@@ -167,6 +167,7 @@ pub fn replay_frames_encoded(
         before_view: None,
         hold: CastHold::default(),
         pending: None,
+        after_takeback: false,
     };
     replay(&lines, db, &mut visitor)?;
     let flags = taken_back(&lines);
@@ -214,6 +215,8 @@ struct FrameVisitor {
     /// The current action and the state `CastHold::before_action` kept for
     /// it, between `before` and `applied`.
     pending: Option<(GameAction, Option<GameState>)>,
+    /// A takeback was approved: the next position is the restored one.
+    after_takeback: bool,
 }
 
 /// What one applied action shows this viewer.
@@ -335,6 +338,7 @@ impl FrameVisitor {
     fn reset_hold(&mut self) {
         self.hold = CastHold::default();
         self.pending = None;
+        self.after_takeback = false;
     }
 
     /// The step for an action that showed `board` (the real position, or the
@@ -402,6 +406,12 @@ fn life_of(state: &GameState) -> Vec<i32> {
 impl Visitor for FrameVisitor {
     fn before(&mut self, act: &Act, state: &GameState) {
         if self.view.hands == ReplayHands::Seat {
+            if std::mem::take(&mut self.after_takeback) {
+                // As live: a play the restored position is still in the middle
+                // of stays held from the same board.
+                self.hold.after_rollback(state);
+                self.hold.take_transition();
+            }
             self.pending = serde_json::from_value::<GameAction>(act.entry["action"].clone())
                 .ok()
                 .map(|action| {
@@ -409,10 +419,12 @@ impl Visitor for FrameVisitor {
                     (action, kept)
                 });
         }
-        self.prompt = Some(waiting_kind(state));
         // What this viewer was shown before the action: the board from before
-        // the other seat's play while one is under way.
-        let shown = self.hold.board_for(state, self.view.seat).unwrap_or(state);
+        // the other seat's play while one is under way, with that board's
+        // prompt (the real one would say a play is under way).
+        let held = self.hold.board_for(state, self.view.seat).cloned();
+        let shown = held.as_ref().unwrap_or(state);
+        self.prompt = Some(waiting_kind(shown));
         self.before_view = Some(self.projection(shown));
         if self.shown_revision == Some(state.state_revision) {
             return;
@@ -421,7 +433,7 @@ impl Visitor for FrameVisitor {
         // or a gap left. Shown as its own step so the board never jumps.
         // The game the board holds: between games that is still the one that
         // just ended (sideboarding and the play/draw choice happen on it).
-        let game = game_on_board(state);
+        let game = game_on_board(shown);
         let label = if self.shown_game != Some(game) {
             format!("Game {game} begins")
         } else {
@@ -436,17 +448,17 @@ impl Visitor for FrameVisitor {
                 line: None,
                 actor: None,
                 game,
-                turn: state.turn_number,
-                active: Some(state.active_player.0),
+                turn: shown.turn_number,
+                active: Some(shown.active_player.0),
                 prompt: None,
                 label,
                 quiet: false,
                 verified: true,
                 taken_back: false,
                 ms: None,
-                life: life_of(state),
+                life: life_of(shown),
             },
-            Some(state),
+            Some(shown),
         );
     }
 
@@ -494,7 +506,10 @@ impl Visitor for FrameVisitor {
     }
 
     fn takeback(&mut self, _marker: &Value) {
-        self.reset_hold();
+        // The hold is settled against the restored position, which the next
+        // snapshot brings (`before`).
+        self.pending = None;
+        self.after_takeback = true;
         self.shown_revision = None;
     }
 

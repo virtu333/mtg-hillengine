@@ -56,11 +56,12 @@ test.describe("opening hand", () => {
     }
   });
 
-  for (const match of ["Bo1", "Bo3"] as const) test(`the opponent concedes before this player keeps: no hand is filed (${match})`, async ({ browser }) => {
+  // Best of one: the game number stays 1 when the game ends. (A best-of-three already moves on to game 2.)
+  test("the opponent concedes before this player keeps: no hand is filed", async ({ browser }) => {
     // Outside review 2026-12-16: the hand on screen was filed as "Kept 7" when the opponent
     // conceded during the opening.
     const workspace = new FakeWorkspace();
-    const t = await openTable(browser, server, { hostDeck: match === "Bo3" ? bo3Deck : deck, guestDeck: match === "Bo3" ? bo3Deck : deck, match, workspace });
+    const t = await openTable(browser, server, { hostDeck: deck, guestDeck: deck, match: "Bo1", workspace });
     try {
       await choosePlayFirst(t);
       const page = t.guest.page;

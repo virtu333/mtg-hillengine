@@ -141,6 +141,8 @@ test.describe("starting a game against the bot", () => {
 
       const other = await context.newPage();
       await other.goto(`/start?vs=goldfish&match=bo1&deck=${encodeURIComponent(seat.deckName)}`);
+      // This browser has the first tab's game in progress: start the new one anyway.
+      await other.getByRole("button", { name: "Start the new game" }).click();
       await other.waitForURL(/\/game\//);
       await expect.poll(async () => (await activeGame(other))?.difficulty).not.toBe(mine?.difficulty);
       await other.close();

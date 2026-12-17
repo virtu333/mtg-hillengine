@@ -14678,7 +14678,8 @@ mod tests {
     }
 
     /// A recorded best-of-three under fixed stops (team games): seat 0 starts
-    /// casting Grizzly Bears, taps a Forest and backs out, then casts it for
+    /// casting Grizzly Bears, taps a Forest, has the tap taken back, taps the
+    /// other Forest and backs out, then casts it for
     /// real; both seats pass so it resolves, and seat 1 concedes the match.
     fn recorded_hidden_casts(db: &Arc<CardDatabase>) -> (String, usize) {
         use crate::decision_log::DecisionLog;
@@ -14736,6 +14737,21 @@ mod tests {
         act(&mut session, 0, cast.clone());
         let first_tap = tap(&session, forests[0]);
         act(&mut session, 0, first_tap);
+        // The tap is taken back: the position is still in the middle of the cast.
+        assert_eq!(
+            session.request_takeback(P0, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        assert_eq!(
+            session.respond_takeback(P1, true),
+            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
+        );
+        assert!(matches!(
+            session.state.waiting_for,
+            WaitingFor::ManaPayment { .. }
+        ));
+        let retap = tap(&session, forests[1]);
+        act(&mut session, 0, retap);
         act(&mut session, 0, GameAction::CancelCast);
         assert_eq!(session.state.objects[&bears].zone, Zone::Hand);
         act(&mut session, 0, cast);
@@ -14834,15 +14850,24 @@ mod tests {
             let cast_step = sent
                 .steps
                 .iter()
-                .zip(&boards)
-                .position(|(_, b)| on_stack(b))
-                .expect("the cast reaches the stack");
+                .position(|s| s.label.contains("casts Grizzly Bears"))
+                .expect("the cast is made");
+            assert!(on_stack(&boards[cast_step]));
             if seat == 1 && hands == ReplayHands::Seat {
-                // Cast, tap, back out, cast again and tap: none of it is shown.
-                assert_eq!(act_steps, acts - 5);
+                // Cast, tap, tap again after the takeback, back out, cast
+                // again and tap: none of it is shown, nor the takeback's
+                // position in the middle of the cast.
+                assert_eq!(act_steps, acts - 6);
                 for (step, board) in sent.steps.iter().zip(&boards).take(cast_step) {
                     assert!(!step.label.contains("Grizzly Bears"), "{}", step.label);
                     assert_eq!(tapped_forests(board), 0, "{}", step.label);
+                    assert!(!on_stack(board), "{}", step.label);
+                    assert_ne!(
+                        step.prompt.as_deref(),
+                        Some("ManaPayment"),
+                        "{}",
+                        step.label
+                    );
                 }
                 // The step that made the cast carries its lines.
                 assert!(

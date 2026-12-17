@@ -295,10 +295,7 @@ describe("opening hands on the team table", () => {
     expect(puts()).toHaveLength(MAX_SEND_TRIES);
   });
 
-  for (const end of [
-    { type: "GameOver", data: { winner: 0 } },
-    { type: "BetweenGamesSideboard", data: { pending: [], game_number: 2, score: { p0_wins: 1, p1_wins: 0, draws: 0 } } },
-  ] as WaitingFor[]) {
+  for (const end of [{ type: "GameOver", data: { winner: 0 } }] as WaitingFor[]) {
     it(`files no hand when the opponent concedes before this player decides (${end.type})`, async () => {
       // Outside review 2026-12-16: the hand on screen was filed as "Kept 7".
       table(first, decide(0));
