@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { dispatchAction } from "../../game/dispatch.ts";
 import { usePassRun, type PassRunKind } from "../../game/passRun.ts";
@@ -104,9 +104,9 @@ export const BUTTON_SETTLE_MS = 400;
  * with 1" to "Attack with 2") is the same kind and is not held back. A new
  * prompt under an unchanged kind restarts the wait too: Resolve on one spell
  * becomes Resolve on the next one when the opponent passes straight back,
- * and a quick second click must not pass on that one too. The prompt is the
- * store's `waitingFor` object, which every engine commit replaces, so two
- * identical priority windows in a row still count as two.
+ * and a quick second click must not pass on that one too. The prompt is read
+ * by content and priority window (passWindowKey): the same decision published
+ * again does not restart the wait.
  */
 /**
  * What Enter presses: the main button while it shows a decision (attackers,
@@ -155,7 +155,9 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   // How the last pointer press ended, if it began on a pass button: the click that follows obeys it.
   const pressEnded = useRef<"tap" | "dropped" | null>(null);
   const pressedAsPass = useRef(false);
-  useEffect(() => {
+  // Before paint: the first frame of a new meaning is already dimmed, and a
+  // click in that frame is already measured from the change.
+  useLayoutEffect(() => {
     changedAt.current = performance.now();
     setArriving(true);
     const timer = window.setTimeout(() => setArriving(false), BUTTON_SETTLE_MS);
@@ -260,6 +262,20 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const lift = useTableStore((s) => s.lift);
 
   const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
+  // Phase's own panel stands in for this corner then, and has no passing
+  // menu: a right-click on the table must not leave an unseen one open.
+  useEffect(() => {
+    if (unusualPriority && openPanel === "menu") setOpenPanel(null);
+  }, [unusualPriority, openPanel, setOpenPanel]);
+  // A menu opened at the pointer stays on the table, measured once drawn.
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const stage = menu?.offsetParent as HTMLElement | null;
+    if (!menu || !stage || !menuAt) return;
+    menu.style.left = `${Math.max(8, Math.min(menuAt.left, stage.clientWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(menuAt.top, stage.clientHeight - menu.offsetHeight - 8))}px`;
+  }, [menuAt, openPanel]);
   if (unusualPriority) {
     return (
       <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
@@ -284,7 +300,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   else if (holdArmed) pills.push({ text: holding ? "Holding priority" : "Stop at my next priority", off: cancelHold });
   if (run) {
     pills.push({
-      text: run === "stack" ? "Resolving the stack" : run === "turn" ? `Passing until ${opponentName} acts` : "Passing to end of turn",
+      text: run === "stack" ? "Resolving the stack" : run === "turn" ? `Passing until ${opponentName} acts` : `Passing to end of turn, even if ${opponentName} acts`,
       key: "Esc",
       off: cancelRun,
     });
@@ -416,7 +432,14 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         )}
         {pills.map((p, i) => (
-          <button key={`${i}:${p.text}`} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
+          <button
+            key={`${i}:${p.text}`}
+            type="button"
+            className="tt-auto"
+            // A double-click on whatever started it (Pass all) must not stop it here.
+            onClick={(e) => { if (e.detail <= 1) p.off(); }}
+            aria-label={`${p.text}: turn off`}
+          >
             {p.text}
             <span style={{ marginLeft: 8, opacity: 0.7 }}>{p.key ?? "×"}</span>
           </button>
@@ -462,7 +485,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
         </div>
       </div>
       {openPanel === "menu" && (
-        <div className="tt-menu" style={menuAt ?? { right: 28, bottom: 92 }} role="menu">
+        <div ref={menuRef} className="tt-menu" style={menuAt ?? { right: 28, bottom: 92 }} role="menu">
           {menu.map((m) => (
             <button
               key={m.text}

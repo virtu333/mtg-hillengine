@@ -39,6 +39,7 @@ import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
 import { StepStrip, StopsEditor, TurnBanner, TurnLine } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
+import { isOutsidePlay } from "./passPress.ts";
 import { takebackLabel } from "./takeback.ts";
 import { StuckPrompt } from "./StuckPrompt.tsx";
 import { READ_RAIL_W, ReadRail } from "./read/ReadRail.tsx";
@@ -282,7 +283,8 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
         // (MTGO's right-click for F6). A card's own right-click opens its text.
         onContextMenu={(e) => {
           if (e.defaultPrevented || (e.target as Element).closest("button, a, input, select, textarea, [role='dialog'], [role='menu'], [data-object-id]")) return;
-          if (gameState.waiting_for.type === "GameOver") return;
+          // Mulligans, sideboarding and the end of the game have no passing.
+          if (isOutsidePlay(gameState.waiting_for)) return;
           e.preventDefault();
           // In place of Phase's own board menu (backgrounds), which listens further up.
           e.stopPropagation();

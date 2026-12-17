@@ -313,7 +313,9 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       const benTurn = host.state!.turn_number;
       const stopAna = hostKeepsPassing(t);
       try {
-        await passAll.click();
+        // A double-click: its second click lands where the run's own pill
+        // appears, and must not stop the run it just started.
+        await passAll.dblclick();
         await host.until(
           "Ben's main phase on his next turn",
           () => host.state!.turn_number > benTurn + 1 && host.state!.active_player === t.me
@@ -367,6 +369,7 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       }
       // A right-click on a card still opens the card, not the menu.
       await page.locator(".tt-hand [data-object-id]").first().click({ button: "right" });
+      await expect(page.locator(".tt-detail-back")).toBeVisible();
       await expect(page.getByRole("menu")).toHaveCount(0);
     } finally {
       await closeTable(t);

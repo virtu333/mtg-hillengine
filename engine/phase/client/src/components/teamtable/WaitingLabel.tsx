@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { useGameStore } from "../../stores/gameStore.ts";
 import { passWindowKey } from "./passPress.ts";
@@ -22,7 +22,8 @@ export function WaitingLabel({ name }: { name: string }) {
   const windowKey = useGameStore(passWindowKey);
   const since = useRef(performance.now());
   const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
+  // Before paint, so a new window never shows the old count for a frame.
+  useLayoutEffect(() => {
     since.current = performance.now();
     setSeconds(0);
     const timer = window.setInterval(() => setSeconds((performance.now() - since.current) / 1000), 1000);
