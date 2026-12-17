@@ -3377,6 +3377,10 @@ async fn serve() {
         None => (None, None),
     };
     let card_data_source = select_card_data_source(data_path, dev_fixture);
+    let card_data_export = match &card_data_source {
+        CardDataSource::Export(path) => Some(path.clone()),
+        CardDataSource::DevFixture(_) => None,
+    };
     let card_db = match card_data_source {
         // The payload goes unread: the authority builds the path from the data
         // directory and the file name, exactly as this arm's payload was built.
@@ -3399,6 +3403,14 @@ async fn serve() {
         }
     };
     info!(cards = card_db.card_count(), "card database loaded");
+    // Decision logs name the card data their games were played with, so a
+    // replay can check it has the same.
+    if let Some(path) = card_data_export {
+        match data_bootstrap::file_sha256(&path) {
+            Ok(sha256) => server_core::decision_log::set_card_data_sha256(sha256),
+            Err(error) => warn!(%error, "could not hash the card data for decision logs"),
+        }
+    }
     let db: SharedDb = Arc::new(card_db);
     let combo_table_path = data_path.join("combo-table.json");
     let combo_table = if combo_table_path.is_file() {

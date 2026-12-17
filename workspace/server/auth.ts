@@ -68,7 +68,7 @@ const PENDING_COOKIE = 'cw_pending';
 const OAUTH_COOKIE = 'cw_oauth';
 const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
-const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/opening-hands', '/api/auth/table-reports', '/api/auth/lobby', '/api/auth/lobby/leave', '/api/auth/spectate-ticket', '/api/auth/replay', '/api/phase/feed']);
+const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/opening-hands', '/api/auth/table-reports', '/api/auth/lobby', '/api/auth/lobby/leave', '/api/auth/spectate-ticket', '/api/auth/replay', '/api/auth/bot-games', '/api/phase/feed']);
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 7;
 const INVITE_MAX_DAYS = 90;
@@ -546,7 +546,11 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     if (typeof b.admin === 'boolean') next.admin = b.admin;
     if (typeof b.disabled === 'boolean') next.disabled = b.disabled;
     store.put('players', next);
-    if (next.disabled) endSessionsOf(p.id);
+    if (next.disabled) {
+      endSessionsOf(p.id);
+      // Notes keys go too, so turning the account back on doesn't bring old copies of them back.
+      for (const k of store.all<{ id: string; playerId: string }>('notesKeys')) if (k.playerId === p.id) store.delete('notesKeys', k.id);
+    }
     return c.json({ id: next.id, name: next.name, admin: !!next.admin, disabled: !!next.disabled });
   });
 

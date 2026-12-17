@@ -26,12 +26,14 @@ export interface HistoryLine { turn: number; phase: string; text: string }
  * The plays a reviewer picks from, as the engine offered them to the seat. Two answers are the
  * same play when their keys are equal. Attack keys are `attack:` plus `attacker>target` pairs
  * (target `opponent` or a planeswalker's or battle's ref); block keys are `block:` plus
- * `blocker>attacker` pairs; both in the listed order, joined by commas.
+ * `blocker>attacker` pairs; both in the listed order, joined by commas. When some pairs that are
+ * each allowed aren't allowed together (menace needs two or more blockers, CR 702.111b), the
+ * engine lists every legal whole declaration in `declarations`; otherwise any combination is legal.
  */
 export type ReviewChoices =
   | { kind: 'plays'; plays: { key: string; label: string }[] }
-  | { kind: 'attack'; attackers: { r: string; targets: string[] }[] }
-  | { kind: 'block'; blockers: { r: string; attackers: string[] }[] };
+  | { kind: 'attack'; attackers: { r: string; targets: string[] }[]; declarations?: string[] }
+  | { kind: 'block'; blockers: { r: string; attackers: string[] }[]; declarations?: string[] };
 
 /** Attack and block choices as one shape: each creature and what it may be paired with. */
 export const pairChoices = (c: ReviewChoices): { kind: 'attack' | 'block'; rows: { r: string; with: string[] }[] } | undefined =>
@@ -109,6 +111,13 @@ export const reviewTitle = (p: ReviewPrompt) => `Game ${p.board.game} · Turn ${
 
 export const DEFAULT_QUESTION = 'What would you do here, and what are you playing around?';
 
+/**
+ * Whether two player names are one person. Matches are filed with the seat's spelling while
+ * accounts are matched case-insensitively (app.ts ingest), so "sam" and "Sam" are one player.
+ */
+export const samePlayer = (a: string | undefined, b: string | undefined) =>
+  !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
 // ---------- plays ----------
 
 const refNames = (b: SeatView) => {
@@ -136,7 +145,10 @@ export function canonicalPlay(choices: ReviewChoices, key: string): string | und
   if (new Set(pairs.map((p) => p[0])).size !== pairs.length) return undefined;
   const ordered: string[] = [];
   for (const o of pc.rows) for (const w of o.with) if (parts.includes(`${o.r}>${w}`)) ordered.push(`${o.r}>${w}`);
-  return `${pc.kind}:${ordered.join(',')}`;
+  const canonical = `${pc.kind}:${ordered.join(',')}`;
+  // The declaration as a whole must be legal (CR 508.1, CR 509.1), not just each pair.
+  if (choices.declarations && !choices.declarations.includes(canonical)) return undefined;
+  return canonical;
 }
 
 /** Words for a play key on this board: "Cast Shock", "Attack with Grizzly Bears", "No blocks". */
