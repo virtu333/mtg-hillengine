@@ -116,3 +116,4 @@ if [ ${#packages[@]} -gt 0 ]; then
 fi
 
 finish
+# V0.9 integration check: touch forces a full engine run (not for merge)
