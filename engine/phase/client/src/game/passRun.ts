@@ -50,12 +50,10 @@ function stepKey(state: GameState): string {
 
 /**
  * Whether `me` has a one-turn stop (an engine-held `OnlyTurn` stop) on this
- * step of this turn. Any window of the step counts, the stack included: the
- * step's own triggers ("at the beginning of the end step") are put on the
- * stack before its first priority (CR 117.5, CR 513.1), and the player marked
- * the step to answer them.
+ * step of this turn, at its opening window (nothing on the stack).
  */
 export function oneTurnStopHere(state: GameState, me: PlayerId): boolean {
+  if (state.stack.length > 0) return false;
   return (state.phase_stops?.[me] ?? []).some((stop) =>
     stop.phase === state.phase && typeof stop.scope === "object" && stop.scope.OnlyTurn.turn_number === state.turn_number);
 }

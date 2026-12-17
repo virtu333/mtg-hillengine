@@ -122,10 +122,10 @@ test.describe("the game log after leaving and coming back", () => {
     }
   });
 
-  test("an action of Ana's that meets Ben's returning stops is cast once or refused, never lost", async ({ browser }) => {
-    // V0.9 review: Ben's table sends its stops when it comes back. Ana's one
-    // cast, made against the revision before them, either lands once or is
-    // refused where she sees it, with the card still hers to cast.
+  test("Ana's cast made before Ben's returning stops landed still lands, once", async ({ browser }) => {
+    // V0.9 review: Ben's table sends its stops when it comes back. A cast of
+    // Ana's made against the revision before them is still hers to make (a
+    // preference of Ben's changes nothing in the game): it lands, once.
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
@@ -133,23 +133,22 @@ test.describe("the game log after leaving and coming back", () => {
       await create(t, "Mountain", host.player, "Battlefield", 2);
       const [pyretic] = await create(t, "Pyretic Ritual", host.player, "Hand");
       await expect(guest.page.locator(".tt-event")).toBeVisible();
+      const stopsBefore = stopsSent(guest);
+      const before = host.revision;
+      const cast = host.legal.find((a) => a.type === "CastSpell" && (a.data as { object_id: number }).object_id === pyretic)!;
       await leaveAndResume(guest.page);
-      await host.until("Ben back at the table", () => host.seen.includes("OpponentReconnected"));
+      // Ben's stops reach the server first: Ana's cast is made against the revision before them.
+      await benSettled(t, stopsBefore);
+      expect(host.revision, "Ben's return moved the game's revision").toBeGreaterThan(before);
 
       const refusals = host.rejected.length;
-      const cast = host.legal.find((a) => a.type === "CastSpell" && (a.data as { object_id: number }).object_id === pyretic)!;
-      host.act(cast);
-      await host.until("Ana's cast landed or was refused", () => host.state!.stack.length > 0 || host.rejected.length > refusals);
+      host.act(cast, before);
+      await host.until("Ana's cast on the stack", () => host.state!.stack.length > 0 || host.rejected.length > refusals);
+      expect(host.rejected.slice(refusals), "the cast was refused").toEqual([]);
       // Settle, so a late duplicate would show.
       await guest.page.waitForTimeout(1_000);
-      if (host.rejected.length > refusals) {
-        expect(host.state!.stack, "a refused cast put nothing on the stack").toHaveLength(0);
-        expect(host.objectsNamed("Pyretic Ritual", "Hand").map((o) => o.id)).toEqual([pyretic]);
-        expect(host.legal.some((a) => a.type === "CastSpell" && (a.data as { object_id: number }).object_id === pyretic)).toBe(true);
-      } else {
-        expect(host.state!.stack, "the cast landed once").toHaveLength(1);
-        expect(host.objectsNamed("Pyretic Ritual", "Hand")).toHaveLength(0);
-      }
+      expect(host.state!.stack.map((e) => e.id)).toEqual([pyretic]);
+      expect(host.objectsNamed("Pyretic Ritual", "Hand")).toHaveLength(0);
     } finally {
       await closeTable(t);
     }
