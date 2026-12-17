@@ -1062,8 +1062,9 @@ export type Phase =
   | "End"
   | "Cleanup";
 
-/** Turn-direction scope for a phase stop (mirrors engine `PhaseStopScope`). */
-export type PhaseStopScope = "AllTurns" | "OwnTurn" | "OpponentsTurns";
+/** Which turns a phase stop fires on (mirrors engine `PhaseStopScope`):
+ *  `OnlyTurn` is a stop for one turn alone, set from the step bar. */
+export type PhaseStopScope = "AllTurns" | "OwnTurn" | "OpponentsTurns" | { OnlyTurn: { turn_number: number } };
 
 /** A single phase stop: the phase to pause at plus its turn-direction scope
  *  (mirrors engine `PhaseStop`). */

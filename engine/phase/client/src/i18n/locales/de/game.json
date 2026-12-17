@@ -2801,9 +2801,8 @@
     "declineDescription": "Tribut verweigern. Löst „falls kein Tribut gezahlt wurde“ aus."
   },
   "triggerOrder": {
-    "eyebrow": "Auflösungsreihenfolge",
     "title": "Ordne deine ausgelösten Fähigkeiten",
-    "subtitle": "Wähle die Reihenfolge, in der diese Trigger auf den Stapel kommen. Das oberste dieser Liste löst sich zuletzt auf (CR 405.3).",
+    "subtitle": "Der oberste wird zuerst aufgelöst.",
     "confirmOrder": "Reihenfolge bestätigen",
     "resolvesLast": "Löst sich zuletzt auf (unten im Stapel)",
     "resolvesFirst": "Löst sich zuerst auf (oben im Stapel)",

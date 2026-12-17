@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GameState, WaitingFor } from "../../../adapter/types.ts";
@@ -107,16 +107,15 @@ describe("team table sideboarding", () => {
     expect(screen.getByText("Notes on game 1")).toBeInTheDocument();
   });
 
-  it("makes the chooser pick play or draw before Ready", () => {
+  it("leaves play or draw for after sideboarding: Ready works for the chooser", () => {
     show({ play_draw_chooser: 0 });
-    expect(screen.getByRole("button", { name: "Choose play or draw" })).toBeDisabled();
-    fireEvent.click(within(screen.getByRole("group", { name: "Play or draw" })).getByRole("button", { name: "Draw" }));
-    expect(dispatchMock).toHaveBeenCalledWith({ type: "ChoosePlayDraw", data: { play_first: false } });
+    expect(screen.queryByRole("group", { name: "Play or draw" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ready" }));
+    expect(dispatchMock).toHaveBeenCalledWith(expect.objectContaining({ type: "SubmitSideboard" }));
   });
 
   it("waits once ready and lets the player take the lists back", () => {
     show({ pending: [{ player: 1, min_main_deck_size: 60, max_sideboard_size: 15 }], play_draw_chooser: 1 });
-    expect(screen.getByText("Ana chooses play or draw")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Waiting for Ana" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(dispatchMock).toHaveBeenCalledWith({ type: "WithdrawSideboard" });

@@ -63,7 +63,10 @@ test.describe("choosing a target in a graveyard", () => {
       expect(host.objectsNamed("Grizzly Bears", "Graveyard").map((o) => o.id)).toEqual([bears[1]]);
 
       // The main button takes a click: nothing covers it. Its prompt is new,
-      // so wait out the button's settle time (BUTTON_SETTLE_MS, 400 ms) first.
+      // so wait out the button's settle time (BUTTON_SETTLE_MS, 400 ms) first,
+      // counted from when the browser has the empty stack (it gets updates
+      // after the protocol seat; Pass all shows only with an empty stack).
+      await expect(page.locator("[data-pass-all]")).toBeVisible();
       await page.waitForTimeout(450);
       const main = page.getByRole("button", { name: "More ways to pass" }).locator("xpath=preceding-sibling::button[1]");
       await main.click({ timeout: 5_000 });

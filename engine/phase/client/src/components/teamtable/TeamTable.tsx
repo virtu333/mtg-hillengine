@@ -28,6 +28,7 @@ import { useBoardPrefs } from "./board/boardPrefs.ts";
 import { useMotionLevel } from "./motion/prefs.ts";
 import { TableMotion } from "./motion/TableMotion.tsx";
 import { OpeningPrompt } from "./OpeningPrompt.tsx";
+import { useOpeningHidesOthers, useShownCounts } from "./openingConceal.ts";
 import { SearchPrompt } from "./SearchPrompt.tsx";
 import { TableGameOver } from "./TableGameOver.tsx";
 import { TableSettings } from "./TableSettings.tsx";
@@ -37,8 +38,10 @@ import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
-import { StepStrip, StopsEditor, TurnBanner } from "./StepStrip.tsx";
+import { StepStrip, StopsEditor, TurnBanner, TurnLine } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
+import { isOutsidePlay } from "./passPress.ts";
+import { takebackLabel } from "./takeback.ts";
 import { StuckPrompt } from "./StuckPrompt.tsx";
 import { READ_RAIL_W, ReadRail } from "./read/ReadRail.tsx";
 import { useReadStore } from "./read/readStore.ts";
@@ -120,7 +123,10 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const me = usePerspectivePlayerId();
   const { mode: assist, features: assistFeatures } = useAssist();
   const readOn = assistFeatures.readPanel;
-  const readOpen = useReadStore((s) => s.open) && readOn;
+  // Nothing to read before the game starts, and the rail's counts would show the
+  // opponent's mulligans to a player still deciding (openingConceal.ts).
+  const openingHidden = useOpeningHidesOthers();
+  const readOpen = useReadStore((s) => s.open) && readOn && !openingHidden;
   const setReadOpen = useReadStore((s) => s.setOpen);
   const rail = readOpen ? READ_RAIL_W : 0;
   const stage = useStage(ref, rail);
@@ -140,16 +146,22 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const combat = useTableCombat();
   useEffect(() => resetTable, [resetTable]);
 
-  // Z: ask the opponent for a takeback where the game supports it, else undo
-  // (a game on this device). Neither where table help is off.
+  // Z and the Take back button: ask the opponent for a takeback where the
+  // game supports it, else undo (a game on this device). Neither where table
+  // help is off.
   const setTakeback = useTableStore((s) => s.setTakeback);
   const takebacks = assistFeatures.takebacks;
   const gameOver = useGameStore((s) => s.waitingFor?.type === "GameOver");
   useEffect(() => {
     if (gameOver) return;
-    setTakeback(onRequestTakeback ?? (takebacks ? () => void undoLastAction() : null));
+    setTakeback(
+      onRequestTakeback
+        ? { kind: "ask", run: onRequestTakeback }
+        : takebacks ? { kind: "undo", run: () => void undoLastAction() } : null,
+    );
     return () => setTakeback(null);
   }, [onRequestTakeback, takebacks, setTakeback, gameOver]);
+  const takeback = useTableStore((s) => s.takeback);
 
   // Escape closes whatever small panel is open, and only that: it is caught
   // before the game's own shortcuts, which would also cancel a cast or an
@@ -238,7 +250,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   const turnLabel = gameState
     ? `${myTurn ? "Your" : `${oppName}'s`} turn ${gameState.turn_number}`
     : "";
-  const oppHand = gameState?.players[opponent]?.hand.length ?? 0;
+  const oppHand = useShownCounts(opponent).hand;
   const oppKnown = knownCardsToDraw(knownPileCards(gameState, opponent, "hand"), assistFeatures.knownCards).length;
   const score = gameState?.match_score;
   const gameNumber = gameState?.game_number ?? 1;
@@ -271,20 +283,39 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           // close on any press outside them (the listener above).
           if (e.target === e.currentTarget && useTableStore.getState().liftedId != null) useTableStore.getState().lift(null);
         }}
+        // Right-click on the bare table opens the passing menu at the pointer
+        // (MTGO's right-click for F6). A card's own right-click opens its text.
+        onContextMenu={(e) => {
+          if (e.defaultPrevented || (e.target as Element).closest("button, a, input, select, textarea, [role='dialog'], [role='menu'], [data-object-id]")) return;
+          // Mulligans, sideboarding and the end of the game have no passing.
+          if (isOutsidePlay(gameState.waiting_for)) return;
+          e.preventDefault();
+          // In place of Phase's own board menu (backgrounds), which listens further up.
+          e.stopPropagation();
+          const box = e.currentTarget.getBoundingClientRect();
+          const x = (e.clientX - box.left) / stage.scale;
+          const y = (e.clientY - box.top) / stage.scale;
+          // Kept on the table: the menu is about 320 wide and 300 tall.
+          useTableStore.getState().openMenuAt({
+            left: Math.max(8, Math.min(x, stage.width - 328)),
+            top: Math.max(8, Math.min(y, stage.height - 308)),
+          });
+        }}
       >
-        <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
-        <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} />
+        <OpponentHand playerId={opponent} onRead={readOn && !openingHidden ? () => setReadOpen(!readOpen) : undefined} />
+        <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} turn={gameState.active_player === opponent} />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
 
         <EventLine viewer={me} top={360} />
         <RevealReceipt viewer={me} top={404} />
-        <StepStrip turnLabel={turnLabel} opponentName={oppName} top={350} left={SIDE} right={SIDE} />
+        <TurnLine label={turnLabel} myTurn={myTurn} top={318} />
+        <StepStrip myTurn={myTurn} opponentName={oppName} top={348} left={SIDE} right={SIDE} />
         <TurnBanner turn={gameState.turn_number} label={turnLabel} top={286} />
 
         <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />
         <Piles playerId={me} whose="Your" top={716} onView={onViewZone} />
-        <Plate playerId={me} name={myName} sub={scoreLine} top={816} near hasPriority={acting.includes(me)} />
+        <Plate playerId={me} name={myName} sub={scoreLine} top={816} near hasPriority={acting.includes(me)} turn={myTurn} />
 
         <StackColumn top={150} nameOf={nameOf} />
         <Hand playerId={me} stageWidth={stage.width} top={722} />
@@ -324,11 +355,6 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
                 {readOpen ? "Close the read" : "Read their hand"} <span className="tt-mk">R</span>
               </button>
             )}
-            {onRequestTakeback && (
-              <button type="button" role="menuitem" className="tt-mi" onClick={() => { setOpenPanel(null); onRequestTakeback(); }}>
-                Ask for a takeback
-              </button>
-            )}
             {canReport() && (
               <button type="button" role="menuitem" className="tt-mi" onClick={() => setOpenPanel("report")}>
                 Report a problem <span className="tt-mk">!</span>
@@ -355,7 +381,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           <KeysSheet
             opponentName={oppName}
             top={150}
-            takeback={onRequestTakeback ? "Ask for a takeback" : takebacks ? "Take back" : null}
+            takeback={takeback ? takebackLabel(takeback) : null}
           />
         )}
         <LibraryPrompt />

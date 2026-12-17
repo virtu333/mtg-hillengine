@@ -62,7 +62,7 @@ export const PROMPT_OWNER: { readonly [K in WaitingFor["type"]]: PromptOwner } =
   ChooseOneOfBranch: "phase",
   TriggerTargetSelection: "phase",
   BetweenGamesSideboard: "table",
-  BetweenGamesChoosePlayDraw: "phase",
+  BetweenGamesChoosePlayDraw: "table",
   ChooseStartingPlayer: "table",
   ChooseDrawStepOrder: "phase",
   NamedChoice: "phase",

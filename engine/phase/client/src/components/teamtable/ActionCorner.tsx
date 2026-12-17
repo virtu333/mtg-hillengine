@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { dispatchAction } from "../../game/dispatch.ts";
 import { usePassRun, type PassRunKind } from "../../game/passRun.ts";
@@ -14,8 +14,10 @@ import type { CombatPrompt } from "./Combat.tsx";
 import { playLabel, playLiftedCard } from "./handPlay.ts";
 import { passLabel } from "./passLabel.ts";
 import { cancelPayment, OwedMana, pay, usePayPrompt } from "./PayBar.tsx";
-import { beginPassPress, cancelPassPress, endPassPress, HOLD_MS, usePassPress } from "./passPress.ts";
+import { beginPassPress, cancelPassPress, endPassPress, HOLD_MS, mayArmNow, passWindowKey, usePassPress } from "./passPress.ts";
 import { priorityWindowKey, useTableStore } from "./tableStore.ts";
+import { TakebackButton } from "./TakebackButton.tsx";
+import { WaitingLabel } from "./WaitingLabel.tsx";
 
 /**
  * Full control is a per-turn switch on this table: turning it on remembers
@@ -103,9 +105,9 @@ export const BUTTON_SETTLE_MS = 400;
  * with 1" to "Attack with 2") is the same kind and is not held back. A new
  * prompt under an unchanged kind restarts the wait too: Resolve on one spell
  * becomes Resolve on the next one when the opponent passes straight back,
- * and a quick second click must not pass on that one too. The prompt is the
- * store's `waitingFor` object, which every engine commit replaces, so two
- * identical priority windows in a row still count as two.
+ * and a quick second click must not pass on that one too. The prompt is read
+ * by content and priority window (passWindowKey): the same decision published
+ * again does not restart the wait.
  */
 /**
  * What Enter presses: the main button while it shows a decision (attackers,
@@ -127,8 +129,8 @@ export function pressMainConfirm(before?: () => void): boolean {
  * second click of a double-click never acts: after a cast or a pass the
  * button already means something else.
  */
-function MainButton({ text, trail, kind, go, onClick, disabled, pass = false, confirm = false, settling = false, settleOnPrompt = true }: {
-  text: string;
+function MainButton({ text, trail, kind, go, onClick, disabled, pass = false, confirm = false, settling = false, settleOnPrompt = true, title }: {
+  text: ReactNode;
   /** Drawn after the text, left out of the button's name (the mana still owed beside Pay). */
   trail?: ReactNode;
   /** What the button does now: a new kind (or a new prompt) restarts the settle. */
@@ -141,21 +143,34 @@ function MainButton({ text, trail, kind, go, onClick, disabled, pass = false, co
   confirm?: boolean;
   /** The button is waiting out a guard (drawn dimmed). */
   settling?: boolean;
+  title?: string;
   /**
    * Whether a new prompt under the same kind restarts the settle. Off for Pay:
    * each land tapped while paying is a new prompt, and Pay still means Pay.
    */
   settleOnPrompt?: boolean;
 }) {
-  const prompt = useGameStore((s) => s.waitingFor);
+  // The prompt by content and window, not by object: a state update that
+  // repeats the same prompt is not a new decision and must not restart the
+  // wait (the prompt guard in promptClick.ts compares content the same way).
+  const prompt = useGameStore(passWindowKey);
   const filling = usePassPress((s) => s.since != null) && pass;
+  const running = usePassRun((s) => s.run != null);
   const changedAt = useRef(0);
+  // Drawn dimmed while a click would still be dropped, so a button never looks
+  // ready before it takes a click.
+  const [arriving, setArriving] = useState(false);
   // How the last pointer press ended, if it began on a pass button: the click that follows obeys it.
   const pressEnded = useRef<"tap" | "dropped" | null>(null);
   const pressedAsPass = useRef(false);
   const settleKey = settleOnPrompt ? prompt : null;
-  useEffect(() => {
+  // Before paint: the first frame of a new meaning is already dimmed, and a
+  // click in that frame is already measured from the change.
+  useLayoutEffect(() => {
     changedAt.current = performance.now();
+    setArriving(true);
+    const timer = window.setTimeout(() => setArriving(false), BUTTON_SETTLE_MS);
+    return () => window.clearTimeout(timer);
   }, [kind, settleKey]);
   const settled = () => performance.now() - changedAt.current >= BUTTON_SETTLE_MS;
   const send = useRef<(before?: () => void) => boolean>(() => false);
@@ -178,9 +193,10 @@ function MainButton({ text, trail, kind, go, onClick, disabled, pass = false, co
   return (
     <button
       type="button"
-      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${filling ? " tt-filling" : ""}${settling ? " tt-settling" : ""}`}
+      className={`tt-btn ${go ? "tt-go" : "tt-idle"}${filling ? " tt-filling" : ""}${settling ? " tt-settling" : ""}${arriving && go && !running ? " tt-arriving" : ""}`}
       data-main-button=""
       data-confirm={confirm ? "" : undefined}
+      title={title}
       style={filling ? ({ "--tt-hold-ms": `${HOLD_MS}ms` } as React.CSSProperties) : undefined}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -250,20 +266,41 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const display = useStateDisplay();
   const openPanel = useTableStore((s) => s.openPanel);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
+  const menuAt = useTableStore((s) => s.menuAt);
   const liftedId = useTableStore((s) => s.liftedId);
   const lift = useTableStore((s) => s.lift);
   const paying = usePayPrompt();
 
   const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
+  // Phase's own panel stands in for this corner then, and has no passing
+  // menu: a right-click on the table must not leave an unseen one open.
+  useEffect(() => {
+    if (unusualPriority && openPanel === "menu") setOpenPanel(null);
+  }, [unusualPriority, openPanel, setOpenPanel]);
+  // A menu opened at the pointer stays on the table, measured once drawn.
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const stage = menu?.offsetParent as HTMLElement | null;
+    if (!menu || !stage || !menuAt) return;
+    menu.style.left = `${Math.max(8, Math.min(menuAt.left, stage.clientWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(menuAt.top, stage.clientHeight - menu.offsetHeight - 8))}px`;
+  }, [menuAt, openPanel]);
   if (unusualPriority) {
     return (
-      <div style={{ position: "absolute", bottom: 28, right: 28, zIndex: 20 }}>
+      <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
+        <TakebackButton opponentName={opponentName} />
         <ActionButton />
       </div>
     );
   }
 
   const myPriority = canAct && waitingFor?.type === "Priority";
+  // Waiting on the opponent: a held pass can be set up now for the windows to come.
+  const mayArm = !myPriority && mayArmNow();
+  // The held pass, for a mouse and in plain sight (Dave, 2026-12-17): with
+  // nothing on the stack, on your priority or while waiting on them.
+  const passAll = !combat && liftedId == null && stackLength === 0 && run == null && ((myPriority && !passWithheld) || mayArm);
   const endingTurn = display.autoPass === "turnBoundary" || display.autoPass === "myNextTurn";
   const resolving = display.autoPass === "stackResolving";
   const canCancel = cancelSeats === null ? endingTurn || resolving : cancelSeats > 0 || resolving;
@@ -273,7 +310,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   else if (holdArmed) pills.push({ text: holding ? "Holding priority" : "Stop at my next priority", off: cancelHold });
   if (run) {
     pills.push({
-      text: run === "stack" ? "Resolving the stack" : run === "turn" ? `Passing until ${opponentName} acts` : "Passing the turn",
+      text: run === "stack" ? "Resolving the stack" : run === "turn" ? `Passing until ${opponentName} acts` : `Passing to end of turn, even if ${opponentName} acts`,
       key: "Esc",
       off: cancelRun,
     });
@@ -285,7 +322,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: string; trail?: ReactNode; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean; settling?: boolean; settleOnPrompt?: boolean } | null = null;
+  let button: { text: ReactNode; trail?: ReactNode; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean; settling?: boolean; settleOnPrompt?: boolean; title?: string } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
@@ -314,7 +351,16 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       },
     };
   } else if (waitingFor && !canAct && display.act === "them") {
-    button = { text: `Waiting for ${opponentName}`, kind: "wait", go: false };
+    // Not a pass: a click does nothing, but a held press (or Space) sets up a held pass.
+    button = {
+      text: <WaitingLabel name={opponentName} />,
+      kind: "wait",
+      go: false,
+      pass: mayArm,
+      title: !mayArm ? undefined
+        : stackLength > 0 ? "Hold to keep passing until the stack is empty"
+        : `Hold to keep passing until ${opponentName} acts or your turn`,
+    };
   }
 
   const side = combat?.side ?? (paying ? { text: "Cancel", onClick: cancelPayment } : null);
@@ -336,15 +382,15 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       onClick: () => setFullControl(!fullControl),
     },
     // The held passes, for a mouse: the same runs as holding Space.
-    ...(myPriority && !passWithheld
+    ...((myPriority && !passWithheld) || mayArm
       ? [
           {
-            text: stackLength > 0 ? "Resolve the stack" : `Pass until ${opponentName} acts`,
+            text: stackLength > 0 ? "Resolve the stack" : `Pass all: until ${opponentName} acts or your turn`,
             key: "Hold Space",
             onClick: () => startRun(stackLength > 0 ? "stack" : "turn"),
           },
           {
-            text: `Pass the turn, even if ${opponentName} acts`,
+            text: `Pass to end of turn, even if ${opponentName} acts`,
             key: "⇧ Hold Space",
             onClick: () => startRun("always"),
           },
@@ -357,6 +403,27 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   return (
     <>
       <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
+        {/* On top: when one goes, nothing below it moves under the pointer.
+            Pass all sits right, so Take back going moves nothing either. */}
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <TakebackButton opponentName={opponentName} />
+          {passAll && (
+            <button
+              type="button"
+              className="tt-pill tt-pass-all"
+              data-pass-all=""
+              title={`Keep passing until ${opponentName} acts or your next turn (hold Space). Shift-click: pass the whole turn, even if ${opponentName} acts.`}
+              onClick={(e) => {
+                // The pill goes when the run starts: a second click must not land on what slides in.
+                if (e.detail > 1) return;
+                e.currentTarget.blur();
+                startRun(e.shiftKey ? "always" : "turn");
+              }}
+            >
+              Pass all
+            </button>
+          )}
+        </div>
         {/* Wish: the unused permission lasts the turn, so it sits beside the
             usual controls instead of replacing them. */}
         {myPriority && !combat && outsideGamePlay && (
@@ -380,7 +447,14 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         )}
         {pills.map((p, i) => (
-          <button key={`${i}:${p.text}`} type="button" className="tt-auto" onClick={p.off} aria-label={`${p.text}: turn off`}>
+          <button
+            key={`${i}:${p.text}`}
+            type="button"
+            className="tt-auto"
+            // A double-click on whatever started it (Pass all) must not stop it here.
+            onClick={(e) => { if (e.detail <= 1) p.off(); }}
+            aria-label={`${p.text}: turn off`}
+          >
             {p.text}
             <span style={{ marginLeft: 8, opacity: 0.7 }}>{p.key ?? "×"}</span>
           </button>
@@ -410,8 +484,9 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
               onClick={button.onClick}
               pass={button.pass}
               confirm={button.confirm}
-              disabled={!button.go || actionPending}
+              disabled={(!button.go && !button.pass) || actionPending}
               settling={button.settling}
+              title={button.title}
               settleOnPrompt={button.settleOnPrompt}
             />
           )}
@@ -427,7 +502,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
         </div>
       </div>
       {openPanel === "menu" && (
-        <div className="tt-menu" style={{ right: 28, bottom: 92 }} role="menu">
+        <div ref={menuRef} className="tt-menu" style={menuAt ?? { right: 28, bottom: 92 }} role="menu">
           {menu.map((m) => (
             <button
               key={m.text}

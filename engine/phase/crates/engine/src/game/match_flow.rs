@@ -717,9 +717,19 @@ fn restart_between_games_with_starting_player(
     }
     // Standing preferences belong to the match's actors; interruption latches
     // and pending pass cycles belong only to the replaced game. Phase stops are
-    // actor-keyed and carry over with the mode.
+    // actor-keyed and carry over with the mode, except a one-turn stop: it
+    // names a turn of the replaced game, and the new game counts its turns
+    // from 1 again.
     next_state.priority_passing_modes = std::mem::take(&mut state.priority_passing_modes);
     next_state.phase_stops = std::mem::take(&mut state.phase_stops);
+    for stops in next_state.phase_stops.values_mut() {
+        stops.retain(|stop| {
+            !matches!(
+                stop.scope,
+                crate::types::phase::PhaseStopScope::OnlyTurn { .. }
+            )
+        });
+    }
     let start = super::engine::start_game_with_starting_player(&mut next_state, starting_player);
     events.extend(start.events);
 
@@ -2229,7 +2239,7 @@ mod tests {
 
     /// The match's actors keep their standing preferences into the next game
     /// (CR 723.5: a preference belongs to the actor). The interruption latch
-    /// belongs to the replaced game and is not carried.
+    /// and one-turn stops belong to the replaced game and are not carried.
     #[test]
     fn between_games_rebuild_keeps_modes_and_stops_but_not_the_latch() {
         use crate::types::game_state::PriorityPassingMode;
@@ -2246,7 +2256,13 @@ mod tests {
         state
             .priority_passing_modes
             .insert(PlayerId(1), PriorityPassingMode::FullControl);
-        state.phase_stops.insert(PlayerId(1), stops.clone());
+        // A one-turn stop names a turn of game one; game two counts from 1 again.
+        let mut with_one_turn = stops.clone();
+        with_one_turn.push(PhaseStop {
+            phase: Phase::Upkeep,
+            scope: PhaseStopScope::OnlyTurn { turn_number: 3 },
+        });
+        state.phase_stops.insert(PlayerId(1), with_one_turn);
         state.priority_passing_interrupted.insert(PlayerId(0));
 
         submit_supplementary_match_sideboards(&mut state, 2, 40);

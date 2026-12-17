@@ -106,7 +106,9 @@ export function buildObjectMarks(gameState: GameState | null | undefined): Map<O
     // printed card; a face-down permanent says nothing (CR 708.2).
     if (!obj.face_down) {
       if (obj.is_token && obj.display_source !== "Token") add(id, "Token", `Token copy of ${obj.name}.`);
-      else if (!obj.is_token && copied.has(id)) add(id, "Copy", `A copy: it has ${obj.name}'s copiable values.`);
+      // The copy shows the copied card's printing (printed_ref); its name can
+      // differ when the copy keeps its own (Superior Spider-Man).
+      else if (!obj.is_token && copied.has(id)) add(id, "Copy", `A copy of ${obj.printed_ref?.face_name ?? obj.name}.`);
     }
     if (obj.prepared && !obj.face_down) {
       const spell = preparedCopies.get(id);

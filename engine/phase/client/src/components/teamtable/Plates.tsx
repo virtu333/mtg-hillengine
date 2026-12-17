@@ -19,6 +19,7 @@ import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { useTableStore } from "./tableStore.ts";
+import { useOpeningHidesOthers, useShownCounts } from "./openingConceal.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
 export type ZoneName = "graveyard" | "exile" | "library";
@@ -30,10 +31,12 @@ interface PlateProps {
   top: number;
   near: boolean;
   hasPriority: boolean;
+  /** It is this player's turn: a dot before the name, in the turn's colour. */
+  turn?: boolean;
 }
 
 /** Life total, name and one line under it. The life circle is the player's target. */
-export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProps) {
+export function Plate({ playerId, name, sub, top, near, hasPriority, turn = false }: PlateProps) {
   const life = useGameStore((s) => s.gameState?.players[playerId]?.life);
   const poison = useGameStore((s) => s.gameState?.players[playerId]?.poison_counters ?? 0);
   const energy = useGameStore((s) => s.gameState?.players[playerId]?.energy ?? 0);
@@ -83,7 +86,10 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
         {life}
       </button>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span className="tt-name">{name}</span>
+        <span className="tt-name">
+          {turn && <i className="tt-turn-dot" data-turn={near ? "mine" : "theirs"} title={`${name}'s turn`} />}
+          {name}
+        </span>
         <span className="tt-sub">
           {[sub, ...counters].filter(Boolean).join(" · ")}
         </span>
@@ -203,7 +209,9 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
   const canAct = useCanActForWaitingState();
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
-  const library = gameState?.players[playerId]?.library.length ?? 0;
+  const library = useShownCounts(playerId).library;
+  // The library viewer would show the real count during the opening (openingConceal.ts).
+  const openingHidden = useOpeningHidesOthers();
   const objects = gameState?.objects;
   const gy = gameState?.players[playerId]?.graveyard ?? NO_OBJECTS;
   const ex = useMemo(
@@ -242,7 +250,7 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
             ? `${whose} library, ${library} cards, ${topObj.name} on top${knownTop?.shared ? "" : ", only you see it"}`
             : `${whose} library, ${library} cards`
         }
-        onClick={(e) => onView("library", playerId, e.currentTarget)}
+        onClick={(e) => { if (!(openingHidden && playerId !== viewer)) onView("library", playerId, e.currentTarget); }}
         onMouseEnter={topObj ? () => peek(topObj.id, [topNote]) : undefined}
         onMouseLeave={topObj ? () => unpeek(topObj.id) : undefined}
       >

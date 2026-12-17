@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "PhaseStopScope gains OnlyTurn { turn_number }; an older peer cannot decode SetPhaseStops or a state holding one"
+}

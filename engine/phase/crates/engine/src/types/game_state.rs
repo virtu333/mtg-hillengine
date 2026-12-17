@@ -46234,6 +46234,7 @@ impl GameState {
                         PhaseStopScope::OpponentsTurns => {
                             crate::game::players::is_opponents_turn(self, owner)
                         }
+                        PhaseStopScope::OnlyTurn { turn_number } => self.turn_number == turn_number,
                     }
             })
         })
