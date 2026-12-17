@@ -624,10 +624,16 @@ describe("mulligan note saves", () => {
       ["the bottom cards", () => table(second, decide(1, "BottomCards"))],
       ["the wait for the opponent", () => table(second.filter(([id]) => id !== 17), opponentStillDeciding)],
     ];
+    // The same box all the way: its text, and the focus of a player typing in it, survive
+    // screens the opponent's choices change (the wait gives way with no click of theirs).
+    box().focus();
+    const theBox = box();
     for (const [, show] of screens) {
       show();
       rerender(<OpeningPrompt {...props} />);
       await settle();
+      expect(box()).toBe(theBox);
+      expect(document.activeElement).toBe(theBox);
       expect(box()).toHaveValue("Two lands, no plays.");
       expect(box()).not.toHaveAttribute("readonly");
     }
@@ -642,10 +648,13 @@ describe("mulligan note saves", () => {
 
   it("starts each game's openings with the box closed", async () => {
     await open();
+    await type("Game one note.");
+    cleanup();
     table(first, decide(0), 2);
     render(<OpeningPrompt opponent={1} opponentName="Ana" hold={false} />);
     await settle();
-    expect(screen.getAllByRole("button", { name: "Add mulligan notes" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Add mulligan notes" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Mulligan notes" })).toBeNull();
   });
 
   it("shows each seven thrown back above the kept hand after the game", async () => {
@@ -658,5 +667,45 @@ describe("mulligan note saves", () => {
     for (const [, n] of first) expect(thrown).toHaveTextContent(n);
     expect(screen.getByLabelText("Kept hand")).toHaveTextContent("Swiftspear");
     expect(screen.getByTitle("Negate (bottom)")).toBeInTheDocument();
+  });
+
+  // Fresh review 2026-12-17: the opponent's keep ended the opening mid-word, the box went away
+  // and the rest of the typing reached the table's shortcuts (Space passes priority).
+  it("keeps the box while the player types after the opening ends, until they leave it", async () => {
+    const props = { opponent: 1, opponentName: "Ana", hold: false };
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add mulligan notes" }));
+    await settle();
+    table(first, opponentStillDeciding);
+    rerender(<OpeningPrompt {...props} />);
+    await settle();
+    box().focus();
+    fireEvent.focus(box());
+    fireEvent.change(box(), { target: { value: "Kept, Ana is" } });
+    // Ana keeps: play begins.
+    table(first, { type: "Priority", data: { player: 0 } } as WaitingFor);
+    rerender(<OpeningPrompt {...props} />);
+    await settle();
+    expect(document.activeElement).toBe(box());
+    fireEvent.change(box(), { target: { value: "Kept, Ana is still choosing." } });
+    // Leaving the box ends it; what was typed goes.
+    fireEvent.blur(box());
+    await settle(1000);
+    expect(screen.queryByRole("textbox", { name: "Mulligan notes" })).toBeNull();
+    expect(puts.map((p) => p.body.note).at(-1)).toBe("Kept, Ana is still choosing.");
+  });
+
+  it("does not keep a box nobody is typing in once the opening ends", async () => {
+    const props = { opponent: 1, opponentName: "Ana", hold: false };
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add mulligan notes" }));
+    await settle();
+    fireEvent.blur(box());
+    table(first, { type: "Priority", data: { player: 0 } } as WaitingFor);
+    rerender(<OpeningPrompt {...props} />);
+    await settle();
+    expect(screen.queryByRole("textbox", { name: "Mulligan notes" })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useGameStore } from "../../stores/gameStore.ts";
 import { NameCard } from "./read/NameCard.tsx";
@@ -27,7 +27,7 @@ const READ_TEXT: Record<ReadState, string> = {
  * opponent): a quiet way to write down why, while the decision is fresh. One note per game,
  * the same box on each screen; it goes with the hand to the deck's Hands tab in the workspace.
  */
-export function MulliganNoteField() {
+export function MulliganNoteField({ onTyping }: { onTyping?: (typing: boolean) => void }) {
   const key = useOpeningKey();
   const game = useGameStore((s) => s.gameState?.game_number ?? 1);
   const id = `${key}#${game}`;
@@ -50,12 +50,19 @@ export function MulliganNoteField() {
       </button>
     );
   }
-  return <NoteBox matchKey={key} game={game} autoFocus={clicked === id} />;
+  return <NoteBox key={id} matchKey={key} game={game} autoFocus={clicked === id} onTyping={onTyping} />;
 }
 
 
-function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game: number; autoFocus?: boolean }) {
+function NoteBox({ matchKey, game, autoFocus = false, onTyping }: {
+  matchKey: string;
+  game: number;
+  autoFocus?: boolean;
+  onTyping?: (typing: boolean) => void;
+}) {
   const { note, write, status, readOk, readState } = useMulliganNote(matchKey, game);
+  // A box that goes away can't be typing in any more.
+  useEffect(() => () => onTyping?.(false), [onTyping]);
   return (
     <div className="tt-notes tt-mull-box">
       <label>
@@ -69,6 +76,11 @@ function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game
           readOnly={!readOk}
           placeholder={readOk ? "Why you'd keep or mulligan this" : READ_TEXT[readState]}
           onChange={(e) => write(e.target.value)}
+          onFocus={() => onTyping?.(true)}
+          onBlur={() => onTyping?.(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") e.currentTarget.blur();
+          }}
         />
       </label>
       <span className={`tt-notes-status${bad(status) ? " bad" : ""}`} aria-live="polite">{statusText(status)}</span>
@@ -102,7 +114,7 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
         <span>Your opening hand{summary && ` · ${summary}`}</span>
       </div>
       {thrownBack.map((seven, n) => (
-        <div key={`m${n}`} className="tt-mull-seven" aria-label={`Mulligan ${n + 1}`}>
+        <div key={`m${n}`} className="tt-mull-seven" aria-label={`Mulligan ${row.mulligans + n + 1}`}>
           <span className="tt-mull-step">Mulliganed</span>
           <div className="tt-mull-cards">
             {seven.map((name, i) => (

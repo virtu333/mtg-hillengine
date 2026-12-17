@@ -1102,3 +1102,9 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-mull-seven { display: flex; flex-direction: column; gap: 6px; }
 .tt-mull-seven .tt-mull-card { width: 44px; height: 61px; }
 .tt-mull-step { font-size: 12px; color: var(--tt-text-3, var(--tt-text-2)); }
+/* The mulligan screens share one backdrop with the note box under the prompt */
+.tt-opening { flex-direction: column; gap: 22px; }
+/* The note box outlasting the opening while the player types in it */
+.tt-opening-linger { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 34; background: var(--tt-panel); border: 1px solid var(--tt-line); border-radius: 12px; padding: 12px 14px; }
+/* Game over with several mulligans listed: the panel scrolls rather than running off screen */
+.tt-over { max-height: calc(100% - 32px); overflow-y: auto; }
