@@ -141,30 +141,33 @@ function FloatingMana({ playerId }: { playerId: PlayerId }) {
         const chosen = g.pipIds.filter((id) => pinned.includes(id));
         const free = g.pipIds.filter((id) => !pinned.includes(id));
         const symbol = `{${SHARD[g.color]}}`;
+        const name = g.snow ? `snow ${symbol}` : symbol;
+        const cls = `tt-pool-g tt-pool-pick${g.special ? " special" : ""}`;
+        // Spend always comes first and stays put (disabled once all of it is
+        // chosen), so a second click on the same spot never takes a pick back.
         return (
           <span key={i} style={{ display: "inline-flex", gap: 4 }}>
+            <button
+              type="button"
+              className={cls}
+              title={tip}
+              aria-label={`Spend ${name}`}
+              disabled={free.length === 0}
+              onClick={() => free.length > 0 && void dispatchAction({ type: "SpendPoolMana", data: { pip_id: free[0] } })}
+            >
+              <ManaSymbol shard={SHARD[g.color]} size="sm" />
+              {free.length > 1 && <b>{free.length}</b>}
+            </button>
             {chosen.length > 0 && (
               <button
                 type="button"
-                className={`tt-pool-g tt-pool-pick on${g.special ? " special" : ""}`}
+                className={`${cls} on`}
                 title={tip}
-                aria-label={`Keep ${symbol}`}
+                aria-label={`Keep ${name}`}
                 onClick={() => void dispatchAction({ type: "UnspendPoolMana", data: { pip_id: chosen[chosen.length - 1] } })}
               >
                 <ManaSymbol shard={SHARD[g.color]} size="sm" />
                 {chosen.length > 1 && <b>{chosen.length}</b>}
-              </button>
-            )}
-            {free.length > 0 && (
-              <button
-                type="button"
-                className={`tt-pool-g tt-pool-pick${g.special ? " special" : ""}`}
-                title={tip}
-                aria-label={`Spend ${symbol}`}
-                onClick={() => void dispatchAction({ type: "SpendPoolMana", data: { pip_id: free[0] } })}
-              >
-                <ManaSymbol shard={SHARD[g.color]} size="sm" />
-                {free.length > 1 && <b>{free.length}</b>}
               </button>
             )}
           </span>

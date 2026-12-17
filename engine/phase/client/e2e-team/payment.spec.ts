@@ -190,7 +190,14 @@ test.describe("paying for a spell by hand", () => {
         await expect(page.getByRole("button", { name: "Spend {B}" })).toBeVisible();
 
         // The player moves one onto the spell, then Pays.
-        await page.getByRole("button", { name: `Spend {${pick}}` }).click();
+        const spend = page.getByRole("button", { name: `Spend {${pick}}` });
+        const box = (await spend.boundingBox())!;
+        await spend.click();
+        await expect(page.getByRole("button", { name: `Keep {${pick}}` })).toBeVisible();
+        // A second press on the same spot (a double-click, an impatient player)
+        // must not take the pick back.
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(500);
         await expect(page.getByRole("button", { name: `Keep {${pick}}` })).toBeVisible();
         await pressPay(page);
         await host.until("Bonesplitter on the stack", () => host.objectsNamed("Bonesplitter", "Stack").length === 1);
