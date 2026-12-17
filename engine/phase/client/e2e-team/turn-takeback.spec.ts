@@ -471,11 +471,19 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
   });
   // V0.9 review: an approved takeback left the approver's held pass going,
   // so it passed his windows on the restored board.
-  test("Ben's held pass ends when he approves Ana's takeback, and his next window waits for him", async ({ browser }) => {
+  test("Ana's takeback, approved, ends Ben's held pass, and his next window waits for him", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
       const page = guest.page;
+      // A stop in Ana's main phase: without the held pass, Ben stops there.
+      // A held pass passes saved stops, so only its end keeps him there.
+      await page.getByRole("button", { name: "Stops" }).click();
+      const stops = page.getByRole("dialog", { name: "Stops" });
+      const theirMain = stops.locator('[data-stop-row="1"][data-stop-col="2"]');
+      await theirMain.click();
+      await expect(theirMain).toHaveAttribute("aria-pressed", "true");
+      await stops.getByRole("button", { name: "Done" }).click();
       await create(t, "Swamp", host.player, "Hand");
       await waitingOnAna(t);
       const land = host.legal.find((a) => a.type === "PlayLand");
