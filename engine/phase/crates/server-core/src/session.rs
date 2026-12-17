@@ -14377,6 +14377,395 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
 
+    /// A real card put straight onto the battlefield, as if it entered last
+    /// turn (the way `GameScenarioDbExt::add_real_card` places one).
+    fn put_onto_battlefield(
+        state: &mut GameState,
+        db: &CardDatabase,
+        owner: PlayerId,
+        name: &str,
+    ) -> engine::types::identifiers::ObjectId {
+        use engine::game::zones::{add_to_zone, remove_from_zone};
+        let face = db.get_face_by_name(name).unwrap();
+        let id = engine::game::deck_loading::create_object_from_card_face(state, face, owner);
+        remove_from_zone(state, id, Zone::Library, owner);
+        add_to_zone(state, id, Zone::Battlefield, owner);
+        let entered = state.turn_number.saturating_sub(1);
+        let timestamp = state.next_timestamp();
+        let object = state.objects.get_mut(&id).unwrap();
+        object.zone = Zone::Battlefield;
+        object.timestamp = timestamp;
+        object.entered_battlefield_turn = Some(entered);
+        object.summoning_sick = false;
+        // CR 306.5b: a planeswalker enters with its printed loyalty in counters.
+        if let Some(loyalty) = object.loyalty {
+            object
+                .counters
+                .insert(engine::types::counter::CounterType::Loyalty, loyalty);
+        }
+        engine::game::trigger_index::reindex_object_triggers(state, id);
+        id
+    }
+
+    /// A recorded combat with known declarations: one creature attacks a
+    /// planeswalker and a creature with menace attacks the player, then the
+    /// defender blocks the menace creature with two creatures. The review
+    /// keys must name exactly those pairs, and the block choices must say a
+    /// lone blocker on the menace creature isn't a legal declaration
+    /// (CR 509.1b + CR 702.111b).
+    #[test]
+    fn review_keys_name_the_logged_attack_targets_and_menace_blocks() {
+        use crate::decision_log::DecisionLog;
+        use crate::review::{index_log, review_position, ReviewChoices};
+        use engine::game::combat::AttackTarget;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let data = crate::starter_decks::DeckData {
+            main_deck: std::iter::repeat_n("Mountain".to_string(), 40).collect(),
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        let code = seat_room_in(&mut mgr, &db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.start_game(&db).unwrap();
+        let tokens = session.player_tokens.clone();
+        let act = |session: &mut GameSession, action: GameAction| {
+            let actor = acting_players(&session.state)[0];
+            session
+                .handle_action(&tokens[usize::from(actor.0)], action)
+                .unwrap();
+        };
+        // Through the mulligans to the first main phase.
+        for _ in 0..50 {
+            let state = &session.state;
+            if state.phase == Phase::PreCombatMain
+                && matches!(state.waiting_for, WaitingFor::Priority { player } if player == state.active_player)
+            {
+                break;
+            }
+            let actor = acting_players(state)[0];
+            let (legal, _, _) = legal_actions_for_viewer(state, actor);
+            let pick = legal
+                .iter()
+                .find(|a| matches!(a, GameAction::PassPriority))
+                .or_else(|| legal.iter().find(|a| !a.variant_name().contains("Concede")))
+                .unwrap()
+                .clone();
+            act(&mut session, pick);
+        }
+        let attacker_seat = session.state.active_player;
+        let defender_seat = PlayerId(1 - attacker_seat.0);
+        let state = &mut session.state;
+        let bears = put_onto_battlefield(state, &db, attacker_seat, "Grizzly Bears");
+        let gollum = put_onto_battlefield(state, &db, attacker_seat, "Gollum, Silent Slinker");
+        let teferi = put_onto_battlefield(state, &db, defender_seat, "Teferi, Hero of Dominaria");
+        let elves = put_onto_battlefield(state, &db, defender_seat, "Llanowar Elves");
+        let goblin = put_onto_battlefield(state, &db, defender_seat, "Raging Goblin");
+        // The board changed outside an action: the log takes a snapshot.
+        state.state_revision += 1;
+
+        while !matches!(
+            session.state.waiting_for,
+            WaitingFor::DeclareAttackers { .. }
+        ) {
+            act(&mut session, GameAction::PassPriority);
+        }
+        act(
+            &mut session,
+            GameAction::DeclareAttackers {
+                attacks: vec![
+                    (bears, AttackTarget::Planeswalker(teferi)),
+                    (gollum, AttackTarget::Player(defender_seat)),
+                ],
+                bands: vec![],
+            },
+        );
+        while !matches!(
+            session.state.waiting_for,
+            WaitingFor::DeclareBlockers { .. }
+        ) {
+            act(&mut session, GameAction::PassPriority);
+        }
+        act(
+            &mut session,
+            GameAction::DeclareBlockers {
+                assignments: vec![(elves, gollum), (goblin, gollum)],
+            },
+        );
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-C",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .unwrap();
+        let text = std::fs::read_to_string(path).unwrap();
+        let index = index_log(&text, &db).unwrap();
+        let entry = |kind: &str| {
+            index
+                .decisions
+                .iter()
+                .find(|d| d.prompt.as_deref() == Some(kind))
+                .unwrap_or_else(|| panic!("no {kind} in the log"))
+        };
+        let position = |kind: &str| {
+            let e = entry(kind);
+            review_position(&text, &db, e.ordinal, Some(e.line)).unwrap()
+        };
+        let ref_of = |side: &crate::review::SideView, name: &str| {
+            side.battlefield
+                .iter()
+                .find(|p| p.name.as_deref() == Some(name))
+                .unwrap_or_else(|| panic!("{name} not on the board"))
+                .r
+                .clone()
+        };
+
+        let attack = position("DeclareAttackers");
+        let board = &attack.prompt.board;
+        let (b, g) = (
+            ref_of(&board.you, "Grizzly Bears"),
+            ref_of(&board.you, "Gollum, Silent Slinker"),
+        );
+        let t = ref_of(&board.opponent, "Teferi, Hero of Dominaria");
+        let Some(ReviewChoices::Attack {
+            attackers,
+            declarations,
+        }) = &attack.prompt.choices
+        else {
+            panic!("no attack choices: {:?}", attack.prompt.choices);
+        };
+        let bears_option = attackers.iter().find(|a| a.r == b).unwrap();
+        assert!(bears_option.targets.contains(&t), "{bears_option:?}");
+        assert!(bears_option.targets.iter().any(|t| t == "opponent"));
+        let played = format!("attack:{b}>{t},{g}>opponent");
+        assert_eq!(attack.reveal.play.as_deref(), Some(played.as_str()));
+        // Nothing here limits attacks as a whole.
+        assert_eq!(declarations, &None);
+
+        let block = position("DeclareBlockers");
+        let board = &block.prompt.board;
+        let (e, gb) = (
+            ref_of(&board.you, "Llanowar Elves"),
+            ref_of(&board.you, "Raging Goblin"),
+        );
+        let (g, b) = (
+            ref_of(&board.opponent, "Gollum, Silent Slinker"),
+            ref_of(&board.opponent, "Grizzly Bears"),
+        );
+        let Some(ReviewChoices::Block {
+            blockers,
+            declarations,
+        }) = &block.prompt.choices
+        else {
+            panic!("no block choices: {:?}", block.prompt.choices);
+        };
+        // Each blocker may block either attacker on its own...
+        for r in [&e, &gb] {
+            let option = blockers.iter().find(|o| &o.r == r).unwrap();
+            assert!(
+                option.attackers.contains(&g) && option.attackers.contains(&b),
+                "{option:?}"
+            );
+        }
+        let played = format!("block:{e}>{g},{gb}>{g}");
+        assert_eq!(block.reveal.play.as_deref(), Some(played.as_str()));
+        // ...but not alone on the creature with menace.
+        let legal = declarations.as_ref().expect("menace limits the blocks");
+        assert!(legal.contains(&played), "{legal:?}");
+        for allowed in [
+            "block:".to_string(),
+            format!("block:{e}>{b}"),
+            format!("block:{e}>{b},{gb}>{b}"),
+        ] {
+            assert!(legal.contains(&allowed), "{allowed} missing from {legal:?}");
+        }
+        for illegal in [
+            format!("block:{e}>{g}"),
+            format!("block:{gb}>{g}"),
+            format!("block:{e}>{g},{gb}>{b}"),
+        ] {
+            assert!(!legal.contains(&illegal), "{illegal} listed as legal");
+        }
+    }
+
+    /// Review choices across a whole recorded game: every priority, attack
+    /// and block decision offers the plays the seat had, the play made is one
+    /// of them, and no choice names a card the seat could not see.
+    #[test]
+    fn review_choices_hold_the_play_made_and_only_what_the_seat_saw() {
+        use crate::review::{index_log, review_position, ReviewChoices};
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let text = recorded_game_for_review(&db, 120);
+        let index = index_log(&text, &db).unwrap();
+        let (mut plays, mut attacks, mut blocks, mut matched) = (0, 0, 0, 0);
+        // Each position is a full replay, so take a sample spread over the game: the first
+        // attack and block declarations, and every fortieth priority decision.
+        let of_kind = |kind: &'static str| {
+            index
+                .decisions
+                .iter()
+                .filter(move |d| d.prompt.as_deref() == Some(kind))
+        };
+        let picked: Vec<_> = of_kind("DeclareAttackers")
+            .take(4)
+            .chain(of_kind("DeclareBlockers").take(4))
+            .chain(
+                index
+                    .decisions
+                    .iter()
+                    .filter(|d| d.prompt.as_deref() == Some("Priority"))
+                    .step_by(40),
+            )
+            .collect();
+        for entry in picked {
+            let Ok(position) = review_position(&text, &db, entry.ordinal, Some(entry.line)) else {
+                continue;
+            };
+            let board = &position.prompt.board;
+            let seen: Vec<&str> = [
+                &board.you.hand,
+                &board.you.graveyard,
+                &board.you.exile,
+                &board.opponent.graveyard,
+                &board.opponent.exile,
+            ]
+            .into_iter()
+            .flatten()
+            .filter_map(|c| c.name.as_deref())
+            .chain(
+                board
+                    .you
+                    .battlefield
+                    .iter()
+                    .chain(&board.opponent.battlefield)
+                    .filter_map(|p| p.name.as_deref()),
+            )
+            .collect();
+            let refs: Vec<&str> = board
+                .you
+                .battlefield
+                .iter()
+                .chain(&board.opponent.battlefield)
+                .map(|p| p.r.as_str())
+                .collect();
+            let logged = serde_json::from_str::<serde_json::Value>(
+                text.lines().nth(entry.line - 1).unwrap(),
+            )
+            .unwrap()["action"]
+                .clone();
+            let kind = logged["type"].as_str().unwrap().to_string();
+            // How many attack or block pairs the logged action declared.
+            let logged_pairs = |field: &str| logged["data"][field].as_array().map_or(0, Vec::len);
+            match &position.prompt.choices {
+                None => assert!(position.reveal.play.is_none()),
+                Some(ReviewChoices::Plays { plays: options }) => {
+                    plays += 1;
+                    let keys: Vec<&str> = options.iter().map(|p| p.key.as_str()).collect();
+                    let mut unique = keys.clone();
+                    unique.sort();
+                    unique.dedup();
+                    assert_eq!(unique.len(), keys.len(), "{keys:?}");
+                    for option in options {
+                        if let Some((_, name)) = option.label.split_once(' ') {
+                            let name = name.split(" (ability").next().unwrap();
+                            assert!(
+                                option.key == "pass" || seen.contains(&name),
+                                "{} names a card the seat never saw",
+                                option.label
+                            );
+                        }
+                    }
+                    match &position.reveal.play {
+                        Some(play) => {
+                            assert!(keys.contains(&play.as_str()), "{play} not in {keys:?}");
+                            matched += 1;
+                        }
+                        // Only a kind the choices leave out goes unmatched.
+                        None => assert!(
+                            !["PassPriority", "CastSpell", "PlayLand", "ActivateAbility"]
+                                .contains(&kind.as_str()),
+                            "a {kind} had no key"
+                        ),
+                    }
+                }
+                Some(ReviewChoices::Attack {
+                    attackers,
+                    declarations,
+                }) => {
+                    attacks += 1;
+                    assert!(attackers.iter().all(|a| refs.contains(&a.r.as_str())));
+                    assert!(attackers.iter().all(|a| a
+                        .targets
+                        .iter()
+                        .all(|t| t == "opponent" || refs.contains(&t.as_str()))));
+                    let play = position.reveal.play.as_deref().expect("attack keyed");
+                    let pairs = play.split_once(':').unwrap().1;
+                    assert_eq!(
+                        pairs.split(',').filter(|p| !p.is_empty()).count(),
+                        logged_pairs("attacks"),
+                        "{play} vs {logged}"
+                    );
+                    if let Some(legal) = declarations {
+                        assert!(legal.iter().any(|d| d == play), "{play} not in {legal:?}");
+                    }
+                    for pair in play
+                        .strip_prefix("attack:")
+                        .unwrap()
+                        .split(',')
+                        .filter(|p| !p.is_empty())
+                    {
+                        let (r, t) = pair.split_once('>').unwrap();
+                        assert!(attackers
+                            .iter()
+                            .any(|a| a.r == r && a.targets.iter().any(|x| x == t)));
+                    }
+                    matched += 1;
+                }
+                Some(ReviewChoices::Block {
+                    blockers,
+                    declarations,
+                }) => {
+                    blocks += 1;
+                    let play = position.reveal.play.as_deref().expect("block keyed");
+                    let pairs = play.split_once(':').unwrap().1;
+                    assert_eq!(
+                        pairs.split(',').filter(|p| !p.is_empty()).count(),
+                        logged_pairs("assignments"),
+                        "{play} vs {logged}"
+                    );
+                    if let Some(legal) = declarations {
+                        assert!(legal.iter().any(|d| d == play), "{play} not in {legal:?}");
+                    }
+                    for pair in play
+                        .strip_prefix("block:")
+                        .unwrap()
+                        .split(',')
+                        .filter(|p| !p.is_empty())
+                    {
+                        let (b, a) = pair.split_once('>').unwrap();
+                        assert!(blockers
+                            .iter()
+                            .any(|o| o.r == b && o.attackers.iter().any(|x| x == a)));
+                    }
+                    matched += 1;
+                }
+            }
+        }
+        assert!(plays > 3, "priority decisions: {plays}");
+        assert!(
+            attacks > 0 && blocks > 0,
+            "attacks {attacks}, blocks {blocks}"
+        );
+        assert!(matched > 8, "plays matched: {matched}");
+    }
+
     /// Blind review end to end: every recorded decision is indexed by its
     /// place in the file, a position shows only its seat's information, and a
     /// replay failure makes positions unavailable only until the next snapshot.
@@ -14899,23 +15288,6 @@ mod tests {
         use crate::review::{index_log, review_position};
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let full = recorded_game_for_review(&db, 30);
-        let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
-        let snap_at = lines
-            .iter()
-            .enumerate()
-            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
-            .nth(1)
-            .map(|(i, _)| i)
-            .expect("a mid-game snapshot");
-        // Review works on any prefix of a log; keep a stretch of play after the
-        // snapshot, short enough that some card stays in hand throughout.
-        lines.truncate(snap_at + 41);
-        let text = lines.join("\n");
-        let later_actions = lines[snap_at + 1..].join("\n");
-        let snap: serde_json::Value = serde_json::from_str(&lines[snap_at]).unwrap();
-        let mut state = restore_snapshot(snap["state"].clone(), &db).unwrap();
-
         // A card in seat 1's hand that no later recorded action touches, swapped
         // with a differently named card from the bottom of their library; then
         // the two cards below it trade places.
@@ -14933,24 +15305,48 @@ mod tests {
                 _ => {}
             }
         }
-        let mut touched = std::collections::HashSet::new();
-        for line in later_actions.lines() {
-            let entry: serde_json::Value = serde_json::from_str(line).unwrap();
-            if entry["t"] == "act" {
-                numbers(&entry["action"], &mut touched);
-            }
-        }
-        let untouched = |id: ObjectId| !touched.contains(&id.0);
-        let hand = state.players[p1].hand.clone();
+        // The recorded game's shuffle is unseeded, so about one game in thirty
+        // has seat 1 touch every card in hand during the kept stretch. Record
+        // another game then; every game found is tested in full.
+        let (mut lines, snap_at, snap, mut state, hand_pos, hid) = (0..10)
+            .find_map(|_| {
+                let full = recorded_game_for_review(&db, 30);
+                let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
+                let snap_at = lines
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+                    .nth(1)
+                    .map(|(i, _)| i)
+                    .expect("a mid-game snapshot");
+                // Review works on any prefix of a log; keep a stretch of play
+                // after the snapshot, short enough that some card usually stays
+                // in hand throughout.
+                lines.truncate(snap_at + 41);
+                let snap: serde_json::Value = serde_json::from_str(&lines[snap_at]).unwrap();
+                let state = restore_snapshot(snap["state"].clone(), &db).unwrap();
+                let mut touched = std::collections::HashSet::new();
+                for line in &lines[snap_at + 1..] {
+                    let entry: serde_json::Value = serde_json::from_str(line).unwrap();
+                    if entry["t"] == "act" {
+                        numbers(&entry["action"], &mut touched);
+                    }
+                }
+                let library = &state.players[p1].library;
+                assert!(library.len() > 10 && !state.players[p1].hand.is_empty());
+                let bottom = name(&state, library[library.len() - 1]);
+                let (hand_pos, hid) = state.players[p1]
+                    .hand
+                    .iter()
+                    .enumerate()
+                    .find(|(_, id)| !touched.contains(&id.0) && name(&state, **id) != bottom)
+                    .map(|(i, id)| (i, *id))?;
+                Some((lines, snap_at, snap, state, hand_pos, hid))
+            })
+            .expect("a game where seat 1 keeps an untouched card in hand");
+        let text = lines.join("\n");
         let library = state.players[p1].library.clone();
         let n = library.len();
-        assert!(n > 10 && !hand.is_empty());
-        let (hand_pos, hid) = hand
-            .iter()
-            .enumerate()
-            .find(|(_, id)| untouched(**id) && name(&state, **id) != name(&state, library[n - 1]))
-            .map(|(i, id)| (i, *id))
-            .expect("an untouched hand card");
         let lid = library[n - 1];
         state.players[p1].hand.set(hand_pos, lid);
         state.players[p1].library.set(n - 1, hid);

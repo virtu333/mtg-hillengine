@@ -8,7 +8,7 @@ import type {
   PhyrexianShard,
   ShardChoice,
 } from "../../adapter/types.ts";
-import { isTeamTableEnabled, subscribeTeamTable } from "../../config/teamTable.ts";
+import { isTeamTableEnabled, subscribeTeamTable, tableOwnsPrompt } from "../../config/teamTable.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import {
@@ -340,6 +340,9 @@ export function ManaPaymentUI() {
   // decisions for the caster alone; opponents see the mid-cast state via the
   // stack display, not an interactive panel.
   if (!isAnyPayment || !player || !canAct) return null;
+  // mtg-hillengine fork: the team table pays plain mana costs from its own bar
+  // beside the main button (teamtable/PayBar.tsx).
+  if (onTeamTable && tableOwnsPrompt(waitingFor)) return null;
 
   // CR 605.3a + CR 117.1d: an automatic mana ability's payment window is paid
   // only by board taps, so it shows the prompt and the cancel that withdraws the

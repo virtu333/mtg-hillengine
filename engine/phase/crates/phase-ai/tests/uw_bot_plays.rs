@@ -296,3 +296,89 @@ fn get_lost_takes_the_bigger_flier() {
         "no bot cast Get Lost, so this proved nothing"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Jund Sacrifice bot against Dimir Control (Dave's game, 2026-12-16)
+// ---------------------------------------------------------------------------
+
+/// P1 (Jund Sacrifice) on its own turn: The Sackville-Bagginses (2/2) out and
+/// Torch the Tower in hand, against P0's untapped Superior Spider-Man (4/4) at
+/// 13 life.
+fn torch_board(db: &CardDatabase) -> (GameRunner, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    for land in ["Island", "Swamp", "Island", "Swamp"] {
+        scenario.add_real_card(P0, land, Zone::Battlefield, db);
+    }
+    let spider = scenario.add_real_card(P0, "Superior Spider-Man", Zone::Battlefield, db);
+    for land in ["Swamp", "Mountain", "Forest", "Swamp"] {
+        scenario.add_real_card(P1, land, Zone::Battlefield, db);
+    }
+    scenario.add_real_card(P1, "The Sackville-Bagginses", Zone::Battlefield, db);
+    scenario.add_real_card(P1, "Torch the Tower", Zone::Hand, db);
+    for card in [
+        "Magda, the Hoardmaster",
+        "Greedy Freebooter",
+        "Swamp",
+        "Forest",
+    ] {
+        scenario.add_real_card(P1, card, Zone::Library, db);
+    }
+    for _ in 0..5 {
+        scenario.add_real_card(P0, "Island", Zone::Library, db);
+    }
+    let mut runner = scenario.build();
+    give_priority(&mut runner, P1, 9);
+    let state = runner.state_mut();
+    state.players[1].lands_played_this_turn = 1;
+    state.players[0].life = 13;
+    (runner, spider)
+}
+
+fn torch_margin(state: &GameState, config: &AiConfig) -> f64 {
+    let scores = score_candidates(state, P1, config);
+    let score_of = |wanted: &dyn Fn(&GameAction) -> bool| {
+        scores
+            .iter()
+            .find(|(action, _)| wanted(action))
+            .map(|(_, score)| *score)
+    };
+    let pass = score_of(&|action| matches!(action, GameAction::PassPriority)).expect("pass");
+    let torch = score_of(&|action| {
+        matches!(action, GameAction::CastSpell { object_id, .. }
+            if state.objects[object_id].name == "Torch the Tower")
+    })
+    .expect("Torch the Tower is castable");
+    torch - pass
+}
+
+/// Dave's game: the bot cast Torch the Tower (2 damage) at a 4/4 with nothing
+/// to finish it, once before combat and once after attacking with nothing. The
+/// damage wears off at cleanup (CR 514.2), so the card bought nothing. The
+/// lookahead used to add each decision's policy score to its line, so the
+/// Torch line, which has a target to choose, outscored passing for having
+/// that choice.
+#[test]
+fn torch_the_tower_is_not_spent_on_a_creature_it_cannot_kill() {
+    let Some(db) = load_db() else { return };
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+        for config in configs(difficulty) {
+            let (runner, _) = torch_board(&db);
+            let margin = torch_margin(runner.state(), &config);
+            assert!(
+                margin < 0.0,
+                "{difficulty:?}: Torch at a 4/4 before combat (margin {margin})"
+            );
+
+            // After combat with no attack: nothing can add damage this turn.
+            let (mut runner, _) = torch_board(&db);
+            let state = runner.state_mut();
+            state.phase = Phase::EndCombat;
+            let margin = torch_margin(runner.state(), &config);
+            assert!(
+                margin < 0.0,
+                "{difficulty:?}: Torch at a 4/4 after combat (margin {margin})"
+            );
+        }
+    }
+}

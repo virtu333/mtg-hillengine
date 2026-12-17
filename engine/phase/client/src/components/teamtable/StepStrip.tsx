@@ -6,6 +6,8 @@ import { useMotionLevel } from "./motion/prefs.ts";
 import type { MotionLevel } from "./motion/timing.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useTableStore } from "./tableStore.ts";
+import { oneTurnPhases, toggleTurnStop, useTurnStops } from "../../stores/turnStops.ts";
+import { useShallow } from "zustand/react/shallow";
 
 /** The steps a player can stop at, in turn order, with the strip's short names. */
 export const STRIP: ReadonlyArray<{ phase: Phase; label: string }> = [
@@ -81,7 +83,8 @@ export function useWalkingIndex(target: number, turn: number, level: MotionLevel
 }
 
 interface StepStripProps {
-  turnLabel: string;
+  /** Whose turn it is: the lit step is gold on yours, blue on theirs. */
+  myTurn: boolean;
   opponentName: string;
   top: number;
   left: number;
@@ -89,40 +92,61 @@ interface StepStripProps {
 }
 
 /**
- * Turn label, the steps with the current one lit, and Stops. Your stops show
- * as small arrows on both turns at once: gold above a step for your turn,
- * blue below it for the opponent's.
+ * The steps with the current one lit, in the colour of whose turn it is. Your
+ * saved stops show as small arrows on both turns at once: gold above a step
+ * for your turn, blue below it for the opponent's. A click on a step still to
+ * come this turn stops you there this turn only (MTGO's one-turn stop; Dave,
+ * 2026-12-17), ringed until the turn ends; a second click removes it. The
+ * Stops pill beside it edits the saved stops.
  */
-export function StepStrip({ turnLabel, opponentName, top, left, right }: StepStripProps) {
+export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripProps) {
   const phase = useGameStore((s) => s.gameState?.phase);
   const turn = useGameStore((s) => s.gameState?.turn_number ?? 0);
+  const game = useGameStore((s) => s.gameState?.game_number ?? 1);
   const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
-  // CR 702.40a: the engine's table-wide storm count, in plain words, once it can matter.
-  const storm = useGameStore((s) => s.gameState?.derived?.storm_count ?? 0);
   const stops = usePreferencesStore((s) => s.phaseStops);
+  const once = useTurnStops(useShallow((s) => oneTurnPhases({ turn_number: turn, game_number: game }, s)));
+  const session = useGameStore((s) => s.gameSessionGeneration);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const openPanel = useTableStore((s) => s.openPanel);
   const level = useMotionLevel();
-  const cur = useWalkingIndex(stripIndex(phase), turn, level);
+  const now = stripIndex(phase);
+  const cur = useWalkingIndex(now, turn, level);
   return (
     <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
-      <span style={{ fontSize: 12, color: "var(--tt-muted)", whiteSpace: "nowrap" }}>
-        {turnLabel}
-        {storm > 1 ? ` · ${storm} spells cast this turn` : ""}
-      </span>
-      <div className="tt-strip">
+      <div className="tt-strip" data-turn={myTurn ? "mine" : "theirs"} role="group" aria-label="Steps">
         {STRIP.map((s, i) => {
           const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);
           const theirs = stopsOn(stops, s.phase, false);
-          const title = mine && theirs
+          const marked = once.includes(s.phase);
+          // Steps still to come this turn; Cleanup has no priority to stop in.
+          const markable = i > now && s.phase !== "Cleanup";
+          const saved = mine && theirs
             ? "You stop here on both turns"
-            : mine ? "You stop here on your turn" : theirs ? `You stop here on ${opponentName}'s turn` : undefined;
+            : mine ? "You stop here on your turn" : theirs ? `You stop here on ${opponentName}'s turn` : null;
+          const title = [
+            marked ? `You stop here this turn. Click: don't stop here this turn` : markable ? "Click: stop here this turn" : null,
+            saved,
+          ].filter(Boolean).join(". ") || undefined;
           return (
-            <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`} title={title}>
+            <button
+              key={s.phase}
+              type="button"
+              className={`tt-stp${i === cur ? " cur" : ""}${marked ? " once" : ""}`}
+              data-step={s.phase}
+              aria-pressed={markable || marked ? marked : undefined}
+              disabled={!markable && !marked}
+              title={title}
+              onClick={(e) => {
+                // Focus left on a step would let Space click it again.
+                e.currentTarget.blur();
+                toggleTurnStop(s.phase, session, game, turn);
+              }}
+            >
               {s.label}
               {mine && <i className="tt-arw up" />}
               {theirs && <i className="tt-arw dn" />}
-            </span>
+            </button>
           );
         })}
       </div>
@@ -134,6 +158,23 @@ export function StepStrip({ turnLabel, opponentName, top, left, right }: StepStr
       >
         Stops
       </button>
+    </div>
+  );
+}
+
+/**
+ * Whose turn it is, at the left edge beside the step strip: "Your turn 7" with
+ * a gold dot, "Ana's turn 7" with a blue one, and the spells cast this turn
+ * under it once that can matter.
+ */
+export function TurnLine({ label, myTurn, top }: { label: string; myTurn: boolean; top: number }) {
+  // CR 702.40a: the engine's table-wide storm count, in plain words, once it can matter.
+  const storm = useGameStore((s) => s.gameState?.derived?.storm_count ?? 0);
+  if (!label) return null;
+  return (
+    <div className="tt-turnline" style={{ top }}>
+      <span className="tt-turn" data-turn={myTurn ? "mine" : "theirs"}>{label}</span>
+      {storm > 1 && <span className="tt-storm">{storm} spells cast this turn</span>}
     </div>
   );
 }

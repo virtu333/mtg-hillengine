@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { openBrowserSeat, joinFromStart, type BrowserSeat } from "./browser";
-import { ProtocolSeat, type DeckList } from "./seat";
+import { ProtocolSeat, type Assist, type DeckList } from "./seat";
 import type { RunningServer } from "./server";
 import type { FakeWorkspace } from "./workspace";
 import type { Browser } from "@playwright/test";
@@ -103,13 +103,13 @@ export interface Table {
 export async function openTable(
   browser: Browser,
   server: RunningServer,
-  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; workspace?: FakeWorkspace },
+  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; workspace?: FakeWorkspace },
 ): Promise<Table> {
   const code = nextCode();
   const host = await ProtocolSeat.connect(server.url, "Ana");
   let guest: BrowserSeat | undefined;
   try {
-    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match, decklists: opts.decklists });
+    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match, decklists: opts.decklists, assist: opts.assist });
     guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace });
     await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3");
     await host.until("the game to start", () => host.state !== null);
@@ -181,9 +181,9 @@ export async function sandboxGame(
   browser: Browser,
   server: RunningServer,
   guestDeck: DeckList,
-  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; workspace?: FakeWorkspace } = {},
+  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; workspace?: FakeWorkspace } = {},
 ): Promise<Table> {
-  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, decklists: opts.decklists, workspace: opts.workspace });
+  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, decklists: opts.decklists, assist: opts.assist, workspace: opts.workspace });
   try {
     await choosePlayFirst(t, false);
     await keepBoth(t);
@@ -223,6 +223,18 @@ export async function hostCasts(t: Table, objectId: number): Promise<void> {
 /** The table's main button (bottom right), by what it says. */
 export function mainButton(page: Page, text: string): Locator {
   return page.getByRole("button", { name: text, exact: true });
+}
+
+/**
+ * Presses Pay while paying by hand. Pay is the main button, which drops a
+ * press in its first 400 ms (the guard against a double press on "Cast X"
+ * landing on Pay), so a test waits that out the way a player's hand does.
+ */
+export async function pressPay(page: Page): Promise<void> {
+  const pay = mainButton(page, "Pay");
+  await expect(pay).toBeVisible();
+  await page.waitForTimeout(500);
+  await pay.click();
 }
 
 /**

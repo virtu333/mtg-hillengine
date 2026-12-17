@@ -42,6 +42,8 @@ export type GameState = Json & {
 };
 
 export interface DeckList { main: string[]; sideboard?: string[] }
+/** The match's table help (`MatchConfig.assist`); absent means Practice. */
+export type Assist = "Practice" | "Rehearsal" | "Review";
 
 /** The team's Standard rules, as the client's format registry has them, with the sandbox switch. */
 export function standardConfig(sandbox: boolean): Json {
@@ -252,7 +254,7 @@ export class ProtocolSeat {
   }
 
   /** Host a game with a fixed code. A sandbox game lets this seat send debug actions. */
-  async host(deck: DeckList, opts: { code: string; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed" }): Promise<void> {
+  async host(deck: DeckList, opts: { code: string; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist }): Promise<void> {
     this.send({
       type: "CreateGameWithSettings",
       data: {
@@ -262,7 +264,11 @@ export class ProtocolSeat {
         password: null,
         timer_seconds: null,
         player_count: 2,
-        match_config: { match_type: opts.match ?? "Bo1", ...(opts.decklists ? { decklists: opts.decklists } : {}) },
+        match_config: {
+          match_type: opts.match ?? "Bo1",
+          ...(opts.decklists ? { decklists: opts.decklists } : {}),
+          ...(opts.assist ? { assist: opts.assist } : {}),
+        },
         ai_seats: [],
         format_config: standardConfig(opts.sandbox ?? false),
         requested_code: opts.code,

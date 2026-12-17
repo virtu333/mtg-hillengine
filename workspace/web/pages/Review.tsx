@@ -5,8 +5,8 @@ import { fmtDate, go, Modal, useApi, useToast } from '../ui.tsx';
 import { AskedHands, AskedHandView } from '../hands.tsx';
 import type { CardInfo, Question } from '../types.ts';
 import {
-  CONFIDENCE, DEFAULT_QUESTION, OUTCOMES, kindLabel, phaseLabel,
-  type Answer, type Confidence, type HistoryLine, type IndexEntry, type Outcome, type PermanentView, type ReviewPrompt, type ReviewReveal, type SideView, type StackView,
+  CONFIDENCE, DEFAULT_QUESTION, OTHER_PLAY, OUTCOMES, canonicalPlay, kindLabel, pairChoices, phaseLabel, playLabel,
+  type Agreement, type Answer, type Confidence, type HistoryLine, type IndexEntry, type Outcome, type PermanentView, type ReviewChoices, type ReviewPrompt, type ReviewReveal, type SideView, type SpreadRow, type StackView,
 } from '../../shared/review.ts';
 
 interface Summary { id: string; title: string; question: string; createdAt: string; picked: boolean; forMe: boolean; answered: boolean; answerCount: number; resolved?: Outcome }
@@ -20,7 +20,10 @@ interface Detail extends Summary {
   reveal?: Partial<ReviewReveal> & { played: HistoryLine[] };
   answers?: { player: string; first: Answer; latest?: Answer }[];
   resolution?: { outcome: Outcome; note: string; owner?: string; questionId?: string; by?: string; at: string };
-  source?: { matchId?: string; sessionId?: string; seat: number; player?: string };
+  source?: { matchId?: string; sessionId?: string; seat: number; player?: string; picked?: string[] };
+  spread?: SpreadRow[];
+  agreement?: Agreement;
+  splitQuestionId?: string;
 }
 
 export function ReviewPage({ id, sub }: { id?: string; sub?: string }) {
@@ -193,26 +196,29 @@ function ReviewView({ id }: { id: string }) {
       <div className="row">
         <div className="card col" style={{ flex: '1 1 420px', maxWidth: 640 }}>
           <h2>{r.question}</h2>
-          {r.canAnswer && (!r.mine || seen) && <AnswerForm key={r.mine?.revisions.length ?? -1} mine={r.mine} onSubmit={(a) => post('answer', a)} onSkip={r.mine ? undefined : () => post('skip')} />}
+          {r.canAnswer && (!r.mine || seen) && <AnswerForm key={r.mine?.revisions.length ?? -1} prompt={r.prompt} mine={r.mine} onSubmit={(a) => post('answer', a)} onSkip={r.mine ? undefined : () => post('skip')} />}
           {!r.canAnswer && !seen && <div className="muted">Sign in with your own profile to answer.</div>}
           {r.reveal && <Reveal r={r} onRest={() => post('rest')} />}
         </div>
         {seen && (
           <div className="col" style={{ flex: '1 1 320px', maxWidth: 520 }}>
+            {!!r.spread?.length && <Spread rows={r.spread} agreement={r.agreement} splitQuestionId={r.splitQuestionId} />}
             {!!r.answers?.length && (
               <div className="card col">
                 <h2>Answers</h2>
                 {r.answers.map((a) => (
                   <div key={a.player} className="col" style={{ gap: 2 }}>
                     <div><b>{a.player}</b> <span className="muted small">{a.first.confidence}</span></div>
-                    <div>{a.first.line}</div>
+                    {a.first.play && <div>{playLabel(r.prompt, a.first.play)}</div>}
+                    {a.first.line && <div className={a.first.play ? 'small' : undefined}>{a.first.line}</div>}
                     {a.first.why && <div className="muted small">{a.first.why}</div>}
-                    {a.latest && <div className="small">Later: {a.latest.line}</div>}
+                    {a.latest && <div className="small">Later: {a.latest.play ? playLabel(r.prompt, a.latest.play) : a.latest.line}</div>}
                   </div>
                 ))}
               </div>
             )}
             {(r.canResolve || r.resolution) && <Resolve r={r} onSave={(b) => post('resolve', b)} />}
+            {r.source?.picked && <div className="small muted">Picked for: {r.source.picked.join(', ')}</div>}
             {r.source?.sessionId && <a className="small" href={`#/sessions/${r.source.sessionId}`}>Match</a>}
           </div>
         )}
@@ -221,9 +227,13 @@ function ReviewView({ id }: { id: string }) {
   );
 }
 
-function AnswerForm({ mine, onSubmit, onSkip }: { mine?: Detail['mine']; onSubmit: (a: { line: string; why: string; confidence: Confidence }) => void; onSkip?: () => void }) {
+type Draft = { line: string; why: string; confidence: Confidence; play?: string };
+
+function AnswerForm({ prompt, mine, onSubmit, onSkip }: { prompt: ReviewPrompt; mine?: Detail['mine']; onSubmit: (a: Draft) => void; onSkip?: () => void }) {
   const last = mine?.revisions.at(-1) ?? mine?.first;
+  const choices = prompt.choices;
   const [editing, setEditing] = useState(!mine);
+  const [play, setPlay] = useState<string | undefined>(last?.play);
   const [line, setLine] = useState(last?.line ?? '');
   const [why, setWhy] = useState(last?.why ?? '');
   const [confidence, setConfidence] = useState<Confidence | undefined>(last?.confidence);
@@ -231,16 +241,18 @@ function AnswerForm({ mine, onSubmit, onSkip }: { mine?: Detail['mine']; onSubmi
     return (
       <div className="col" style={{ gap: 4 }}>
         <div className="small muted">{mine?.first ? `You said (${mine.first.confidence})` : 'You didn’t answer'}</div>
-        {mine?.first && <div>{mine.first.line}</div>}
+        {mine?.first?.play && <div>{playLabel(prompt, mine.first.play)}</div>}
+        {mine?.first?.line && <div className={mine.first.play ? 'small' : undefined}>{mine.first.line}</div>}
         {mine?.first?.why && <div className="muted small">{mine.first.why}</div>}
-        {mine && mine.revisions.length > 0 && <div className="small">Changed to: {mine.revisions.at(-1)!.line}</div>}
+        {mine && mine.revisions.length > 0 && <div className="small">Changed to: {mine.revisions.at(-1)!.play ? playLabel(prompt, mine.revisions.at(-1)!.play!) : mine.revisions.at(-1)!.line}</div>}
         <div><button className="link small" onClick={() => setEditing(true)}>Change my answer</button></div>
       </div>
     );
   }
   return (
     <div className="col">
-      <label className="field">Your play<input className="input" value={line} onChange={(e) => setLine(e.target.value)} autoFocus /></label>
+      {choices && <PlayPicker prompt={prompt} choices={choices} value={play} onChange={setPlay} />}
+      <label className="field">{choices ? 'Plan (optional)' : 'Your play'}<input className="input" value={line} onChange={(e) => setLine(e.target.value)} autoFocus={!choices} /></label>
       <label className="field">Why<textarea className="textarea" style={{ fontFamily: 'inherit', fontSize: 14 }} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
       <div className="bar" style={{ gap: 6 }}>
         <span className="small muted">Confidence</span>
@@ -248,8 +260,76 @@ function AnswerForm({ mine, onSubmit, onSkip }: { mine?: Detail['mine']; onSubmi
         <div className="grow" />
         {onSkip && <button className="link small" onClick={onSkip}>Show without answering</button>}
         {mine && <button className="link small" onClick={() => setEditing(false)}>Cancel</button>}
-        <button className="btn primary" disabled={!line.trim() || !confidence} onClick={() => { onSubmit({ line, why, confidence: confidence! }); setEditing(false); }}>{mine ? 'Save' : 'Commit'}</button>
+        <button className="btn primary" disabled={(choices ? !play || !canonicalPlay(choices, play) : !line.trim()) || !confidence} onClick={() => { onSubmit({ line, why, confidence: confidence!, ...(choices ? { play } : {}) }); setEditing(false); }}>{mine ? 'Save' : 'Commit'}</button>
       </div>
+    </div>
+  );
+}
+
+/** Pick one play: a listed one, attackers, blocks, or something else. */
+function PlayPicker({ prompt, choices, value, onChange }: { prompt: ReviewPrompt; choices: ReviewChoices; value?: string; onChange: (key: string) => void }) {
+  const names = new Map<string, string>();
+  for (const side of [prompt.board.you, prompt.board.opponent]) for (const p of side.battlefield) if (p.name) names.set(p.r, p.name);
+  const name = (r: string) => names.get(r) ?? 'A creature';
+  const other = value === OTHER_PLAY;
+  const otherButton = <button className={`btn small ${other ? 'seg-on' : ''}`} onClick={() => onChange(OTHER_PLAY)}>Something else</button>;
+  if (choices.kind === 'plays') {
+    return (
+      <div className="field">Your play
+        <div className="bar" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {choices.plays.map((p) => <button key={p.key} className={`btn small ${value === p.key ? 'seg-on' : ''}`} onClick={() => onChange(p.key)}>{p.label}</button>)}
+          {otherButton}
+        </div>
+      </div>
+    );
+  }
+  // Attacks and blocks: each creature is paired with at most one thing.
+  const pc = pairChoices(choices)!;
+  const attack = pc.kind === 'attack';
+  const parts = value && !other ? value.slice(value.indexOf(':') + 1).split(',').filter(Boolean) : [];
+  const pairedWith = (r: string) => parts.find((x) => x.startsWith(`${r}>`))?.split('>')[1] ?? '';
+  const set = (r: string, w: string) => {
+    const next = pc.rows.flatMap((o) => { const x = o.r === r ? w : pairedWith(o.r); return x ? [`${o.r}>${x}`] : []; });
+    onChange(`${pc.kind}:${next.join(',')}`);
+  };
+  const target = (t: string) => (t === 'opponent' ? 'Opponent' : name(t));
+  return (
+    <div className="field">{attack ? 'Attacks' : 'Blocks'}
+      <div className="col" style={{ gap: 4 }}>
+        {pc.rows.map((o) => (
+          <label key={o.r} className="bar small" style={{ gap: 6 }}>
+            <span style={{ minWidth: 140 }}>{name(o.r)}</span>
+            <select className="select" value={pairedWith(o.r)} onChange={(e) => set(o.r, e.target.value)} aria-label={`${name(o.r)} ${attack ? 'attacks' : 'blocks'}`}>
+              <option value="">{attack ? 'No attack' : 'No block'}</option>
+              {o.with.map((w) => <option key={w} value={w}>{target(w)}</option>)}
+            </select>
+          </label>
+        ))}
+        {value && !other && !canonicalPlay(choices, value) && <div className="small" role="alert">{attack ? 'The rules don’t allow this attack as a whole.' : 'The rules don’t allow these blocks together.'}</div>}
+        <div className="bar" style={{ gap: 6 }}>
+          {!value && <button className="btn small" onClick={() => onChange(`${pc.kind}:`)}>{attack ? 'No attack' : 'No blocks'}</button>}
+          {otherButton}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** How blind answers split, with the play that was made marked. */
+function Spread({ rows, agreement, splitQuestionId }: { rows: SpreadRow[]; agreement?: Agreement; splitQuestionId?: string }) {
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  return (
+    <div className="card col" style={{ gap: 4 }}>
+      <h2>Picks</h2>
+      {rows.map((r) => (
+        <div key={r.key} className="bar" style={{ gap: 8 }}>
+          <span style={{ minWidth: 24 }}>{r.count}</span>
+          <span className="grow">{r.label}{r.played && <span className="muted small"> · played</span>}</span>
+          <span className="muted small">{r.players.join(', ')}</span>
+        </div>
+      ))}
+      {agreement === 'agreed' && <div className="small muted">{total} blind answers, most agree.</div>}
+      {agreement === 'split' && <div className="small muted">{total} blind answers, split.{splitQuestionId && <> <a href="#/questions">In Questions</a></>}</div>}
     </div>
   );
 }

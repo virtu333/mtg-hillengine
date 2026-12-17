@@ -11723,6 +11723,94 @@ mod tests {
         assert_eq!(gate_activation(state, prowler), GateDecision::Reject);
     }
 
+    /// P0's `attacker_size` attacker is blocked by P1's `blocker_size`
+    /// creature; P0 has priority after blocks with a Giant Growth in hand.
+    fn blocked_attack_with_growth_in_hand(
+        attacker_size: (i32, i32),
+        blocker_size: (i32, i32),
+    ) -> (GameRunner, ObjectId) {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let attacker = scenario
+            .add_creature(P0, "Attacker", attacker_size.0, attacker_size.1)
+            .id();
+        let blocker = scenario
+            .add_creature(P1, "Blocker", blocker_size.0, blocker_size.1)
+            .id();
+        let growth = scenario
+            .add_spell_to_hand_from_oracle(
+                P0,
+                "Giant Growth",
+                true,
+                "Target creature gets +3/+3 until end of turn.",
+            )
+            .id();
+        scenario.add_basic_land(P0, engine::types::mana::ManaColor::Green);
+        // Libraries, so no line of the lookahead ends in a deck-out win.
+        for _ in 0..4 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Forest");
+        }
+        let mut runner = scenario.build();
+        runner.advance_to_combat();
+        runner
+            .declare_attackers(&[(attacker, AttackTarget::Player(P1))])
+            .expect("P0 attacks");
+        for _ in 0..8 {
+            if matches!(
+                runner.state().waiting_for,
+                WaitingFor::DeclareBlockers { .. }
+            ) {
+                break;
+            }
+            runner.pass_both_players();
+        }
+        runner
+            .declare_blockers(&[(blocker, attacker)])
+            .expect("P1 blocks");
+        assert!(
+            matches!(runner.state().waiting_for, WaitingFor::Priority { player } if player == P0),
+            "P0 has priority after blocks, got {:?}",
+            runner.state().waiting_for
+        );
+        (runner, growth)
+    }
+
+    fn ai_casts(runner: &GameRunner, spell: ObjectId, difficulty: AiDifficulty) -> bool {
+        let config = create_config(difficulty, Platform::Native).into_measurement(5);
+        let mut rng = ChaCha20Rng::seed_from_u64(5);
+        matches!(
+            crate::search::choose_action(runner.state(), P0, &config, &mut rng),
+            Some(GameAction::CastSpell { object_id, .. }) if object_id == spell
+        )
+    }
+
+    /// A 4/4 blocked by a 1/1 kills it and survives without help, so Giant
+    /// Growth changes nothing that lasts past the turn: the bot keeps it.
+    #[test]
+    fn pump_that_changes_nothing_in_combat_is_not_cast() {
+        let (runner, growth) = blocked_attack_with_growth_in_hand((4, 4), (1, 1));
+        for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+            assert!(
+                !ai_casts(&runner, growth, difficulty),
+                "{difficulty:?}: Giant Growth on a 4/4 that already wins its fight"
+            );
+        }
+    }
+
+    /// The other side: a 2/2 blocked by a 3/3 dies and kills nothing; Giant
+    /// Growth turns that into killing the 3/3 and surviving, which lasts.
+    #[test]
+    fn pump_that_wins_the_fight_is_cast() {
+        let (runner, growth) = blocked_attack_with_growth_in_hand((2, 2), (3, 3));
+        for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+            assert!(
+                ai_casts(&runner, growth, difficulty),
+                "{difficulty:?}: Giant Growth wins the 2/2's fight with the 3/3"
+            );
+        }
+    }
+
     /// A pump whose definition carries no `UntilEndOfTurn` duration outlives
     /// the combat window, so "no live window" proves nothing about its value.
     #[test]

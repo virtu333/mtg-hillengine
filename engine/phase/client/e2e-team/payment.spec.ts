@@ -55,6 +55,48 @@ async function tapOneForest(t: Table, forests: number[]): Promise<void> {
   await expect.poll(() => tappedOnTable(t.guest.page, forests)).toHaveLength(1);
 }
 
+/** The browser seat clicks an untapped Forest (or pile of them) during the payment; its table shows one more tapped. */
+async function tapAnotherForest(t: Table, forests: number[]): Promise<void> {
+  const page = t.guest.page;
+  const before = (await tappedOnTable(page, forests)).length;
+  const id = await page.evaluate((ids) => {
+    for (const card of Array.from(document.querySelectorAll("[data-object-id], [data-motion-members]"))) {
+      if (card.classList.contains("tt-tapped")) continue;
+      const members = card.getAttribute("data-motion-members")?.split(" ") ?? [card.getAttribute("data-object-id")];
+      const hit = members.map(Number).find((m) => ids.includes(m));
+      if (hit != null) return hit;
+    }
+    return null;
+  }, forests);
+  expect(id, "an untapped Forest on the table").not.toBeNull();
+  await cardShowing(page, id!).click();
+  await expect.poll(() => tappedOnTable(page, forests)).toHaveLength(before + 1);
+}
+
+/** The mana the pay button says is still owed ("" once the pool covers the cost). */
+function owed(page: Page): Promise<string> {
+  return page.evaluate(() => document.querySelector(".tt-owed")?.getAttribute("data-owed") ?? "");
+}
+
+/**
+ * Forests whose middle a click would not reach: something else is drawn on
+ * top of them there (a payment window, a bar).
+ */
+function coveredForests(page: Page, forests: number[]): Promise<number[]> {
+  return page.evaluate((ids) => {
+    const covered: number[] = [];
+    for (const card of Array.from(document.querySelectorAll("[data-object-id], [data-motion-members]"))) {
+      const members = (card.getAttribute("data-motion-members")?.split(" ") ?? [card.getAttribute("data-object-id")]).map(Number);
+      const mine = members.filter((m) => ids.includes(m));
+      if (mine.length === 0) continue;
+      const box = card.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      if (!hit || !card.contains(hit)) covered.push(...mine);
+    }
+    return covered;
+  }, forests);
+}
+
 test.describe("paying for a spell by hand", () => {
   test("a land tapped on the table pays, and Pay taps the rest", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
@@ -65,9 +107,13 @@ test.describe("paying for a spell by hand", () => {
       const pay = page.getByRole("button", { name: "Pay", exact: true });
       await expect(pay).toBeVisible();
       expect(await tappedOnTable(page, forests)).toEqual([]);
+      // Pay says what is still owed: all of {1}{G}.
+      await expect.poll(() => owed(page)).toBe("1 G");
 
       // The three Forests sit in one pile: a click taps whichever the pile gives.
       await tapOneForest(t, forests);
+      // The Forest's green paid the {G}.
+      await expect.poll(() => owed(page)).toBe("1");
       // The opponent is shown none of it until the spell is cast.
       expect(tappedOf(t, forests)).toEqual([]);
       expect(host.state!.stack).toHaveLength(0);
@@ -76,6 +122,51 @@ test.describe("paying for a spell by hand", () => {
       await host.until("Grizzly Bears on the stack", () => host.objectsNamed("Grizzly Bears", "Stack").length === 1);
       // Two Forests for {1}{G}: the one tapped by hand paid, and Pay tapped one more.
       expect(tappedOf(t, forests)).toHaveLength(2);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("nothing covers the lands while paying, the cost shrinks per land, and Enter pays", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      const forests = await castBears(t);
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeVisible();
+      // Past the guard that drops a press right after the button changes (Cast to Pay).
+      await page.waitForTimeout(500);
+      // No payment window over the board: the bar is the main button and a Cancel pill.
+      await expect(page.getByText("Pay Mana Cost")).toHaveCount(0);
+      expect(await coveredForests(page, forests)).toEqual([]);
+
+      await tapOneForest(t, forests);
+      expect(await coveredForests(page, forests)).toEqual([]);
+      await tapAnotherForest(t, forests);
+      // The pool covers {1}{G}: nothing is owed.
+      await expect.poll(() => owed(page)).toBe("");
+      // Enter right after the last land: a land tapped doesn't restart that guard.
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeEnabled();
+      await page.keyboard.press("Enter");
+      await host.until("Grizzly Bears on the stack", () => host.objectsNamed("Grizzly Bears", "Stack").length === 1);
+      // Only the two Forests tapped by hand: Pay had nothing left to tap.
+      expect(tappedOf(t, forests)).toHaveLength(2);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("Esc cancels the payment", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const page = t.guest.page;
+      const forests = await castBears(t);
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeVisible();
+      await tapOneForest(t, forests);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".tt-hand").getByRole("button", { name: "Grizzly Bears" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toHaveCount(0);
+      await expect.poll(() => tappedOnTable(page, forests)).toEqual([]);
     } finally {
       await closeTable(t);
     }

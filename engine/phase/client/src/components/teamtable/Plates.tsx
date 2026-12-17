@@ -30,10 +30,12 @@ interface PlateProps {
   top: number;
   near: boolean;
   hasPriority: boolean;
+  /** It is this player's turn: a dot before the name, in the turn's colour. */
+  turn?: boolean;
 }
 
 /** Life total, name and one line under it. The life circle is the player's target. */
-export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProps) {
+export function Plate({ playerId, name, sub, top, near, hasPriority, turn = false }: PlateProps) {
   const life = useGameStore((s) => s.gameState?.players[playerId]?.life);
   const poison = useGameStore((s) => s.gameState?.players[playerId]?.poison_counters ?? 0);
   const energy = useGameStore((s) => s.gameState?.players[playerId]?.energy ?? 0);
@@ -83,7 +85,10 @@ export function Plate({ playerId, name, sub, top, near, hasPriority }: PlateProp
         {life}
       </button>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span className="tt-name">{name}</span>
+        <span className="tt-name">
+          {turn && <i className="tt-turn-dot" data-turn={near ? "mine" : "theirs"} title={`${name}'s turn`} />}
+          {name}
+        </span>
         <span className="tt-sub">
           {[sub, ...counters].filter(Boolean).join(" · ")}
         </span>

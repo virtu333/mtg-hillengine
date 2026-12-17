@@ -232,6 +232,11 @@ pub enum PhaseStopScope {
     /// turn without an active player is no one's turn, so the stop stays
     /// quiet there).
     OpponentsTurns,
+    /// Fire only on the turn with this number, whoever's it is: a stop set for
+    /// the current turn alone (MTGO's one-turn stop on the phase bar). Turn
+    /// numbers only grow within a game, so it never fires again; the next game
+    /// of a match, which counts turns from 1, does not carry it.
+    OnlyTurn { turn_number: u32 },
 }
 
 /// A single phase stop: the phase to pause at, plus the turn-direction scope.
@@ -474,6 +479,21 @@ mod tests {
         let serialized = serde_json::to_string(&stop).unwrap();
         // Serialize always emits the scoped object form, never a bare string.
         assert!(serialized.contains("\"scope\""));
+        let deserialized: PhaseStop = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(stop, deserialized);
+    }
+
+    #[test]
+    fn phase_stop_only_turn_roundtrips_with_its_turn() {
+        let stop = PhaseStop {
+            phase: Phase::End,
+            scope: PhaseStopScope::OnlyTurn { turn_number: 7 },
+        };
+        let serialized = serde_json::to_string(&stop).unwrap();
+        assert_eq!(
+            serialized,
+            r#"{"phase":"End","scope":{"OnlyTurn":{"turn_number":7}}}"#
+        );
         let deserialized: PhaseStop = serde_json::from_str(&serialized).unwrap();
         assert_eq!(stop, deserialized);
     }

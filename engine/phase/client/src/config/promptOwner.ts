@@ -169,9 +169,14 @@ export const PROMPT_OWNER: { readonly [K in WaitingFor["type"]]: PromptOwner } =
 
 /**
  * The owner of one prompt. A library search is the table's only in its plain
- * form (no shared-quality or total constraint, no split between two zones).
+ * form (no shared-quality or total constraint, no split between two zones);
+ * mana payment only without convoke, improvise or delve.
  */
 export function promptOwner(waitingFor: WaitingFor): PromptOwner {
+  // Paying by hand: the table's pay bar by the main button, so the lands stay
+  // in view and clickable. Convoke, improvise and delve keep Phase's panel,
+  // which shows what has been tapped or exiled for them.
+  if (waitingFor.type === "ManaPayment") return waitingFor.data.convoke_mode == null ? "table" : "phase";
   if (waitingFor.type === "SearchChoice") {
     const plain = (waitingFor.data.constraint == null || waitingFor.data.constraint.type === "None") && waitingFor.data.split == null;
     return plain ? "table" : "phase";
