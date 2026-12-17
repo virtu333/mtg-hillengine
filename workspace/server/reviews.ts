@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import type { Match, Player, Question } from '../shared/model.ts';
 import {
-  CONFIDENCE, DEFAULT_QUESTION, OUTCOMES, agreement, canonicalPlay, playSpread, reviewTitle,
+  CONFIDENCE, DEFAULT_QUESTION, OUTCOMES, agreement, canonicalPlay, playSpread, reviewTitle, samePlayer,
   type Answer, type Confidence, type IndexEntry, type Outcome, type Review, type ReviewAnswer, type ReviewPrompt, type ReviewReveal,
 } from '../shared/review.ts';
 import { fillReviewQueues, type QueueOptions } from './reviewQueue.ts';
@@ -121,6 +121,11 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // Logs are replayed on the Phase server, so they are Phase logs; another engine's match can
   // share the record id.
   const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
+  /** The one test of who played a recorded game, for the queue and for counting blind answers. */
+  const playedIn = (recordId: string, name: string) => {
+    const m = matchOf(recordId);
+    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer);
+  };
 
   /** Card data for every name the person may see, for images. */
   const cardsFor = (prompt: ReviewPrompt) => {
@@ -190,10 +195,9 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   /** The blind first answers over plays. Later changes of mind don't move it. */
   const spreadOf = (r: Review) => {
     // The two players saw the hidden cards, so their answers aren't blind.
-    const m = matchOf(r.recordId);
     return playSpread(r.prompt, r.reveal.play, answersOf(r.id)
       .map((a) => ({ player: nameOf(a.playerId), play: a.first?.play }))
-      .filter((a) => a.play && a.player !== m?.aPlayer && a.player !== m?.bPlayer));
+      .filter((a) => a.play && !playedIn(r.recordId, a.player)));
   };
 
   /**
@@ -335,7 +339,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   // ---------- the daily queue ----------
   const queue = phase?.queue;
-  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, options: queue, afterFill: fileSplits });
+  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, playedIn, options: queue, afterFill: fileSplits });
   /** Fill today's queues now (admins). The server also does it on a timer. */
   app.post('/api/review/queue/fill', async (c) => {
     if (!isAdmin(c)) throw fail(403, 'Admins only.');

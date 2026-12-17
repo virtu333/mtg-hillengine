@@ -5,7 +5,7 @@ import { fmtDate, go, Modal, useApi, useToast } from '../ui.tsx';
 import { AskedHands, AskedHandView } from '../hands.tsx';
 import type { CardInfo, Question } from '../types.ts';
 import {
-  CONFIDENCE, DEFAULT_QUESTION, OTHER_PLAY, OUTCOMES, kindLabel, pairChoices, phaseLabel, playLabel,
+  CONFIDENCE, DEFAULT_QUESTION, OTHER_PLAY, OUTCOMES, canonicalPlay, kindLabel, pairChoices, phaseLabel, playLabel,
   type Agreement, type Answer, type Confidence, type HistoryLine, type IndexEntry, type Outcome, type PermanentView, type ReviewChoices, type ReviewPrompt, type ReviewReveal, type SideView, type SpreadRow, type StackView,
 } from '../../shared/review.ts';
 
@@ -260,7 +260,7 @@ function AnswerForm({ prompt, mine, onSubmit, onSkip }: { prompt: ReviewPrompt; 
         <div className="grow" />
         {onSkip && <button className="link small" onClick={onSkip}>Show without answering</button>}
         {mine && <button className="link small" onClick={() => setEditing(false)}>Cancel</button>}
-        <button className="btn primary" disabled={(choices ? !play : !line.trim()) || !confidence} onClick={() => { onSubmit({ line, why, confidence: confidence!, ...(choices ? { play } : {}) }); setEditing(false); }}>{mine ? 'Save' : 'Commit'}</button>
+        <button className="btn primary" disabled={(choices ? !play || !canonicalPlay(choices, play) : !line.trim()) || !confidence} onClick={() => { onSubmit({ line, why, confidence: confidence!, ...(choices ? { play } : {}) }); setEditing(false); }}>{mine ? 'Save' : 'Commit'}</button>
       </div>
     </div>
   );
@@ -305,6 +305,7 @@ function PlayPicker({ prompt, choices, value, onChange }: { prompt: ReviewPrompt
             </select>
           </label>
         ))}
+        {value && !other && !canonicalPlay(choices, value) && <div className="small" role="alert">{attack ? 'The rules don’t allow this attack as a whole.' : 'The rules don’t allow these blocks together.'}</div>}
         <div className="bar" style={{ gap: 6 }}>
           {!value && <button className="btn small" onClick={() => onChange(`${pc.kind}:`)}>{attack ? 'No attack' : 'No blocks'}</button>}
           {otherButton}
