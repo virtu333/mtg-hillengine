@@ -181,12 +181,15 @@ test.describe("opening hand", () => {
       const six = page.getByRole("dialog", { name: "Mulligan to 6" });
       await expect(six).toBeVisible();
       await expect(box).toHaveValue("Seven Islands.");
+      // A click within 400 ms of a new prompt (PROMPT_SETTLE_MS) is dropped as carried over.
+      await page.waitForTimeout(500);
       await six.getByRole("button", { name: "Keep", exact: true }).click();
 
       // The bottom step: still there.
       const bottom = page.getByRole("dialog", { name: "Put 1 on the bottom" });
       await expect(bottom).toBeVisible();
       await expect(box).toHaveValue("Seven Islands.");
+      await page.waitForTimeout(500);
       await bottom.locator(".tt-dig-card").first().click();
       await bottom.getByRole("button", { name: "Done", exact: true }).click();
 
