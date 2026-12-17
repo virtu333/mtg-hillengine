@@ -342,9 +342,16 @@ pub struct Recorder {
     cursor: Cursor,
     pending: Option<Pending>,
     lines: Vec<String>,
+    /// Actions written by this recorder and not taken back.
+    acts: usize,
+    /// Saved undo positions (the caller's key for each) and how many actions
+    /// had been written when each was saved, newest last.
+    checkpoints: Vec<(u64, usize)>,
     /// The header has been written (in this recorder or, on resume, before).
     started: bool,
     ended: bool,
+    /// The game was changed by hand (debug tools) at some point.
+    edited: bool,
 }
 
 impl Recorder {
@@ -358,8 +365,11 @@ impl Recorder {
             cursor: Cursor::default(),
             pending: None,
             lines: Vec::new(),
+            acts: 0,
+            checkpoints: Vec::new(),
             started: resumed,
             ended: false,
+            edited: false,
         }
     }
 
@@ -375,17 +385,21 @@ impl Recorder {
         self.lines.push(line.to_string());
     }
 
+    fn ensure_started(&mut self, state: &GameState, ts: &str) {
+        if !self.started {
+            let header = start_line(state, &self.info, ts);
+            self.push(&header);
+            self.started = true;
+        }
+    }
+
     /// Before an action is applied. A no-op once the match has ended.
     pub fn begin(&mut self, state: &GameState, now_ms: u64) {
         if self.ended {
             return;
         }
         let ts = &timestamp(now_ms);
-        if !self.started {
-            let header = start_line(state, &self.info, ts);
-            self.push(&header);
-            self.started = true;
-        }
+        self.ensure_started(state, ts);
         let (pending, snapshot) = begin(&mut self.cursor, state, now_ms, ts);
         if let Some(snapshot) = snapshot {
             self.push(&snapshot);
@@ -407,6 +421,7 @@ impl Recorder {
             &timestamp(now_ms),
         );
         self.push(&line);
+        self.acts += 1;
     }
 
     /// How the pending action is replayed when it came through the
@@ -423,15 +438,77 @@ impl Recorder {
             })
     }
 
-    /// A marker line (`takeback`, `concede`).
-    pub fn mark(&mut self, line: Value, now_ms: u64) {
+    fn mark_line(&mut self, line: Value, now_ms: u64) {
+        let line = mark(&mut self.cursor, line, &timestamp(now_ms));
+        self.push(&line);
+    }
+
+    /// An undo position was saved, under the caller's `key` (any stable
+    /// identity of the saved position, such as a hash of its bytes).
+    pub fn checkpoint(&mut self, key: u64) {
+        const KEPT: usize = 256;
+        self.checkpoints.retain(|(saved, _)| *saved != key);
+        self.checkpoints.push((key, self.acts));
+        if self.checkpoints.len() > KEPT {
+            self.checkpoints.remove(0);
+        }
+    }
+
+    /// The game went back to the position saved under `key`: every action
+    /// written after it was taken back. The `takeback` line says how many
+    /// (`undone`), so the exporter flags exactly those, however far back the
+    /// undo went. A position saved before this recorder started (a reload)
+    /// is unknown: the line has no count and the exporter falls back to the
+    /// requester's last action.
+    pub fn undo_to(&mut self, key: u64, requester: Option<usize>, now_ms: u64) {
+        self.pending = None;
         if self.ended || !self.started {
-            // Nothing recorded yet: the next action snapshots anyway.
             self.cursor.invalidate();
             return;
         }
-        let line = mark(&mut self.cursor, line, &timestamp(now_ms));
-        self.push(&line);
+        let saved = self
+            .checkpoints
+            .iter()
+            .rev()
+            .find(|(saved, _)| *saved == key)
+            .map(|(_, acts)| *acts);
+        let mut line = serde_json::json!({ "t": "takeback" });
+        if let Some(saved) = saved {
+            line["undone"] = serde_json::json!(self.acts.saturating_sub(saved));
+            self.acts = saved.min(self.acts);
+            // Positions saved after this one were taken back with it.
+            self.checkpoints.retain(|(_, acts)| *acts <= saved);
+        }
+        if let Some(seat) = requester {
+            line["requester"] = serde_json::json!(seat);
+        }
+        self.mark_line(line, now_ms);
+    }
+
+    /// A concession, and the `end` line when it finished the match.
+    pub fn concede(&mut self, state: &GameState, actor: PlayerId, now_ms: u64) {
+        if self.ended {
+            return;
+        }
+        self.pending = None;
+        self.ensure_started(state, &timestamp(now_ms));
+        self.mark_line(
+            serde_json::json!({ "t": "concede", "actor": actor.0 }),
+            now_ms,
+        );
+        self.finish_if_over(state, now_ms);
+    }
+
+    /// The game was changed by hand (debug tools): an `edit` marker, the next
+    /// action writes a snapshot, and the end line says the game was edited.
+    pub fn note_edit(&mut self, now_ms: u64) {
+        self.pending = None;
+        self.edited = true;
+        if self.ended || !self.started {
+            self.cursor.invalidate();
+            return;
+        }
+        self.mark_line(serde_json::json!({ "t": "edit" }), now_ms);
     }
 
     /// The state changed outside the recorded stream without anything to mark
@@ -442,16 +519,19 @@ impl Recorder {
     }
 
     /// Write the `end` line once the match is over; its `recordId` names the
-    /// log to whoever stores it. Returns whether the log ended now.
+    /// log to whoever stores it, and `sandbox` says whether the game was
+    /// edited by hand. Returns whether the log ended now.
     pub fn finish_if_over(&mut self, state: &GameState, now_ms: u64) -> bool {
-        if self.ended || !self.started {
+        if self.ended {
             return false;
         }
         let record_id = record::record_id(&self.info.game, None, state.rng_seed);
         let Some(match_record) = record::match_record(state, &record_id, &self.names) else {
             return false;
         };
-        let line = end_line(&match_record, state.debug_mode, &timestamp(now_ms));
+        let ts = timestamp(now_ms);
+        self.ensure_started(state, &ts);
+        let line = end_line(&match_record, self.edited, &ts);
         self.push(&line);
         self.ended = true;
         true

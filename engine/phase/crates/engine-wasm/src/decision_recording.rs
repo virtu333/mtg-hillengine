@@ -41,9 +41,13 @@ fn now_ms() -> u64 {
     }
 }
 
-/// Name the card data about to be installed.
-pub(crate) fn note_card_data(bytes: &[u8]) {
-    let sha256 = format!("{:x}", Sha256::digest(bytes));
+/// SHA-256 (lowercase hex) of card data about to be installed.
+pub(crate) fn card_data_sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Name the card data now installed, by [`card_data_sha256`].
+pub(crate) fn note_card_data(sha256: String) {
     CARD_DATA_SHA256.with(|cell| *cell.borrow_mut() = Some(sha256));
 }
 
@@ -100,38 +104,49 @@ pub(crate) fn record(actor: PlayerId, action: &GameAction, applied: Applied, sta
 /// A concession (the next action snapshots), and the `end` line when it
 /// finished the match.
 pub(crate) fn concede(actor: PlayerId, state: &GameState) {
+    with_recorder(|recorder| recorder.concede(state, actor, now_ms()));
+}
+
+/// The key of a saved undo position: a hash of its bytes, which the client
+/// hands back unchanged when it undoes to it.
+fn checkpoint_key(json: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    json.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// An undo position was saved.
+pub(crate) fn checkpoint(json: &str) {
+    with_recorder(|recorder| recorder.checkpoint(checkpoint_key(json)));
+}
+
+/// An undo in a game against the bot back to the saved position `json`: the
+/// person took back everything recorded after it (their seat is the requester).
+pub(crate) fn undo_to(json: &str) {
     with_recorder(|recorder| {
-        let now = now_ms();
-        recorder.mark(serde_json::json!({ "t": "concede", "actor": actor.0 }), now);
-        recorder.finish_if_over(state, now);
+        let requester = recorder.info().seats.iter().position(Decider::is_human);
+        recorder.undo_to(checkpoint_key(json), requester, now_ms());
     });
 }
 
-/// An undo in a game against the bot: the player took back their own last
-/// play (the only kind a local game offers). The person's seat is the
-/// requester, so the exporter flags that play and what followed.
-pub(crate) fn undo() {
+/// The game was changed by hand (debug tools).
+pub(crate) fn edited() {
+    with_recorder(|recorder| recorder.note_edit(now_ms()));
+}
+
+/// The game moved outside any recorded action (a physical contest): the next
+/// action writes a snapshot, and the `end` line is written if the match ended.
+pub(crate) fn changed_outside_play(state: &GameState) {
     with_recorder(|recorder| {
-        let Some(seat) = recorder.info().seats.iter().position(Decider::is_human) else {
-            recorder.invalidate();
-            return;
-        };
-        recorder.mark(
-            serde_json::json!({ "t": "takeback", "requester": seat }),
-            now_ms(),
-        );
+        recorder.invalidate();
+        recorder.finish_if_over(state, now_ms());
     });
 }
 
 /// A different game was installed: the recording ends, untaken lines dropped.
 pub(crate) fn stop() {
     RECORDER.with(|cell| *cell.borrow_mut() = None);
-}
-
-/// The installed state was replaced outside play (a restore, a debug edit):
-/// the next action writes a snapshot.
-pub(crate) fn invalidate() {
-    with_recorder(Recorder::invalidate);
 }
 
 /// One seat as the client describes it.
@@ -215,6 +230,12 @@ pub fn decision_recording_ended() -> bool {
     RECORDER.with(|cell| cell.borrow().as_ref().is_some_and(Recorder::is_ended))
 }
 
+/// The game id of the recording in progress, if any.
+#[wasm_bindgen]
+pub fn decision_recording_game() -> Option<String> {
+    RECORDER.with(|cell| cell.borrow().as_ref().map(|r| r.info().game.clone()))
+}
+
 /// Whether a recording is in progress (it stops when another game is
 /// installed, a saved one included).
 #[wasm_bindgen]
@@ -244,12 +265,12 @@ mod tests {
 
     use super::*;
     use crate::{
-        ai_semantic_owner, ai_session_for, clear_game_state, concede_local_match_inner,
-        capture_local_checkpoint_inner, initialize_game_inner, install_card_database,
-        issue_ai_proposal_token, undo_to_checkpoint_inner, LocalCheckpointCapture, UndoOutcome,
-        labeled_ai_config, set_multiplayer_mode, submit_action_inner,
-        submit_ai_action_proposal_inner, with_installed_state, with_installed_state_mut,
-        AiProposalSubmission, InitSessionKind, SubmittedAction,
+        ai_semantic_owner, ai_session_for, capture_local_checkpoint_inner, clear_game_state,
+        concede_local_match_inner, initialize_game_inner, install_card_database,
+        issue_ai_proposal_token, labeled_ai_config, set_multiplayer_mode, submit_action_inner,
+        submit_ai_action_proposal_inner, undo_to_checkpoint_inner, with_installed_state,
+        with_installed_state_mut, AiProposalSubmission, InitSessionKind, LocalCheckpointCapture,
+        SubmittedAction, UndoOutcome,
     };
 
     const BOT: &str = "Medium";
@@ -267,7 +288,10 @@ mod tests {
     }
 
     /// The decision in front of `seat` now, as the AI would take it.
-    fn ai_choice(seat: PlayerId, rng: &mut ChaCha20Rng) -> Option<(AiDecisionContract, GameAction)> {
+    fn ai_choice(
+        seat: PlayerId,
+        rng: &mut ChaCha20Rng,
+    ) -> Option<(AiDecisionContract, GameAction)> {
         with_installed_state_mut(|state| {
             engine::game::layers::flush_layers(state);
             let owner = ai_semantic_owner(state, seat)?;
@@ -379,17 +403,28 @@ mod tests {
 
         let mut rng = ChaCha20Rng::seed_from_u64(11);
         let mut acts = play(150, &mut rng);
-        // The player takes back a play: undo to the position before it.
-        let LocalCheckpointCapture::Captured { context, json } =
-            capture_local_checkpoint_inner(None).expect("a checkpoint")
-        else {
-            panic!("the checkpoint is current");
+        // The player takes back plays: undo four actions and then two more,
+        // the second undo going back past the first checkpoint's position.
+        let checkpoint = || {
+            let LocalCheckpointCapture::Captured { context, json } =
+                capture_local_checkpoint_inner(None).expect("a checkpoint")
+            else {
+                panic!("the checkpoint is current");
+            };
+            (json, context.scope.expect("a scope"))
         };
-        acts += play(1, &mut rng);
-        assert!(matches!(
-            undo_to_checkpoint_inner(&json, context.scope.as_deref().expect("a scope")),
-            Ok(UndoOutcome::Restored)
-        ));
+        let undo = |(json, scope): &(String, String)| {
+            assert!(matches!(
+                undo_to_checkpoint_inner(json, scope),
+                Ok(UndoOutcome::Restored)
+            ));
+        };
+        let first = checkpoint();
+        acts += play(4, &mut rng);
+        let second = checkpoint();
+        acts += play(2, &mut rng);
+        undo(&second);
+        undo(&first);
         let mut text = take_decision_lines();
         // A reload: the page drops the recorder and starts it again, resumed.
         start(options(true));
@@ -420,7 +455,10 @@ mod tests {
         assert_eq!(log.iter().filter(|l| l["t"] == "start").count(), 1);
         let end = log.last().unwrap();
         assert_eq!(end["t"], "end");
-        assert!(end["recordId"].as_str().unwrap().starts_with("local-game-1-"));
+        assert!(end["recordId"]
+            .as_str()
+            .unwrap()
+            .starts_with("local-game-1-"));
         assert_eq!(end["seats"][1]["player"], "Bot");
         let recorded = log.iter().filter(|l| l["t"] == "act").count();
         assert_eq!(recorded, acts, "every applied action has a line");
@@ -433,10 +471,16 @@ mod tests {
             log.iter().any(|l| l["kind"]["type"] == "OwnedPriorityPass"),
             "owned passes are recorded as such"
         );
+        let undos: Vec<&Value> = log.iter().filter(|l| l["t"] == "takeback").collect();
+        assert_eq!(undos.len(), 2);
         assert!(
-            log.iter()
-                .any(|l| l["t"] == "takeback" && l["requester"] == 0),
-            "the undo is the person's takeback"
+            undos.iter().all(|l| l["requester"] == 0),
+            "the person took them back"
+        );
+        assert_eq!(undos[0]["undone"], 2);
+        assert_eq!(
+            undos[1]["undone"], 4,
+            "the earlier undo's actions are not counted twice"
         );
 
         let db = Arc::new(CardDatabase::from_export_bytes(card_data).unwrap());
@@ -457,9 +501,10 @@ mod tests {
         assert!(rows
             .iter()
             .all(|row| row["by"] == if row["actor"] == 0 { "human" } else { "bot" }));
-        assert!(
-            rows.iter().any(|row| row["takenBack"] == true),
-            "the undone play is flagged"
+        assert_eq!(
+            rows.iter().filter(|row| row["takenBack"] == true).count(),
+            6,
+            "exactly the six undone actions are flagged"
         );
     }
 }

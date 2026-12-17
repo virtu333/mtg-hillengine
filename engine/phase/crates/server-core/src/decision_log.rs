@@ -469,15 +469,35 @@ fn decider_of(header: &Value, seat: PlayerId) -> Value {
         .unwrap_or_else(|| json!("human"))
 }
 
-/// Flag the rows a takeback undid. To a turn's start: every row of the game in
-/// progress from that turn on. Otherwise (the default, and the only kind a
-/// shared server offers): the requester's last action that changed the game,
-/// and everything after it.
+/// Flag the rows a takeback undid. An undo in a game against the bot names how
+/// many recorded actions it took back (`undone`): the last that many rows not
+/// already taken back. To a turn's start: every row of the game in progress
+/// from that turn on. Otherwise (the default, and the only kind a shared
+/// server offers): the requester's last action that changed the game, and
+/// everything after it.
 pub(crate) fn mark_taken_back(rows: &mut [Value], marker: &Value) {
     let Some(current_game) = rows.last().map(|r| r["g"].clone()) else {
         return;
     };
-    let from = if let Some(turn) = marker["toTurn"].as_u64() {
+    let from = if let Some(undone) = marker["undone"].as_u64() {
+        // An undo in a game against the bot says how many recorded actions
+        // it took back: the last `undone` rows not already taken back.
+        if undone == 0 {
+            return;
+        }
+        let mut left = undone;
+        Some(
+            rows.iter()
+                .rposition(|r| {
+                    if r["takenBack"] == true {
+                        return false;
+                    }
+                    left -= 1;
+                    left == 0
+                })
+                .unwrap_or(0),
+        )
+    } else if let Some(turn) = marker["toTurn"].as_u64() {
         rows.iter()
             .position(|r| r["g"] == current_game && r["turn"].as_u64() >= Some(turn))
     } else if let Some(requester) = marker["requester"].as_u64() {

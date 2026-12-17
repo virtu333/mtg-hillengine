@@ -238,6 +238,11 @@ export function decision_recording_active(): boolean;
 export function decision_recording_ended(): boolean;
 
 /**
+ * The game id of the recording in progress, if any.
+ */
+export function decision_recording_game(): string | undefined;
+
+/**
  * CR 100.2a / CR 903.5b: The named card's per-card deck-construction copy-limit
  * override, or `null` when the default four-of / singleton limit applies.
  * Serialized as the `DeckCopyLimit` tagged union (`{"type":"Unlimited"}` or

@@ -818,8 +818,8 @@ use phase_ai::{
 // mtg-hillengine: decision logs of games against the bot.
 mod decision_recording;
 pub use decision_recording::{
-    decision_recording_ended, start_decision_recording, stop_decision_recording,
-    take_decision_lines,
+    decision_recording_active, decision_recording_ended, decision_recording_game,
+    start_decision_recording, stop_decision_recording, take_decision_lines,
 };
 
 thread_local! {
@@ -919,8 +919,8 @@ fn install_game_state_with_intent(state: Option<GameState>, intent: LocalInstall
             // recording; the client starts one for the game now installed.
             decision_recording::stop();
         }
-        // An undo in a game against the bot: the player took back their last play.
-        LocalInstall::Rewind => decision_recording::undo(),
+        // An undo: `restore_local_game_state_with_intent` tells the decision log.
+        LocalInstall::Rewind => {}
     }
     TAKEBACK.with(|cell| {
         cell.set(state.as_ref().map(|state| HostedTakeback {
@@ -1597,9 +1597,10 @@ pub fn load_card_database(card_data: Vec<u8>) -> Result<u32, JsValue> {
 /// Load `card_data` through the production loader and install it; on failure, return the
 /// message the export throws and leave the installed database unchanged.
 fn install_card_database(card_data: Vec<u8>) -> Result<u32, String> {
-    decision_recording::note_card_data(&card_data);
+    let card_data_sha256 = decision_recording::card_data_sha256(&card_data);
     let db = CardDatabase::from_export_bytes(card_data)
         .map_err(|error| format!("Failed to parse card database: {error}"))?;
+    decision_recording::note_card_data(card_data_sha256);
     let count = db.card_count() as u32;
     CARD_DB.with(|cell| {
         *cell.borrow_mut() = Some(std::sync::Arc::new(db));
@@ -3380,8 +3381,8 @@ fn submit_action_inner(actor: PlayerId, action: GameAction) -> Result<SubmittedA
         let (result, takeback) = with_installed_state_mut(|state| {
             hosted_record(state, actor, capture, &action, result)
         })?;
-        // A debug spawn can't be replayed: the next action writes a snapshot.
-        decision_recording::invalidate();
+        // A debug spawn can't be replayed: marked, and the next action writes a snapshot.
+        decision_recording::edited();
         return Ok(SubmittedAction::Applied {
             result: Box::new(result),
             takeback,
@@ -3397,7 +3398,7 @@ fn submit_action_inner(actor: PlayerId, action: GameAction) -> Result<SubmittedA
             Err(rejection) => return SubmittedAction::Rejected { rejection },
         };
         if is_debug_action {
-            decision_recording::invalidate();
+            decision_recording::edited();
         } else {
             decision_recording::record(
                 actor,
@@ -3640,6 +3641,9 @@ pub fn drive_contest_js(
             )
         });
         if outcome.step != "NotInContest" && outcome.step != "Unchanged" {
+            // The contest moved the game outside any recorded action; it may
+            // also have ended the match.
+            decision_recording::changed_outside_play(state);
             invalidate_ai_proposals();
             // Every authoritative transition is observed (server: `publish_contest_step`).
             with_hosted_takeback(|hosted| hosted.ledger.observe_transition(&outcome.events, state));
@@ -5266,10 +5270,9 @@ fn capture_local_checkpoint_inner(
         if expected_position.is_some_and(|expected| context.position != expected) {
             return Ok(LocalCheckpointCapture::Stale);
         }
-        Ok(LocalCheckpointCapture::Captured {
-            context,
-            json: serialize_trusted_game_state(state)?,
-        })
+        let json = serialize_trusted_game_state(state)?;
+        decision_recording::checkpoint(&json);
+        Ok(LocalCheckpointCapture::Captured { context, json })
     })?
 }
 
@@ -5526,6 +5529,11 @@ fn restore_local_game_state_with_intent(
         engine::game::public_state::bump_state_revision(&mut state);
     }
     install_game_state_with_intent(Some(state), intent);
+    if matches!(intent, LocalInstall::Rewind) {
+        // mtg-hillengine: an undo in a game against the bot takes back every
+        // recorded action after the checkpoint.
+        decision_recording::undo_to(json_str);
+    }
     // Restoring (undo, or resuming a save from a fresh worker that never saw
     // `initialize_game`) invalidates any in-progress recording — the restored
     // state's history no longer matches the recorded action sequence.

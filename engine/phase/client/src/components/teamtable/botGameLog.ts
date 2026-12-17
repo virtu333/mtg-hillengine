@@ -21,6 +21,8 @@ import { teamProfileName } from "../../stores/teamIdentity.ts";
 
 /** Where the bot-game workspace endpoint lives on the game domain. */
 export const BOT_GAMES_URL = "/api/auth/bot-games";
+/** Answers that mean the workspace will never take this log. */
+const REFUSED_FOR_GOOD = new Set([400, 409, 413, 415, 422]);
 /** Sends that failed on the server's side or the network's before a log is dropped. */
 const MAX_SEND_TRIES = 8;
 /** A log that never ended (the game was left or replaced) is dropped after this long. */
@@ -80,8 +82,9 @@ async function send(meta: LogMeta): Promise<void> {
   } catch {
     status = 0;
   }
-  // Taken, or refused for good (a 4xx won't change on a retry, except a timeout or rate limit).
-  const settled = status >= 200 && status < 300 || (status >= 400 && status < 500 && status !== 408 && status !== 429);
+  // Taken, or refused for good: the log itself is bad or too big, and a retry won't change that.
+  // Anything else (signed out, server down, offline) is tried again on a later visit.
+  const settled = (status >= 200 && status < 300) || REFUSED_FOR_GOOD.has(status);
   if (settled || meta.tries + 1 >= MAX_SEND_TRIES) {
     await forget(meta);
     return;
@@ -100,13 +103,18 @@ export function flushBotGameLog(
   options: Omit<DecisionRecordingOptions, "game" | "resumed">,
 ): Promise<void> {
   return serial(async () => {
-    const { lines, ended, recording } = await client.takeDecisionLines();
-    const meta = await get<LogMeta>(metaKey(game), db());
+    const taken = await client.takeDecisionLines();
+    const { lines, ended, recording } = taken;
     if (!recording) {
+      const meta = await get<LogMeta>(metaKey(game), db());
       // A log already sent is not started again (a reload of the game-over screen).
       if (!meta?.ended) await client.startDecisionRecording({ ...options, game, resumed: meta !== undefined });
       return;
     }
+    // The lines belong to the game the engine is recording, which is this page's game unless the
+    // page moved on to another game before the engine did.
+    game = taken.game ?? game;
+    const meta = await get<LogMeta>(metaKey(game), db());
     // Nothing stored and nothing new: this log was already sent, or nothing has happened yet.
     if (!meta && !lines) return;
     const next: LogMeta = meta ?? { game, chunks: 0, ended: false, tries: 0, updatedAt: Date.now() };

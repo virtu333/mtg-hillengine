@@ -90,6 +90,8 @@ export interface DecisionLines {
   ended: boolean;
   /** Whether a recording is in progress (installing another game, a saved one included, stops it). */
   recording: boolean;
+  /** The recording's game id (the game the lines belong to), or null when none is in progress. */
+  game: string | null;
 }
 
 type EngineResponse =

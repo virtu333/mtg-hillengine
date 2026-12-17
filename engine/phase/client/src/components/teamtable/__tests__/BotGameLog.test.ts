@@ -11,6 +11,7 @@ import { BOT_GAMES_URL, flushBotGameLog, sendPendingBotGameLogs } from "../botGa
 function fakeEngine() {
   const engine = {
     recording: false,
+    game: null as string | null,
     ended: false,
     pending: "",
     starts: [] as DecisionRecordingOptions[],
@@ -23,13 +24,14 @@ function fakeEngine() {
       this.pending = "";
     },
     async takeDecisionLines(): Promise<DecisionLines> {
-      const out = { lines: this.pending, ended: this.ended, recording: this.recording };
+      const out = { lines: this.pending, ended: this.ended, recording: this.recording, game: this.game };
       this.pending = "";
       return out;
     },
     async startDecisionRecording(options: DecisionRecordingOptions) {
       this.starts.push(options);
       this.recording = true;
+      this.game = options.game;
     },
   };
   return engine;
@@ -90,7 +92,8 @@ describe("bot game decision logs", () => {
   });
 
   it("keeps a log the workspace could not take and sends it on a later visit", async () => {
-    const statuses = [503, 0, 201];
+    // Server down, signed out, offline, then taken.
+    const statuses = [503, 401, 0, 201];
     const posts: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       posts.push(url);
@@ -103,10 +106,24 @@ describe("bot game decision logs", () => {
     await flushBotGameLog(engine, id, OPTIONS);
     engine.write('{"t":"start"}\n{"t":"end"}\n', true);
     await flushBotGameLog(engine, id, OPTIONS);
-    await sendPendingBotGameLogs();
-    await sendPendingBotGameLogs();
-    await sendPendingBotGameLogs();
-    expect(posts).toEqual(Array(3).fill(`${BOT_GAMES_URL}?game=${id}`));
+    for (let i = 0; i < 4; i++) await sendPendingBotGameLogs();
+    expect(posts).toEqual(Array(4).fill(`${BOT_GAMES_URL}?game=${id}`));
+  });
+
+  it("files lines under the game the engine recorded, when the page has already moved on", async () => {
+    const posts: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      posts.push(url);
+      return new Response(null, { status: 201 });
+    }));
+    const first = nextGame();
+    const second = nextGame();
+    const engine = fakeEngine();
+    await flushBotGameLog(engine, first, OPTIONS);
+    engine.write('{"t":"start"}\n{"t":"act"}\n{"t":"end"}\n', true);
+    // The page shows the next game before the engine has installed it.
+    await flushBotGameLog(engine, second, OPTIONS);
+    expect(posts).toEqual([`${BOT_GAMES_URL}?game=${first}`]);
   });
 
   it("drops a log the workspace refuses, and an unfinished one left for a week", async () => {

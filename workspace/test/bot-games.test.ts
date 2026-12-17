@@ -63,19 +63,19 @@ describe('bot game decision logs', () => {
     const text = logText(header());
     const res = await post(dave.game, gzipSync(text));
     expect(res.status).toBe(201);
-    expect(await res.json()).toMatchObject({ recordId: 'g-1-7f' });
+    expect(await res.json()).toMatchObject({ recordId: 'bot-g-1-7f' });
     // Sent again (a retry after a lost answer): the same log, no second copy.
     expect((await post(dave.game, gzipSync(text))).status).toBe(200);
 
     const rows = (await (await dave.ws.req('GET', '/api/export/decisions.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ recordId: 'g-1-7f', bot: { player: 'Dave', settings: 'VeryHard+read=standard' }, match: null });
+    expect(rows[0]).toMatchObject({ recordId: 'bot-g-1-7f', bot: { player: 'Dave', settings: 'VeryHard+read=standard' }, match: null });
     const file = await dave.ws.req('GET', rows[0].log);
     expect(gunzipSync(Buffer.from(await file.arrayBuffer())).toString()).toBe(text);
 
     // The review curator can pick decisions from it, and sees who played.
     const logs = await (await dave.ws.req('GET', '/api/review/logs')).json();
-    expect(logs[0]).toMatchObject({ recordId: 'g-1-7f', players: ['Dave', 'Bot'] });
+    expect(logs[0]).toMatchObject({ recordId: 'bot-g-1-7f', players: ['Dave', 'Bot'] });
   });
 
   it('keeps an uncompressed log gzipped like the rest', async () => {
@@ -85,6 +85,16 @@ describe('bot game decision logs', () => {
     const rows = (await (await dave.ws.req('GET', '/api/export/decisions.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));
     const file = await dave.ws.req('GET', rows[0].log);
     expect(gunzipSync(Buffer.from(await file.arrayBuffer())).toString()).toBe(text);
+  });
+
+  it('reads a long log\'s header and end line', async () => {
+    const { players: [dave] } = await setup();
+    const act = JSON.stringify({ t: 'act', actor: 0, action: { type: 'PassPriority' }, pad: 'x'.repeat(200) });
+    const long = logText(header()).replace('\n', `\n${`${act}\n`.repeat(60_000)}`);
+    expect(long.length).toBeGreaterThan(12 * 1024 * 1024);
+    const res = await post(dave.game, gzipSync(long));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ recordId: 'bot-g-1-7f' });
   });
 
   it('refuses what is not a finished game against the bot, and another player\'s log id', async () => {
