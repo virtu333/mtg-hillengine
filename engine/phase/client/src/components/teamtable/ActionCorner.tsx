@@ -88,10 +88,29 @@ export function useFullControlPerTurn(): void {
   }, [turnKey]);
 }
 
-/** Starts a held pass from the menu, on the state on screen. */
-function startRun(kind: PassRunKind): void {
-  const state = useGameStore.getState().gameState;
-  if (state) usePassRun.getState().start(kind, state);
+/**
+ * Starts a held pass from the menu or Pass all, on the state on screen.
+ * `pressedOn` is the window (passWindowKey) a pointer press began on: a press
+ * held across a new window (Ana's end step into my turn) starts nothing, so
+ * a click never passes a window the player had not seen when pressing.
+ */
+function startRun(kind: PassRunKind, pressedOn: string | null = null): void {
+  const store = useGameStore.getState();
+  if (pressedOn != null && pressedOn !== passWindowKey(store)) return;
+  if (store.gameState) usePassRun.getState().start(kind, store.gameState);
+}
+
+/** The window a pointer press began on, for the click that ends it (null: a key press). */
+function usePressedWindow(): { down: () => void; take: (e: React.MouseEvent) => string | null } {
+  const at = useRef<string | null>(null);
+  return {
+    down: () => { at.current = passWindowKey(useGameStore.getState()); },
+    take: (e) => {
+      const key = e.detail === 0 ? null : at.current;
+      at.current = null;
+      return key;
+    },
+  };
 }
 
 /** A click this soon after the main button changed what it does, or what it answers, is dropped. */
@@ -279,6 +298,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   }, [unusualPriority, openPanel, setOpenPanel]);
   // A menu opened at the pointer stays on the table, measured once drawn.
   const menuRef = useRef<HTMLDivElement>(null);
+  const passAllPress = usePressedWindow();
+  const menuPress = usePressedWindow();
   useLayoutEffect(() => {
     const menu = menuRef.current;
     const stage = menu?.offsetParent as HTMLElement | null;
@@ -387,12 +408,12 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           {
             text: stackLength > 0 ? "Resolve the stack" : `Pass all: until ${opponentName} acts or your turn`,
             key: "Hold Space",
-            onClick: () => startRun(stackLength > 0 ? "stack" : "turn"),
+            onClick: (pressedOn: string | null) => startRun(stackLength > 0 ? "stack" : "turn", pressedOn),
           },
           {
             text: `Pass to end of turn, even if ${opponentName} acts`,
             key: "⇧ Hold Space",
-            onClick: () => startRun("always"),
+            onClick: (pressedOn: string | null) => startRun("always", pressedOn),
           },
         ]
       : []),
@@ -413,11 +434,13 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
               className="tt-pill tt-pass-all"
               data-pass-all=""
               title={`Keep passing until ${opponentName} acts or your next turn (hold Space). Shift-click: pass the whole turn, even if ${opponentName} acts.`}
+              onPointerDown={passAllPress.down}
               onClick={(e) => {
+                const pressedOn = passAllPress.take(e);
                 // The pill goes when the run starts: a second click must not land on what slides in.
                 if (e.detail > 1) return;
                 e.currentTarget.blur();
-                startRun(e.shiftKey ? "always" : "turn");
+                startRun(e.shiftKey ? "always" : "turn", pressedOn);
               }}
             >
               Pass all
@@ -509,9 +532,11 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
               type="button"
               role="menuitem"
               className="tt-mi"
-              onClick={() => {
+              onPointerDown={menuPress.down}
+              onClick={(e) => {
+                const pressedOn = menuPress.take(e);
                 setOpenPanel(null);
-                m.onClick();
+                m.onClick(pressedOn);
               }}
             >
               <span>{m.text}</span>
