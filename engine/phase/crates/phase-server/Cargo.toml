@@ -16,6 +16,7 @@ path = "src/bin/phase_decisions.rs"
 parking_lot = "0.12"
 server-core = { path = "../server-core" }
 lobby-broker = { path = "../lobby-broker" }
+decision-record = { path = "../decision-record" }
 engine = { path = "../engine", package = "phase-engine" }
 phase-ai = { path = "../phase-ai" }
 seat-reducer = { path = "../seat-reducer" }

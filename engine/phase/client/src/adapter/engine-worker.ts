@@ -1,4 +1,4 @@
-import type { AcceptedLimitedRegistrations } from "./engine-worker-client";
+import type { AcceptedLimitedRegistrations, DecisionRecordingOptions } from "./engine-worker-client";
 /**
  * Engine Web Worker — owns a dedicated WASM instance and handles all engine operations.
  *
@@ -68,6 +68,10 @@ import init, {
   deck_signals_for_deck,
   has_replay_recording,
   export_replay_log,
+  start_decision_recording,
+  take_decision_lines,
+  decision_recording_ended,
+  decision_recording_active,
   load_replay_for_playback,
   replay_length_js,
   replay_header_js,
@@ -243,6 +247,8 @@ type EngineRequest =
   | { type: "projectSeatView"; id: number; stateJson: string }
   | { type: "estimateBracketForDeck"; id: number; request: BracketEstimateRequest }
   | { type: "deckSignalsForDeck"; id: number; deck: BracketDeckRequest }
+  | { type: "startDecisionRecording"; id: number; options: DecisionRecordingOptions }
+  | { type: "takeDecisionLines"; id: number }
   | { type: "hasReplayRecording"; id: number }
   | { type: "exportReplayLog"; id: number }
   | { type: "loadReplayForPlayback"; id: number; replayJson: string }
@@ -1065,6 +1071,24 @@ self.onmessage = async (e: MessageEvent<EngineRequest>) => {
       // submitAction above) — these calls just surface it. Playback
       // (loadReplayForPlayback / replaySeek / replayLength / replayHeader /
       // clearReplayPlayback) is independent of GAME_STATE entirely.
+
+      // mtg-hillengine: decision logs of games against the bot (botGameLog.ts).
+      case "startDecisionRecording": {
+        start_decision_recording(msg.options);
+        result(msg.id, null);
+        break;
+      }
+
+      case "takeDecisionLines": {
+        // The lines and whether the log has its end line, read together so a
+        // caller never sees the end before the lines that precede it.
+        result(msg.id, {
+          lines: take_decision_lines(),
+          ended: decision_recording_ended(),
+          recording: decision_recording_active(),
+        });
+        break;
+      }
 
       case "hasReplayRecording": {
         result(msg.id, has_replay_recording());

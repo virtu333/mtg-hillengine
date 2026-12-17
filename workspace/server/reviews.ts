@@ -168,10 +168,12 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // ---------- picking a decision (curator) ----------
   /** Recorded matches that have a decision log. */
   app.get('/api/review/logs', (c) => {
-    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
+    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string; player?: string; bot?: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
     const out = logs.map((l) => {
       const m = matchOf(l.recordId);
-      return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players: [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'], games: m?.games.length ?? 0 };
+      // A game against the bot has no match: its log names the player.
+      const players = l.bot ? [l.player ?? 'Seat 1', 'Bot'] : [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'];
+      return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players, games: m?.games.length ?? 0 };
     });
     return c.json(out.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)));
   });

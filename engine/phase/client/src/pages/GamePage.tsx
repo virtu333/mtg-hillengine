@@ -257,6 +257,7 @@ import { isTeamMode, START_PATH } from "../config/teamMode.ts";
 import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
+import { useBotGameLog } from "../components/teamtable/botGameLog.ts";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
 import { decklistsFromQuery } from "../config/decklists.ts";
 
@@ -322,6 +323,8 @@ export function GamePage() {
   const { t } = useTranslation(["game", "multiplayer"]);
   const navigate = useNavigate();
   const { id: gameId } = useParams<{ id: string }>();
+  // mtg-hillengine: record games against the bot for training data.
+  useBotGameLog(gameId);
   const [searchParams] = useSearchParams();
   const location = useLocation();
   // `useBroker` is threaded through React Router's location state from

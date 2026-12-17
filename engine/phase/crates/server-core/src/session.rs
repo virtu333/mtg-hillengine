@@ -2064,6 +2064,7 @@ impl GameSession {
             &self.decisions,
             &mut self.decision_cursor,
             &self.game_code,
+            &self.state,
             line,
         );
     }
@@ -2493,6 +2494,7 @@ impl GameSession {
                 &self.decisions,
                 &mut self.decision_cursor,
                 &self.game_code,
+                &self.state,
                 serde_json::json!({ "t": "concede", "actor": player.0 }),
             );
         }
@@ -3226,7 +3228,7 @@ impl SessionManager {
         self.token_to_game.retain(|_, code| code != game_code);
         self.reconnect.remove_game(game_code);
         self.game_log.close(game_code);
-        self.decisions.close_unfinished(game_code);
+        self.decisions.close_unfinished(game_code, "game removed");
         true
     }
 

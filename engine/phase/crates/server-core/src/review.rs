@@ -20,8 +20,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use engine::database::CardDatabase;
-use engine::game::engine::{apply, apply_interaction};
 use engine::game::game_object::{AttachTarget, GameObject};
+use engine::game::replay::apply_recorded_action;
 use engine::game::visibility::HIDDEN_CARD_NAME;
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
@@ -164,12 +164,7 @@ pub(crate) fn replay(
                     .unwrap_or_default();
                 visitor.before(act, current);
                 let revision_before = current.state_revision;
-                let applied = match kind {
-                    RecordedActionKind::OwnedPriorityPass { semantic_owner } => {
-                        apply_interaction(current, act.actor, semantic_owner, action)
-                    }
-                    _ => apply(current, act.actor, action),
-                };
+                let applied = apply_recorded_action(current, act.actor, kind, action);
                 let replayed_steps = current.state_revision.wrapping_sub(revision_before);
                 match applied {
                     Ok(result)
