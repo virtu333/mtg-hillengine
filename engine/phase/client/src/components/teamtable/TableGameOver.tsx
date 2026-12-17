@@ -57,6 +57,12 @@ export function matchResult(
   };
 }
 
+/** A bot seat's difficulty and chosen deck (null: Random), as a bot game is launched with. */
+export interface BotSeat {
+  difficulty: string;
+  deckId: string | null;
+}
+
 interface TableGameOverProps {
   opponent: PlayerId;
   opponentName: string;
@@ -113,20 +119,26 @@ export function TableGameOver({ opponentName }: TableGameOverProps) {
     params.delete("code");
     params.delete("roomName");
     const nextId = crypto.randomUUID();
-    // Against the bot, the rematch keeps each seat's chosen deck; a Random seat deals again.
+    const launched = location.state as { launchDeck?: unknown; aiSeats?: BotSeat[] } | null;
+    // Against the bot, the rematch keeps each seat's chosen deck and difficulty; a Random seat
+    // deals again. They come with this game's address, or from this game's saved meta: the saved
+    // meta is shared by every tab, and another tab's bot game replaces it.
     const meta = loadActiveGame();
-    if (againstAi && meta?.mode === "ai" && meta.aiSeats?.length) {
+    const thisGame = meta?.mode === "ai" && meta.id === useGameStore.getState().gameId ? meta : null;
+    const aiSeats = launched?.aiSeats ?? thisGame?.aiSeats?.map((seat) => ({ difficulty: seat.difficulty, deckId: seat.deckId ?? null }));
+    if (againstAi && aiSeats?.length) {
       saveActiveGame({
         id: nextId,
         mode: "ai",
-        difficulty: meta.difficulty,
-        formatConfig: meta.formatConfig ?? gameState.format_config,
-        aiSeats: meta.aiSeats.map((seat) => ({ difficulty: seat.difficulty, deckId: seat.deckId ?? null })),
+        difficulty: aiSeats[0].difficulty,
+        formatConfig: thisGame?.formatConfig ?? gameState.format_config,
+        aiSeats,
       });
     }
     // The rematch plays the deck this game was launched with, not whatever deck another tab made active since.
-    const launchDeck = (location.state as { launchDeck?: unknown } | null)?.launchDeck;
-    navigate(`/game/${nextId}?${params.toString()}`, { state: { formatConfig: gameState.format_config, launchDeck } });
+    navigate(`/game/${nextId}?${params.toString()}`, {
+      state: { formatConfig: gameState.format_config, launchDeck: launched?.launchDeck, ...(againstAi && aiSeats?.length ? { aiSeats } : {}) },
+    });
   };
   const leave = () => {
     // Team builds: back to the workspace the player came from.

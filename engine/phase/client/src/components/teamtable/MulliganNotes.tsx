@@ -8,17 +8,17 @@ import { MAX_FILED_GAME, useOpeningKey } from "./openingHand.ts";
 const STATUS_TEXT: Record<NoteStatus, string> = {
   "": "",
   saving: "Saving…",
-  saved: "Saved to the workspace",
+  saved: "Saved to the workshop",
   failed: "Couldn't save. Trying again.",
   refused: "Couldn't save this note.",
-  signin: "Sign in to the workspace to save.",
+  signin: "Sign in to the workshop to save.",
 };
 const statusText = (s: NoteStatus) => STATUS_TEXT[s];
 const bad = (s: NoteStatus) => s === "failed" || s === "refused" || s === "signin";
 const READ_TEXT: Record<ReadState, string> = {
   loading: "Loading…",
   failed: "Couldn't load your saved note. Trying again.",
-  signin: "Sign in to the workspace to see your note.",
+  signin: "Sign in to the workshop to see your note.",
   ok: "",
 };
 

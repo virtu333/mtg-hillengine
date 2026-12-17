@@ -233,6 +233,37 @@ describe("replay viewer", () => {
     expect(useGameStore.getState().gameState?.game_number).toBe(2);
   });
 
+  it("keeps the decision when the view changes and the new view leaves steps out", async () => {
+    // A player's own view has no step for the other player's cast they weren't shown live
+    // (hidden casting): the steps differ between views, so the place is kept by decision.
+    const fetchImpl = vi.fn(async (url: string) => {
+      const view = new URL(url, "https://game.test").searchParams.get("view") as ReplayViewName;
+      const full = replay(view);
+      if (view === "1") {
+        // Ana's view: no step for Sam's cast; its change arrives with the next step.
+        const steps = full.replay.steps.filter((st) => st.ordinal !== 0);
+        const frames = full.replay.frames.filter((_, i) => i !== 1);
+        frames[1] = [...(full.replay.frames[1] ?? []), ...(full.replay.frames[2] ?? [])];
+        full.replay = { ...full.replay, steps, frames };
+      }
+      return new Response(JSON.stringify(full), { status: 200 });
+    }) as unknown as typeof fetch;
+    open("", fetchImpl);
+    await screen.findByText("Game 1 begins");
+    fireEvent.click(screen.getByText("Shock deals 2 damage to Ana"));
+    fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(current()).toContain("Shock deals 2 damage to Ana");
+    expect(life(1)).toBe(18);
+    // Back to both hands, on Sam's cast: Ana's view has no such step, so it opens on the step before.
+    fireEvent.click(screen.getByRole("button", { name: "Both hands" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Both hands" }).getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(screen.getByText("Sam casts Shock targeting Ana"));
+    fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(current()).toContain("Game 1 begins");
+  });
+
   it("stays on the view that is showing when another view fails to load", async () => {
     const { fetchImpl } = fakeWorkspace();
     const flaky = vi.fn(async (url: string) =>

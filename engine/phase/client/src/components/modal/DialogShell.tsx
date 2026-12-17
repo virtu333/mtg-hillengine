@@ -321,8 +321,8 @@ export function DialogHeader({
       onPointerDown={onHandlePointerDown}
       className={`relative shrink-0 border-b border-white/10 px-3 py-3 lg:px-5 lg:py-5 ${handleClass}`}
     >
-      <div className={eyebrowClass}>{eyebrow}</div>
-      <h2 id={titleId} className="mt-1 text-base font-semibold text-white lg:text-xl">
+      {eyebrow ? <div className={eyebrowClass}>{eyebrow}</div> : null}
+      <h2 id={titleId} className={`${eyebrow ? "mt-1 " : ""}text-base font-semibold text-white lg:text-xl`}>
         {title}
       </h2>
       {subtitle ? (

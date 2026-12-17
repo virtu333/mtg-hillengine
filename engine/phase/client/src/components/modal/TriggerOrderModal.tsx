@@ -18,8 +18,11 @@ const EMPTY_TRIGGER_SUMMARIES: PendingTriggerSummary[] = [];
  * owns ALL ordering logic — this component only permutes an index array (the
  * `triggers` payload the engine provided) and dispatches the chosen
  * permutation via `GameAction::OrderTriggers`. No rules computation; no
- * re-derivation from `state.objects`. Labels at the list ends are pure
- * display formatting of CR 405.3 (LIFO).
+ * re-derivation from `state.objects`.
+ *
+ * The list reads like the stack: its top resolves first. The engine's `order`
+ * runs the other way (index 0 is placed first, so it resolves last; CR 405.3),
+ * so the shown list is reversed on submit.
  */
 export function TriggerOrderModal() {
   const { t } = useTranslation("game");
@@ -32,14 +35,13 @@ export function TriggerOrderModal() {
     ? waitingFor.data.triggers
     : EMPTY_TRIGGER_SUMMARIES;
 
-  // Local UI state: the chosen permutation (indices into engineTriggers).
-  // Starts as identity. Reset whenever the engine sends a new prompt because
-  // successive CR 603.3b groups can have the same trigger count.
-  const [order, setOrder] = useState<number[]>(() =>
-    engineTriggers.map((_, i) => i),
-  );
+  // Local UI state: indices into engineTriggers as shown, top of the stack
+  // first. Starts as the engine's default order reversed, so confirming
+  // without changes submits the identity. Reset whenever the engine sends a
+  // new prompt because successive CR 603.3b groups can have the same count.
+  const [order, setOrder] = useState<number[]>(() => stackTopFirst(engineTriggers.length));
   useEffect(() => {
-    setOrder(engineTriggers.map((_, i) => i));
+    setOrder(stackTopFirst(engineTriggers.length));
   }, [engineTriggers, isOrderTriggers]);
 
   const move = useCallback((from: number, to: number) => {
@@ -53,14 +55,14 @@ export function TriggerOrderModal() {
   }, []);
 
   const handleConfirm = useCallback(() => {
-    dispatch({ type: "OrderTriggers", data: { order } });
+    dispatch({ type: "OrderTriggers", data: { order: order.slice().reverse() } });
   }, [dispatch, order]);
 
   if (!isOrderTriggers || engineTriggers.length === 0) return null;
 
   return (
     <DialogShell
-      eyebrow={t("triggerOrder.eyebrow")}
+      eyebrow=""
       title={t("triggerOrder.title")}
       subtitle={t("triggerOrder.subtitle")}
       size="md"
@@ -76,7 +78,7 @@ export function TriggerOrderModal() {
     >
       <div className="px-3 py-3 lg:px-5 lg:py-5">
         <div className="mb-2 text-xs uppercase tracking-wide text-white/50">
-          {t("triggerOrder.resolvesLast")}
+          {t("triggerOrder.resolvesFirst")}
         </div>
         <ol className="flex flex-col gap-2">
           {order.map((engineIndex, position) => {
@@ -87,7 +89,7 @@ export function TriggerOrderModal() {
                 {...hoverProps(trigger.source_id)}
                 className="flex items-start gap-2 rounded-[16px] border border-white/8 bg-white/5 px-4 py-3"
               >
-                <TriggerSummary trigger={trigger} number={engineIndex + 1} />
+                <TriggerSummary trigger={trigger} number={position + 1} />
                 <div className="flex flex-col gap-1">
                   <button
                     type="button"
@@ -113,11 +115,15 @@ export function TriggerOrderModal() {
           })}
         </ol>
         <div className="mt-2 text-xs uppercase tracking-wide text-white/50">
-          {t("triggerOrder.resolvesFirst")}
+          {t("triggerOrder.resolvesLast")}
         </div>
       </div>
     </DialogShell>
   );
+}
+
+function stackTopFirst(count: number): number[] {
+  return Array.from({ length: count }, (_, i) => count - 1 - i);
 }
 
 function TriggerSummary({ trigger, number }: { trigger: PendingTriggerSummary; number: number }) {

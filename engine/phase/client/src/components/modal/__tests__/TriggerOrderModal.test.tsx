@@ -56,15 +56,43 @@ describe("TriggerOrderModal", () => {
 
     await waitFor(() => {
       const triggers = screen.getAllByRole("listitem");
-      expect(triggers[0]).toHaveTextContent("Soul Warden");
-      expect(triggers[1]).toHaveTextContent("Ajani's Pridemate");
+      expect(triggers[0]).toHaveTextContent("Ajani's Pridemate");
+      expect(triggers[1]).toHaveTextContent("Soul Warden");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirm Order" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     expect(dispatch).toHaveBeenCalledWith({
       type: "OrderTriggers",
       data: { order: [0, 1] },
+    });
+  });
+
+  it("lists the stack top first: the trigger at the top of the list is placed last, so it resolves first", () => {
+    const dispatch = vi.fn().mockResolvedValue([]);
+    useGameStore.setState({
+      waitingFor: orderTriggersPrompt(["Dina", "Mazirek"]),
+      dispatch,
+    });
+
+    render(<TriggerOrderModal />);
+
+    const dialog = screen.getByRole("dialog");
+    const text = dialog.textContent ?? "";
+    expect(text.indexOf("Resolves first")).toBeLessThan(text.indexOf("Resolves last"));
+    expect(text).not.toContain("CR 405");
+
+    // Put Dina at the top of the list: she should resolve first, so she goes
+    // on the stack last (engine index 0 = placed first).
+    const before = screen.getAllByRole("listitem");
+    expect(before[0]).toHaveTextContent("Mazirek");
+    fireEvent.click(screen.getAllByRole("button", { name: "Move up" })[1]);
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Dina");
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "OrderTriggers",
+      data: { order: [1, 0] },
     });
   });
 

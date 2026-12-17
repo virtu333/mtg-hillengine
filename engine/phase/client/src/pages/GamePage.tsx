@@ -1399,6 +1399,17 @@ function GamePageContent({
   const isDraftGame = concedeSearchParams.get("source") === "draft" || mode === "draft-match";
   const botConcedeAsks = mode === "ai" && !isDraftGame && (isBestOfThree || teamTable);
   const matchComplete = useGameStore((s) => s.gameState?.match_phase === "Completed");
+  // mtg-hillengine fork: a finished game is never saved (saveGame skips a terminal state), so a
+  // bot match's last saved position, from before it ended, would still be offered for Resume: a
+  // conceded best-of-one, a game lost or won on the board. Drop it once the match is over; the
+  // active-game pointer stays for Play again.
+  const botMatchOver = useGameStore((s) => mode === "ai" && s.gameState != null && (
+    s.gameState.match_phase === "Completed"
+    || (!s.gameState.match_phase && s.gameState.waiting_for.type === "GameOver")
+  ));
+  useEffect(() => {
+    if (botMatchOver && gameId) void clearGame(gameId, { keepActivePointer: true });
+  }, [botMatchOver, gameId]);
   const concedeAsks = isOnlineMode || botConcedeAsks;
   const handleBotGameConcede = useCallback(() => {
     onHideConcedeDialog();
@@ -2857,7 +2868,8 @@ function GamePageContent({
               );
             })()}
 
-          {waitingFor?.type === "BetweenGamesChoosePlayDraw" &&
+          {!teamTable &&
+            waitingFor?.type === "BetweenGamesChoosePlayDraw" &&
             canActForWaitingState && (
               <ChoiceModal
                 title={t("gamePage.playDraw.title", { gameNumber: waitingFor.data.game_number })}

@@ -10,6 +10,8 @@ import { teamWorkspaceUrl } from "../../../stores/teamIdentity.ts";
 import { ReplayBoard } from "./ReplayBoard.tsx";
 import {
   buildBoards,
+  indexOfPlace,
+  placeOf,
   stepFrom,
   stepOfOrdinal,
   stopsOf,
@@ -19,6 +21,7 @@ import {
   withNames,
   type ReplayResponse,
   type ReplayViewName,
+  type StepPlace,
 } from "./replayData.ts";
 
 /** How long playback waits on each step. */
@@ -86,11 +89,11 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   const [showPasses, setShowPasses] = useState(false);
   const [playing, setPlaying] = useState(false);
   /**
-   * The step to keep in place when the view changes. Every view has the same
-   * steps in the same order, so the step's place is kept; the log ordinal
-   * (`?at=`) is for opening on a decision.
+   * The step to keep in place when the view changes, by its place among the
+   * log's decisions (a player's own view leaves out the other player's plays
+   * they weren't shown); `?at=` is for opening on a decision.
    */
-  const keep = useRef<{ index: number; count: number } | { ordinal: number } | null>(
+  const keep = useRef<{ place: StepPlace } | { ordinal: number } | null>(
     params.get("at") !== null && Number.isFinite(Number(params.get("at"))) ? { ordinal: Number(params.get("at")) } : null,
   );
   const shownView = data && data.meta.recordId === recordId ? data.meta.view : null;
@@ -141,7 +144,7 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
     const all = data.replay.steps;
     const kept = keep.current;
     const s = stopsOf(all, false);
-    if (kept && "index" in kept && kept.count === all.length) setIndex(kept.index);
+    if (kept && "place" in kept) setIndex(indexOfPlace(all, kept.place));
     else if (kept && "ordinal" in kept) {
       // A link opens on exactly the decision it names; a pass that changed
       // nothing is folded away, so passes are shown.
@@ -166,7 +169,7 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
 
   const step = steps[index];
   useEffect(() => {
-    if (data && data.replay.steps[index]) keep.current = { index, count: data.replay.steps.length };
+    if (data && data.replay.steps[index]) keep.current = { place: placeOf(data.replay.steps, index) };
   }, [data, index]);
 
   const go = useCallback((to: number) => {

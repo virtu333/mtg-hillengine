@@ -2801,9 +2801,8 @@
     "declineDescription": "Odmów Tribute. Wyzwala „jeśli Tribute nie został zapłacony”."
   },
   "triggerOrder": {
-    "eyebrow": "Kolejność rozpatrywania",
     "title": "Ustal kolejność swoich zdolności wyzwalanych",
-    "subtitle": "Wybierz kolejność, w jakiej te wyzwalacze trafią na stos. Wierzch tej listy rozpatrywany jest jako ostatni (CR 405.3).",
+    "subtitle": "Górny jest rozpatrywany jako pierwszy.",
     "confirmOrder": "Potwierdź kolejność",
     "resolvesLast": "Rozpatrywany jako ostatni (spód stosu)",
     "resolvesFirst": "Rozpatrywany jako pierwszy (wierzch stosu)",

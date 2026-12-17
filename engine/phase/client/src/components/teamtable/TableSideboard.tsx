@@ -119,7 +119,7 @@ interface TableSideboardProps {
  * Sideboarding between games, over the whole table. Both players board at
  * once and in private: the deck by mana value (MTGO style), the sideboard
  * above it, swaps against game 1 in the footer, notes on the game just
- * played, and play or draw for whoever chooses. Ready sends the lists
+ * played. Ready sends the lists
  * (`SubmitSideboard`); Change takes them back (`WithdrawSideboard`) until
  * both are ready. The engine checks the lists.
  */
@@ -154,8 +154,6 @@ export function TableSideboard({ opponent, opponentName }: TableSideboardProps) 
       own={own ?? null}
       oppReady={!data.pending.some((e) => e.player === opponent)}
       opponentName={opponentName}
-      chooser={data.play_draw_chooser === me ? "me" : data.play_draw_chooser === opponent ? "them" : null}
-      playFirst={gameState.next_game_play_first}
       matchKey={keyRef.current}
       lostLast={lostLast}
       theirs={theirs}
@@ -170,8 +168,6 @@ interface BoardProps {
   own: { min_main_deck_size: number; max_sideboard_size: number | null } | null;
   oppReady: boolean;
   opponentName: string;
-  chooser: "me" | "them" | null;
-  playFirst: boolean | undefined;
   matchKey: string | null;
   lostLast: boolean;
   /** The other player's game 1 lists under open decklists, else null. */
@@ -181,7 +177,7 @@ interface BoardProps {
 const PEEK_W = 250;
 const PEEK_H = 349;
 
-function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, playFirst, matchKey, lostLast, theirs }: BoardProps) {
+function Board({ pool, gameNumber, score, own, oppReady, opponentName, matchKey, lostLast, theirs }: BoardProps) {
   const ready = own == null;
   const [showTheirs, setShowTheirs] = useState(false);
   // Game 1's lists: what Reset goes back to and what the swaps are counted against.
@@ -244,7 +240,6 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
   const sideN = total(side);
   const minMain = own?.min_main_deck_size ?? 0;
   const maxSide = own?.max_sideboard_size ?? null;
-  const needChoice = chooser === "me" && playFirst == null;
   const legal = mainN >= minMain && (maxSide == null || sideN <= maxSide);
 
   const { ins, outs, nIn, nOut } = swapsAgainst(baseMain, main, info);
@@ -264,7 +259,7 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
   const sideNames = names.filter((n) => (side.get(n) ?? 0) > 0 || (baseSide.get(n) ?? 0) > 0);
 
   const submit = () => {
-    if (sent || !legal || needChoice) return;
+    if (sent || !legal) return;
     setSent(true);
     void dispatchAction({ type: "SubmitSideboard", data: { main: toList(main), sideboard: toList(side) } }).finally(() => setSent(false));
   };
@@ -273,35 +268,20 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
     setSent(true);
     void dispatchAction({ type: "WithdrawSideboard" }).finally(() => setSent(false));
   };
-  const choose = (first: boolean) => void dispatchAction({ type: "ChoosePlayDraw", data: { play_first: first } });
 
   const readyText = ready
     ? `Waiting for ${opponentName}`
-    : needChoice
-      ? "Choose play or draw"
-      : mainN < minMain
-        ? `Add ${minMain - mainN}`
-        : maxSide != null && sideN > maxSide
-          ? `Sideboard over ${maxSide}`
-          : "Ready";
+    : mainN < minMain
+      ? `Add ${minMain - mainN}`
+      : maxSide != null && sideN > maxSide
+        ? `Sideboard over ${maxSide}`
+        : "Ready";
 
   return (
     <div ref={rootRef} className="tt-sb" role="dialog" aria-label={`Sideboarding for game ${gameNumber}`}>
       <div className="tt-sb-head">
         <span className="tt-sb-score">{score}</span>
         <span className="tt-dig-sub">Game {gameNumber}</span>
-        {chooser === "me" ? (
-          <div className="tt-seg" role="group" aria-label="Play or draw">
-            <button type="button" className={playFirst === true ? "on" : ""} aria-pressed={playFirst === true} onClick={() => choose(true)}>
-              Play
-            </button>
-            <button type="button" className={playFirst === false ? "on" : ""} aria-pressed={playFirst === false} onClick={() => choose(false)}>
-              Draw
-            </button>
-          </div>
-        ) : chooser === "them" ? (
-          <span className="tt-dig-sub">{opponentName} chooses play or draw</span>
-        ) : null}
         <span style={{ flex: 1 }} />
         {theirs && (
           <button
@@ -449,8 +429,8 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, chooser, 
         )}
         <button
           type="button"
-          className={`tt-btn ${!ready && legal && !needChoice ? "tt-go" : "tt-idle"}`}
-          disabled={ready || sent || !legal || needChoice}
+          className={`tt-btn ${!ready && legal ? "tt-go" : "tt-idle"}`}
+          disabled={ready || sent || !legal}
           onClick={submit}
         >
           {readyText}
