@@ -52,7 +52,8 @@ const header = (over: Record<string, unknown> = {}) => ({
   seats: [{ seat: 0, decider: 'human' }, { seat: 1, decider: 'bot', settings: 'VeryHard+read=standard' }],
   ...over,
 });
-const logText = (start: object, end: object | null = { t: 'end', recordId: 'g-1-7f', games: [{ number: 1, winner: 0 }] }) =>
+const END = { t: 'end', recordId: 'g-1-7f', games: [{ number: 1, winner: 0 }], seats: [{ player: 'Dave' }, { player: 'Bot' }] };
+const logText = (start: object, end: object | null = END) =>
   [start, { t: 'snap' }, { t: 'act', actor: 0 }, { t: 'act', actor: 1 }, ...(end ? [end] : [])].map((l) => JSON.stringify(l)).join('\n') + '\n';
 const post = (b: ReturnType<typeof browser>, body: Uint8Array | Buffer, type = 'application/gzip') =>
   b.req('POST', '/api/auth/bot-games?game=g-1', new Uint8Array(body), { 'content-type': type });
@@ -106,9 +107,13 @@ describe('bot game decision logs', () => {
     expect((await post(dave.game, gzipSync(logText(header({ host: 'server' }))))).status).toBe(400);
     expect((await post(dave.game, gzipSync(logText(header({ seats: [{ decider: 'human' }, { decider: 'human' }] }))))).status).toBe(400);
     expect((await post(dave.game, Buffer.from([0x1f, 0x8b, 1, 2, 3]))).status).toBe(400);
-    expect((await post(dave.game, gzipSync(logText(header(), { t: 'end', recordId: '../x' })))).status).toBe(400);
+    expect((await post(dave.game, gzipSync(logText(header(), { ...END, recordId: '../x' })))).status).toBe(400);
 
     expect((await post(dave.game, gzipSync(logText(header())))).status).toBe(201);
-    expect((await post(ana.game, gzipSync(logText(header())))).status).toBe(409);
+    // Dave's log sent from Ana's session (Dave finished offline, Ana used the browser next).
+    expect((await post(ana.game, gzipSync(logText(header())))).status).toBe(403);
+    expect((await post(ana.game, gzipSync(logText(header(), { ...END, recordId: 'g-2-1' })))).status).toBe(403);
+    const rows = (await (await dave.ws.req('GET', '/api/export/decisions.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));
+    expect(rows.map((r) => r.bot.player)).toEqual(['Dave']);
   });
 });

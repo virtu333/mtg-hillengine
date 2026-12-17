@@ -73,6 +73,7 @@ import init, {
   decision_recording_ended,
   decision_recording_active,
   decision_recording_game,
+  decision_recording_edited,
   load_replay_for_playback,
   replay_length_js,
   replay_header_js,
@@ -1088,6 +1089,7 @@ self.onmessage = async (e: MessageEvent<EngineRequest>) => {
           ended: decision_recording_ended(),
           recording: decision_recording_active(),
           game: decision_recording_game() ?? null,
+          edited: decision_recording_edited(),
         });
         break;
       }

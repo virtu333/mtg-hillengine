@@ -499,6 +499,16 @@ impl Recorder {
         self.finish_if_over(state, now_ms);
     }
 
+    /// Whether the game was changed by hand at any point this recorder knows of.
+    pub fn is_edited(&self) -> bool {
+        self.edited
+    }
+
+    /// A resumed log whose earlier part was edited: its end line still says so.
+    pub fn carry_edit(&mut self) {
+        self.edited = true;
+    }
+
     /// The game was changed by hand (debug tools): an `edit` marker, the next
     /// action writes a snapshot, and the end line says the game was edited.
     pub fn note_edit(&mut self, now_ms: u64) {

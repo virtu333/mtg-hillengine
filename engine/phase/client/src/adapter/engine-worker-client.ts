@@ -82,6 +82,8 @@ export interface DecisionRecordingOptions {
   seats: { name: string; bot?: string }[];
   /** Continue a log whose earlier lines were already taken (after a reload). */
   resumed?: boolean;
+  /** The earlier part of a resumed log was edited by hand. */
+  edited?: boolean;
 }
 
 /** Decision log lines written since the last take, and whether the log has ended (the match is over). */
@@ -92,6 +94,8 @@ export interface DecisionLines {
   recording: boolean;
   /** The recording's game id (the game the lines belong to), or null when none is in progress. */
   game: string | null;
+  /** The game was edited by hand (debug tools) at some point the recording knows of. */
+  edited: boolean;
 }
 
 type EngineResponse =

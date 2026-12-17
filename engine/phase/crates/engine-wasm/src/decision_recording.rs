@@ -170,6 +170,9 @@ struct RecordingOptions {
     /// Continue a log whose earlier lines were already taken (after a reload).
     #[serde(default)]
     resumed: bool,
+    /// The earlier part of a resumed log was edited by hand.
+    #[serde(default)]
+    edited: bool,
 }
 
 fn start(options: RecordingOptions) {
@@ -191,7 +194,11 @@ fn start(options: RecordingOptions) {
         seats,
         card_data_sha256: CARD_DATA_SHA256.with(|cell| cell.borrow().clone()),
     };
-    RECORDER.with(|cell| *cell.borrow_mut() = Some(Recorder::new(info, names, options.resumed)));
+    let mut recorder = Recorder::new(info, names, options.resumed);
+    if options.edited {
+        recorder.carry_edit();
+    }
+    RECORDER.with(|cell| *cell.borrow_mut() = Some(recorder));
 }
 
 /// Start recording the installed game's decisions. `options`:
@@ -228,6 +235,13 @@ pub fn take_decision_lines() -> String {
 #[wasm_bindgen]
 pub fn decision_recording_ended() -> bool {
     RECORDER.with(|cell| cell.borrow().as_ref().is_some_and(Recorder::is_ended))
+}
+
+/// Whether the recording in progress was edited by hand (debug tools) at
+/// any point, so a resumed log can carry it on.
+#[wasm_bindgen]
+pub fn decision_recording_edited() -> bool {
+    RECORDER.with(|cell| cell.borrow().as_ref().is_some_and(Recorder::is_edited))
 }
 
 /// The game id of the recording in progress, if any.
@@ -384,7 +398,7 @@ mod tests {
             InitSessionKind::Local,
         )
         .expect("the game starts");
-        let options = |resumed| RecordingOptions {
+        let options = |resumed, edited| RecordingOptions {
             game: "local-game-1".to_string(),
             build: Some("abc123".to_string()),
             seats: vec![
@@ -398,8 +412,9 @@ mod tests {
                 },
             ],
             resumed,
+            edited,
         };
-        start(options(false));
+        start(options(false, false));
 
         let mut rng = ChaCha20Rng::seed_from_u64(11);
         let mut acts = play(150, &mut rng);
@@ -425,9 +440,14 @@ mod tests {
         acts += play(2, &mut rng);
         undo(&second);
         undo(&first);
+        // The player fixes the board by hand (debug tools).
+        edited();
         let mut text = take_decision_lines();
-        // A reload: the page drops the recorder and starts it again, resumed.
-        start(options(true));
+        // A reload: the page drops the recorder and starts it again, resumed,
+        // and tells it the earlier part was edited.
+        let was_edited = decision_recording_edited();
+        assert!(was_edited);
+        start(options(true, was_edited));
         acts += play(4000, &mut rng);
         if !decision_recording_ended() {
             with_installed_state(|_| ()).unwrap();
@@ -460,6 +480,8 @@ mod tests {
             .unwrap()
             .starts_with("local-game-1-"));
         assert_eq!(end["seats"][1]["player"], "Bot");
+        assert_eq!(end["sandbox"], true, "the edit before the reload is kept");
+        assert_eq!(log.iter().filter(|l| l["t"] == "edit").count(), 1);
         let recorded = log.iter().filter(|l| l["t"] == "act").count();
         assert_eq!(recorded, acts, "every applied action has a line");
         assert!(

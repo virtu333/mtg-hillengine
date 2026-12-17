@@ -818,8 +818,9 @@ use phase_ai::{
 // mtg-hillengine: decision logs of games against the bot.
 mod decision_recording;
 pub use decision_recording::{
-    decision_recording_active, decision_recording_ended, decision_recording_game,
-    start_decision_recording, stop_decision_recording, take_decision_lines,
+    decision_recording_active, decision_recording_edited, decision_recording_ended,
+    decision_recording_game, start_decision_recording, stop_decision_recording,
+    take_decision_lines,
 };
 
 thread_local! {

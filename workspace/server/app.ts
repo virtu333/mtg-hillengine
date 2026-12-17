@@ -1189,6 +1189,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       throw bad('The log does not decompress, or is too large.');
     }
     const bot = botGameOf(ends);
+    // The log is filed for the player who played it, and only that player may send it.
+    if (bot.player !== p.name) throw new HttpError(403, 'That log is another player\'s game.');
     const existing = findDecisionLog(PHASE_ENGINE, bot.recordId);
     if (existing && existing.player !== p.name) throw new HttpError(409, 'Another log has that id.');
     const buf = gzipped ? sent : gzipSync(sent);
@@ -1201,19 +1203,21 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * What a bot-game log says about itself: its header must say it was recorded in the browser with
    * one person and one bot, and it must end with the match's result (an `end` line with its id).
    */
-  function botGameOf({ first, last }: { first: string; last: string }): { recordId: string; settings: string } {
+  function botGameOf({ first, last }: { first: string; last: string }): { recordId: string; settings: string; player: unknown } {
     const parse = (line: string) => { try { return line ? JSON.parse(line) : undefined; } catch { return undefined; } };
     const start = parse(first);
     const end = parse(last);
     if (start?.t !== 'start' || start.host !== 'browser' || !Array.isArray(start.seats) || start.seats.length !== 2) throw bad('That is not a log of a game against the bot.');
     const deciders = start.seats.map((s: { decider?: unknown }) => s?.decider);
     const botSeat = start.seats.find((s: { decider?: unknown }) => s?.decider === 'bot');
+    const humanSeat = deciders.indexOf('human');
     if (!deciders.includes('human') || !botSeat || typeof botSeat.settings !== 'string') throw bad('That is not a log of a game against the bot.');
     if (end?.t !== 'end' || typeof end.recordId !== 'string' || !RECORD_ID.test(end.recordId)) throw bad('Send the log once the match is over.');
     // Kept apart from team matches' ids: a browser names its games itself, so its ids could repeat one.
     const recordId = `bot-${end.recordId}`;
     if (!RECORD_ID.test(recordId)) throw bad('Send the log once the match is over.');
-    return { recordId, settings: botSeat.settings.slice(0, 80) };
+    const player = Array.isArray(end.seats) ? end.seats[humanSeat]?.player : undefined;
+    return { recordId, settings: botSeat.settings.slice(0, 80), player };
   }
   // Raw logs hold both hands and every result, so they stay with admins and scripts
   // (blind review serves positions through server/reviews.ts instead).

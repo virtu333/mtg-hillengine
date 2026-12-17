@@ -243,6 +243,12 @@ export function decision_recording_ended(): boolean;
 export function decision_recording_game(): string | undefined;
 
 /**
+ * Whether the recording in progress was edited by hand (debug tools) at
+ * any point, so a resumed log can carry it on.
+ */
+export function decision_recording_edited(): boolean;
+
+/**
  * CR 100.2a / CR 903.5b: The named card's per-card deck-construction copy-limit
  * override, or `null` when the default four-of / singleton limit applies.
  * Serialized as the `DeckCopyLimit` tagged union (`{"type":"Unlimited"}` or
