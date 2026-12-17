@@ -15,6 +15,7 @@ import { descriptionOf } from "../zone/CommandZone.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { aimAtPlayer, canAimAtPlayer } from "./attackAim.ts";
 import { clickObject } from "./objectClick.ts";
+import { usePayPrompt } from "./PayBar.tsx";
 import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
@@ -103,26 +104,72 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
 
 const NO_OBJECTS: ObjectId[] = [];
 const NO_MANA: ManaUnit[] = [];
+const NO_PINS: number[] = [];
 
 const SHARD: Record<ManaType, string> = { White: "W", Blue: "U", Black: "B", Red: "R", Green: "G", Colorless: "C" };
 
 /**
  * Mana in the player's pool, as mana symbols with a count. Mana that can
  * only be spent on some things gets a dotted ring; hover says what on.
+ *
+ * While its owner pays by hand, the pool is how they choose which floating
+ * mana pays (CR 118.3a): a click on a symbol moves one of that mana onto the
+ * spell (Pay spends it first), shown with a gold ring; a click on a ringed
+ * symbol takes one back. Mana left unchosen is spent as the engine sees fit.
  */
 function FloatingMana({ playerId }: { playerId: PlayerId }) {
   const { t } = useTranslation("game");
   const units = useGameStore((s) => s.gameState?.players[playerId]?.mana_pool.mana ?? NO_MANA);
+  const paying = usePayPrompt();
+  const payer = useGameStore((s) => (s.waitingFor?.type === "ManaPayment" ? s.waitingFor.data.player : null));
+  const pinned = useGameStore((s) => s.gameState?.pending_cast?.pinned_pool_units ?? NO_PINS);
   const groups = useMemo(() => groupManaPoolUnits(units), [units]);
   if (groups.length === 0) return null;
+  const choosing = paying && payer === playerId;
   return (
     <div className="tt-pool" aria-label="Floating mana">
-      {groups.map((g, i) => (
-        <span key={i} className={g.special ? "tt-pool-g special" : "tt-pool-g"} title={manaGroupTooltip(t, g)}>
-          <ManaSymbol shard={SHARD[g.color]} size="sm" />
-          {g.pipIds.length > 1 && <b>{g.pipIds.length}</b>}
-        </span>
-      ))}
+      {groups.map((g, i) => {
+        const tip = manaGroupTooltip(t, g);
+        if (!choosing) {
+          return (
+            <span key={i} className={g.special ? "tt-pool-g special" : "tt-pool-g"} title={tip}>
+              <ManaSymbol shard={SHARD[g.color]} size="sm" />
+              {g.pipIds.length > 1 && <b>{g.pipIds.length}</b>}
+            </span>
+          );
+        }
+        const chosen = g.pipIds.filter((id) => pinned.includes(id));
+        const free = g.pipIds.filter((id) => !pinned.includes(id));
+        const symbol = `{${SHARD[g.color]}}`;
+        return (
+          <span key={i} style={{ display: "inline-flex", gap: 4 }}>
+            {chosen.length > 0 && (
+              <button
+                type="button"
+                className={`tt-pool-g tt-pool-pick on${g.special ? " special" : ""}`}
+                title={tip}
+                aria-label={`Keep ${symbol}`}
+                onClick={() => void dispatchAction({ type: "UnspendPoolMana", data: { pip_id: chosen[chosen.length - 1] } })}
+              >
+                <ManaSymbol shard={SHARD[g.color]} size="sm" />
+                {chosen.length > 1 && <b>{chosen.length}</b>}
+              </button>
+            )}
+            {free.length > 0 && (
+              <button
+                type="button"
+                className={`tt-pool-g tt-pool-pick${g.special ? " special" : ""}`}
+                title={tip}
+                aria-label={`Spend ${symbol}`}
+                onClick={() => void dispatchAction({ type: "SpendPoolMana", data: { pip_id: free[0] } })}
+              >
+                <ManaSymbol shard={SHARD[g.color]} size="sm" />
+                {free.length > 1 && <b>{free.length}</b>}
+              </button>
+            )}
+          </span>
+        );
+      })}
     </div>
   );
 }

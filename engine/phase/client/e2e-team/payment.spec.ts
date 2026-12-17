@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { cardShowing, closeTable, create, expect, mainButton, sandboxGame, setPhase, type Table } from "./harness/game";
+import { cardShowing, closeTable, create, expect, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -155,6 +155,53 @@ test.describe("paying for a spell by hand", () => {
       await closeTable(t);
     }
   });
+
+  for (const [pick, left] of [["R", "Black"], ["B", "Red"]] as const) {
+    test(`floating mana clicked on the plate is what Pay spends ({${pick}} spent, ${left} left)`, async ({ browser }) => {
+      const t = await sandboxGame(browser, server, deck);
+      try {
+        const { host, guest } = t;
+        const page = guest.page;
+        await setPhase(t, "PreCombatMain", t.me);
+        const [mountain] = await create(t, "Mountain", t.me, "Battlefield");
+        const [swamp] = await create(t, "Swamp", t.me, "Battlefield");
+        await create(t, "Bonesplitter", t.me, "Hand");
+        await host.until("the browser seat's priority", () => host.waitingSeat() === t.me);
+        // Black and red floating before the cast: either could pay its {1}.
+        // (Past the guard that drops a press on a card that just moved into place.)
+        await expect(cardShowing(page, swamp)).toBeVisible();
+        await page.waitForTimeout(500);
+        await cardShowing(page, mountain).click();
+        await host.until("Mountain tapped", () => host.state!.objects[String(mountain)]?.tapped === true);
+        await page.waitForTimeout(500);
+        await cardShowing(page, swamp).click();
+        await host.until("Swamp tapped", () => host.state!.objects[String(swamp)]?.tapped === true);
+        const card = page.locator(".tt-hand").getByRole("button", { name: "Bonesplitter" });
+        await expect(card).toBeVisible();
+        await page.waitForTimeout(500);
+        await card.click();
+        const cast = mainButton(page, "Cast Bonesplitter");
+        await expect(cast).toBeVisible();
+        await page.waitForTimeout(500);
+        await cast.click();
+        await expect(mainButton(page, "Pay")).toBeVisible();
+
+        await expect(page.getByRole("button", { name: "Spend {R}" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Spend {B}" })).toBeVisible();
+
+        // The player moves one onto the spell, then Pays.
+        await page.getByRole("button", { name: `Spend {${pick}}` }).click();
+        await expect(page.getByRole("button", { name: `Keep {${pick}}` })).toBeVisible();
+        await pressPay(page);
+        await host.until("Bonesplitter on the stack", () => host.objectsNamed("Bonesplitter", "Stack").length === 1);
+        const payer = host.state!.players[t.me] as unknown as { mana_pool: { mana: Array<{ color: string }> } };
+        const pool = payer.mana_pool.mana.map((unit) => unit.color);
+        expect(pool).toEqual([left]);
+      } finally {
+        await closeTable(t);
+      }
+    });
+  }
 
   test("Esc cancels the payment", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
