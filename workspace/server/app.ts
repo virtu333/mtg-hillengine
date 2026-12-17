@@ -25,6 +25,7 @@ import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
 import { canWatchReplay, mountReplays, REPLAY_ACCESS } from './replays.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
 import { mountHands } from './hands.ts';
+import { mountNotes, mountNotesKeys } from './notes.ts';
 import { mountMetagame } from './metagame.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
 
@@ -121,7 +122,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return PLAYABLE_FORMATS.filter((f) => f === 'standard' || on.includes(f));
   };
   app.get('/api/meta', (c) => c.json({ cardsUpdatedAt: cards.db.updatedAt, cardCount: cards.db.cards.length, authRequired: authRequired(), discord: !!auth?.discord, game: auth?.gameUrl ?? null, formats: Object.values(FORMATS), playFormats: playFormats(), voice: !!voiceDir }));
+  // Notes keys sign their own requests and reach nothing else, so they are checked before the guard.
+  mountNotes(app, { store });
   app.use('/api/*', guard);
+  mountNotesKeys(app, { store });
 
   // ---------- helpers ----------
   /** The format's deck size bounds, which every guide check uses: freeze, packets and display. */

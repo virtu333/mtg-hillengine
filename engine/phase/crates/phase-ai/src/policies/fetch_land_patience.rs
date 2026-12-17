@@ -28,13 +28,11 @@
 //! moment turns later; a preference-band score on the AI's own turn is what
 //! makes it act promptly instead.
 
-use engine::ai_support::legal_actions_full;
-use engine::game::engine::apply_as_current_for_simulation;
 use engine::game::filter::{matches_target_filter, FilterContext};
 use engine::types::ability::{AbilityCost, AbilityDefinition, Effect, TargetFilter};
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
-use engine::types::game_state::{GameState, WaitingFor};
+use engine::types::game_state::GameState;
 use engine::types::identifiers::ObjectId;
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
@@ -213,79 +211,18 @@ impl TacticalPolicy for FetchLandPatiencePolicy {
 /// library holds one. When the copy cannot play the activation out the answer is
 /// `true`: the crack is left to the search rather than held on a guess.
 fn crack_changes_this_turn(state: &GameState, ai_player: PlayerId, action: &GameAction) -> bool {
-    const MAX_STEPS: usize = 32;
-
-    let mut sim = state.clone();
-    let stack_before: Vec<ObjectId> = state.stack.iter().map(|entry| entry.id).collect();
-    if apply_as_current_for_simulation(&mut sim, action.clone()).is_err() {
-        return true;
-    }
-    // The crack's stack entry, once its payment has put it there (a fetch with
-    // a mana cost can stop at a payment prompt first, CR 602.2b).
-    let mut crack: Option<ObjectId> = None;
-    for _ in 0..MAX_STEPS {
-        let new_entries: Vec<ObjectId> = sim
-            .stack
-            .iter()
-            .map(|entry| entry.id)
-            .filter(|id| !stack_before.contains(id))
-            .collect();
-        if crack.is_none() {
-            crack = new_entries.first().copied();
-        }
-        if let Some(crack) = crack {
-            // Anything else new on the stack was put there by a trigger.
-            if new_entries.iter().any(|id| *id != crack) {
-                return true;
-            }
-            // CR 608.2: the entry leaves the stack as it starts resolving and is
-            // done only when the resolution finishes, prompts included.
-            let resolving = sim.stack.iter().any(|entry| entry.id == crack)
-                || sim
-                    .resolving_stack_entry
-                    .as_ref()
-                    .is_some_and(|entry| entry.id == crack);
-            if !resolving {
-                break;
-            }
-        }
-        let next = match &sim.waiting_for {
-            // Priority with nothing of ours on the stack: the activation never
-            // got there, so there is nothing to judge.
-            WaitingFor::Priority { .. } if crack.is_none() => return true,
-            WaitingFor::Priority { .. } => GameAction::PassPriority,
-            WaitingFor::GameOver { .. } => return true,
-            _ => match legal_actions_full(&sim).0.pop() {
-                Some(answer) => answer,
-                None => return true,
-            },
-        };
-        if apply_as_current_for_simulation(&mut sim, next).is_err() {
-            return true;
-        }
-    }
-    let Some(crack) = crack else {
+    let Some(preview) = super::activation_preview::play_out(state, action) else {
         return true;
     };
-    // Still resolving after the step cap, or a prompt left after it resolved
-    // (a trigger choosing its target or its order).
-    let still_resolving = sim.stack.iter().any(|entry| entry.id == crack)
-        || sim
-            .resolving_stack_entry
-            .as_ref()
-            .is_some_and(|entry| entry.id == crack);
-    if still_resolving || !matches!(sim.waiting_for, WaitingFor::Priority { .. }) {
-        return true;
-    }
-
-    sim.battlefield.iter().any(|id| {
-        !state.battlefield.contains(id)
-            && sim.objects.get(id).is_some_and(|object| {
-                object.controller == ai_player
-                    && object.card_types.core_types.contains(&CoreType::Land)
-                    && !object.tapped
-            })
-    })
+    preview.triggered
+        || preview.after.battlefield.iter().any(|id| {
+            !state.battlefield.contains(id)
+                && preview.after.objects.get(id).is_some_and(|object| {
+                    object.controller == ai_player
+                        && object.card_types.core_types.contains(&CoreType::Land)
+                        && !object.tapped
+                })
+        })
 }
 
 /// True if `cost` sacrifices the source permanent itself (CR 701.21) — the

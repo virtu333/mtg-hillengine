@@ -6,6 +6,7 @@ use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::types::ability::{ControllerRef, FilterProp, TargetFilter, TargetRef};
 use engine::types::actions::GameAction;
 use engine::types::counter::CounterType;
+use engine::types::events::{GameEvent, PlayerActionKind};
 use engine::types::game_state::StackEntryKind;
 use engine::types::game_state::WaitingFor;
 use engine::types::game_state::{CastPaymentMode, CastingVariant};
@@ -1725,6 +1726,10 @@ struct CoverUpBoard {
     p1_hand_bears: ObjectId,
     p1_hand_elves: ObjectId,
     p0_hand_bears: ObjectId,
+    /// Search prompts asked while driving the spell.
+    search_prompts: usize,
+    /// Players whose library was shuffled while driving the spell.
+    shuffled: Vec<PlayerId>,
 }
 
 /// P0: Deadly Cover-Up in hand, two mana value 3 evidence cards in the
@@ -1734,6 +1739,12 @@ struct CoverUpBoard {
 /// given graveyard (Grizzly Bears / Llanowar Elves by name), one Bears and one
 /// Elves in hand, and two library cards.
 fn cover_up_board(p1_graveyard: &[&str]) -> CoverUpBoard {
+    cover_up_board_with_libraries(p1_graveyard, 0)
+}
+
+/// [`cover_up_board`] with `extra` more named cards on top of each player's
+/// library, so a shuffle is visible as a changed order.
+fn cover_up_board_with_libraries(p1_graveyard: &[&str], extra: usize) -> CoverUpBoard {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
     let spell = scenario
@@ -1754,6 +1765,10 @@ fn cover_up_board(p1_graveyard: &[&str]) -> CoverUpBoard {
     let p1_hand_elves = scenario.add_card_to_hand(P1, "Llanowar Elves");
     scenario.add_card_to_library_top(P1, "Forest");
     scenario.add_card_to_library_top(P1, "Island");
+    for i in 0..extra {
+        scenario.add_card_to_library_top(P0, &format!("Caster Card {i}"));
+        scenario.add_card_to_library_top(P1, &format!("Opponent Card {i}"));
+    }
     let p0_hand_bears = scenario.add_card_to_hand(P0, "Grizzly Bears");
     CoverUpBoard {
         runner: scenario.build(),
@@ -1763,6 +1778,8 @@ fn cover_up_board(p1_graveyard: &[&str]) -> CoverUpBoard {
         p1_hand_bears,
         p1_hand_elves,
         p0_hand_bears,
+        search_prompts: 0,
+        shuffled: Vec::new(),
     }
 }
 
@@ -1775,8 +1792,9 @@ fn drive_cover_up(
     seed: Option<ObjectId>,
 ) -> Vec<ObjectId> {
     let runner = &mut board.runner;
+    let mut events = Vec::new();
     let card_id = runner.state().objects[&board.spell].card_id;
-    runner
+    let cast = runner
         .act(GameAction::CastSpell {
             object_id: board.spell,
             card_id,
@@ -1784,20 +1802,23 @@ fn drive_cover_up(
             payment_mode: CastPaymentMode::Auto,
         })
         .expect("Deadly Cover-Up is castable whatever the opponent's graveyard holds");
+    events.extend(cast.events);
     let mut offered = Vec::new();
     for _ in 0..30 {
         match runner.state().waiting_for.clone() {
             WaitingFor::OptionalCostChoice { .. } => {
-                runner
+                let result = runner
                     .act(GameAction::DecideOptionalCost {
                         index: if collect { 0 } else { 1 },
                     })
                     .expect("collect-evidence decision accepted");
+                events.extend(result.events);
             }
             WaitingFor::CollectEvidenceChoice { cards, .. } => {
-                runner
+                let result = runner
                     .act(GameAction::SelectCards { cards })
                     .expect("evidence accepted");
+                events.extend(result.events);
             }
             WaitingFor::TargetSelection { .. } => {
                 panic!("CR 115.10a: Deadly Cover-Up has no targets")
@@ -1815,25 +1836,48 @@ fn drive_cover_up(
                 offered = cards.clone();
                 let seed = seed.expect("a graveyard choice is only asked for when expected");
                 assert!(cards.contains(&seed), "the seed is an offered card");
-                runner
+                let result = runner
                     .act(GameAction::SelectCards { cards: vec![seed] })
                     .expect("graveyard card choice accepted");
+                events.extend(result.events);
             }
             WaitingFor::SearchChoice { cards, .. } => {
-                runner
+                board.search_prompts += 1;
+                let result = runner
                     .act(GameAction::SelectCards { cards })
                     .expect("same-name search accepted");
+                events.extend(result.events);
             }
             WaitingFor::Priority { .. } => {
                 if runner.state().stack.is_empty() {
+                    board.shuffled = shuffled_players(&events);
                     return offered;
                 }
-                runner.pass_both_players();
+                for _ in 0..2 {
+                    if let Ok(result) = runner.act(GameAction::PassPriority) {
+                        events.extend(result.events);
+                    }
+                }
             }
             other => panic!("unexpected Deadly Cover-Up prompt: {other:?}"),
         }
     }
     panic!("Deadly Cover-Up did not finish resolving");
+}
+
+/// CR 701.24a: the players whose library a run of events shuffled.
+fn shuffled_players(events: &[GameEvent]) -> Vec<PlayerId> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::PlayerPerformedAction {
+                player_id,
+                action: PlayerActionKind::ShuffledLibrary,
+                ..
+            } => Some(*player_id),
+            _ => None,
+        })
+        .collect()
 }
 
 /// CR 115.1a + CR 115.10a + CR 601.2c: "exile a card from an opponent's
@@ -1879,6 +1923,8 @@ fn untargeted_opponent_graveyard_exile_chooses_on_resolution_then_searches_by_na
         "every card in P1's graveyard is offered"
     );
 
+    assert_eq!(board.search_prompts, 1, "the owner's zones are searched once");
+    assert_eq!(board.shuffled, vec![P1], "that player shuffles once");
     let state = board.runner.state();
     assert_eq!(state.objects[&board.creature].zone, Zone::Graveyard);
     for &id in &board.p1_graveyard[..2] {
@@ -1931,4 +1977,66 @@ fn targeted_opponent_graveyard_exile_still_requires_a_target() {
             .is_err(),
         "a targeted graveyard exile with no legal target can't be cast"
     );
+}
+
+/// Deadly Cover-Up when no graveyard card is exiled: "Then search its owner's
+/// graveyard, hand, and library ... That player shuffles" names no player, so
+/// nothing is searched and no library is shuffled (CR 608.2c + CR 609.3).
+/// Without evidence the exile is skipped; with evidence and an empty opponent
+/// graveyard there is nothing to exile. Either way Destroy all creatures still
+/// happens. Regression: the search and shuffle fell back to the caster, which
+/// shuffled the caster's library.
+#[test]
+fn cover_up_with_nothing_exiled_shuffles_no_library() {
+    let library_order = |runner: &GameRunner, player: usize| -> Vec<ObjectId> {
+        runner.state().players[player]
+            .library
+            .iter()
+            .copied()
+            .collect()
+    };
+    let cases: [(&[&str], bool); 2] = [(&["Grizzly Bears", "Llanowar Elves"], false), (&[], true)];
+    for (graveyard, collect) in cases {
+        let mut board = cover_up_board_with_libraries(graveyard, 18);
+        let p0_before = library_order(&board.runner, 0);
+        let p1_before = library_order(&board.runner, 1);
+        let hand_sizes = |runner: &GameRunner| -> [usize; 2] {
+            [0, 1].map(|player| runner.state().players[player].hand.len())
+        };
+        let hands_before = hand_sizes(&board.runner);
+        let offered = drive_cover_up(&mut board, collect, None);
+        assert!(offered.is_empty(), "no graveyard card is chosen");
+        assert_eq!(
+            board.search_prompts, 0,
+            "no one's hidden zones are searched (evidence collected: {collect})"
+        );
+        assert!(
+            board.shuffled.is_empty(),
+            "no library is shuffled (evidence collected: {collect})"
+        );
+        let state = board.runner.state();
+        assert_eq!(
+            state.objects[&board.creature].zone,
+            Zone::Graveyard,
+            "Destroy all creatures still happens"
+        );
+        assert_eq!(state.objects[&board.p0_hand_bears].zone, Zone::Hand);
+        assert_eq!(state.objects[&board.p1_hand_bears].zone, Zone::Hand);
+        // The caster's hand loses only Deadly Cover-Up itself; nobody draws.
+        assert_eq!(
+            hand_sizes(&board.runner),
+            [hands_before[0] - 1, hands_before[1]],
+            "nobody draws (evidence collected: {collect})"
+        );
+        assert_eq!(
+            library_order(&board.runner, 0),
+            p0_before,
+            "the caster's library is not shuffled (evidence collected: {collect})"
+        );
+        assert_eq!(
+            library_order(&board.runner, 1),
+            p1_before,
+            "the opponent's library is not shuffled (evidence collected: {collect})"
+        );
+    }
 }

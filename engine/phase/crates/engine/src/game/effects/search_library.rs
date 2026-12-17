@@ -6,8 +6,8 @@ use crate::game::game_object::ObjectIncarnationRefExt;
 use crate::game::quantity::resolve_quantity_with_targets;
 use crate::game::static_abilities::prohibition_scope_matches_player;
 use crate::types::ability::{
-    Effect, EffectError, EffectKind, LibraryPosition, ParentTargetMissingReason, QuantityExpr,
-    ResolvedAbility, SearchOrderingHint, SearchSelectionConstraint, SharedQuality,
+    ControllerRef, Effect, EffectError, EffectKind, LibraryPosition, ParentTargetMissingReason,
+    QuantityExpr, ResolvedAbility, SearchOrderingHint, SearchSelectionConstraint, SharedQuality,
     SharedQualityRelation, SubAbilityLink, TargetFilter, TargetRef,
 };
 use crate::types::card_type::is_land_subtype;
@@ -28,12 +28,14 @@ use crate::types::zones::Zone;
 /// filter like `ParentTargetController`, which resolves against the parent
 /// target object's controller at resolution time).
 ///
-/// Returns the caster as a safe fallback if neither resolves.
+/// Returns the caster as a fallback if neither resolves, except for an
+/// object-relative searched player ("search its owner's graveyard, hand, and
+/// library"), which names no player when no object is bound (`None`).
 pub(super) fn resolve_library_owner(
     state: &GameState,
     ability: &ResolvedAbility,
     target_player: &TargetFilter,
-) -> PlayerId {
+) -> Option<PlayerId> {
     // CR 608.2c: "that player ... searches their library" under a player-scoped
     // trigger (Mornsong Aria, Maralen of the Mornsong: "each player's draw step")
     // names the scoped player's library, not the source controller's.
@@ -42,7 +44,7 @@ pub(super) fn resolve_library_owner(
     // same player.
     if matches!(target_player, TargetFilter::ScopedPlayer) {
         if let Some(player) = super::resolve_player_for_context_ref(state, ability, target_player) {
-            return player;
+            return Some(player);
         }
     }
     // Pre-resolved: a TargetRef::Player was picked at cast time.
@@ -50,14 +52,14 @@ pub(super) fn resolve_library_owner(
         TargetRef::Player(pid) => Some(*pid),
         _ => None,
     }) {
-        return pid;
+        return Some(pid);
     }
     // CR 608.2c: Context-ref — "its controller" resolves against the first
     // object in the parent ability chain's targets (the Destroyed permanent
     // for Assassin's Trophy, the exiled spell for Praetor's Grasp variants, …).
     if matches!(target_player, TargetFilter::ParentTargetController) {
         if let Some(player) = crate::game::ability_utils::parent_target_controller(ability, state) {
-            return player;
+            return Some(player);
         }
     }
     // CR 701.23a + CR 108.3 / CR 109.4: An object-relative name-hate search
@@ -68,20 +70,31 @@ pub(super) fn resolve_library_owner(
     // searcher (`searcher_is_library_owner(Typed{..}) == false`, CR 701.23a
     // asymmetric). The bare `ParentTargetController` branch above is untouched so
     // Assassin's Trophy's self-search is preserved.
+    //
+    // CR 608.2c + CR 609.3: when no object is bound for "its" (the instruction
+    // that would have chosen it did not happen, as in Deadly Cover-Up without
+    // evidence, or chose nothing), no player's zones are searched. Falling back
+    // to the caster would search, and shuffle, the caster's own library.
     if let TargetFilter::Typed(tf) = target_player {
         if let Some(ctrl) = &tf.controller {
-            if let Some(pid) = crate::game::filter::controller_ref_player(
+            let pid = crate::game::filter::controller_ref_player(
                 state,
                 ability.source_id,
                 Some(ability.controller),
                 Some(ability),
                 ctrl,
-            ) {
+            );
+            if pid.is_some()
+                || matches!(
+                    ctrl,
+                    ControllerRef::ParentTargetOwner | ControllerRef::ParentTargetController
+                )
+            {
                 return pid;
             }
         }
     }
-    ability.controller
+    Some(ability.controller)
 }
 
 /// CR 701.23a + CR 117.3a: The "searcher" is the player following the "search"
@@ -665,7 +678,7 @@ fn search_participants(
         Some(filter) if super::declared_player_slot_is_empty(state, ability, filter) => {
             return None;
         }
-        Some(filter) => resolve_library_owner(state, ability, filter),
+        Some(filter) => resolve_library_owner(state, ability, filter)?,
         None => ability.controller,
     };
     let searcher = match target_player {

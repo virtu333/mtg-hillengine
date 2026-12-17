@@ -15290,23 +15290,6 @@ mod tests {
         use crate::review::{index_log, review_position};
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let full = recorded_game_for_review(&db, 30);
-        let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
-        let snap_at = lines
-            .iter()
-            .enumerate()
-            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
-            .nth(1)
-            .map(|(i, _)| i)
-            .expect("a mid-game snapshot");
-        // Review works on any prefix of a log; keep a stretch of play after the
-        // snapshot, short enough that some card stays in hand throughout.
-        lines.truncate(snap_at + 41);
-        let text = lines.join("\n");
-        let later_actions = lines[snap_at + 1..].join("\n");
-        let snap: serde_json::Value = serde_json::from_str(&lines[snap_at]).unwrap();
-        let mut state = restore_snapshot(snap["state"].clone(), &db).unwrap();
-
         // A card in seat 1's hand that no later recorded action touches, swapped
         // with a differently named card from the bottom of their library; then
         // the two cards below it trade places.
@@ -15324,24 +15307,48 @@ mod tests {
                 _ => {}
             }
         }
-        let mut touched = std::collections::HashSet::new();
-        for line in later_actions.lines() {
-            let entry: serde_json::Value = serde_json::from_str(line).unwrap();
-            if entry["t"] == "act" {
-                numbers(&entry["action"], &mut touched);
-            }
-        }
-        let untouched = |id: ObjectId| !touched.contains(&id.0);
-        let hand = state.players[p1].hand.clone();
+        // The recorded game's shuffle is unseeded, so about one game in thirty
+        // has seat 1 touch every card in hand during the kept stretch. Record
+        // another game then; every game found is tested in full.
+        let (mut lines, snap_at, snap, mut state, hand_pos, hid) = (0..10)
+            .find_map(|_| {
+                let full = recorded_game_for_review(&db, 30);
+                let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
+                let snap_at = lines
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+                    .nth(1)
+                    .map(|(i, _)| i)
+                    .expect("a mid-game snapshot");
+                // Review works on any prefix of a log; keep a stretch of play
+                // after the snapshot, short enough that some card usually stays
+                // in hand throughout.
+                lines.truncate(snap_at + 41);
+                let snap: serde_json::Value = serde_json::from_str(&lines[snap_at]).unwrap();
+                let state = restore_snapshot(snap["state"].clone(), &db).unwrap();
+                let mut touched = std::collections::HashSet::new();
+                for line in &lines[snap_at + 1..] {
+                    let entry: serde_json::Value = serde_json::from_str(line).unwrap();
+                    if entry["t"] == "act" {
+                        numbers(&entry["action"], &mut touched);
+                    }
+                }
+                let library = &state.players[p1].library;
+                assert!(library.len() > 10 && !state.players[p1].hand.is_empty());
+                let bottom = name(&state, library[library.len() - 1]);
+                let (hand_pos, hid) = state.players[p1]
+                    .hand
+                    .iter()
+                    .enumerate()
+                    .find(|(_, id)| !touched.contains(&id.0) && name(&state, **id) != bottom)
+                    .map(|(i, id)| (i, *id))?;
+                Some((lines, snap_at, snap, state, hand_pos, hid))
+            })
+            .expect("a game where seat 1 keeps an untouched card in hand");
+        let text = lines.join("\n");
         let library = state.players[p1].library.clone();
         let n = library.len();
-        assert!(n > 10 && !hand.is_empty());
-        let (hand_pos, hid) = hand
-            .iter()
-            .enumerate()
-            .find(|(_, id)| untouched(**id) && name(&state, **id) != name(&state, library[n - 1]))
-            .map(|(i, id)| (i, *id))
-            .expect("an untouched hand card");
         let lid = library[n - 1];
         state.players[p1].hand.set(hand_pos, lid);
         state.players[p1].library.set(n - 1, hid);

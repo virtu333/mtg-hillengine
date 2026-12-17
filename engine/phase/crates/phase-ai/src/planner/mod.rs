@@ -238,6 +238,34 @@ pub(crate) fn prepare_payment_candidates(
     }
 }
 
+/// Fork: the policy score's share of a lookahead node's value. Policy scores
+/// rank the moves at one node; they are not part of what the position is
+/// worth. Added as they stood, every decision along a line added its best
+/// move's score, so a line with more choices in it (a spell's target, a
+/// spree's modes, a search) looked better than one with fewer only for having
+/// them. The score now counts relative to the node's best move: the mover's
+/// favourite adds nothing and its other moves rank below it, in the mover's
+/// own direction. A rejected move stays unplayable for either side.
+fn sibling_tiebreak(score: f64, best: f64, is_maximizing: bool) -> f64 {
+    const POLICY_TIEBREAK_WEIGHT: f64 = 0.05;
+    if score == f64::NEG_INFINITY {
+        return if is_maximizing {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
+    if !best.is_finite() || !score.is_finite() {
+        return 0.0;
+    }
+    let gap = (score - best) * POLICY_TIEBREAK_WEIGHT;
+    if is_maximizing {
+        gap
+    } else {
+        -gap
+    }
+}
+
 /// Whether a leaf `state` is not yet quiet: something is on the stack, or a
 /// spell or ability is being paid for. CR 602.2a creates an activated ability
 /// on the stack as its activation begins, but the engine adds it to
@@ -2179,10 +2207,15 @@ impl<'a> PlannerServices<'a> {
             return self.quiesced_leaf_eval_at(node, state);
         }
         let is_maximizing = rollout_player == self.ai_player;
+        let best_prior = continuations
+            .iter()
+            .map(|(prior, _, _)| *prior)
+            .fold(f64::NEG_INFINITY, f64::max);
         continuations
             .into_iter()
             .map(|(prior, child, sim)| {
-                self.rollout_estimate_at(child, &sim, depth - 1) + (prior * 0.05)
+                self.rollout_estimate_at(child, &sim, depth - 1)
+                    + sibling_tiebreak(prior, best_prior, is_maximizing)
             })
             .reduce(|best, value| {
                 if is_maximizing {
@@ -2431,6 +2464,10 @@ impl BeamContinuationPlanner {
         // first to maximize alpha-beta pruning. Reorder-only — candidate scores
         // are never mutated (they leak into the value function below).
         services.order_killers_first(ply, &mut ranked);
+        let best_score = ranked
+            .iter()
+            .map(|ranked| ranked.score)
+            .fold(f64::NEG_INFINITY, f64::max);
 
         // Alpha-beta pruning: explicit loop for early cutoff.
         // Move ordering from rank_candidates (best-first) maximizes pruning effectiveness.
@@ -2464,7 +2501,7 @@ impl BeamContinuationPlanner {
                 beta,
                 services,
                 budget,
-            ) + (ranked.score * 0.05);
+            ) + sibling_tiebreak(ranked.score, best_score, is_maximizing);
 
             if is_maximizing {
                 best = best.max(value);

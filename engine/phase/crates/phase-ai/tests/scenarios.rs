@@ -3661,3 +3661,94 @@ fn mana_creature_with_an_open_attack_is_not_tapped_for_mana_when_lands_pay() {
         );
     }
 }
+
+/// The AI (P0) has an artifact with one instant-speed activation, three Islands, and
+/// priority on `active`'s `phase` with an empty stack.
+fn artifact_activation_board(
+    oracle: &str,
+    active: PlayerId,
+    phase: Phase,
+) -> (GameRunner, ObjectId) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(phase);
+    let artifact = scenario
+        .add_artifact_from_oracle(P0, "Archive", oracle)
+        .id();
+    for _ in 0..3 {
+        scenario.add_basic_land(P0, ManaColor::Blue);
+        scenario.add_basic_land(P1, ManaColor::Red);
+    }
+    for _ in 0..5 {
+        scenario.add_land_to_library_top(P0, "Island");
+        scenario.add_land_to_library_top(P1, "Mountain");
+    }
+    let mut runner = scenario.build();
+    {
+        let state = runner.state_mut();
+        state.turn_number = 6;
+        state.active_player = active;
+        state.priority_player = P0;
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+    }
+    (runner, artifact)
+}
+
+/// The activation's score over passing, at the root.
+fn activation_margin(runner: &GameRunner, source: ObjectId, difficulty: AiDifficulty) -> f64 {
+    let config = create_config(difficulty, Platform::Native).into_measurement(42);
+    let scores = phase_ai::score_candidates(runner.state(), P0, &config);
+    let score_of = |wanted: &dyn Fn(&GameAction) -> bool| {
+        scores
+            .iter()
+            .find(|(action, _)| wanted(action))
+            .map(|(_, score)| *score)
+    };
+    let pass = score_of(&|action| matches!(action, GameAction::PassPriority)).expect("pass");
+    let activate = score_of(&|action| {
+        matches!(action, GameAction::ActivateAbility { source_id, .. } if *source_id == source)
+    })
+    .expect("the activation is offered");
+    activate - pass
+}
+
+/// An activation whose result nothing uses before the opponent's end step (drawing a card,
+/// scrying) waits for that end step on the opponent's turn, so the mana stays up.
+#[test]
+fn draw_and_scry_activations_wait_for_the_opponents_end_step() {
+    for oracle in ["{2}, {T}: Draw a card.", "{1}, {T}: Scry 1."] {
+        for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+            let (runner, archive) = artifact_activation_board(oracle, P1, Phase::PreCombatMain);
+            let held = activation_margin(&runner, archive, difficulty);
+            assert!(
+                held < 0.0,
+                "{difficulty:?} activates `{oracle}` in the opponent's main phase (margin {held})"
+            );
+            let (runner, archive) = artifact_activation_board(oracle, P1, Phase::End);
+            let released = activation_margin(&runner, archive, difficulty);
+            // The end step itself is the search's call, which the hold leaves alone. Medium
+            // makes the activation there; VeryHard's deeper search can prefer to keep the
+            // mana, with or without the hold.
+            if difficulty == AiDifficulty::Medium {
+                assert!(
+                    released > 0.0,
+                    "Medium still holds `{oracle}` at the opponent's end step (margin {released})"
+                );
+            }
+        }
+    }
+}
+
+/// On the AI's own turn a drawn card could be played this turn (a land drop is unused), so
+/// the draw is not held for the opponent's end step.
+#[test]
+fn a_draw_on_the_ais_own_main_phase_is_not_held() {
+    for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
+        let (runner, archive) =
+            artifact_activation_board("{2}, {T}: Draw a card.", P0, Phase::PreCombatMain);
+        let margin = activation_margin(&runner, archive, difficulty);
+        assert!(
+            margin > 0.0,
+            "{difficulty:?} holds a draw it could use this turn (margin {margin})"
+        );
+    }
+}

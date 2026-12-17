@@ -546,7 +546,11 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     if (typeof b.admin === 'boolean') next.admin = b.admin;
     if (typeof b.disabled === 'boolean') next.disabled = b.disabled;
     store.put('players', next);
-    if (next.disabled) endSessionsOf(p.id);
+    if (next.disabled) {
+      endSessionsOf(p.id);
+      // Notes keys go too, so turning the account back on doesn't bring old copies of them back.
+      for (const k of store.all<{ id: string; playerId: string }>('notesKeys')) if (k.playerId === p.id) store.delete('notesKeys', k.id);
+    }
     return c.json({ id: next.id, name: next.name, admin: !!next.admin, disabled: !!next.disabled });
   });
 

@@ -24656,6 +24656,24 @@ pub(crate) fn resolve_player_for_context_ref(
         TargetFilter::Owner | TargetFilter::SpecificPlayer { .. } => {
             crate::game::targeting::resolve_effect_player_ref(state, ability, target_filter)
         }
+        // CR 608.2c + CR 609.3: "its owner" / "that player" reads the parent
+        // instruction's object (live, then LKI), then the trigger event or the
+        // source's attached host. When none of those names an object — the
+        // instruction that would have chosen it did not happen (Deadly Cover-Up
+        // without evidence) or found nothing — the anaphor names no player, so
+        // the instruction does nothing. It never falls back to the controller.
+        // A parent that bound a player ("they shuffle another creature they
+        // own into their library" after a villainous choice scoped to them)
+        // names that player.
+        TargetFilter::ParentTargetOwner => {
+            crate::game::targeting::resolve_effect_player_ref(state, ability, target_filter)
+                .or_else(|| {
+                    ability.targets.iter().find_map(|target| match target {
+                        TargetRef::Player(player) => Some(*player),
+                        TargetRef::Object(_) => None,
+                    })
+                })
+        }
         // CR 508.7a: the player the triggering attack declared the referent
         // creature as attacking, through the single attack-relation authority
         // with the ability's captured trigger context. A reselection does not
@@ -24737,11 +24755,6 @@ fn resolve_context_player(
             return player;
         }
     }
-    if matches!(target_filter, TargetFilter::ParentTargetOwner) {
-        if let Some(player) = crate::game::ability_utils::parent_target_owner(ability, state) {
-            return player;
-        }
-    }
     // CR 614.6 + CR 608.2c: A replacement continuation can pause at an
     // opponent-may choice, after which its resident post-replacement drain is
     // gone. `ability_with_event_context_targets` snapshots the affected drawing
@@ -24797,15 +24810,6 @@ fn resolve_context_player(
     // first half ("you") consistently fires for the printed ability controller.
     if matches!(target_filter, TargetFilter::OriginalController) {
         return ability.original_controller.unwrap_or(ability.controller);
-    }
-    // CR 108.3 + CR 608.2c: `ParentTargetOwner` AttachedTo fallback when no
-    // inherited targets and no trigger-event referent (Enslave phase trigger).
-    if matches!(target_filter, TargetFilter::ParentTargetOwner) {
-        if let Some(player) =
-            crate::game::targeting::resolve_effect_player_ref(state, ability, target_filter)
-        {
-            return player;
-        }
     }
     // CR 400.3 + CR 109.5: a source-owner anaphor resolves to the exact
     // source incarnation's owner (live, then LKI). Draw and the reveal path
@@ -30678,11 +30682,7 @@ fn synchronous_search_delivery_player(
     {
         return None;
     }
-    Some(search_library::resolve_library_owner(
-        state,
-        ability,
-        &TargetFilter::ParentTargetController,
-    ))
+    search_library::resolve_library_owner(state, ability, &TargetFilter::ParentTargetController)
 }
 
 /// One full pass of an ability's resolution chain — the parent effect (with its
@@ -35624,6 +35624,35 @@ fn resolve_chain_body(
                     }
                     progress =
                         resolve_ability_chain_step(state, &else_resolved, events, depth + 1)?;
+                } else if let Some(next) = next_independent_instruction(sub.sub_ability.as_deref())
+                    .filter(|next| {
+                        // The gate's own resolution steps went with it. A
+                        // conditional first instruction (a "When you do"
+                        // rider, an Omnath-style branch) keeps the sibling
+                        // walk below, which owns those rules.
+                        sub.forward_result && next.condition.is_none()
+                    })
+                {
+                    // CR 608.2c + CR 609.3: the gated instruction forwards the
+                    // object it moves or chooses to the instructions after it
+                    // (Deadly Cover-Up: "If evidence was collected, exile a card
+                    // from an opponent's graveyard. Then search its owner's
+                    // graveyard, hand, and library ... That player shuffles").
+                    // It did not happen, so its result is complete but empty:
+                    // the instructions that name that object do nothing, and
+                    // the referent of the instruction before the gate (the
+                    // creatures Destroy all creatures destroyed) never stands in
+                    // for it. The shared missing-forward-result authority prunes
+                    // exactly those instructions, starting at the first
+                    // instruction printed after the gate.
+                    progress = resolve_sub_with_missing_forward_result(
+                        state,
+                        ability,
+                        next,
+                        effect_context_object.as_ref(),
+                        events,
+                        depth,
+                    )?;
                 } else if let Some(ref next) = sub.sub_ability {
                     // CR 608.2c: A separate-sentence sibling after the gated sub is
                     // the next independent instruction ("...in the order written")
