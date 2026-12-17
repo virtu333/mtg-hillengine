@@ -183,10 +183,11 @@ function NotesKeys() {
       {made && (
         <div className="small" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div>Copy now. It won't be shown again.</div>
-          <div className="muted">Connector URL (Claude or ChatGPT: add a custom connector)</div>
-          <div style={mono}>{`${window.location.origin}/api/notes/k/${made.key}/mcp`}</div>
-          <div className="muted">Key (Claude Code, scripts: Authorization: Bearer)</div>
+          <div className="muted">Key</div>
           <div style={mono}>{made.key}</div>
+          <div className="muted">Claude Code</div>
+          <div style={mono}>{`claude mcp add --transport http team-notes ${window.location.origin}/api/notes/mcp --header "Authorization: Bearer ${made.key}"`}</div>
+          <div className="muted">Other apps: MCP server {`${window.location.origin}/api/notes/mcp`} with the header Authorization: Bearer and the key.</div>
           <div><button className="link small" onClick={() => setMade(null)}>Done</button></div>
         </div>
       )}

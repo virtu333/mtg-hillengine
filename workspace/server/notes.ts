@@ -14,8 +14,7 @@
  * Two ways in:
  *   GET  /api/notes/feed           JSON (or ?as=md for text to paste into any chat)
  *   POST /api/notes/mcp            an MCP server (Streamable HTTP, JSON responses, no sessions)
- * with the key as `Authorization: Bearer cwn_...`, or in the path, for connectors that only take
- * a URL: /api/notes/k/<key>/feed and /api/notes/k/<key>/mcp.
+ * with the key as `Authorization: Bearer cwn_...`. Never in the URL: paths end up in request logs.
  * The profile page's own download uses the cookie: GET /api/auth/notes/export.
  */
 import type { Context, Hono } from 'hono';
@@ -23,7 +22,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { matchDate, matchMode, matchResult, opponentDeckId } from '../shared/analytics.ts';
 import type { Hand } from '../shared/hands.ts';
 import { lossReasonLabel, MODE_INFO, type Deck, type DeckVersion, type Match, type Player, type Question, type Session } from '../shared/model.ts';
-import { OUTCOMES, phaseLabel, reviewTitle, type Review, type ReviewAnswer } from '../shared/review.ts';
+import { OUTCOMES, phaseLabel, playLabel, reviewTitle, type Answer, type Review, type ReviewAnswer, type ReviewPrompt } from '../shared/review.ts';
 import { AuthError, hasLogin } from './auth.ts';
 import type { Store } from './store.ts';
 
@@ -94,6 +93,15 @@ export function parseQuery(raw: Record<string, unknown>): NotesQuery {
   }
   return q;
 }
+
+/** An answer as the feed shows it: a picked play by its label, so it reads and searches like the page. */
+const answerView = (prompt: ReviewPrompt, a: Answer) => ({
+  ...(a.play ? { play: playLabel(prompt, a.play) } : {}),
+  ...(txt(a.line) ? { line: txt(a.line) } : {}),
+  ...(txt(a.why) ? { why: txt(a.why) } : {}),
+  confidence: a.confidence,
+  at: a.at,
+});
 
 /** Everything the owner may read, filtered by the query. Newest first in every section. */
 export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
@@ -224,15 +232,16 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
           position: { game: b.game, turn: b.turn, step: phaseLabel(b.phase), yourTurn: b.your_turn, decision: b.decision, you: b.you, opponent: b.opponent, stack: b.stack },
           history: r.prompt.history,
           played: r.reveal.played,
+          ...(r.reveal.play ? { playedChoice: playLabel(r.prompt, r.reveal.play) } : {}),
           ...(seesRest ? { after: r.reveal.continuation, gameResult: r.reveal.game_result, matchResult: r.reveal.match_result } : {}),
           answers: answers.filter((a) => a.reviewId === r.id && a.first).map((a) => ({
-            player: playerName(a.playerId), first: a.first, ...(a.revisions.length ? { latest: a.revisions.at(-1) } : {}),
+            player: playerName(a.playerId), first: answerView(r.prompt, a.first!), ...(a.revisions.length ? { latest: answerView(r.prompt, a.revisions.at(-1)!) } : {}),
           })),
           ...(r.resolution ? { resolution: { outcome: OUTCOMES[r.resolution.outcome], note: r.resolution.note || undefined, owner: r.resolution.owner } } : {}),
         }];
       })
       .filter((r) => onOrAfter(r.date) && playerHit(...r.answers.map((a) => a.player))
-        && matchesText(r.question, r.resolution?.note, ...r.answers.flatMap((a) => [a.first?.line, a.first?.why, a.latest?.line, a.latest?.why])))
+        && matchesText(r.question, r.resolution?.note, r.playedChoice, ...r.answers.flatMap((a) => [a.first.play, a.first.line, a.first.why, a.latest?.play, a.latest?.line, a.latest?.why])))
       .sort((x, y) => y.date.localeCompare(x.date));
     out.reviews = rows.slice(0, limit);
   }
@@ -294,12 +303,13 @@ export function notesMarkdown(feed: ReturnType<typeof buildNotes>): string {
   if (reviews?.length) {
     L.push('', '## Review decisions');
     for (const r of reviews) {
-      L.push('', `### ${r.title}`, `Question: ${r.question}`, `Played: ${r.played.map((x: any) => x.text).join(' / ') || '?'}`);
+      L.push('', `### ${r.title}`, `Question: ${r.question}`, `Played: ${r.playedChoice ?? (r.played.map((x: any) => x.text).join(' / ') || '?')}`);
       if (r.after?.length) L.push(`After: ${r.after.map((x: any) => x.text).join(' / ')}`);
       if (r.gameResult) L.push(`Game result for that seat: ${r.gameResult}`);
       for (const a of r.answers) {
         const ans = a.latest ?? a.first;
-        L.push(`- ${a.player} (${ans.confidence}): ${oneLine(ans.line)}${ans.why ? ` because ${oneLine(ans.why)}` : ''}`);
+        const what = [ans.play, ans.line && oneLine(ans.line)].filter(Boolean).join('; ') || '(no play written)';
+        L.push(`- ${a.player} (${ans.confidence}): ${what}${ans.why ? ` because ${oneLine(ans.why)}` : ''}`);
       }
       if (r.resolution) L.push(`Outcome: ${r.resolution.outcome}${r.resolution.note ? `: ${r.resolution.note}` : ''}`);
     }
@@ -400,7 +410,7 @@ export function mountNotes(app: Hono, { store }: { store: Store }) {
 
   /** The player a notes key belongs to, or a 401. Called before the workspace's sign-in guard. */
   const keyPlayer = (c: Context): Player => {
-    const raw = c.req.param('key') ?? c.req.header('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+    const raw = c.req.header('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
     if (!raw.startsWith(NOTES_KEY_PREFIX)) throw fail(401, 'Send a notes key: make one on your profile page.');
     const k = store.get<NotesKey>('notesKeys', sha(raw));
     const p = k && store.get<Player>('players', k.playerId);
@@ -435,10 +445,8 @@ export function mountNotes(app: Hono, { store }: { store: Store }) {
   const noStream = (c: Context) => c.json({ error: 'This MCP server answers POST requests only.' }, 405, { allow: 'POST' });
 
   app.get('/api/notes/feed', feed);
-  app.get('/api/notes/k/:key/feed', feed);
   app.post('/api/notes/mcp', mcp);
-  app.post('/api/notes/k/:key/mcp', mcp);
-  app.on(['GET', 'DELETE'], ['/api/notes/mcp', '/api/notes/k/:key/mcp'], noStream);
+  app.on(['GET', 'DELETE'], '/api/notes/mcp', noStream);
 }
 
 /** The profile page's key list, new key, revoke and download. Behind the normal sign-in. */

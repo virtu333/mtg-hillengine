@@ -29,7 +29,7 @@ const newKey = async (who: string, label?: string) => {
   return r.json.key as string;
 };
 const feed = async (key: string, query = '') => call('GET', `/api/notes/feed${query}`, undefined, undefined, bearer(key));
-const rpc = async (key: string, msg: unknown) => call('POST', `/api/notes/k/${key}/mcp`, msg, undefined, { accept: 'application/json, text/event-stream' });
+const rpc = async (key: string, msg: unknown) => call('POST', '/api/notes/mcp', msg, undefined, { accept: 'application/json, text/event-stream', ...bearer(key) });
 
 let versionId = '', oppVersionId = '', sessionId = '';
 
@@ -82,15 +82,20 @@ describe('notes keys', () => {
     expect((await call('GET', '/api/auth/me', undefined, undefined, bearer(key))).status).toBe(401);
     expect((await call('POST', '/api/sessions', { title: 'x', mode: 'counted' }, undefined, bearer(key))).status).toBe(401);
     expect((await call('POST', '/api/auth/notes-keys', {}, undefined, bearer(key))).status).toBe(401);
-    expect((await call('GET', `/api/notes/k/${key}/feed`)).status).toBe(200);
+    // A key in the URL would sit in request logs: only the header is read.
+    expect((await call('GET', `/api/notes/k/${key}/feed`)).status).toBe(401);
+    expect((await call('POST', `/api/notes/k/${key}/mcp`, { jsonrpc: '2.0', id: 1, method: 'ping' })).status).toBe(401);
+    expect((await call('GET', `/api/notes/feed?key=${key}`)).status).toBe(401);
     expect((await call('GET', '/api/notes/feed')).status).toBe(401);
     expect((await call('GET', '/api/notes/feed', undefined, undefined, bearer('cwn_made-up'))).status).toBe(401);
   });
 
-  it('stops working when an admin disables its owner', async () => {
+  it('stops working when an admin disables its owner, and stays revoked when the account comes back', async () => {
     const key = await newKey('Ana');
     const ana = (await call('GET', '/api/auth/accounts', undefined, 'Sam')).json.find((a: any) => a.name === 'Ana');
     expect((await call('PATCH', `/api/auth/accounts/${ana.id}`, { disabled: true }, 'Sam')).status).toBe(200);
+    expect((await feed(key)).status).toBe(401);
+    expect((await call('PATCH', `/api/auth/accounts/${ana.id}`, { disabled: false }, 'Sam')).status).toBe(200);
     expect((await feed(key)).status).toBe(401);
   });
 });
@@ -158,6 +163,27 @@ describe('the feed', () => {
   });
 });
 
+describe('Review answers picked from the listed plays', () => {
+  it('show the picked play by name in the feed, the text and search, even with no plan written', async () => {
+    const board = { game: 1, turn: 3, phase: 'PreCombatMain', your_turn: true, decision: 'Priority', you: { life: 20, library: 40, hand_count: 2, hand: [], graveyard: [], exile: [], battlefield: [] }, opponent: { life: 20, library: 40, hand_count: 5, hand: [], graveyard: [], exile: [], battlefield: [] }, stack: [] };
+    const sam = store.all<any>('players').find((p) => p.name === 'Sam');
+    store.put('reviews', {
+      id: 'r2', recordId: 'EFGH-1-x', logDigest: 'd', ordinal: 2, line: 5, seat: 0, question: 'What now?',
+      prompt: { v: 2, board, history: [], choices: { kind: 'plays', plays: [{ key: 'cast:1', label: 'Cast Shock' }, { key: 'pass', label: 'Pass' }] } },
+      reveal: { played: [{ turn: 3, phase: 'PreCombatMain', text: 'Passed' }], continuation: [], play: 'pass' },
+      assignedTo: [], createdBy: sam.id, createdAt: new Date().toISOString(),
+    } as Review);
+    const r = await call('POST', '/api/reviews/r2/answer', { play: 'cast:1', line: '', confidence: 'high' }, 'Ana');
+    expect(r.status).toBe(200);
+    const key = await newKey('Ana');
+    const one = (await feed(key, '?sections=reviews')).json.reviews[0];
+    expect(one.answers[0].first.play).toBe('Cast Shock');
+    expect(one.playedChoice).toBe('Pass');
+    expect((await feed(key, '?sections=reviews&search=shock')).json.reviews).toHaveLength(1);
+    expect((await feed(key, '?sections=reviews&as=md')).text).toContain('Ana (high): Cast Shock');
+  });
+});
+
 describe('records written with odd types', () => {
   it('still give a feed: a session saved with a number for notes and date does not break it', async () => {
     await call('POST', '/api/sessions', { title: 'x', mode: 'counted', notes: 5, date: 20250101 }, 'Sam');
@@ -195,7 +221,7 @@ describe('the MCP server', () => {
     expect(bad.isError).toBe(true);
     expect((await rpc(key, { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'delete_everything' } })).json.error.code).toBe(-32602);
     expect((await rpc(key, { jsonrpc: '2.0', id: 7, method: 'resources/list' })).json.error.code).toBe(-32601);
-    expect((await call('GET', `/api/notes/k/${key}/mcp`)).status).toBe(405);
+    expect((await call('GET', '/api/notes/mcp', undefined, undefined, bearer(key))).status).toBe(405);
   });
 
   it('refuses batches, so one request cannot build the feed many times, and answers client replies with 202', async () => {
