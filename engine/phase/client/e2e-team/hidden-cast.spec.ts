@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { cardShowing, closeTable, create, expect, mainButton, sandboxGame, setPhase, type Table } from "./harness/game";
+import { cardShowing, closeTable, create, expect, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies, type GameState, type Received } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -121,7 +121,7 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       const setup = await setUp(t);
       const seen = host.record();
       await castAndTap(page, setup);
-      await page.getByRole("button", { name: "Pay", exact: true }).click();
+      await pressPay(page);
       await host.until("Raise Dead on Ana's stack", () => host.objectsNamed("Raise Dead", "Stack").length === 1);
 
       const shownAt = seen.findIndex((r) => r.state.stack.length > 0);
@@ -241,7 +241,7 @@ test.describe("a cast the opponent hasn't been shown yet", () => {
       expect(giveaways(seen, t, setup)).toEqual([]);
 
       // The cast goes on to reach her new connection whole.
-      await page.getByRole("button", { name: "Pay", exact: true }).click();
+      await pressPay(page);
       await host.until("Raise Dead on Ana's stack", () => host.objectsNamed("Raise Dead", "Stack").length === 1);
       const shown = seen.find((r) => r.state.stack.length > 0)!;
       expect(shown.state.objects[String(setup.swamp)].tapped).toBe(true);

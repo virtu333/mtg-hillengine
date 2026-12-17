@@ -24,6 +24,7 @@ const CONTROL_SELECTOR = [
   ".tt-tgt",
   ".tt-pick",
   ".tt-can",
+  ".tt-pay",
 ].join(", ");
 
 function visible(el: Element): boolean {

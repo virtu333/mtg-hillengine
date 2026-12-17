@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { browserPassesUntil, closeTable, create, expect, mainButton, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, closeTable, create, expect, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -31,7 +31,7 @@ function inWindow(page: Page, id: number) {
 async function payAndResolve(t: Table, name: string): Promise<void> {
   const { host, guest } = t;
   // Pay sits under where the window's backdrop was.
-  await guest.page.getByRole("button", { name: "Pay", exact: true }).click({ timeout: 5_000 });
+  await pressPay(guest.page);
   await host.until(`${name} on the stack`, () => host.objectsNamed(name, "Stack").length === 1);
   await browserPassesUntil(t, `${name} resolved`, () => host.state!.stack.length === 0 && host.waitingSeat() === t.me);
 }
@@ -63,7 +63,10 @@ test.describe("choosing a target in a graveyard", () => {
       expect(host.objectsNamed("Grizzly Bears", "Graveyard").map((o) => o.id)).toEqual([bears[1]]);
 
       // The main button takes a click: nothing covers it. Its prompt is new,
-      // so wait out the button's settle time (BUTTON_SETTLE_MS, 400 ms) first.
+      // so wait out the button's settle time (BUTTON_SETTLE_MS, 400 ms) first,
+      // counted from when the browser has the empty stack (it gets updates
+      // after the protocol seat; Pass all shows only with an empty stack).
+      await expect(page.locator("[data-pass-all]")).toBeVisible();
       await page.waitForTimeout(450);
       const main = page.getByRole("button", { name: "More ways to pass" }).locator("xpath=preceding-sibling::button[1]");
       await main.click({ timeout: 5_000 });

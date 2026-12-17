@@ -76,10 +76,15 @@ test.describe("the game log after leaving and coming back", () => {
 
       // Entries that arrive after the rejoin follow the earlier ones.
       await host.until("Ben back at the table", () => host.seen.includes("OpponentReconnected"));
-      await hostCasts(t, pyretic);
-      // play() returns on the first state update after the cast is sent, and
-      // an update from Ben's return can be that one: wait for the cast itself.
-      await host.until("Ana's second spell on the stack", () => host.state!.stack.length === 2);
+      // Ben's table sends its stops once it is back. If that lands first,
+      // play() returns on Ben's revision and the server then refuses Ana's
+      // cast as made against the old one: she casts again, as a player would.
+      for (let attempt = 0; host.state!.stack.length < 2; attempt++) {
+        if (attempt === 3) throw new Error(`Ana's second spell was refused 3 times: ${JSON.stringify(host.rejected.at(-1))}`);
+        const refusals = host.rejected.length;
+        await hostCasts(t, pyretic).catch(() => undefined);
+        await host.until("Ana's cast landed or was refused", () => host.state!.stack.length === 2 || host.rejected.length > refusals);
+      }
       await expect(guest.page.getByLabel("Stack"), "Ben's table got the spell").toContainText("Pyretic Ritual");
       await expect.poll(() => gameLog(guest.page)).toContain("Pyretic Ritual");
       const log = await gameLog(guest.page);
