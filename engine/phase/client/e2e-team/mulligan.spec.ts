@@ -172,7 +172,7 @@ test.describe("opening hand", () => {
       await choosePlayFirst(t);
       const page = t.guest.page;
       const box = page.getByRole("textbox", { name: "Mulligan notes" });
-      await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Add mulligan notes" }).click();
+      await page.getByRole("button", { name: "Add mulligan notes" }).click();
       await expect(box).toBeFocused();
       await box.pressSequentially("Seven Islands.");
       await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Mulligan", exact: true }).click();
