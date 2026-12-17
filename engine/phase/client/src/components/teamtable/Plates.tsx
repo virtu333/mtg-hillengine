@@ -19,6 +19,7 @@ import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { useTableStore } from "./tableStore.ts";
+import { useShownCounts } from "./openingConceal.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
 export type ZoneName = "graveyard" | "exile" | "library";
@@ -203,7 +204,7 @@ export function Piles({ playerId, whose, top, onView }: PilesProps) {
   const canAct = useCanActForWaitingState();
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
-  const library = gameState?.players[playerId]?.library.length ?? 0;
+  const library = useShownCounts(playerId).library;
   const objects = gameState?.objects;
   const gy = gameState?.players[playerId]?.graveyard ?? NO_OBJECTS;
   const ex = useMemo(
