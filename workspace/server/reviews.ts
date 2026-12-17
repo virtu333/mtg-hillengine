@@ -16,9 +16,10 @@ import { readFileSync } from 'node:fs';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
 import type { Match, Player, Question } from '../shared/model.ts';
 import {
-  CONFIDENCE, DEFAULT_QUESTION, OUTCOMES, reviewTitle,
+  CONFIDENCE, DEFAULT_QUESTION, OUTCOMES, agreement, canonicalPlay, playSpread, reviewTitle,
   type Answer, type Confidence, type IndexEntry, type Outcome, type Review, type ReviewAnswer, type ReviewPrompt, type ReviewReveal,
 } from '../shared/review.ts';
+import { fillReviewQueues, type QueueOptions } from './reviewQueue.ts';
 import { AuthError } from './auth.ts';
 import type { Store } from './store.ts';
 
@@ -28,6 +29,8 @@ export interface PhaseReviewOptions {
   /** phase-server's PHASE_WORKSPACE_TOKEN (the team password). */
   token?: string;
   fetch?: typeof fetch;
+  /** The daily Review queue (server/reviewQueue.ts). */
+  queue?: QueueOptions;
 }
 
 interface Ctx {
@@ -42,6 +45,8 @@ interface Ctx {
 const fail = (status: number, msg: string) => new AuthError(status, msg);
 const now = () => new Date().toISOString();
 const MAX_TEXT = 2000;
+/** How long a split waits for everyone asked before it becomes a Question anyway. */
+const SPLIT_WAIT_DAYS = 3;
 
 export function mountReviews(app: Hono, ctx: Ctx) {
   const { store, cards, phase } = ctx;
@@ -65,7 +70,9 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     try { return readFileSync(file); } catch { throw fail(404, 'Decision log not found.'); }
   };
   const callPhase = async (path: string, body: Buffer) => {
-    if (!phase?.url) throw fail(503, 'Review needs the game server: set PHASE_SERVER_URL.');
+    // `unreachable` tells the daily queue to stop and try later, rather than set the log aside.
+    const down = (status: number, msg: string) => Object.assign(fail(status, msg), { unreachable: true });
+    if (!phase?.url) throw down(503, 'Review needs the game server: set PHASE_SERVER_URL.');
     let res: Response;
     try {
       res = await doFetch(`${phase.url.replace(/\/$/, '')}${path}`, {
@@ -74,7 +81,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
         body: new Uint8Array(body),
       });
     } catch {
-      throw fail(502, 'The game server did not answer.');
+      throw down(502, 'The game server did not answer.');
     }
     const data: any = await res.json().catch(() => ({}));
     if (res.status === 422) throw fail(422, `Position unavailable: ${data.reason ?? 'replay failed'}`);
@@ -83,6 +90,29 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   };
   const digest = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
   const indexCache = new Map<string, { decisions: IndexEntry[] }>();
+  const indexOf = async (recordId: string, buf = logBytes(recordId)) => {
+    const key = `${recordId}:${digest(buf)}`;
+    let index = indexCache.get(key);
+    if (!index) { index = await callPhase('/review/index', buf) as { decisions: IndexEntry[] }; indexCache.set(key, index); }
+    return index;
+  };
+
+  /** Replay one decision on the Phase server and store it as a review. */
+  const createReview = async (o: { recordId: string; ordinal: number; line?: number; question?: string; assignedTo: string[]; createdBy?: string; auto?: Review['auto'] }) => {
+    const buf = logBytes(o.recordId);
+    const qs = `ordinal=${o.ordinal}${o.line ? `&line=${o.line}` : ''}`;
+    const pos = await callPhase(`/review/position?${qs}`, buf) as { ordinal: number; line: number; seat: number; prompt: ReviewPrompt; reveal: ReviewReveal };
+    // Keep only the fields the prompt is allowed to have.
+    const prompt: ReviewPrompt = { v: pos.prompt.v, board: pos.prompt.board, history: pos.prompt.history ?? [], ...(pos.prompt.history_partial ? { history_partial: true } : {}), ...(pos.prompt.choices ? { choices: pos.prompt.choices } : {}) };
+    const reveal: ReviewReveal = { played: pos.reveal.played ?? [], continuation: pos.reveal.continuation ?? [], game_result: pos.reveal.game_result, match_result: pos.reveal.match_result, ...(pos.reveal.play ? { play: pos.reveal.play } : {}) };
+    const r: Review = {
+      id: store.newId(), recordId: o.recordId, logDigest: digest(buf), ordinal: pos.ordinal, line: pos.line, seat: pos.seat,
+      question: o.question || DEFAULT_QUESTION, prompt, reveal, assignedTo: o.assignedTo,
+      createdBy: o.createdBy, createdAt: now(), ...(o.auto ? { auto: o.auto } : {}),
+    };
+    store.put('reviews', r);
+    return r;
+  };
 
   // ---------- views ----------
   const answersOf = (reviewId: string) => store.all<ReviewAnswer>('reviewAnswers').filter((a) => a.reviewId === reviewId);
@@ -141,14 +171,48 @@ export function mountReviews(app: Hono, ctx: Ctx) {
       out.answers = answersOf(r.id).filter((a) => a.first).map((a) => ({
         player: nameOf(a.playerId), first: a.first, latest: a.revisions.at(-1),
       }));
+      if (r.prompt.choices) {
+        const spread = spreadOf(r);
+        out.spread = spread;
+        out.agreement = agreement(spread);
+        if (r.splitQuestionId) out.splitQuestionId = r.splitQuestionId;
+      }
       out.resolution = r.resolution && { ...r.resolution, by: nameOf(r.resolution.by) };
       if (picked || isAdmin(c)) {
         const m = matchOf(r.recordId);
-        out.source = { matchId: m?.id, sessionId: m?.sessionId, seat: r.seat, player: r.seat === 0 ? m?.aPlayer : m?.bPlayer };
+        // Why the queue picked it can give away the result, so it waits for the second step.
+        out.source = { matchId: m?.id, sessionId: m?.sessionId, seat: r.seat, player: r.seat === 0 ? m?.aPlayer : m?.bPlayer, ...(r.auto && seesRest ? { picked: r.auto.reasons } : {}) };
       }
     }
     return out;
   };
+
+  /** The blind first answers over plays. Later changes of mind don't move it. */
+  const spreadOf = (r: Review) => {
+    // The two players saw the hidden cards, so their answers aren't blind.
+    const m = matchOf(r.recordId);
+    return playSpread(r.prompt, r.reveal.play, answersOf(r.id)
+      .map((a) => ({ player: nameOf(a.playerId), play: a.first?.play }))
+      .filter((a) => a.play && a.player !== m?.aPlayer && a.player !== m?.bPlayer));
+  };
+
+  /**
+   * When enough blind answers split, open a Question for it, once. Questions are visible to the
+   * team, so it waits until everyone asked has answered (or seen it), or for SPLIT_WAIT_DAYS.
+   */
+  const fileSplit = (id: string) => {
+    const r = store.get<Review>('reviews', id);
+    if (!r?.prompt.choices || r.splitQuestionId || agreement(spreadOf(r)) !== 'split') return;
+    const waiting = r.assignedTo.some((p) => !store.get<ReviewAnswer>('reviewAnswers', `${r.id}:${p}`));
+    if (waiting && Date.now() - Date.parse(r.createdAt) < SPLIT_WAIT_DAYS * 86_400_000) return;
+    store.transaction(() => {
+      const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
+      const q: Question = { id: store.newId(), number: n, title: `Split on a review: ${reviewTitle(r.prompt)}`, decision: `#/review/${r.id}`, owner: '', pChange: 0.3, cost: 3, hours: 1, status: 'open', createdAt: now() };
+      store.put('questions', q);
+      store.put('reviews', { ...store.get<Review>('reviews', r.id)!, splitQuestionId: q.id });
+    });
+  };
+  const fileSplits = () => { for (const r of store.all<Review>('reviews')) if (r.prompt.choices && !r.splitQuestionId) fileSplit(r.id); };
 
   const mustReview = (id: string) => {
     const r = store.get<Review>('reviews', id);
@@ -181,10 +245,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   /** Every decision in one log. Whoever looks at this sees how the game went. */
   app.get('/api/review/logs/:recordId', async (c) => {
     const recordId = c.req.param('recordId');
-    const buf = logBytes(recordId);
-    const key = `${recordId}:${digest(buf)}`;
-    let index = indexCache.get(key);
-    if (!index) { index = await callPhase('/review/index', buf) as { decisions: IndexEntry[] }; indexCache.set(key, index); }
+    const index = await indexOf(recordId);
     const m = matchOf(recordId);
     return c.json({ recordId, players: [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'], decisions: index.decisions });
   });
@@ -196,18 +257,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     if (b.line !== undefined && (!Number.isInteger(b.line) || b.line < 1)) throw fail(400, 'line must be a whole number.');
     const assignedTo: string[] = Array.isArray(b.assignedTo) ? b.assignedTo.filter((x: unknown) => typeof x === 'string') : [];
     for (const id of assignedTo) if (!store.get('players', id)) throw fail(400, 'Unknown player in assignedTo.');
-    const buf = logBytes(recordId);
-    const qs = `ordinal=${b.ordinal}${b.line ? `&line=${b.line}` : ''}`;
-    const pos = await callPhase(`/review/position?${qs}`, buf) as { ordinal: number; line: number; seat: number; prompt: ReviewPrompt; reveal: ReviewReveal };
-    // Keep only the fields the prompt is allowed to have.
-    const prompt: ReviewPrompt = { v: pos.prompt.v, board: pos.prompt.board, history: pos.prompt.history ?? [], ...(pos.prompt.history_partial ? { history_partial: true } : {}) };
-    const reveal: ReviewReveal = { played: pos.reveal.played ?? [], continuation: pos.reveal.continuation ?? [], game_result: pos.reveal.game_result, match_result: pos.reveal.match_result };
-    const r: Review = {
-      id: store.newId(), recordId, logDigest: digest(buf), ordinal: pos.ordinal, line: pos.line, seat: pos.seat,
-      question: text(b.question, 'Question') || DEFAULT_QUESTION, prompt, reveal, assignedTo,
-      createdBy: playerOf(c)?.id, createdAt: now(),
-    };
-    store.put('reviews', r);
+    const r = await createReview({ recordId, ordinal: b.ordinal, line: b.line, question: text(b.question, 'Question'), assignedTo, createdBy: playerOf(c)?.id });
     return c.json(view(r, c), 201);
   });
 
@@ -222,13 +272,20 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     const b = await body(c);
     const confidence = b.confidence as Confidence;
     if (!CONFIDENCE.includes(confidence)) throw fail(400, 'Confidence must be low, medium or high.');
-    const answer: Answer = { line: text(b.line, 'Your play', true), why: text(b.why, 'Why'), confidence, at: now() };
+    // With choices, the play is picked (and the line is optional words about it); without, it is written.
+    let play: string | undefined;
+    if (r.prompt.choices) {
+      play = typeof b.play === 'string' ? canonicalPlay(r.prompt.choices, b.play) : undefined;
+      if (!play) throw fail(400, 'Pick a play.');
+    }
+    const answer: Answer = { line: text(b.line, 'Your play', !play), why: text(b.why, 'Why'), confidence, at: now(), ...(play ? { play } : {}) };
     const id = `${r.id}:${me.id}`;
     const existing = store.get<ReviewAnswer>('reviewAnswers', id);
     // The first answer stays as committed; anything later, or anything after a skip, is a revision.
     if (!existing) store.put<ReviewAnswer>('reviewAnswers', { id, reviewId: r.id, playerId: me.id, first: answer, revisions: [], seenAt: now() });
     else store.put<ReviewAnswer>('reviewAnswers', { ...existing, revisions: [...existing.revisions, answer] });
-    return c.json(view(r, c));
+    if (!existing) fileSplit(r.id);
+    return c.json(view(mustReview(r.id), c));
   });
 
   /** See the play without answering. Recorded, so it doesn't count as a blind answer later. */
@@ -237,7 +294,8 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     const me = mustPlayer(c);
     const id = `${r.id}:${me.id}`;
     if (!store.get('reviewAnswers', id)) store.put<ReviewAnswer>('reviewAnswers', { id, reviewId: r.id, playerId: me.id, revisions: [], seenAt: now() });
-    return c.json(view(r, c));
+    fileSplit(r.id);
+    return c.json(view(mustReview(r.id), c));
   });
 
   /** What happened after the play, and the result. Only after the play itself was shown. */
@@ -275,5 +333,14 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     return c.json({ ok: true });
   });
 
-  return { isAdmin };
+  // ---------- the daily queue ----------
+  const queue = phase?.queue;
+  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, options: queue, afterFill: fileSplits });
+  /** Fill today's queues now (admins). The server also does it on a timer. */
+  app.post('/api/review/queue/fill', async (c) => {
+    if (!isAdmin(c)) throw fail(403, 'Admins only.');
+    return c.json(await fill());
+  });
+
+  return { isAdmin, fillQueues: fill };
 }

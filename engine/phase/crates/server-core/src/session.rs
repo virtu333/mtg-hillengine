@@ -14379,6 +14379,153 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
 
+    /// Review choices across a whole recorded game: every priority, attack
+    /// and block decision offers the plays the seat had, the play made is one
+    /// of them, and no choice names a card the seat could not see.
+    #[test]
+    fn review_choices_hold_the_play_made_and_only_what_the_seat_saw() {
+        use crate::review::{index_log, review_position, ReviewChoices};
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let text = recorded_game_for_review(&db, 120);
+        let index = index_log(&text, &db).unwrap();
+        let (mut plays, mut attacks, mut blocks, mut matched) = (0, 0, 0, 0);
+        // Each position is a full replay, so take a sample spread over the game: the first
+        // attack and block declarations, and every fortieth priority decision.
+        let of_kind = |kind: &'static str| {
+            index
+                .decisions
+                .iter()
+                .filter(move |d| d.prompt.as_deref() == Some(kind))
+        };
+        let picked: Vec<_> = of_kind("DeclareAttackers")
+            .take(4)
+            .chain(of_kind("DeclareBlockers").take(4))
+            .chain(
+                index
+                    .decisions
+                    .iter()
+                    .filter(|d| d.prompt.as_deref() == Some("Priority"))
+                    .step_by(40),
+            )
+            .collect();
+        for entry in picked {
+            let Ok(position) = review_position(&text, &db, entry.ordinal, Some(entry.line)) else {
+                continue;
+            };
+            let board = &position.prompt.board;
+            let seen: Vec<&str> = [
+                &board.you.hand,
+                &board.you.graveyard,
+                &board.you.exile,
+                &board.opponent.graveyard,
+                &board.opponent.exile,
+            ]
+            .into_iter()
+            .flatten()
+            .filter_map(|c| c.name.as_deref())
+            .chain(
+                board
+                    .you
+                    .battlefield
+                    .iter()
+                    .chain(&board.opponent.battlefield)
+                    .filter_map(|p| p.name.as_deref()),
+            )
+            .collect();
+            let refs: Vec<&str> = board
+                .you
+                .battlefield
+                .iter()
+                .chain(&board.opponent.battlefield)
+                .map(|p| p.r.as_str())
+                .collect();
+            let kind = serde_json::from_str::<serde_json::Value>(
+                text.lines().nth(entry.line - 1).unwrap(),
+            )
+            .unwrap()["action"]["type"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            match &position.prompt.choices {
+                None => assert!(position.reveal.play.is_none()),
+                Some(ReviewChoices::Plays { plays: options }) => {
+                    plays += 1;
+                    let keys: Vec<&str> = options.iter().map(|p| p.key.as_str()).collect();
+                    let mut unique = keys.clone();
+                    unique.sort();
+                    unique.dedup();
+                    assert_eq!(unique.len(), keys.len(), "{keys:?}");
+                    for option in options {
+                        if let Some((_, name)) = option.label.split_once(' ') {
+                            let name = name.split(" (ability").next().unwrap();
+                            assert!(
+                                option.key == "pass" || seen.contains(&name),
+                                "{} names a card the seat never saw",
+                                option.label
+                            );
+                        }
+                    }
+                    match &position.reveal.play {
+                        Some(play) => {
+                            assert!(keys.contains(&play.as_str()), "{play} not in {keys:?}");
+                            matched += 1;
+                        }
+                        // Only a kind the choices leave out goes unmatched.
+                        None => assert!(
+                            !["PassPriority", "CastSpell", "PlayLand", "ActivateAbility"]
+                                .contains(&kind.as_str()),
+                            "a {kind} had no key"
+                        ),
+                    }
+                }
+                Some(ReviewChoices::Attack { attackers }) => {
+                    attacks += 1;
+                    assert!(attackers.iter().all(|a| refs.contains(&a.r.as_str())));
+                    assert!(attackers.iter().all(|a| a
+                        .targets
+                        .iter()
+                        .all(|t| t == "opponent" || refs.contains(&t.as_str()))));
+                    let play = position.reveal.play.as_deref().expect("attack keyed");
+                    for pair in play
+                        .strip_prefix("attack:")
+                        .unwrap()
+                        .split(',')
+                        .filter(|p| !p.is_empty())
+                    {
+                        let (r, t) = pair.split_once('>').unwrap();
+                        assert!(attackers
+                            .iter()
+                            .any(|a| a.r == r && a.targets.iter().any(|x| x == t)));
+                    }
+                    matched += 1;
+                }
+                Some(ReviewChoices::Block { blockers }) => {
+                    blocks += 1;
+                    let play = position.reveal.play.as_deref().expect("block keyed");
+                    for pair in play
+                        .strip_prefix("block:")
+                        .unwrap()
+                        .split(',')
+                        .filter(|p| !p.is_empty())
+                    {
+                        let (b, a) = pair.split_once('>').unwrap();
+                        assert!(blockers
+                            .iter()
+                            .any(|o| o.r == b && o.attackers.iter().any(|x| x == a)));
+                    }
+                    matched += 1;
+                }
+            }
+        }
+        assert!(plays > 3, "priority decisions: {plays}");
+        assert!(
+            attacks > 0 && blocks > 0,
+            "attacks {attacks}, blocks {blocks}"
+        );
+        assert!(matched > 8, "plays matched: {matched}");
+    }
+
     /// Blind review end to end: every recorded decision is indexed by its
     /// place in the file, a position shows only its seat's information, and a
     /// replay failure makes positions unavailable only until the next snapshot.
