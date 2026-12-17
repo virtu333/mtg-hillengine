@@ -97,6 +97,7 @@ export function ProfilePage() {
         <Record id={me.id} />
         <SignIn me={me} meta={meta} refresh={refresh} />
       </div>
+      <div className="row" style={{ marginTop: 24 }}><NotesKeys /></div>
       {me.admin ? <Admin /> : <div className="row" style={{ marginTop: 24 }}><Invites admin={false} /></div>}
     </>
   );
@@ -155,6 +156,49 @@ function SignIn({ me, meta, refresh }: { me: Me; meta: AuthMeta | null; refresh:
         {me.password && <input className="input" type="password" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}
         <input className="input" type="password" aria-label="New password" placeholder={me.password ? 'New password' : 'Password'} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
         <button className="btn" disabled={!pw}>{me.password ? 'Change password' : 'Set password'}</button>
+      </form>
+      {err && <div className="bad small">{err}</div>}
+    </div>
+  );
+}
+
+type NotesKey = { id: string; label: string; createdAt: string; lastUsedAt: string | null };
+
+/** Personal keys that let a player's own LLM read the team's notes. The key is shown once. */
+function NotesKeys() {
+  const keys = useApi<NotesKey[]>('/auth/notes-keys');
+  const [label, setLabel] = useState('');
+  const [made, setMade] = useState<{ key: string; label: string } | null>(null);
+  const [err, setErr] = useState('');
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr('');
+    try { const k = await api<NotesKey & { key: string }>('/auth/notes-keys', { body: { label } }); setMade({ key: k.key, label: k.label }); setLabel(''); keys.reload(); } catch (e: any) { setErr(e.message); }
+  };
+  const revoke = async (id: string) => { setErr(''); try { await api(`/auth/notes-keys/${id}`, { method: 'DELETE' }); keys.reload(); } catch (e: any) { setErr(e.message); } };
+  const mono = { fontFamily: 'monospace', userSelect: 'all' as const, wordBreak: 'break-all' as const };
+  return (
+    <div className="card" style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="bar"><h2>LLM access</h2><div className="grow" /><a className="link small" href="/api/auth/notes/export?as=md">Download notes</a></div>
+      <div className="small muted">A key lets your own Claude or ChatGPT read the team's notes, as you see them. It can't change anything.</div>
+      {made && (
+        <div className="small" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div>Copy now. It won't be shown again.</div>
+          <div className="muted">Connector URL (Claude or ChatGPT: add a custom connector)</div>
+          <div style={mono}>{`${window.location.origin}/api/notes/k/${made.key}/mcp`}</div>
+          <div className="muted">Key (Claude Code, scripts: Authorization: Bearer)</div>
+          <div style={mono}>{made.key}</div>
+          <div><button className="link small" onClick={() => setMade(null)}>Done</button></div>
+        </div>
+      )}
+      {!!keys.data?.length && (
+        <table className="t"><tbody>{keys.data.map((k) => (
+          <tr key={k.id}><td>{k.label}</td><td className="muted small">{k.lastUsedAt ? `used ${fmtDate(k.lastUsedAt)}` : 'not used yet'}</td>
+            <td style={{ textAlign: 'right' }}><button className="link small" onClick={() => void revoke(k.id)}>Revoke</button></td></tr>
+        ))}</tbody></table>
+      )}
+      <form className="bar" style={{ gap: 8 }} onSubmit={create}>
+        <input className="input" aria-label="Key name" placeholder="Name, e.g. Claude" maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} />
+        <button className="btn small">New key</button>
       </form>
       {err && <div className="bad small">{err}</div>}
     </div>
