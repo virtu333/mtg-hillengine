@@ -105,6 +105,8 @@ interface FillCtx {
   afterFill?: () => void;
   logPath: (recordId: string) => string | undefined;
   matchOf: (recordId: string) => Match | undefined;
+  /** Whether this player played in the recorded game: they saw the hidden cards, so never blind. */
+  playedIn: (recordId: string, name: string) => boolean;
   options?: QueueOptions;
   now?: Date;
 }
@@ -161,10 +163,7 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
     .filter((c) => !c.used && !used.has(`${c.recordId}:${c.ordinal}`))
     .sort((a, b) => b.score - a.score);
   const answered = (reviewId: string, playerId: string) => !!store.get<ReviewAnswer>('reviewAnswers', `${reviewId}:${playerId}`);
-  const played = (recordId: string, p: Player) => {
-    const m = ctx.matchOf(recordId);
-    return m?.aPlayer === p.name || m?.bPlayer === p.name;
-  };
+  const played = (recordId: string, p: Player) => ctx.playedIn(recordId, p.name);
   const blindAnswers = (r: Review) => store.all<ReviewAnswer>('reviewAnswers').filter((a) => a.reviewId === r.id && a.first).length;
 
   const team = store.all<Player>('players').filter((p) => hasLogin(p) && !p.disabled);
