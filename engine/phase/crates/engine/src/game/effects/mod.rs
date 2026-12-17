@@ -24662,8 +24662,17 @@ pub(crate) fn resolve_player_for_context_ref(
         // instruction that would have chosen it did not happen (Deadly Cover-Up
         // without evidence) or found nothing — the anaphor names no player, so
         // the instruction does nothing. It never falls back to the controller.
+        // A parent that bound a player ("they shuffle another creature they
+        // own into their library" after a villainous choice scoped to them)
+        // names that player.
         TargetFilter::ParentTargetOwner => {
             crate::game::targeting::resolve_effect_player_ref(state, ability, target_filter)
+                .or_else(|| {
+                    ability.targets.iter().find_map(|target| match target {
+                        TargetRef::Player(player) => Some(*player),
+                        TargetRef::Object(_) => None,
+                    })
+                })
         }
         // CR 508.7a: the player the triggering attack declared the referent
         // creature as attacking, through the single attack-relation authority
