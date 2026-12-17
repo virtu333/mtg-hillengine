@@ -20,13 +20,14 @@ const PHASES: Phase[] = [
 const ME = 0;
 const THEM = 1;
 
-interface Window { turn: number; active: number; phase: Phase; theirSpell: boolean }
+/** `myTrigger`: the player's own trigger is on the stack (a step's "at the beginning of" trigger, there before its first priority). */
+interface Window { turn: number; active: number; phase: Phase; theirSpell: boolean; myTrigger: boolean }
 
-function timeline(turns: number, firstActive: number, spellAt: number | null): Window[] {
+function timeline(turns: number, firstActive: number, spellAt: number | null, triggerAt: number | null = null): Window[] {
   const out: Window[] = [];
   for (let t = 1; t <= turns; t++) {
     for (const phase of PHASES) {
-      out.push({ turn: t, active: (firstActive + t - 1) % 2, phase, theirSpell: out.length === spellAt });
+      out.push({ turn: t, active: (firstActive + t - 1) % 2, phase, theirSpell: out.length === spellAt, myTrigger: out.length === triggerAt });
     }
   }
   return out;
@@ -38,7 +39,10 @@ function stateAt(w: Window, once: Window | null = null): GameState {
     turn_number: w.turn,
     active_player: w.active,
     phase: w.phase,
-    stack: w.theirSpell ? [{ id: 900, controller: THEM }] : [],
+    stack: [
+      ...(w.myTrigger ? [{ id: 901, controller: ME }] : []),
+      ...(w.theirSpell ? [{ id: 900, controller: THEM }] : []),
+    ],
     phase_stops: once ? { [ME]: [{ phase: once.phase, scope: { OnlyTurn: { turn_number: once.turn } } }] } : {},
   } as unknown as GameState;
 }
@@ -51,15 +55,17 @@ describe("a held pass across turns", () => {
         fc.integer({ min: 0, max: 4 * PHASES.length - 1 }),
         fc.option(fc.integer({ min: 0, max: 6 * PHASES.length - 1 }), { nil: null }),
         fc.option(fc.integer({ min: 0, max: 6 * PHASES.length - 1 }), { nil: null }),
-        (firstActive, start, spellAt, onceAt) => {
-          const windows = timeline(6, firstActive, spellAt);
+        fc.option(fc.integer({ min: 0, max: 6 * PHASES.length - 1 }), { nil: null }),
+        (firstActive, start, spellAt, onceAt, triggerAt) => {
+          const windows = timeline(6, firstActive, spellAt, triggerAt);
           const from = windows[start];
           const once = onceAt == null ? null : windows[onceAt];
           // Started on an empty stack, as a held pass with nothing on it is.
-          usePassRun.getState().start("turn", stateAt({ ...from, theirSpell: false }, once));
+          const begun = { ...from, theirSpell: false, myTrigger: false };
+          usePassRun.getState().start("turn", stateAt(begun, once));
           const run = usePassRun.getState().run!;
           // It covers the window it began in, even on a step marked for this turn.
-          expect(passRunCovers(run, stateAt({ ...from, theirSpell: false }, once), ME, false)).toBe(true);
+          expect(passRunCovers(run, stateAt(begun, once), ME, false)).toBe(true);
 
           // Where the player expects it to stop: their own main 1 that is
           // still to come (this turn's, if the run began before it), or the
@@ -68,7 +74,9 @@ describe("a held pass across turns", () => {
           const ownMain = windows.findIndex((w, i) => i > start && w.active === ME && w.phase === "PreCombatMain"
             && (w.turn > from.turn || startedBeforeOwnMain1));
           const spell = windows.findIndex((w, i) => i > start && w.theirSpell);
-          // The marked step, if it is still to come (and not the step it began in).
+          // The marked step, if it is still to come (and not the step it began
+          // in), whatever is on the stack there: the player's own trigger
+          // alone does not stop the run anywhere else.
           const marked = onceAt != null && onceAt > start && !(once!.turn === from.turn && once!.phase === from.phase) ? onceAt : -1;
           const expected = [ownMain, spell, marked].filter((i) => i >= 0).reduce((a, b) => Math.min(a, b), Infinity);
 
@@ -86,17 +94,20 @@ describe("a held pass across turns", () => {
         fc.integer({ min: 0, max: 3 * PHASES.length - 1 }),
         fc.option(fc.integer({ min: 0, max: 4 * PHASES.length - 1 }), { nil: null }),
         fc.option(fc.integer({ min: 0, max: 4 * PHASES.length - 1 }), { nil: null }),
-        (firstActive, start, spellAt, onceAt) => {
-          const windows = timeline(4, firstActive, spellAt);
+        fc.option(fc.integer({ min: 0, max: 4 * PHASES.length - 1 }), { nil: null }),
+        (firstActive, start, spellAt, onceAt, triggerAt) => {
+          const windows = timeline(4, firstActive, spellAt, triggerAt);
           const from = windows[start];
           const once = onceAt == null ? null : windows[onceAt];
-          usePassRun.getState().start("always", stateAt({ ...from, theirSpell: false }, once));
+          const begun = { ...from, theirSpell: false, myTrigger: false };
+          usePassRun.getState().start("always", stateAt(begun, once));
           const run = usePassRun.getState().run!;
           // It covers the window it began in, even on a step marked for this turn.
-          expect(passRunCovers(run, stateAt({ ...from, theirSpell: false }, once), ME, false)).toBe(true);
+          expect(passRunCovers(run, stateAt(begun, once), ME, false)).toBe(true);
           const turnEnd = windows.findIndex((w) => w.turn > from.turn);
-          const marked = onceAt != null && onceAt > start && !(once!.turn === from.turn && once!.phase === from.phase)
-            && !windows[onceAt].theirSpell ? onceAt : -1;
+          // The marked step's first window, with anything on the stack (V0.9
+          // review: the player's own end-step trigger is there before it).
+          const marked = onceAt != null && onceAt > start && !(once!.turn === from.turn && once!.phase === from.phase) ? onceAt : -1;
           const expected = [turnEnd, marked].filter((i) => i >= 0).reduce((a, b) => Math.min(a, b), Infinity);
           const stop = windows.findIndex((w, i) => i > start && !passRunCovers(run, stateAt(w, once), ME, false));
           expect(stop).toBe(expected);
