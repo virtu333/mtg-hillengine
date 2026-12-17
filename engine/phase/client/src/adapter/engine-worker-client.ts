@@ -72,6 +72,28 @@ export interface AcceptedLimitedRegistration {
 /** Registrations in deck seat order, with null for a names-only seat. */
 export type AcceptedLimitedRegistrations = Array<AcceptedLimitedRegistration | null>;
 
+/** What the engine needs to start a decision log of the installed game (engine-wasm `start_decision_recording`). */
+export interface DecisionRecordingOptions {
+  /** This browser's id for the game. */
+  game: string;
+  /** The client build (git commit in team images). */
+  build?: string;
+  /** One per seat, in seat order: the seat's name, and the bot's difficulty label for a bot seat. */
+  seats: { name: string; bot?: string }[];
+  /** Continue a log whose earlier lines were already taken (after a reload). */
+  resumed?: boolean;
+}
+
+/** Decision log lines written since the last take, and whether the log has ended (the match is over). */
+export interface DecisionLines {
+  lines: string;
+  ended: boolean;
+  /** Whether a recording is in progress (installing another game, a saved one included, stops it). */
+  recording: boolean;
+  /** The recording's game id (the game the lines belong to), or null when none is in progress. */
+  game: string | null;
+}
+
 type EngineResponse =
   | { type: "result"; id: number; data: unknown }
   | {
@@ -838,6 +860,18 @@ export class EngineWorkerClient {
   // clearReplayPlayback) is independent of the live game entirely — a
   // `ReplayAdapter` typically owns its own `EngineWorkerClient` instance so
   // viewing a replay never touches an in-progress game's worker.
+
+  // ── Decision logs (mtg-hillengine) ─────────────────────────────────────
+  // Games against the bot record every decision for training data; see
+  // components/teamtable/botGameLog.ts.
+
+  async startDecisionRecording(options: DecisionRecordingOptions): Promise<void> {
+    await this.request<null>({ type: "startDecisionRecording", options });
+  }
+
+  async takeDecisionLines(): Promise<DecisionLines> {
+    return this.request<DecisionLines>({ type: "takeDecisionLines" });
+  }
 
   async hasReplayRecording(): Promise<boolean> {
     return this.request<boolean>({ type: "hasReplayRecording" });

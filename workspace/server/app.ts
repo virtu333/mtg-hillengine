@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { createGunzip, gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cardMatchers, findMentions } from '../shared/mentions.ts';
@@ -58,6 +59,42 @@ async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<a
 const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder', 'tournament'];
 const MAX_AUDIO = 25 * 1024 * 1024;
 const MAX_DECISION_LOG = 64 * 1024 * 1024;
+/** Largest bot-game log text the workspace will decompress to read its header and end line. */
+const MAX_BOT_LOG_TEXT = 256 * 1024 * 1024;
+/** How much of a bot-game log's start and end is kept while it streams through, to find its first and last lines. */
+const BOT_LOG_EDGE = 4 * 1024 * 1024;
+
+/**
+ * The first and last lines of a log, read without holding it all: gzip is decompressed as a stream
+ * (so a big log never blocks the server), keeping only its start and its tail.
+ */
+async function logEnds(sent: Buffer, gzipped: boolean): Promise<{ first: string; last: string }> {
+  const edges = (head: Buffer, tail: Buffer) => {
+    const first = head.toString('utf8').split('\n').find((l) => l.trim()) ?? '';
+    const last = tail.toString('utf8').split('\n').filter((l) => l.trim()).at(-1) ?? '';
+    return { first, last };
+  };
+  if (!gzipped) return edges(sent.subarray(0, BOT_LOG_EDGE), sent.subarray(-BOT_LOG_EDGE));
+  return new Promise((resolve, reject) => {
+    const gunzip = createGunzip();
+    let head = Buffer.alloc(0);
+    let tail = Buffer.alloc(0);
+    let total = 0;
+    gunzip.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_BOT_LOG_TEXT) {
+        gunzip.destroy(new Error('too large'));
+        return;
+      }
+      if (head.length < BOT_LOG_EDGE) head = Buffer.concat([head, chunk.subarray(0, BOT_LOG_EDGE - head.length)]);
+      tail = Buffer.concat([tail, chunk]);
+      if (tail.length > 2 * BOT_LOG_EDGE) tail = tail.subarray(-BOT_LOG_EDGE);
+    });
+    gunzip.on('error', reject);
+    gunzip.on('end', () => resolve(edges(head, tail.subarray(-BOT_LOG_EDGE))));
+    gunzip.end(sent);
+  });
+}
 
 export function deckHash(lists: DeckLists) {
   return createHash('sha256').update(canonicalDeck(lists)).digest('hex');
@@ -1080,7 +1117,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * `engine` names the engine whose match record has the same recordId (older logs: phase-rs).
    * `file` is the log's file name in decisionsDir (older logs: `<recordId>.jsonl.gz`).
    */
-  type DecisionLog = { id: string; recordId: string; engine?: string; file?: string; bytes: number; receivedAt: string };
+  /**
+   * `player` and `bot` mark a game against the bot, recorded in the player's browser: who played
+   * it, and the bot's settings. Those logs have no match record.
+   */
+  type DecisionLog = { id: string; recordId: string; engine?: string; file?: string; bytes: number; receivedAt: string; player?: string; bot?: string };
   const PHASE_ENGINE = 'phase-rs';
   const ENGINE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
   // Phase record ids are game code, generation and seed joined by dashes; anything else is refused
@@ -1135,6 +1176,49 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put<DecisionLog>('decisionLogs', log);
     return c.json({ recordId, engine, bytes: buf.length }, existing ? 200 : 201);
   });
+  // Games against the bot run in the player's browser, where Phase's engine records them in the
+  // same format and sends the log here when the match ends. A bot game is no team match: no match
+  // record is filed, and the log is kept with who played it and the bot's settings.
+  app.post('/api/auth/bot-games', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
+    if (Number(c.req.header('content-length') ?? 0) > MAX_DECISION_LOG) throw new HttpError(413, 'That log is too large.');
+    const sent = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
+    const gzipped = sent.length >= 2 && sent[0] === 0x1f && sent[1] === 0x8b;
+    let ends: { first: string; last: string };
+    try {
+      ends = await logEnds(sent, gzipped);
+    } catch {
+      throw bad('The log does not decompress, or is too large.');
+    }
+    const bot = botGameOf(ends);
+    const existing = findDecisionLog(PHASE_ENGINE, bot.recordId);
+    if (existing && existing.player !== p.name) throw new HttpError(409, 'Another log has that id.');
+    const buf = gzipped ? sent : gzipSync(sent);
+    const log: DecisionLog = { id: existing?.id ?? decisionLogId(PHASE_ENGINE, bot.recordId), recordId: bot.recordId, engine: PHASE_ENGINE, file: existing?.file ?? decisionFile(PHASE_ENGINE, bot.recordId), bytes: buf.length, receivedAt: now(), player: p.name, bot: bot.settings };
+    writeFileAtomic(decisionLogPath(log), buf);
+    store.put<DecisionLog>('decisionLogs', log);
+    return c.json({ recordId: log.recordId, bytes: buf.length }, existing ? 200 : 201);
+  });
+  /**
+   * What a bot-game log says about itself: its header must say it was recorded in the browser with
+   * one person and one bot, and it must end with the match's result (an `end` line with its id).
+   */
+  function botGameOf({ first, last }: { first: string; last: string }): { recordId: string; settings: string } {
+    const parse = (line: string) => { try { return line ? JSON.parse(line) : undefined; } catch { return undefined; } };
+    const start = parse(first);
+    const end = parse(last);
+    if (start?.t !== 'start' || start.host !== 'browser' || !Array.isArray(start.seats) || start.seats.length !== 2) throw bad('That is not a log of a game against the bot.');
+    const deciders = start.seats.map((s: { decider?: unknown }) => s?.decider);
+    const botSeat = start.seats.find((s: { decider?: unknown }) => s?.decider === 'bot');
+    if (!deciders.includes('human') || !botSeat || typeof botSeat.settings !== 'string') throw bad('That is not a log of a game against the bot.');
+    if (end?.t !== 'end' || typeof end.recordId !== 'string' || !RECORD_ID.test(end.recordId)) throw bad('Send the log once the match is over.');
+    // Kept apart from team matches' ids: a browser names its games itself, so its ids could repeat one.
+    const recordId = `bot-${end.recordId}`;
+    if (!RECORD_ID.test(recordId)) throw bad('Send the log once the match is over.');
+    return { recordId, settings: botSeat.settings.slice(0, 80) };
+  }
   // Raw logs hold both hands and every result, so they stay with admins and scripts
   // (blind review serves positions through server/reviews.ts instead).
   const { isAdmin } = mountReviews(app, {
@@ -1219,6 +1303,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         log: `/api/decisions/${encodeURIComponent(log.recordId)}/log${engine === PHASE_ENGINE ? '' : `?engine=${encodeURIComponent(engine)}`}`,
         bytes: log.bytes,
         receivedAt: log.receivedAt,
+        // A game against the bot: who played it and the bot's settings (the log's header names the
+        // decider of each seat too).
+        ...(log.bot ? { bot: { player: log.player, settings: log.bot } } : {}),
         match: m ? {
           id: m.id, format: m.format, date: s?.date ?? m.createdAt.slice(0, 10), session: s?.title, mode: matchMode(m, sessions),
           seats: [{ player: m.aPlayer, ...deckOf(m.aVersionId) }, { player: m.bPlayer, ...deckOf(m.bVersionId) }],

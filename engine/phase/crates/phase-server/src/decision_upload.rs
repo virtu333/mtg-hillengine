@@ -12,7 +12,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use serde_json::json;
 use server_core::decision_log::DecisionLog;
 use server_core::session::GameSession;
 use tracing::{info, warn};
@@ -60,21 +59,22 @@ pub fn finish_match(session: &GameSession) {
         ai_seat,
     ) else {
         // Abandoned before a result: set the file aside, unsent.
-        session.decisions.close_unfinished(&session.game_code);
+        session
+            .decisions
+            .close_unfinished(&session.game_code, "no result");
         return;
     };
     let Some(record_id) = record["recordId"].as_str().map(str::to_string) else {
-        session.decisions.close_unfinished(&session.game_code);
+        session
+            .decisions
+            .close_unfinished(&session.game_code, "no record id");
         return;
     };
-    let end = json!({
-        "t": "end",
-        "recordId": record_id,
-        "seats": record["seats"],
-        "games": record["games"],
-        "sandbox": session.state.debug_mode,
-        "ts": server_core::game_log::format_timestamp(),
-    });
+    let end = decision_record::end_line(
+        &record,
+        session.state.debug_mode,
+        &server_core::game_log::format_timestamp(),
+    );
     let Some(path) = session
         .decisions
         .finish(&session.game_code, &record_id, end)

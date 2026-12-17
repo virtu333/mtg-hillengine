@@ -227,6 +227,22 @@ export function create_initial_state(): any;
 export function customFormatFromLobbyConfig(name: string, format_config: any): any;
 
 /**
+ * Whether a recording is in progress (it stops when another game is
+ * installed, a saved one included).
+ */
+export function decision_recording_active(): boolean;
+
+/**
+ * Whether the recording has its `end` line (the match is over).
+ */
+export function decision_recording_ended(): boolean;
+
+/**
+ * The game id of the recording in progress, if any.
+ */
+export function decision_recording_game(): string | undefined;
+
+/**
  * CR 100.2a / CR 903.5b: The named card's per-card deck-construction copy-limit
  * override, or `null` when the default four-of / singleton limit applies.
  * Serialized as the `DeckCopyLimit` tagged union (`{"type":"Unlimited"}` or
@@ -918,6 +934,14 @@ export function sideboardPolicyForFormat(format_config: any): any;
 export function signatureSpellSelectionPolicy(request: any): any;
 
 /**
+ * Start recording the installed game's decisions. `options`:
+ * `{ game, build?, seats: [{ name, bot? }], resumed? }`, seats in seat order,
+ * `bot` set to the bot's difficulty label for a bot seat. Replaces any
+ * recording in progress.
+ */
+export function start_decision_recording(options: any): void;
+
+/**
  * Decode frame bytes into exact JSON, never through the engine's state decoder.
  *
  * FULL ignores every baseline. Passing a baseline consumes that handle; call
@@ -952,6 +976,11 @@ export function state_codec_for_viewer(viewer?: number | null): StateCodecHandle
 export function state_codec_from_json(bytes: Uint8Array): StateCodecHandle;
 
 /**
+ * Stop recording. Lines not yet taken are dropped.
+ */
+export function stop_decision_recording(): void;
+
+/**
  * Submit a game action on behalf of `actor` and return the ActionResult
  * (events + waiting_for).
  *
@@ -980,6 +1009,12 @@ export function submit_ai_action_proposal(token: string, actor: number, action: 
  * the exact action to the replay recorder.
  */
 export function submit_interaction_js(actor: number, submission: any): any;
+
+/**
+ * The log lines written since the last call, each ending in a newline
+ * (empty when there are none or nothing is recording).
+ */
+export function take_decision_lines(): string;
 
 /**
  * Drain the last captured panic message (consuming it). Returns `null` when

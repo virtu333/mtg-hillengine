@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 draft-core = { path = "../draft-core" }
+decision-record = { path = "../decision-record" }
 engine = { path = "../engine", package = "phase-engine" }
 lobby-broker = { path = "../lobby-broker" }
 phase-ai = { path = "../phase-ai" }

@@ -77,7 +77,9 @@ test.describe("the game log after leaving and coming back", () => {
       // Entries that arrive after the rejoin follow the earlier ones.
       await host.until("Ben back at the table", () => host.seen.includes("OpponentReconnected"));
       await hostCasts(t, pyretic);
-      expect(host.state!.stack, "Ana's second spell was cast").toHaveLength(2);
+      // play() returns on the first state update after the cast is sent, and
+      // an update from Ben's return can be that one: wait for the cast itself.
+      await host.until("Ana's second spell on the stack", () => host.state!.stack.length === 2);
       await expect(guest.page.getByLabel("Stack"), "Ben's table got the spell").toContainText("Pyretic Ritual");
       await expect.poll(() => gameLog(guest.page)).toContain("Pyretic Ritual");
       const log = await gameLog(guest.page);
