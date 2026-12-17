@@ -11,7 +11,7 @@ import { currentEngineClaim, isEngineRecovering } from "../stores/engineRecovery
 import { isAuthorityRemote, useGameStore } from "../stores/gameStore";
 import { usePreferencesStore } from "../stores/preferencesStore";
 import { seedTeamStops } from "../stores/teamStops";
-import { effectivePhaseStops, samePhaseStops, useTurnStops } from "../stores/turnStops";
+import { effectivePhaseStops, pruneTurnStops, samePhaseStops, useTurnStops } from "../stores/turnStops";
 
 type LastSent = {
   adapter: EngineAdapter;
@@ -237,11 +237,21 @@ export function useGameplayPreferencesSync(): void {
     );
     const unsubPreferences = usePreferencesStore.subscribe(sendGameplayPreferences);
     const unsubTurnStops = useTurnStops.subscribe(sendGameplayPreferences);
+    // One-turn stops end with their turn, game or session.
+    const unsubTurnStopsPrune = useGameStore.subscribe(
+      (state) => [state.gameSessionGeneration, state.gameState?.turn_number, state.gameState?.game_number] as const,
+      () => {
+        const { gameSessionGeneration, gameState } = useGameStore.getState();
+        pruneTurnStops(gameSessionGeneration, gameState);
+      },
+      { fireImmediately: true },
+    );
 
     return () => {
       unsubGame();
       unsubPreferences();
       unsubTurnStops();
+      unsubTurnStopsPrune();
     };
   }, []);
 }

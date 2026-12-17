@@ -233,8 +233,9 @@ pub enum PhaseStopScope {
     /// quiet there).
     OpponentsTurns,
     /// Fire only on the turn with this number, whoever's it is: a stop set for
-    /// the current turn alone (MTGO's one-turn stop on the phase bar). The
-    /// client that set it removes it once that turn is over.
+    /// the current turn alone (MTGO's one-turn stop on the phase bar). Turn
+    /// numbers only grow within a game, so it never fires again; the next game
+    /// of a match, which counts turns from 1, does not carry it.
     OnlyTurn { turn_number: u32 },
 }
 

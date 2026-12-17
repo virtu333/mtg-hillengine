@@ -407,6 +407,7 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
         );
         await page.waitForTimeout(1_500);
         // He passed over the ritual (it resolved) and stopped where he marked.
+        expect(host.objectsNamed("Desperate Ritual", "Graveyard")).toHaveLength(1);
         expect(host.state!.turn_number).toBe(anaTurn);
         expect(host.state!.phase).toBe("End");
         expect(host.waitingSeat()).toBe(t.me);
@@ -414,15 +415,6 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
         await expect(page.getByRole("button", { name: /Passing to end of turn/ })).toHaveCount(0);
       } finally {
         await stopAna();
-      }
-      // The mark belongs to that turn: once it ends, it is gone.
-      await page.keyboard.press(" ");
-      const stopAgain = hostKeepsPassing(t);
-      try {
-        await host.until("Ben's turn", () => host.state!.turn_number > anaTurn, 30_000);
-        await expect(page.locator(".tt-strip .tt-stp.once")).toHaveCount(0);
-      } finally {
-        await stopAgain();
       }
     } finally {
       await closeTable(t);

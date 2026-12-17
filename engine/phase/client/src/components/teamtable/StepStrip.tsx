@@ -6,7 +6,7 @@ import { useMotionLevel } from "./motion/prefs.ts";
 import type { MotionLevel } from "./motion/timing.ts";
 import { usePreferencesStore } from "../../stores/preferencesStore.ts";
 import { useTableStore } from "./tableStore.ts";
-import { oneTurnPhases, useTurnStops } from "../../stores/turnStops.ts";
+import { oneTurnPhases, toggleTurnStop, useTurnStops } from "../../stores/turnStops.ts";
 import { useShallow } from "zustand/react/shallow";
 
 /** The steps a player can stop at, in turn order, with the strip's short names. */
@@ -106,7 +106,7 @@ export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripP
   const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
   const stops = usePreferencesStore((s) => s.phaseStops);
   const once = useTurnStops(useShallow((s) => oneTurnPhases({ turn_number: turn, game_number: game }, s)));
-  const toggleOnce = useTurnStops((s) => s.toggle);
+  const session = useGameStore((s) => s.gameSessionGeneration);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const openPanel = useTableStore((s) => s.openPanel);
   const level = useMotionLevel();
@@ -140,7 +140,7 @@ export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripP
               onClick={(e) => {
                 // Focus left on a step would let Space click it again.
                 e.currentTarget.blur();
-                toggleOnce(s.phase, game, turn);
+                toggleTurnStop(s.phase, session, game, turn);
               }}
             >
               {s.label}
