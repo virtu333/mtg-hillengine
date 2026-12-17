@@ -177,7 +177,7 @@ use engine::types::triggers::TriggerMode;
 use engine::types::zones::Zone;
 
 use super::anti_self_harm::extract_damage_amount;
-use super::context::PolicyContext;
+use super::context::{PolicyContext, SearchDepth};
 use super::effect_classify::ability_is_temporary_combat_modifier;
 use super::registry::{DecisionKind, PolicyId, PolicyReason, PolicyVerdict, TacticalPolicy};
 use crate::ability_chain::{collect_scoped_nodes, AbilityScope};
@@ -1112,15 +1112,28 @@ fn is_lethal_line(ctx: &PolicyContext<'_>) -> bool {
 
 /// Fork: [`super::end_step_hold`]'s hold, priced like any other hold. `None` when it does not
 /// apply, so the upstream windows answer.
-fn end_step_token_hold(
+///
+/// Whether nothing this turn uses the activation is read by playing it out on a copy
+/// ([`super::activation_preview`]), which runs only for the decision itself; inside the
+/// lookahead this hold does not apply.
+fn end_step_hold(
     ctx: &PolicyContext<'_>,
     source_id: ObjectId,
     ability_index: usize,
 ) -> Option<PolicyVerdict> {
-    if !super::end_step_hold::holds_for_end_step(ctx.state, ctx.ai_player, &ctx.decision.candidates)
+    if ctx.search_depth != SearchDepth::Root
+        || !super::end_step_hold::holds_for_end_step(
+            ctx.state,
+            ctx.ai_player,
+            &ctx.decision.candidates,
+        )
         || !activation_is_deferrable(ctx.state, source_id, ability_index)
-        || !super::end_step_hold::is_end_step_token_maker(ctx.state, source_id, ability_index)
+        || !super::end_step_hold::repeats_at_end_step(ctx.state, source_id, ability_index)
     {
+        return None;
+    }
+    let preview = super::activation_preview::play_out(ctx.state, &ctx.candidate.action)?;
+    if super::activation_preview::changes_this_turn(ctx.state, &preview, ctx.ai_player) {
         return None;
     }
     // CR 500.5: mana it may spend empties as the step ends (escape hatch 1).
@@ -1177,9 +1190,9 @@ impl TacticalPolicy for ActivationPatiencePolicy {
             return na();
         };
 
-        // Fork: an instant-speed creature-token maker waits for the opponent's end step
-        // (`end_step_hold`), in any window, not just the upkeep and draw step.
-        if let Some(verdict) = end_step_token_hold(ctx, *source_id, *ability_index) {
+        // Fork: an instant-speed activation nothing this turn uses waits for the opponent's
+        // end step (`end_step_hold`), in any window, not just the upkeep and draw step.
+        if let Some(verdict) = end_step_hold(ctx, *source_id, *ability_index) {
             return verdict;
         }
 
