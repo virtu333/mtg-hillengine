@@ -2874,7 +2874,9 @@ fn derive_views_with_authority(
     // pinned (selected) pool mana — drives the payment UI's live-shrinking cost.
     if let Some(viewer) = viewer {
         views.pending_payment_remaining = pending_payment_remaining(state, authority, viewer);
-        views.pending_payment_unpaid_by_pool = pending_payment_unpaid_by_pool(state, viewer);
+        // Read from the authority: viewer filtering clears an activation's
+        // granted spend concession, which the payer's own payment still uses.
+        views.pending_payment_unpaid_by_pool = pending_payment_unpaid_by_pool(authority, viewer);
         views.mana_ability_payment = mana_ability_payment_view(state, viewer);
         views.undoable_mana_taps =
             crate::game::interaction::undoable_mana_taps_for_submitter(state, viewer);

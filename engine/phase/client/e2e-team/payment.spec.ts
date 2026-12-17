@@ -143,7 +143,8 @@ test.describe("paying for a spell by hand", () => {
       await tapAnotherForest(t, forests);
       // The pool covers {1}{G}: nothing is owed.
       await expect.poll(() => owed(page)).toBe("");
-      // Pay is pressed right after the last land: a land tapped is no reason to hold it back.
+      // Pay is pressed as soon as it takes presses again after the last land (no settle wait).
+      await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeEnabled();
       await page.keyboard.press("Enter");
       await host.until("Grizzly Bears on the stack", () => host.objectsNamed("Grizzly Bears", "Stack").length === 1);
       // Only the two Forests tapped by hand: Pay had nothing left to tap.
