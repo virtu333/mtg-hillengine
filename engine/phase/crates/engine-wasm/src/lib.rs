@@ -815,6 +815,14 @@ use phase_ai::{
     choose_action_with_issued_contract, score_candidates_for_parallel_worker,
     select_safe_action_from_scores, AiSession, SessionCache,
 };
+// mtg-hillengine: decision logs of games against the bot.
+mod decision_recording;
+pub use decision_recording::{
+    decision_recording_active, decision_recording_edited, decision_recording_ended,
+    decision_recording_game, start_decision_recording, stop_decision_recording,
+    take_decision_lines,
+};
+
 thread_local! {
     /// Game state uses Cell<Option<T>> with take/set to avoid RefCell borrow poisoning.
     /// In WASM, panics don't unwind (no RAII cleanup), so a RefCell::borrow_mut() that
@@ -908,7 +916,11 @@ fn install_game_state_with_intent(state: Option<GameState>, intent: LocalInstall
     match intent {
         LocalInstall::Replace => {
             LOCAL_INSTALLATION.with(|slot| slot.set(state.as_ref().map(|_| rand::rng().random())));
+            // mtg-hillengine: a new game, or a saved one, ends any decision
+            // recording; the client starts one for the game now installed.
+            decision_recording::stop();
         }
+        // An undo: `restore_local_game_state_with_intent` tells the decision log.
         LocalInstall::Rewind => {}
     }
     TAKEBACK.with(|cell| {
@@ -1586,8 +1598,10 @@ pub fn load_card_database(card_data: Vec<u8>) -> Result<u32, JsValue> {
 /// Load `card_data` through the production loader and install it; on failure, return the
 /// message the export throws and leave the installed database unchanged.
 fn install_card_database(card_data: Vec<u8>) -> Result<u32, String> {
+    let card_data_sha256 = decision_recording::card_data_sha256(&card_data);
     let db = CardDatabase::from_export_bytes(card_data)
         .map_err(|error| format!("Failed to parse card database: {error}"))?;
+    decision_recording::note_card_data(card_data_sha256);
     let count = db.card_count() as u32;
     CARD_DB.with(|cell| {
         *cell.borrow_mut() = Some(std::sync::Arc::new(db));
@@ -3368,6 +3382,8 @@ fn submit_action_inner(actor: PlayerId, action: GameAction) -> Result<SubmittedA
         let (result, takeback) = with_installed_state_mut(|state| {
             hosted_record(state, actor, capture, &action, result)
         })?;
+        // A debug spawn can't be replayed: marked, and the next action writes a snapshot.
+        decision_recording::edited();
         return Ok(SubmittedAction::Applied {
             result: Box::new(result),
             takeback,
@@ -3377,10 +3393,21 @@ fn submit_action_inner(actor: PlayerId, action: GameAction) -> Result<SubmittedA
     // CreateCard is handled above and never reaches here.
     let is_debug_action = matches!(action, GameAction::Debug(_));
     with_installed_state_mut(|state| {
+        decision_recording::begin(state);
         let result = match apply_with_rejection(state, actor, action.clone()) {
             Ok(result) => result,
             Err(rejection) => return SubmittedAction::Rejected { rejection },
         };
+        if is_debug_action {
+            decision_recording::edited();
+        } else {
+            decision_recording::record(
+                actor,
+                &action,
+                decision_recording::Applied::Submitted,
+                state,
+            );
+        }
         record_replay_action(is_debug_action, actor, action.clone());
         invalidate_ai_proposals();
         let (result, takeback) = hosted_record(state, actor, capture, &action, result);
@@ -3425,6 +3452,7 @@ fn concede_local_match_inner(actor: PlayerId) -> Result<SubmittedAction, String>
     let Ok(result) = applied else {
         return Ok(refused());
     };
+    with_installed_state(|state| decision_recording::concede(actor, state))?;
     invalidate_ai_proposals();
     // The replay log is kept, and ends at the position before the forfeit: the
     // forfeit is not a `GameAction`, so it has no replay entry of its own.
@@ -3454,7 +3482,10 @@ mod concede_local_match_tests {
         install(MatchType::Bo3);
         let open_slots = with_installed_state(|state| state.active_interaction_slots.len())
             .expect("a game is installed");
-        assert!(open_slots > 0, "reach guard: the opening prompt holds a slot");
+        assert!(
+            open_slots > 0,
+            "reach guard: the opening prompt holds a slot"
+        );
         let submitted = concede_local_match_inner(PlayerId(0)).expect("a game is installed");
         let SubmittedAction::Applied { result, .. } = submitted else {
             panic!("the forfeit applies");
@@ -3611,6 +3642,9 @@ pub fn drive_contest_js(
             )
         });
         if outcome.step != "NotInContest" && outcome.step != "Unchanged" {
+            // The contest moved the game outside any recorded action; it may
+            // also have ended the match.
+            decision_recording::changed_outside_play(state);
             invalidate_ai_proposals();
             // Every authoritative transition is observed (server: `publish_contest_step`).
             with_hosted_takeback(|hosted| hosted.ledger.observe_transition(&outcome.events, state));
@@ -3757,7 +3791,16 @@ fn submit_interaction_inner(
     with_installed_state_mut(|state| {
         let capture = hosted_capture(state, None)?;
         let in_priority_window = priority_window_holder(state).is_some();
+        decision_recording::begin(state);
         let applied = submit_interaction_with_rejection(state, actor, submission)?;
+        decision_recording::record(
+            actor,
+            &applied.action,
+            decision_recording::Applied::Interaction {
+                semantic_owner: applied.semantic_owner,
+            },
+            state,
+        );
         // No vote is open here (refused above), so no resolution can arise.
         let (result, _) = hosted_record(state, actor, capture, &applied.action, applied.result);
         record_owned_action(
@@ -5228,10 +5271,9 @@ fn capture_local_checkpoint_inner(
         if expected_position.is_some_and(|expected| context.position != expected) {
             return Ok(LocalCheckpointCapture::Stale);
         }
-        Ok(LocalCheckpointCapture::Captured {
-            context,
-            json: serialize_trusted_game_state(state)?,
-        })
+        let json = serialize_trusted_game_state(state)?;
+        decision_recording::checkpoint(&json);
+        Ok(LocalCheckpointCapture::Captured { context, json })
     })?
 }
 
@@ -5488,6 +5530,11 @@ fn restore_local_game_state_with_intent(
         engine::game::public_state::bump_state_revision(&mut state);
     }
     install_game_state_with_intent(Some(state), intent);
+    if matches!(intent, LocalInstall::Rewind) {
+        // mtg-hillengine: an undo in a game against the bot takes back every
+        // recorded action after the checkpoint.
+        decision_recording::undo_to(json_str);
+    }
     // Restoring (undo, or resuming a save from a fresh worker that never saw
     // `initialize_game`) invalidates any in-progress recording — the restored
     // state's history no longer matches the recorded action sequence.
@@ -11553,8 +11600,25 @@ fn submit_ai_action_proposal_inner(
         let priority_owner = priority_window_holder(state)
             .is_some()
             .then_some(proposal.contract.semantic_owner);
+        decision_recording::begin(state);
         let application =
             apply_ai_action_proposal(state, &proposal.contract, actor, action.clone());
+        let semantic_owner = proposal.contract.semantic_owner;
+        match &application {
+            AiProposalApplication::AppliedStackPass { .. } => decision_recording::record(
+                actor,
+                &action,
+                decision_recording::Applied::VerifiedAiPass { semantic_owner },
+                state,
+            ),
+            AiProposalApplication::AppliedAction { .. } => decision_recording::record(
+                actor,
+                &action,
+                decision_recording::Applied::Interaction { semantic_owner },
+                state,
+            ),
+            AiProposalApplication::Stale | AiProposalApplication::Rejected { .. } => {}
+        }
         if let AiProposalApplication::AppliedStackPass { result }
         | AiProposalApplication::AppliedAction { result } = &application
         {

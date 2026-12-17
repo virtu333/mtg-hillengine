@@ -13,12 +13,10 @@
 //! between teammates. A sandbox match (debug tools on) is reported as
 //! exploration, so it never counts toward matchup numbers.
 
-use engine::game::deck_loading::DeckEntry;
-use engine::types::format::GameFormat;
-use engine::types::game_state::{GameState, PlayerDeckPool};
-use engine::types::match_config::{AssistMode, MatchGameResult, MatchPhase};
+use decision_record::record;
+use engine::types::game_state::GameState;
 use engine::types::player::PlayerId;
-use serde_json::{json, Value};
+use serde_json::Value;
 use server_core::session::GameSession;
 use tracing::info;
 
@@ -60,127 +58,23 @@ pub(crate) fn match_record(
     display_names: &[String],
     is_ai_seat: impl Fn(PlayerId) -> bool,
 ) -> Option<Value> {
-    if state.players.len() != 2 || state.match_phase != MatchPhase::Completed {
+    if (0..state.players.len() as u8).any(|seat| is_ai_seat(PlayerId(seat))) {
         return None;
     }
-    if (0..2).any(|seat| is_ai_seat(PlayerId(seat))) {
-        return None;
-    }
-
-    let finished: &[MatchGameResult] = state.match_games.as_deref().map_or(&[], Vec::as_slice);
-    let mut games: Vec<Value> = finished.iter().map(game_json).collect();
-    // A match forfeit (match concede, kick, disconnect) ends the game in
-    // progress without a game result; record that game for the forfeit winner.
-    // Between games there is no game in progress, so none is added.
-    if let Some(forfeit) = &state.match_forfeit_result {
-        let in_progress_recorded = finished.iter().any(|g| g.game_number == state.game_number);
-        if !in_progress_recorded && !forfeit.between_games {
-            let mut game = game_json(&MatchGameResult {
-                game_number: state.game_number,
-                starting_player: state.current_starting_player,
-                winner: Some(forfeit.winner),
-                turns: state.turn_number,
-            });
-            game["endReason"] = json!("forfeit");
-            games.push(game);
-        }
-    }
-    if games.is_empty() {
-        return None;
-    }
-
-    let seat = |id: u8| {
-        let player = display_names
-            .get(id as usize)
-            .filter(|n| !n.trim().is_empty())
-            .cloned()
-            .unwrap_or_else(|| format!("Player {}", id + 1));
-        let deck = state
-            .deck_pools
-            .iter()
-            .find(|p| p.player == PlayerId(id))
-            .map(deck_json)
-            .unwrap_or_else(|| json!({ "main": [], "side": [] }));
-        json!({ "player": player, "deck": deck })
-    };
-
-    let mut record = json!({
-        "engine": { "name": "phase-rs", "version": env!("CARGO_PKG_VERSION") },
-        "recordId": match generation {
-            Some(generation) => format!("{game_code}-{generation}-{:x}", state.rng_seed),
-            None => format!("{game_code}-{:x}", state.rng_seed),
-        },
-        "format": workspace_format(state.format_config.format),
-        "seats": [seat(0), seat(1)],
-        "games": games,
-        "complete": true,
-    });
-    // A forfeit decides the match whatever the game score says.
-    if let Some(forfeit) = &state.match_forfeit_result {
-        record["matchWinner"] = json!(forfeit.winner.0);
-    }
-    // How much help the table gave (rehearsal / practice / review), so the
-    // workspace can split matchup numbers by it.
-    let assist = state.match_config.assist;
-    record["assist"] = json!(assist.workspace_name());
-    // Sandbox tools could change the game state by hand, and a review match
-    // is for trying other lines: never count either.
-    if state.debug_mode || assist == AssistMode::Review {
-        record["downgradeTo"] = json!("exploration");
-    }
-    Some(record)
-}
-
-/// The format the match was played in, as the workspace names it (the keys
-/// of `FORMATS` in workspace/shared/legality.ts). The workspace files the
-/// match in this format only. A format it doesn't track goes by its legality
-/// key, or "other", and the workspace refuses the record rather than filing
-/// it under the wrong format.
-fn workspace_format(format: GameFormat) -> &'static str {
-    match format {
-        GameFormat::Standard => "standard",
-        GameFormat::Pioneer => "pioneer",
-        GameFormat::Modern => "modern",
-        GameFormat::Limited => "limited",
-        other => other.legality_key().unwrap_or("other"),
-    }
-}
-
-fn game_json(game: &MatchGameResult) -> Value {
-    json!({
-        "number": game.game_number,
-        "onPlay": game.starting_player.0,
-        "winner": game.winner.map(|w| w.0),
-        "turns": game.turns,
-    })
-}
-
-/// The seat's registered 75 as it was for game 1 (sideboarding doesn't change
-/// it): main deck, and sideboard with any companion.
-fn deck_json(pool: &PlayerDeckPool) -> Value {
-    let entries = |lists: &[&[DeckEntry]]| -> Vec<Value> {
-        let mut out: Vec<(String, u32)> = Vec::new();
-        for entry in lists.iter().flat_map(|l| l.iter()) {
-            match out.iter_mut().find(|(name, _)| *name == entry.card.name) {
-                Some((_, qty)) => *qty += entry.count,
-                None => out.push((entry.card.name.clone(), entry.count)),
-            }
-        }
-        out.into_iter()
-            .filter(|(_, qty)| *qty > 0)
-            .map(|(name, qty)| json!({ "name": name, "qty": qty }))
-            .collect()
-    };
-    json!({
-        "main": entries(&[pool.match_main()]),
-        "side": entries(&[pool.match_sideboard(), &pool.registered_companion]),
-    })
+    let record_id = record::record_id(game_code, generation, state.rng_seed);
+    record::match_record(state, &record_id, display_names)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine::types::match_config::{MatchForfeitCause, MatchForfeitResult};
+    use decision_record::record::workspace_format;
+    use engine::game::deck_loading::DeckEntry;
+    use engine::types::format::GameFormat;
+    use engine::types::game_state::PlayerDeckPool;
+    use engine::types::match_config::{
+        AssistMode, MatchForfeitCause, MatchForfeitResult, MatchGameResult, MatchPhase,
+    };
 
     fn finished_bo3() -> GameState {
         let mut state = GameState::new_two_player(7);

@@ -627,6 +627,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a4ae5f15dda3c708c0ade84bfee31ccab44a3da4f88015ed22f63732abe300c8"
 
 [[package]]
+name = "decision-record"
+version = "0.145.0"
+dependencies = [
+ "phase-engine",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "deranged"
 version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -777,6 +786,7 @@ name = "engine-wasm"
 version = "0.145.0"
 dependencies = [
  "console_error_panic_hook",
+ "decision-record",
  "flate2",
  "getrandom 0.3.4",
  "js-sys",
@@ -789,6 +799,8 @@ dependencies = [
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "server-core",
+ "sha2",
  "state-codec",
  "wasm-bindgen",
 ]
@@ -2065,6 +2077,7 @@ version = "0.145.0"
 dependencies = [
  "axum",
  "clap",
+ "decision-record",
  "draft-core",
  "flate2",
  "futures-util",
@@ -2925,6 +2938,7 @@ dependencies = [
 name = "server-core"
 version = "0.145.0"
 dependencies = [
+ "decision-record",
  "draft-core",
  "lobby-broker",
  "phase-ai",
