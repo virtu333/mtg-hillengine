@@ -25814,8 +25814,8 @@ mod game_submission_tests {
                             && object.owner == PlayerId(0)
                             && object.zone == Zone::Battlefield));
                 }
-                // The AI has kept, but the human, still deciding, is shown it as
-                // undecided too (opening concealment), so both seats are listed.
+                // A sandbox gives every seat debug identity access, so there is
+                // no opening to conceal: the human sees the AI has kept.
                 let WaitingFor::MulliganDecision { pending, .. } = &state.waiting_for else {
                     panic!("{label}: still in the opening");
                 };
@@ -25825,19 +25825,12 @@ mod game_submission_tests {
                     .collect();
                 assert_eq!(
                     shown,
-                    vec![
-                        (
-                            PlayerId(0),
-                            0,
-                            engine::types::game_state::MulliganDecisionPhase::Declare
-                        ),
-                        (
-                            PlayerId(1),
-                            0,
-                            engine::types::game_state::MulliganDecisionPhase::Declare
-                        ),
-                    ],
-                    "{label}: the AI's keep is not shown to the human still deciding"
+                    vec![(
+                        PlayerId(0),
+                        0,
+                        engine::types::game_state::MulliganDecisionPhase::Declare
+                    )],
+                    "{label}: only the human is still deciding"
                 );
                 assert!(
                     legal_actions.contains(&GameAction::MulliganDecision {
@@ -25847,7 +25840,7 @@ mod game_submission_tests {
                 );
                 assert!(!auto_pass_recommended);
                 assert!(viewer_interaction.can_submit);
-                assert_eq!(viewer_interaction.authorized_submitters, vec![0, 1]);
+                assert_eq!(viewer_interaction.authorized_submitters, vec![0]);
                 let session = lock_session(&app.sessions, &code).await.unwrap();
                 // The authoritative state still has only the human deciding.
                 assert!(matches!(&session.state.waiting_for,
