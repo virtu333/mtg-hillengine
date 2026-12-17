@@ -25810,9 +25810,11 @@ mod game_submission_tests {
                             && object.owner == PlayerId(0)
                             && object.zone == Zone::Battlefield));
                 }
+                // The AI has kept, but the human, still deciding, is shown it as
+                // undecided too (opening concealment), so both seats are listed.
                 assert!(matches!(&state.waiting_for,
                     WaitingFor::MulliganDecision { pending, .. }
-                        if matches!(pending.as_slice(), [entry] if entry.player == PlayerId(0))));
+                        if pending.iter().any(|entry| entry.player == PlayerId(0))));
                 assert!(
                     legal_actions.contains(&GameAction::MulliganDecision {
                         choice: MulliganChoice::Keep,
@@ -25821,8 +25823,12 @@ mod game_submission_tests {
                 );
                 assert!(!auto_pass_recommended);
                 assert!(viewer_interaction.can_submit);
-                assert_eq!(viewer_interaction.authorized_submitters, vec![0]);
+                assert!(viewer_interaction.authorized_submitters.contains(&0));
                 let session = lock_session(&app.sessions, &code).await.unwrap();
+                // The authoritative state still has only the human deciding.
+                assert!(matches!(&session.state.waiting_for,
+                    WaitingFor::MulliganDecision { pending, .. }
+                        if matches!(pending.as_slice(), [entry] if entry.player == PlayerId(0))));
                 assert_eq!(
                     session.state_revision, state_revision,
                     "no AI transition may have been hidden after the human snapshot"
