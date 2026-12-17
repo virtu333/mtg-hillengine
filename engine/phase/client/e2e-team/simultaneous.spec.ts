@@ -70,9 +70,12 @@ test("an answer made against the current revision always lands, whatever the oth
   // The guard must not refuse a fresh answer because the other player answered first.
   const { a, b } = await openingPair();
   try {
+    const before = a.revision;
     b.act(MULLIGAN);
     await b.until("Ben's mulligan", () => count(b, b.player) === 1);
-    await a.until("Ana sees it", () => count(a, b.player) === 1);
+    // Ana is not shown Ben's mulligan while she decides (only that the game moved on).
+    await a.until("Ana's revision moves", () => a.revision > before);
+    expect(count(a, b.player)).toBe(0);
     a.act(MULLIGAN);
     await a.until("Ana's mulligan", () => count(a, a.player) === 1, 5_000);
   } finally {
@@ -107,7 +110,8 @@ test("schedules of late and repeated mulligans never take more mulligans than ha
         await new Promise((r) => setTimeout(r, 600));
         for (const who of ["a", "b"] as const) {
           const seat = pair[who];
-          const taken = count(pair.a, seat.player);
+          // Each seat's own view: the other seat is shown no mulligans while deciding.
+          const taken = count(seat, seat.player);
           if (taken === null) continue;
           expect(taken, `${who} took ${taken} mulligans meant for hands ${[...meant[who]]}`).toBeLessThanOrEqual(meant[who].size);
         }

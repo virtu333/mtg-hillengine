@@ -89,11 +89,13 @@ test.describe("opening hand", () => {
       await expect(page.locator(`[data-motion-anchor="hand:${t.host.player}"] .tt-back`)).toHaveCount(7);
       await expect(page.getByRole("button", { name: /^Ana.s library, 53 cards/ })).toBeVisible();
       await expect(page.getByRole("button", { name: /^Ana.s library, 55 cards/ })).toHaveCount(0);
-      // Nor does the library viewer or the read panel give it away.
-      // The opening prompt covers it; a keyboard press would still reach it.
+      // Nor does the library viewer (the engine's view says 53) or the read panel give it away.
+      // The opening prompt covers the pile; a keyboard press would still reach it.
       await page.getByRole("button", { name: /^Ana.s library/ }).dispatchEvent("click");
-      await page.waitForTimeout(500);
+      await expect(page.getByRole("button", { name: "Close Library (53)" }).first()).toBeVisible();
       await expect(page.getByText(/\b55\b/)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Close Library (53)" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Read their hand" })).toHaveCount(0);
 
       // Once Ben keeps, the real counts show.
