@@ -266,6 +266,16 @@ fn sibling_tiebreak(score: f64, best: f64, is_maximizing: bool) -> f64 {
     }
 }
 
+/// What [`search_children`]'s callback made of one child.
+enum ChildSearch {
+    /// The child's searched value, in the shifted window it was given.
+    Value(f64),
+    /// The move doesn't apply; it is not a child after all.
+    Skip,
+    /// Stop searching this node's children.
+    Stop,
+}
+
 /// Fork: one node's alpha-beta pass over its children. Each child carries the
 /// [`sibling_tiebreak`] that is added to its searched value. The child is
 /// searched in the window shifted by that amount, so a cutoff inside it is
@@ -273,16 +283,16 @@ fn sibling_tiebreak(score: f64, best: f64, is_maximizing: bool) -> f64 {
 /// parent's own window would let a child whose tie-break lifts it above alpha
 /// be cut off while it still looked below alpha. A child whose tie-break is
 /// infinite was rejected by policy; its value is that infinity, in the mover's
-/// losing direction, so it is never searched. `search_child` returns `None`
-/// to stop (the deadline ran out). Returns the node's value, or the mover's
-/// worst infinity when no child was searched, and the index of the child that
-/// caused a cutoff.
+/// losing direction, so it is never searched. `search_child` may also skip a
+/// child (the move doesn't apply) or stop (the deadline ran out). Returns the
+/// node's value, or the mover's worst infinity when no child was searched, and
+/// the index of the child that caused a cutoff.
 fn search_children<C>(
     children: &[(f64, C)],
     is_maximizing: bool,
     mut alpha: f64,
     mut beta: f64,
-    mut search_child: impl FnMut(&C, f64, f64) -> Option<f64>,
+    mut search_child: impl FnMut(&C, f64, f64) -> ChildSearch,
 ) -> (f64, Option<usize>) {
     let mut best = if is_maximizing {
         f64::NEG_INFINITY
@@ -293,8 +303,10 @@ fn search_children<C>(
         if !tiebreak.is_finite() {
             continue;
         }
-        let Some(searched) = search_child(child, alpha - tiebreak, beta - tiebreak) else {
-            break;
+        let searched = match search_child(child, alpha - tiebreak, beta - tiebreak) {
+            ChildSearch::Value(value) => value,
+            ChildSearch::Skip => continue,
+            ChildSearch::Stop => break,
         };
         let value = searched + tiebreak;
         if is_maximizing {
@@ -313,7 +325,7 @@ fn search_children<C>(
 
 #[cfg(test)]
 mod search_children_tests {
-    use super::{search_children, sibling_tiebreak};
+    use super::{search_children, sibling_tiebreak, ChildSearch};
     use rand::{Rng, SeedableRng};
     use rand_chacha::ChaCha8Rng;
 
@@ -412,7 +424,7 @@ mod search_children_tests {
                 let children = tiebreaks(moves, *is_maximizing);
                 let (best, _) =
                     search_children(&children, *is_maximizing, alpha, beta, |child, a, b| {
-                        Some(alpha_beta(child, a, b))
+                        ChildSearch::Value(alpha_beta(child, a, b))
                     });
                 if best.is_finite() {
                     best
@@ -2644,34 +2656,37 @@ impl BeamContinuationPlanner {
         // The tie-break baseline is the best move that can actually be played
         // here: a move `successor_edge` refuses is not a sibling, and a
         // baseline taken from it would push every playable move's tie-break
-        // down (or, at a minimizing node, up) by the same gap.
-        let mut edges = Vec::with_capacity(ranked.len());
-        for ranked in ranked {
-            // Bail mid-loop on wall-clock budget: the outer beam can be wide
-            // (branching × depth), so checking only at entry lets a single node
-            // burn the full deadline before bubbling back up.
+        // down (or, at a minimizing node, up) by the same gap. Moves are tried
+        // best score first until one applies; its successor is kept for the
+        // search, so normally nothing is applied twice and moves the search
+        // prunes are never applied.
+        let mut by_score: Vec<usize> = (0..ranked.len()).collect();
+        by_score.sort_by(|&a, &b| ranked[b].score.total_cmp(&ranked[a].score));
+        let mut first_edge = None;
+        let mut best_score = f64::NEG_INFINITY;
+        for index in by_score {
             if services.deadline.expired() {
                 break;
             }
-            if let Some((child, sim)) = services.successor_edge(
+            let candidate = &ranked[index];
+            if let Some(edge) = services.successor_edge(
                 node,
                 state,
-                &ranked.candidate,
-                ranked.payment_successor.clone(),
+                &candidate.candidate,
+                candidate.payment_successor.clone(),
             ) {
-                edges.push((ranked, child, sim));
+                best_score = candidate.score;
+                first_edge = Some((index, edge));
+                break;
             }
         }
-        let best_score = edges
+        let children: Vec<_> = ranked
             .iter()
-            .map(|(ranked, _, _)| ranked.score)
-            .fold(f64::NEG_INFINITY, f64::max);
-        let children: Vec<_> = edges
-            .into_iter()
-            .map(|edge| {
+            .enumerate()
+            .map(|(index, candidate)| {
                 (
-                    sibling_tiebreak(edge.0.score, best_score, is_maximizing),
-                    edge,
+                    sibling_tiebreak(candidate.score, best_score, is_maximizing),
+                    index,
                 )
             })
             .collect();
@@ -2683,13 +2698,32 @@ impl BeamContinuationPlanner {
             is_maximizing,
             alpha,
             beta,
-            |(_, child, sim), alpha, beta| {
+            |&index, alpha, beta| {
+                // Bail mid-loop on wall-clock budget: the outer beam can be
+                // wide (branching × depth), so checking only at entry lets a
+                // single node burn the full deadline before bubbling back up.
                 if services.deadline.expired() {
-                    return None;
+                    return ChildSearch::Stop;
                 }
-                Some(self.search_value_at(
-                    *child,
-                    sim,
+                let edge = match first_edge.take() {
+                    Some((first, edge)) if first == index => Some(edge),
+                    other => {
+                        first_edge = other;
+                        let candidate = &ranked[index];
+                        services.successor_edge(
+                            node,
+                            state,
+                            &candidate.candidate,
+                            candidate.payment_successor.clone(),
+                        )
+                    }
+                };
+                let Some((child, sim)) = edge else {
+                    return ChildSearch::Skip;
+                };
+                ChildSearch::Value(self.search_value_at(
+                    child,
+                    &sim,
                     child_depth,
                     ply + 1,
                     alpha,
@@ -2703,7 +2737,7 @@ impl BeamContinuationPlanner {
             // Beta cutoff: record the cutting move as a killer for this ply
             // and count the cutoff (both witness-only; scores untouched).
             services.beta_cutoffs += 1;
-            services.record_killer(ply, &children[index].1 .0.candidate.action);
+            services.record_killer(ply, &ranked[children[index].1].candidate.action);
         }
 
         let result = if best.is_infinite() {
