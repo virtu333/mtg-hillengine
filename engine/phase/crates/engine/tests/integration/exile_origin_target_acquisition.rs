@@ -1734,6 +1734,12 @@ struct CoverUpBoard {
 /// given graveyard (Grizzly Bears / Llanowar Elves by name), one Bears and one
 /// Elves in hand, and two library cards.
 fn cover_up_board(p1_graveyard: &[&str]) -> CoverUpBoard {
+    cover_up_board_with_libraries(p1_graveyard, 0)
+}
+
+/// [`cover_up_board`] with `extra` more named cards on top of each player's
+/// library, so a shuffle is visible as a changed order.
+fn cover_up_board_with_libraries(p1_graveyard: &[&str], extra: usize) -> CoverUpBoard {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
     let spell = scenario
@@ -1754,6 +1760,10 @@ fn cover_up_board(p1_graveyard: &[&str]) -> CoverUpBoard {
     let p1_hand_elves = scenario.add_card_to_hand(P1, "Llanowar Elves");
     scenario.add_card_to_library_top(P1, "Forest");
     scenario.add_card_to_library_top(P1, "Island");
+    for i in 0..extra {
+        scenario.add_card_to_library_top(P0, &format!("Caster Card {i}"));
+        scenario.add_card_to_library_top(P1, &format!("Opponent Card {i}"));
+    }
     let p0_hand_bears = scenario.add_card_to_hand(P0, "Grizzly Bears");
     CoverUpBoard {
         runner: scenario.build(),
@@ -1931,4 +1941,58 @@ fn targeted_opponent_graveyard_exile_still_requires_a_target() {
             .is_err(),
         "a targeted graveyard exile with no legal target can't be cast"
     );
+}
+
+/// Deadly Cover-Up when no graveyard card is exiled: "Then search its owner's
+/// graveyard, hand, and library ... That player shuffles" names no player, so
+/// nothing is searched and no library is shuffled (CR 608.2c + CR 609.3).
+/// Without evidence the exile is skipped; with evidence and an empty opponent
+/// graveyard there is nothing to exile. Either way Destroy all creatures still
+/// happens. Regression: the search and shuffle fell back to the caster, which
+/// shuffled the caster's library.
+#[test]
+fn cover_up_with_nothing_exiled_shuffles_no_library() {
+    let library_order = |runner: &GameRunner, player: usize| -> Vec<ObjectId> {
+        runner.state().players[player]
+            .library
+            .iter()
+            .copied()
+            .collect()
+    };
+    let cases: [(&[&str], bool); 2] = [(&["Grizzly Bears", "Llanowar Elves"], false), (&[], true)];
+    for (graveyard, collect) in cases {
+        let mut board = cover_up_board_with_libraries(graveyard, 18);
+        let p0_before = library_order(&board.runner, 0);
+        let p1_before = library_order(&board.runner, 1);
+        let hand_sizes = |runner: &GameRunner| -> [usize; 2] {
+            [0, 1].map(|player| runner.state().players[player].hand.len())
+        };
+        let hands_before = hand_sizes(&board.runner);
+        let offered = drive_cover_up(&mut board, collect, None);
+        assert!(offered.is_empty(), "no graveyard card is chosen");
+        let state = board.runner.state();
+        assert_eq!(
+            state.objects[&board.creature].zone,
+            Zone::Graveyard,
+            "Destroy all creatures still happens"
+        );
+        assert_eq!(state.objects[&board.p0_hand_bears].zone, Zone::Hand);
+        assert_eq!(state.objects[&board.p1_hand_bears].zone, Zone::Hand);
+        // The caster's hand loses only Deadly Cover-Up itself; nobody draws.
+        assert_eq!(
+            hand_sizes(&board.runner),
+            [hands_before[0] - 1, hands_before[1]],
+            "nobody draws (evidence collected: {collect})"
+        );
+        assert_eq!(
+            library_order(&board.runner, 0),
+            p0_before,
+            "the caster's library is not shuffled (evidence collected: {collect})"
+        );
+        assert_eq!(
+            library_order(&board.runner, 1),
+            p1_before,
+            "the opponent's library is not shuffled (evidence collected: {collect})"
+        );
+    }
 }
