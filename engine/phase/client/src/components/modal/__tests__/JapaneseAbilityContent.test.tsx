@@ -104,9 +104,9 @@ it("shows the full Japanese reference beside the original ability and preserves 
   const modal = render(<TriggerOrderModal />);
   expect(await screen.findByText("魂の導き手")).toBeInTheDocument();
   const rows = screen.getAllByRole("listitem");
-  expect(within(rows[0]).getByText(/Whenever another creature you control enters/)).toBeInTheDocument();
-  expect(within(rows[0]).getByText(/あなたが攻撃するたび/)).toBeInTheDocument();
-  expect(within(rows[1]).getByText(companionText)).toBeInTheDocument();
+  expect(within(rows[1]).getByText(/Whenever another creature you control enters/)).toBeInTheDocument();
+  expect(within(rows[1]).getByText(/あなたが攻撃するたび/)).toBeInTheDocument();
+  expect(within(rows[0]).getByText(companionText)).toBeInTheDocument();
   expect(screen.getAllByRole("region", { name: "日本語カード本文（参考）" })).toHaveLength(2);
   fireEvent.click(screen.getAllByRole("button", { name: "下へ移動" })[0]);
   fireEvent.click(screen.getByRole("button", { name: "順序を確認" }));

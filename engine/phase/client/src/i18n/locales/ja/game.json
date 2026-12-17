@@ -2842,9 +2842,7 @@
     "declineDescription": "貢納を拒否する。「貢納が支払われなかった場合」の能力が誘発する。"
   },
   "triggerOrder": {
-    "eyebrow": "解決順",
     "title": "誘発型能力を並べ替え",
-    "subtitle": "これらの誘発をスタックに置く順番を選択。リストの上が最後に解決されます（CR 405.3）。",
     "confirmOrder": "順序を確認",
     "resolvesLast": "最後に解決（スタックの下）",
     "resolvesFirst": "最初に解決（スタックの上）",

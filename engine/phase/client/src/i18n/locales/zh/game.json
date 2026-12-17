@@ -2962,12 +2962,10 @@
   },
   "triggerOrder": {
     "confirmOrder": "确认顺序",
-    "eyebrow": "结算顺序",
     "moveDown": "下移",
     "moveUp": "上移",
     "resolvesFirst": "最先结算（堆叠顶部）",
     "resolvesLast": "最后结算（堆叠底部）",
-    "subtitle": "选择这些触发式异能进入堆叠的顺序。此列表最上方的一项最后结算（CR 405.3）。",
     "title": "排列你的触发式异能",
     "triggerFallback": "触发式异能 {{number}}"
   },

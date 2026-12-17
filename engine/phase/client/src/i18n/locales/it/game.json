@@ -2801,9 +2801,7 @@
     "declineDescription": "Rifiuta il tributo. Innesca \"se il tributo non è stato pagato\"."
   },
   "triggerOrder": {
-    "eyebrow": "Ordine di risoluzione",
     "title": "Ordina le tue abilità innescate",
-    "subtitle": "Scegli l'ordine in cui questi inneschi vanno in pila. La cima di questo elenco si risolve per ultima (CR 405.3).",
     "confirmOrder": "Conferma ordine",
     "resolvesLast": "Si risolve per ultima (fondo della pila)",
     "resolvesFirst": "Si risolve per prima (cima della pila)",

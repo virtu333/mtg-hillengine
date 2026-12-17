@@ -2842,12 +2842,11 @@
     "declineDescription": "Refuse tribute. Triggers \"if tribute wasn't paid\"."
   },
   "triggerOrder": {
-    "eyebrow": "Resolution Order",
-    "title": "Order Your Triggered Abilities",
-    "subtitle": "Choose the order in which these triggers go on the stack. The top of this list resolves last (CR 405.3).",
-    "confirmOrder": "Confirm Order",
-    "resolvesLast": "Resolves last (bottom of stack)",
-    "resolvesFirst": "Resolves first (top of stack)",
+    "title": "Order your triggers",
+    "subtitle": "The top one resolves first.",
+    "confirmOrder": "Confirm",
+    "resolvesLast": "Resolves last",
+    "resolvesFirst": "Resolves first",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "triggerFallback": "Trigger {{number}}"

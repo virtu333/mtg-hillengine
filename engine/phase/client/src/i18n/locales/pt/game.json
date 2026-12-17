@@ -2801,9 +2801,7 @@
     "declineDescription": "Recuse o tributo. Dispara \"se o tributo não foi pago\"."
   },
   "triggerOrder": {
-    "eyebrow": "Ordem de Resolução",
     "title": "Ordene Suas Habilidades Disparadas",
-    "subtitle": "Escolha a ordem em que esses gatilhos vão para a pilha. O topo desta lista resolve por último (CR 405.3).",
     "confirmOrder": "Confirmar Ordem",
     "resolvesLast": "Resolve por último (fundo da pilha)",
     "resolvesFirst": "Resolve primeiro (topo da pilha)",
