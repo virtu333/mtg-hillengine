@@ -9912,7 +9912,13 @@ pub fn derive_viewer_interaction(
     // is a value here, not a silently emptied map: the finalizer is the only
     // place allowed to decide what an unbounded projection becomes.
     let attachment_views = attachment_views_for_viewer(filtered_state);
-    let authorized_submitters = interaction_authorized_submitters(authoritative_state);
+    let mut authorized_submitters = interaction_authorized_submitters(authoritative_state);
+    // (mtg-hillengine) A seat shown as still deciding its opening stays listed.
+    crate::game::visibility::add_concealed_opening_submitters(
+        authoritative_state,
+        viewer,
+        &mut authorized_submitters,
+    );
     // CR 723.5: what the viewer's `CancelAutoPass` would withdraw, from the
     // authoritative state (the viewer's filtered state carries only its own entry).
     let pass_turn_cancel_seats: Vec<u8> =

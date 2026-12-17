@@ -10,9 +10,11 @@ use crate::types::display_only::DisplayOnly;
 use crate::types::events::{GameEvent, LibrarySearchCardFaceView, LibrarySearchCardView};
 use crate::types::game_state::{
     CastOfferKind, DigSecondKeepPrompt, DistributionScope, GameState, LibraryKnowledgeStamp,
-    OutsideGamePickStep, PayCostKind, StackEntryKind, WaitingFor, ZoneChangeRecord,
+    MulliganDecisionEntry, MulliganDecisionPhase, OutsideGamePickStep, PayCostKind, StackEntryKind,
+    WaitingFor, ZoneChangeRecord,
 };
 use crate::types::identifiers::{CardId, ObjectId, ObjectIncarnationRef};
+use crate::types::log::{GameLogEntry, LogSegment, LogVisibility};
 use crate::types::player::PlayerId;
 use crate::types::zones::{ExileCostSourceZone, Zone};
 
@@ -1415,73 +1417,141 @@ pub fn filter_state_for_viewer(state: &GameState, viewer: PlayerId) -> GameState
     filtered
 }
 
-/// (mtg-hillengine) CR 103.5: mulligan decisions here are made by every player
-/// at once (see `mulligan::start_mulligan`), so a player still deciding must
-/// not learn what the others chose. While `viewer` has an opening decision
-/// pending, every other player's opening is shown as a first look at seven
-/// cards: their mulligan count reads zero, and the cards a kept mulligan put on
-/// the bottom of their library are shown back in their hand. Their redraws
-/// already move only hidden cards (CR 400.2), so counts are the only tell.
-///
-/// Display only: the projection is never rules authority, and the real counts
-/// appear as soon as `viewer` has kept.
-fn conceal_other_openings(state: &GameState, filtered: &mut GameState, viewer: PlayerId) {
-    let viewer_deciding = match &state.waiting_for {
+/// (mtg-hillengine) This engine takes every player's mulligan decision at once
+/// (see `mulligan::start_mulligan`), rather than in turn order, and the team
+/// table's rule is that a player still deciding learns nothing about what the
+/// others chose. True while `viewer` has an opening decision pending.
+pub(crate) fn opening_hides_others(state: &GameState, viewer: PlayerId) -> bool {
+    match &state.waiting_for {
         WaitingFor::MulliganDecision { pending, .. } => pending.iter().any(|e| e.player == viewer),
         WaitingFor::OpeningHandBottomCards { pending, .. } => {
             pending.iter().any(|e| e.player == viewer)
         }
         _ => false,
-    };
-    if !viewer_deciding {
-        return;
     }
-    if let WaitingFor::MulliganDecision { pending, .. } = &mut filtered.waiting_for {
-        for entry in pending.iter_mut().filter(|e| e.player != viewer) {
-            entry.mulligan_count = 0;
-            entry.phase = crate::types::game_state::MulliganDecisionPhase::default();
-        }
+}
+
+/// While [`opening_hides_others`], every other seat's opening is shown as an
+/// undecided first look at seven cards:
+/// - the prompt lists them as still deciding, mulligan count 0, nothing owed
+///   to the bottom and nothing declared (a Keep that removed them from
+///   `pending`, a held declaration, or a mulligan count would each tell);
+/// - their entry in the mulligan bottom ledger is dropped;
+/// - their hand shows seven cards: the shortfall a kept mulligan left is made
+///   up from hidden cards of their library (which hidden cards does not
+///   matter: hidden slots carry no identity after canonicalization).
+///
+/// Seats whose hands `viewer` may see (turn control) are left as they are.
+/// Shared-library formats keep their real hand counts, because the pile is
+/// stored on one seat. Display only: the projection is never rules authority,
+/// and the real counts appear once `viewer` has kept. The matching event
+/// filter is in [`filter_events_for_viewer`].
+/// (mtg-hillengine) The seats whose opening `viewer` may not see yet: every
+/// other living seat that takes an opening hand and whose hand the viewer
+/// can't see, while the viewer still has an opening decision. Empty otherwise.
+pub(crate) fn opening_concealed_seats(state: &GameState, viewer: PlayerId) -> Vec<PlayerId> {
+    if !opening_hides_others(state, viewer) {
+        return Vec::new();
     }
-    let others: Vec<PlayerId> = filtered
-        .players
+    state
+        .seat_order
         .iter()
-        .map(|player| player.id)
+        .copied()
         .filter(|&player| {
             player != viewer
+                && crate::game::players::is_alive(state, player)
                 && !crate::game::horde::player_skips_opening_hand(state, player)
                 && !viewer_has_private_access_to_player(state, viewer, player)
         })
-        .collect();
+        .collect()
+}
+
+/// (mtg-hillengine) Adds the submitters of the seats `viewer` is shown as
+/// still deciding (see `conceal_other_openings`), so a viewer-facing list of
+/// who may act does not drop a seat that has already kept.
+pub(crate) fn add_concealed_opening_submitters(
+    state: &GameState,
+    viewer: PlayerId,
+    submitters: &mut Vec<PlayerId>,
+) {
+    for player in opening_concealed_seats(state, viewer) {
+        let submitter = crate::game::turn_control::authorized_submitter_for_player(state, player);
+        if !submitters.contains(&submitter) {
+            submitters.push(submitter);
+        }
+    }
+}
+
+fn conceal_other_openings(state: &GameState, filtered: &mut GameState, viewer: PlayerId) {
+    let concealed = opening_concealed_seats(state, viewer);
+    if concealed.is_empty() {
+        return;
+    }
+    let is_concealed = |player: PlayerId| concealed.contains(&player);
+
+    if let WaitingFor::MulliganDecision {
+        pending, declared, ..
+    } = &mut filtered.waiting_for
+    {
+        declared.retain(|d| !is_concealed(d.player));
+        pending.retain(|e| !is_concealed(e.player));
+        // Free reveals are public (they reveal the card to everyone), so their
+        // count stays; whether and how often they mulliganed does not.
+        let free_reveals = |player: PlayerId| match &state.waiting_for {
+            WaitingFor::MulliganDecision { pending, .. } => pending
+                .iter()
+                .find(|e| e.player == player)
+                .map_or(0, |e| e.free_reveals_taken),
+            _ => 0,
+        };
+        pending.extend(concealed.iter().map(|&player| MulliganDecisionEntry {
+            player,
+            mulligan_count: 0,
+            free_reveals_taken: free_reveals(player),
+            phase: MulliganDecisionPhase::default(),
+        }));
+        let seat = |player: PlayerId| state.seat_order.iter().position(|p| *p == player);
+        pending.sort_by_key(|e| seat(e.player));
+    }
+    filtered
+        .prepaid_mulligan_bottoms
+        .retain(|player, _| !is_concealed(*player));
+    // The zone-change history would count their redraws and bottoms card by
+    // card (hand to library, library to hand), so their pregame records go.
+    filtered
+        .zone_changes_this_turn
+        .retain(|record| !is_concealed(record.owner));
+
+    if state.shared_zone_holder(Zone::Library).is_some() {
+        return;
+    }
     let mut moved = false;
-    for player_id in others {
+    for player_id in concealed.iter().copied() {
         let Some(player) = filtered.players.iter_mut().find(|p| p.id == player_id) else {
             continue;
         };
-        // CR 103.5: a kept hand after N mulligans put N cards on the bottom.
-        let bottomed = crate::game::mulligan::STARTING_HAND_SIZE.saturating_sub(player.hand.len());
-        // The bottom of the library is its last slot. Only cards this
-        // viewer can't identify are moved; a known card stays where it is.
-        let mut back: Vec<ObjectId> = Vec::new();
-        while back.len() < bottomed {
-            let Some(&last) = player.library.last() else {
-                break;
-            };
-            let hidden = filtered
-                .objects
-                .get(&last)
-                .is_some_and(|object| object.name == HIDDEN_CARD_NAME);
-            if !hidden {
-                break;
-            }
-            // allow-raw-zone: a viewer-projection clone shows hidden cards in their pre-bottom place; no gameplay zone change occurs (CR 400.2).
-            player.library.pop_back();
-            back.push(last);
-        }
+        let short = crate::game::mulligan::STARTING_HAND_SIZE.saturating_sub(player.hand.len());
+        // Hidden cards from the bottom up (a card shown to everyone stays put).
+        let back: Vec<ObjectId> = player
+            .library
+            .iter()
+            .rev()
+            .copied()
+            .filter(|id| {
+                filtered
+                    .objects
+                    .get(id)
+                    .is_some_and(|object| object.name == HIDDEN_CARD_NAME)
+            })
+            .take(short)
+            .collect();
+        // allow-raw-zone: a viewer-projection clone shows hidden cards in the hand they were dealt to; no gameplay zone change occurs (CR 400.2).
+        player.library.retain(|id| !back.contains(id));
         for object_id in back {
             // allow-raw-zone: same viewer-projection overlay as above.
             player.hand.push_back(object_id);
             if let Some(object) = filtered.objects.get_mut(&object_id) {
-                // allow-raw-zone: the projected object follows its display slot back into hand; no gameplay zone change occurs (CR 400.2).
+                // allow-raw-zone: the projected object follows its display slot into hand; no gameplay zone change occurs (CR 400.2).
                 object.zone = Zone::Hand;
             }
             moved = true;
@@ -1522,16 +1592,19 @@ pub fn filter_state_for_viewer_with_hand_disclosure(
     viewer: PlayerId,
     disclosure: HandDisclosure,
 ) -> GameState {
-    let mut filtered = filter_state_for_viewer(state, viewer);
     match disclosure {
-        HandDisclosure::Rules => {}
+        HandDisclosure::Rules => filter_state_for_viewer(state, viewer),
         HandDisclosure::DebugRevealAll => {
             if viewer_has_debug_identity_access(state, viewer) {
+                // Every hand is shown, so there is no opening left to conceal.
+                let mut filtered = filter_state_for_scope(state, Some(viewer));
                 disclose_hidden_hand_identities(state, &mut filtered);
+                filtered
+            } else {
+                filter_state_for_viewer(state, viewer)
             }
         }
     }
-    filtered
 }
 
 /// (mtg-hillengine) A seated viewer's projection with every hand face up:
@@ -1539,7 +1612,8 @@ pub fn filter_state_for_viewer_with_hand_disclosure(
 /// Libraries and other hidden piles stay hidden. Never use it for a game in
 /// progress.
 pub fn filter_state_for_viewer_showing_hands(state: &GameState, viewer: PlayerId) -> GameState {
-    let mut filtered = filter_state_for_viewer(state, viewer);
+    // Hands are face up here, so the opening is not concealed either.
+    let mut filtered = filter_state_for_scope(state, Some(viewer));
     disclose_hidden_hand_identities(state, &mut filtered);
     filtered
 }
@@ -4866,6 +4940,35 @@ fn hidden_search_audiences(state: &GameState, events: &[GameEvent]) -> Vec<Hidde
     snapshots
 }
 
+/// (mtg-hillengine) Log lines a seat may receive. The log is built once for
+/// every seat; its hidden-information lines (another player's draws) are kept
+/// for diagnostics, but while a viewer still has an opening decision another
+/// seat's redraw ("draws 7 cards") would tell them that seat mulliganed. See
+/// `conceal_other_openings`.
+pub fn filter_log_entries_for_viewer(
+    entries: &[GameLogEntry],
+    state: &GameState,
+    viewer: PlayerId,
+) -> Vec<GameLogEntry> {
+    let spectator = !state.players.iter().any(|player| player.id == viewer);
+    if spectator || !opening_hides_others(state, viewer) {
+        return entries.to_vec();
+    }
+    let names_another_player = |entry: &GameLogEntry| {
+        entry.segments.iter().any(|segment| {
+            matches!(segment, LogSegment::PlayerName { player_id, .. } if *player_id != viewer)
+        })
+    };
+    entries
+        .iter()
+        .filter(|entry| {
+            entry.presentation.visibility != LogVisibility::HiddenInformation
+                || !names_another_player(entry)
+        })
+        .cloned()
+        .collect()
+}
+
 pub fn filter_events_for_viewer(
     events: &[GameEvent],
     state: &GameState,
@@ -4890,11 +4993,18 @@ pub fn filter_events_for_viewer(
     } else {
         HashSet::new()
     };
+    // (mtg-hillengine) see `conceal_other_openings`: another seat's redraw
+    // ("drew 7") would tell a player still deciding that they mulliganed.
+    let hides_openings = !spectator && opening_hides_others(state, viewer);
     events
         .iter()
         .zip(hidden_search_viewers.iter())
         .filter(|(event, hidden_search_viewers)| {
             event_visible_to_viewer(event, state, viewer, hidden_search_viewers)
+        })
+        .filter(|(event, _)| {
+            !(hides_openings
+                && matches!(event, GameEvent::CardsDrawn { player_id, .. } if *player_id != viewer))
         })
         .map(|(event, _)| match event {
             // CR 401.2: a revealed card that now sits in a library at a hidden

@@ -2514,7 +2514,7 @@ fn derive_views_with_authority(
         starting_life,
         shared_life,
         turn: turn_view(state),
-        unique_authorized_submitter: unique_authorized_submitter(authority),
+        unique_authorized_submitter: unique_authorized_submitter(authority, viewer),
         priority_decision_bindings,
         pass_destination,
         pass_submission: viewer
@@ -3641,8 +3641,11 @@ fn is_live_battlefield_object(state: &GameState, object_id: ObjectId) -> bool {
             .is_some_and(|object| object.zone == Zone::Battlefield)
 }
 
-fn unique_authorized_submitter(state: &GameState) -> Option<PlayerId> {
+fn unique_authorized_submitter(state: &GameState, viewer: Option<PlayerId>) -> Option<PlayerId> {
     let mut submitters = crate::game::turn_control::authorized_submitters(state);
+    if let Some(viewer) = viewer {
+        crate::game::visibility::add_concealed_opening_submitters(state, viewer, &mut submitters);
+    }
     submitters.sort_unstable_by_key(|player| player.0);
     submitters.dedup();
     (submitters.len() == 1).then(|| submitters[0])

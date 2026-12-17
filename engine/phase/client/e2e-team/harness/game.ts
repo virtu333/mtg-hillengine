@@ -138,6 +138,11 @@ export async function choosePlayFirst(t: Table, browserPlays = true): Promise<vo
 }
 
 /** The browser seat's entry in the pending mulligan decisions, as the opponent's server view has it. */
+/**
+ * The browser seat's mulligan entry as the host sees it. While the host is
+ * still deciding its own opening, the server shows it every other seat as
+ * undecided (count 0), so this reads the truth only once the host has kept.
+ */
 export function mulliganEntry(t: Table): { mulligan_count: number } | undefined {
   const wf = t.host.state?.waiting_for;
   if (wf?.type !== "MulliganDecision") return undefined;
@@ -153,10 +158,20 @@ export async function closeTable(t: Table): Promise<void> {
 export { expect };
 
 /** Both seats keep their opening hands (the browser seat by clicking Keep). */
-export async function keepBoth(t: Table): Promise<void> {
+/**
+ * Ben keeps in the browser and the host waits for the revision that has it.
+ * The host can't see the keep itself (the server hides another seat's opening
+ * from a seat still deciding), only that the game moved.
+ */
+export async function guestKeeps(t: Table): Promise<void> {
+  const before = t.host.revision;
   await t.guest.page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
   // Answer against a revision that already has Ben's keep, as a real client would.
-  await t.host.until("Ben's keep", () => t.host.state?.waiting_for.type !== "MulliganDecision" || mulliganEntry(t) === undefined);
+  await t.host.until("Ben's keep", () => t.host.state?.waiting_for.type !== "MulliganDecision" || t.host.revision > before);
+}
+
+export async function keepBoth(t: Table): Promise<void> {
+  await guestKeeps(t);
   await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
   await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
 }

@@ -4,13 +4,18 @@
 //! the raw counts (hand 5, library 55) and the pending entry's mulligan count
 //! would say "they went to five".
 
+use engine::game::derived_views::derive_filtered_views;
 use engine::game::engine::{apply, start_game_with_starting_player};
+use engine::game::interaction::derive_viewer_interaction;
+use engine::game::log::resolve_log_entries;
 use engine::game::scenario::{P0, P1};
 use engine::game::visibility::filter_state_for_viewer;
 use engine::game::zones::create_object;
+use engine::game::{filter_events_for_viewer, filter_log_entries_for_viewer};
 use engine::types::actions::{GameAction, MulliganChoice};
 use engine::types::game_state::{GameState, MulliganDecisionPhase, WaitingFor};
 use engine::types::identifiers::CardId;
+use engine::types::log::{GameLogEntry, LogSegment};
 use engine::types::player::PlayerId;
 use engine::types::zones::Zone;
 
@@ -95,6 +100,32 @@ fn a_player_still_deciding_sees_the_other_seats_opening_as_seven_cards() {
     // card the projection shows in P1's hand says it is in a hand.
     let view = filter_state_for_viewer(&state, P0);
     assert_eq!(counts(&view, P1), (7, 53));
+    // P1 is done, but P0 still sees them as undecided, with nothing prepaid.
+    let WaitingFor::MulliganDecision {
+        pending, declared, ..
+    } = &view.waiting_for
+    else {
+        panic!("still in the opening");
+    };
+    let p1 = pending
+        .iter()
+        .find(|e| e.player == P1)
+        .expect("P0 must not learn that P1 already finished");
+    assert_eq!(
+        (p1.mulligan_count, p1.phase.clone()),
+        (0, MulliganDecisionPhase::Declare)
+    );
+    assert!(declared.iter().all(|d| d.player != P1));
+    assert!(!view.prepaid_mulligan_bottoms.contains_key(&P1));
+    // The zone-change history would count P1's redraws and bottoms.
+    assert!(state.zone_changes_this_turn.iter().any(|r| r.owner == P1));
+    assert!(view.zone_changes_this_turn.iter().all(|r| r.owner != P1));
+    // Who may act still lists P1 for P0 (the raw state lists only P0).
+    let derived = derive_filtered_views(&state, &view, Some(P0));
+    assert_eq!(derived.unique_authorized_submitter, None);
+    let interaction = derive_viewer_interaction(&state, &view, P0);
+    assert!(interaction.authorized_submitters.contains(&P1.0));
+    assert!(interaction.can_submit);
     for id in view.players[1].hand.iter() {
         assert_eq!(view.objects[id].zone, Zone::Hand);
     }
@@ -108,4 +139,57 @@ fn a_player_still_deciding_sees_the_other_seats_opening_as_seven_cards() {
         WaitingFor::MulliganDecision { .. }
     ));
     assert_eq!(counts(&filter_state_for_viewer(&state, P0), P1), (5, 55));
+}
+
+/// What reaches the other seat with each of P1's opening decisions: nothing
+/// in the events, and no log line naming P1 (the raw log says "draws 7").
+#[test]
+fn the_other_seat_gets_no_event_or_log_line_from_an_opening_decision() {
+    let mut state = opening(60);
+    let names_p1 = |entry: &GameLogEntry| {
+        entry
+            .segments
+            .iter()
+            .any(|s| matches!(s, LogSegment::PlayerName { player_id, .. } if *player_id == P1))
+    };
+    let mut step = |state: &mut GameState, action: GameAction| {
+        let before = state.clone();
+        let result = apply(state, P1, action).expect("P1 decides");
+        let log = resolve_log_entries(&result.events, &before, state);
+        (result.events, log)
+    };
+
+    let (events, log) = step(
+        &mut state,
+        GameAction::MulliganDecision {
+            choice: MulliganChoice::Mulligan,
+        },
+    );
+    assert!(log.iter().any(|e| names_p1(e)), "raw log names the redraw");
+    assert!(filter_events_for_viewer(&events, &state, P0).is_empty());
+    assert!(!filter_log_entries_for_viewer(&log, &state, P0)
+        .iter()
+        .any(|e| names_p1(e)));
+    // P1 still gets its own line.
+    assert!(filter_log_entries_for_viewer(&log, &state, P1)
+        .iter()
+        .any(|e| names_p1(e)));
+
+    let (events, log) = step(
+        &mut state,
+        GameAction::MulliganDecision {
+            choice: MulliganChoice::Keep,
+        },
+    );
+    assert!(filter_events_for_viewer(&events, &state, P0).is_empty());
+    assert!(!filter_log_entries_for_viewer(&log, &state, P0)
+        .iter()
+        .any(|e| names_p1(e)));
+
+    let bottom: Vec<_> = state.players[1].hand.iter().copied().take(1).collect();
+    let (events, log) = step(&mut state, GameAction::SelectCards { cards: bottom });
+    assert!(filter_events_for_viewer(&events, &state, P0).is_empty());
+    assert!(!filter_log_entries_for_viewer(&log, &state, P0)
+        .iter()
+        .any(|e| names_p1(e)));
 }

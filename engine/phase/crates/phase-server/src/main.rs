@@ -999,7 +999,11 @@ fn build_state_update_message(
         end_continuous_effect_offers,
         mana_payment_shortcut_actions,
         eliminated_players: eliminated.to_vec(),
-        log_entries: source.log_entries.to_vec(),
+        log_entries: server_core::filter_log_entries_for_player(
+            source.log_entries,
+            raw_state,
+            player,
+        ),
         spell_costs: actor_decision.map_or_else(HashMap::new, |d| d.spell_costs.clone()),
         legal_actions_by_object: actor_decision
             .map_or_else(HashMap::new, |d| object_action_payloads(d.by_object)),
