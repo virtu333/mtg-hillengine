@@ -2801,9 +2801,8 @@
     "declineDescription": "Refuser le tribut. Déclenche « si le tribut n'a pas été payé »."
   },
   "triggerOrder": {
-    "eyebrow": "Ordre de résolution",
     "title": "Ordonnez vos capacités déclenchées",
-    "subtitle": "Choisissez l'ordre dans lequel ces déclencheurs vont sur la pile. Le haut de cette liste se résout en dernier (CR 405.3).",
+    "subtitle": "Celui du haut se résout en premier.",
     "confirmOrder": "Confirmer l'ordre",
     "resolvesLast": "Se résout en dernier (bas de la pile)",
     "resolvesFirst": "Se résout en premier (haut de la pile)",

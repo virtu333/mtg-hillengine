@@ -14,9 +14,22 @@ export class FakeWorkspace {
   readonly puts: Array<{ key: string; game: number; note?: string; lossReason?: string }> = [];
   getDelayMs = 0;
   putDelayMs = 0;
+  /** Every opening-hand PUT body (the mulligan trainer), in the order it arrived. */
+  readonly openingHands: Array<{ key: string; game: number; mulligans?: number; seen?: string[][]; bottom?: string[] }> = [];
+  /** Opening-hand PUTs for these games get no answer, as a stuck request. */
+  readonly hangOpeningHands = new Set<number>();
 
   async attach(context: BrowserContext, profileName: string): Promise<void> {
     await context.route("**/api/auth/me", (route) => route.fulfill({ json: { name: profileName } }));
+    await context.route("**/api/auth/opening-hands**", async (route) => {
+      const req = route.request();
+      if (req.method() === "GET") return route.fulfill({ json: [] }).catch(() => undefined);
+      const body = req.postDataJSON() as FakeWorkspace["openingHands"][number];
+      this.openingHands.push(body);
+      // A stuck request: never answered (the page's own time limit ends it).
+      if (this.hangOpeningHands.has(body.game)) return;
+      return route.fulfill({ json: { ...body, note: "", later: false, dismissed: false, filed: false } }).catch(() => undefined);
+    });
     await context.route("**/api/auth/game-notes**", async (route) => {
       const req = route.request();
       if (req.method() === "GET") {

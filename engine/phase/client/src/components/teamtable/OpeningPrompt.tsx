@@ -17,7 +17,8 @@ interface OpeningPromptProps {
 }
 
 /**
- * The start of a game on the table: who plays first, the opening hand with
+ * The start of a game on the table: who plays first (game 1, and after
+ * sideboarding for later games), the opening hand with
  * Keep and Mulligan, and choosing cards to put on the bottom. Phase's own
  * prompts for these stay off while the table is on (GamePage).
  */
@@ -42,6 +43,23 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
             <div style={{ display: "flex", gap: 12 }}>
               <Send className="tt-go" action={{ type: "ChooseStartingPlayer", data: { player: me } }}>Play first</Send>
               <Send className="tt-quiet" action={{ type: "ChooseStartingPlayer", data: { player: other } }}>Draw first</Send>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    case "BetweenGamesChoosePlayDraw": {
+      // After sideboarding, the loser of the last game picks play or draw,
+      // the same way game 1 starts.
+      const game = waitingFor.data.game_number;
+      if (waitingFor.data.player !== me) return <Waiting text={`${opponentName} is choosing who plays first in game ${game}`} />;
+      return (
+        <div className="tt-scrim" role="dialog" aria-label="Who plays first">
+          <div className="tt-dig">
+            <span className="tt-dig-title" style={{ fontSize: 22 }}>Game {game}: play or draw?</span>
+            <div style={{ display: "flex", gap: 12 }}>
+              <Send className="tt-go" action={{ type: "ChoosePlayDraw", data: { play_first: true } }}>Play first</Send>
+              <Send className="tt-quiet" action={{ type: "ChoosePlayDraw", data: { play_first: false } }}>Draw first</Send>
             </div>
           </div>
         </div>
