@@ -102,7 +102,6 @@ test.describe("between games", () => {
       await expect.poll(() => workspace.noteFor(1)?.note).toBe("Flooded out");
       // Ready then Change remounts the notes; with a slow workspace, answer at once.
       workspace.getDelayMs = 1_500;
-      await page.getByRole("group", { name: "Play or draw" }).getByRole("button", { name: "Draw" }).click();
       await page.getByRole("button", { name: "Ready" }).click();
       await page.getByRole("button", { name: "Change" }).click();
       await page.getByRole("group", { name: "Why you lost" }).getByRole("button", { name: "Mulligans and draws" }).click();
@@ -139,10 +138,34 @@ test.describe("between games", () => {
       const page = t.guest.page;
       await concedeThisGame(page);
       await t.host.until("sideboarding", () => sideboarding(t));
-      // The loser gets the sideboarding screen and the play/draw choice.
       await expect(page.getByRole("dialog", { name: "Sideboarding for game 2" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Choose play or draw" })).toBeVisible();
       expect(page.url()).toContain("/game/");
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("the loser picks play or draw after sideboarding, before game 2 starts", async ({ browser }) => {
+    // Dave 2026-12-17: the choice was a small toggle inside the sideboarding
+    // screen and hard to find. It now comes after both players are ready, the
+    // way game 1 asks who plays first.
+    const t = await sandboxGame(browser, server, deck, { match: "Bo3" });
+    try {
+      const page = t.guest.page;
+      await concedeThisGame(page);
+      await t.host.until("sideboarding", () => sideboarding(t));
+      const boarding = page.getByRole("dialog", { name: "Sideboarding for game 2" });
+      await expect(boarding).toBeVisible();
+      await expect(boarding.getByRole("button", { name: /draw/i })).toHaveCount(0);
+      // Ready needs no play/draw choice first.
+      await page.getByRole("button", { name: "Ready" }).click();
+      await hostBoards(t);
+      const ask = page.getByRole("dialog", { name: "Who plays first" });
+      await expect(ask).toContainText("Game 2: play or draw?");
+      await expect(boarding).toHaveCount(0);
+      await ask.getByRole("button", { name: "Draw first" }).click();
+      await t.host.until("game 2's opening", () => t.host.state?.waiting_for.type === "MulliganDecision");
+      await expect(page.getByText("You're on the draw")).toBeVisible();
     } finally {
       await closeTable(t);
     }

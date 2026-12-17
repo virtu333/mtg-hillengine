@@ -2865,7 +2865,8 @@ function GamePageContent({
               );
             })()}
 
-          {waitingFor?.type === "BetweenGamesChoosePlayDraw" &&
+          {!teamTable &&
+            waitingFor?.type === "BetweenGamesChoosePlayDraw" &&
             canActForWaitingState && (
               <ChoiceModal
                 title={t("gamePage.playDraw.title", { gameNumber: waitingFor.data.game_number })}
