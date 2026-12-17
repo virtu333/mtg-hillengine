@@ -15,20 +15,29 @@ export class FakeWorkspace {
   getDelayMs = 0;
   putDelayMs = 0;
   /** Every opening-hand PUT body (the mulligan trainer), in the order it arrived. */
-  readonly openingHands: Array<{ key: string; game: number; mulligans?: number; seen?: string[][]; bottom?: string[] }> = [];
+  readonly openingHands: Array<{ key: string; game: number; mulligans?: number; seen?: string[][]; bottom?: string[]; note?: string }> = [];
   /** Opening-hand PUTs for these games get no answer, as a stuck request. */
   readonly hangOpeningHands = new Set<number>();
+  /** The opening-hand rows as the workspace keeps them: per key and game, a field a PUT leaves out keeps its value. */
+  readonly handRows = new Map<string, Map<number, Record<string, unknown>>>();
 
   async attach(context: BrowserContext, profileName: string): Promise<void> {
     await context.route("**/api/auth/me", (route) => route.fulfill({ json: { name: profileName } }));
     await context.route("**/api/auth/opening-hands**", async (route) => {
       const req = route.request();
-      if (req.method() === "GET") return route.fulfill({ json: [] }).catch(() => undefined);
+      if (req.method() === "GET") {
+        const key = new URL(req.url()).searchParams.get("key") ?? "";
+        return route.fulfill({ json: [...(this.handRows.get(key)?.values() ?? [])] }).catch(() => undefined);
+      }
       const body = req.postDataJSON() as FakeWorkspace["openingHands"][number];
       this.openingHands.push(body);
       // A stuck request: never answered (the page's own time limit ends it).
       if (this.hangOpeningHands.has(body.game)) return;
-      return route.fulfill({ json: { ...body, note: "", later: false, dismissed: false, filed: false } }).catch(() => undefined);
+      const forKey = this.handRows.get(body.key) ?? new Map<number, Record<string, unknown>>();
+      const row = { mulligans: 0, seen: [], bottom: [], note: "", later: false, dismissed: false, filed: false, ...forKey.get(body.game), ...body };
+      forKey.set(body.game, row);
+      this.handRows.set(body.key, forKey);
+      return route.fulfill({ json: row }).catch(() => undefined);
     });
     await context.route("**/api/auth/game-notes**", async (route) => {
       const req = route.request();

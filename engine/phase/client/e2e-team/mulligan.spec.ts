@@ -161,4 +161,67 @@ test.describe("opening hand", () => {
       await closeTable(t);
     }
   });
+
+  test("mulligan notes: one box through every screen of the opening, kept while typing after it, and the sevens thrown back after the game", async ({ browser }) => {
+    // Dave 2026-12-17: "when you mull you cant add notes ... it should record what i mulled".
+    // Fresh review 2026-12-17: a screen the opponent's choice changed took the box away mid-word,
+    // and the rest of the typing reached the table's shortcuts (Space passes priority).
+    const workspace = new FakeWorkspace();
+    const t = await openTable(browser, server, { hostDeck: deck, guestDeck: deck, match: "Bo1", workspace });
+    try {
+      await choosePlayFirst(t);
+      const page = t.guest.page;
+      const box = page.getByRole("textbox", { name: "Mulligan notes" });
+      await page.getByRole("button", { name: "Add mulligan notes" }).click();
+      await expect(box).toBeFocused();
+      await box.pressSequentially("Seven Islands.");
+      await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Mulligan", exact: true }).click();
+
+      // The next seven: the same box, its text kept.
+      const six = page.getByRole("dialog", { name: "Mulligan to 6" });
+      await expect(six).toBeVisible();
+      await expect(box).toHaveValue("Seven Islands.");
+      // A click within 400 ms of a new prompt (PROMPT_SETTLE_MS) is dropped as carried over.
+      await page.waitForTimeout(500);
+      await six.getByRole("button", { name: "Keep", exact: true }).click();
+
+      // The bottom step: still there.
+      const bottom = page.getByRole("dialog", { name: "Put 1 on the bottom" });
+      await expect(bottom).toBeVisible();
+      await expect(box).toHaveValue("Seven Islands.");
+      await page.waitForTimeout(500);
+      await bottom.locator(".tt-dig-card").first().click();
+      await bottom.getByRole("button", { name: "Done", exact: true }).click();
+
+      // The wait for Ana: type, and Ana keeps mid-word. (The pass button says "Waiting for Ana" too.)
+      const waiting = page.locator(".tt-dig-title", { hasText: /^Waiting for / });
+      await expect(waiting).toBeVisible();
+      await box.click();
+      await box.press("End");
+      await box.pressSequentially(" Six, one on the bottom");
+      await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
+      await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
+      await expect(waiting).toBeHidden();
+      // Play has begun; the box stays while Ben types, and every key (spaces too) lands in it.
+      await expect(box).toBeFocused();
+      await page.keyboard.type(" and done.  ");
+      await expect(box).toHaveValue("Seven Islands. Six, one on the bottom and done.  ");
+      await box.press("Escape");
+      await expect(box).toBeHidden();
+      await expect
+        .poll(() => [...(workspace.handRows.values())][0]?.get(1)?.note)
+        .toBe("Seven Islands. Six, one on the bottom and done.  ");
+
+      // After the game: the seven thrown back, above the kept six.
+      t.host.send({ type: "Concede" });
+      const hand = page.getByRole("group", { name: "Opening hand" });
+      await expect(hand).toBeVisible();
+      await expect(hand).toContainText("Kept 6 after a mulligan");
+      await expect(hand.getByLabel("Mulligan 1")).toContainText("Mulliganed");
+      await expect(hand.getByLabel("Kept hand")).toBeVisible();
+      await expect(hand.getByRole("textbox", { name: "Mulligan notes" })).toHaveValue("Seven Islands. Six, one on the bottom and done.  ");
+    } finally {
+      await closeTable(t);
+    }
+  });
 });
