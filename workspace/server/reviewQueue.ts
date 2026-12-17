@@ -164,7 +164,9 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
     .sort((a, b) => b.score - a.score);
   const answered = (reviewId: string, playerId: string) => !!store.get<ReviewAnswer>('reviewAnswers', `${reviewId}:${playerId}`);
   const played = (recordId: string, p: Player) => ctx.playedIn(recordId, p.name);
-  const blindAnswers = (r: Review) => store.all<ReviewAnswer>('reviewAnswers').filter((a) => a.reviewId === r.id && a.first).length;
+  // The match's own players aren't blind, so their answers don't count toward agreement here either.
+  const blindAnswers = (r: Review) => store.all<ReviewAnswer>('reviewAnswers')
+    .filter((a) => a.reviewId === r.id && a.first && !ctx.playedIn(r.recordId, store.get<Player>('players', a.playerId)?.name ?? '')).length;
 
   const team = store.all<Player>('players').filter((p) => hasLogin(p) && !p.disabled);
   for (const p of team) {
