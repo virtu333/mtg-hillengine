@@ -336,3 +336,64 @@ fn diff(path: &str, a: &serde_json::Value, b: &serde_json::Value, out: &mut Vec<
         _ => {}
     }
 }
+
+/// Previewing an answer tells the asker what it would lead to. While P0 is
+/// still deciding, previewing Keep must read the same whether or not P1 has
+/// already finished (ending the opening would say P1 is done).
+#[test]
+fn previewing_a_keep_does_not_say_whether_the_other_seat_is_done() {
+    use engine::game::interaction::{
+        bind_interaction_authority, interaction_action_id, preview_interaction,
+    };
+    use engine::types::interaction::{
+        InteractionOpportunityResponse, InteractionPresentationSurface, InteractionPreviewRequest,
+        InteractionResponse, InteractionSessionId, PreviewRequestId,
+    };
+    let preview_keep = |state: &GameState| {
+        let mut state = state.clone();
+        bind_interaction_authority(&mut state, InteractionSessionId("i-opening".into()))
+            .expect("bind");
+        let view = filter_state_for_viewer(&state, P0);
+        let interaction = derive_viewer_interaction(&state, &view, P0);
+        let wanted = interaction_action_id(&GameAction::MulliganDecision {
+            choice: MulliganChoice::Keep,
+        });
+        let (interaction_id, choice_id) = interaction
+            .opportunities
+            .iter()
+            .find_map(|opportunity| {
+                let choices = match &opportunity.response {
+                    InteractionOpportunityResponse::ExactChoices { choices } => choices,
+                    InteractionOpportunityResponse::Schema { candidates, .. } => candidates,
+                };
+                choices
+                    .iter()
+                    .find(|choice| {
+                        choice.surfaces.iter().any(|surface| {
+                            matches!(
+                                surface,
+                                InteractionPresentationSurface::Action { action_id: Some(id), .. }
+                                    if *id == wanted
+                            )
+                        })
+                    })
+                    .map(|choice| (opportunity.interaction_id.clone(), choice.id.clone()))
+            })
+            .expect("P0 is offered Keep");
+        let preview = preview_interaction(
+            &state,
+            P0,
+            &InteractionPreviewRequest {
+                request_id: PreviewRequestId("keep".to_string()),
+                interaction_id,
+                response: InteractionResponse::Choose { choice_id },
+            },
+        );
+        serde_json::to_value((preview.status, preview.outcome, preview.summaries)).unwrap()
+    };
+    let state = opening(60);
+    let both_deciding = preview_keep(&state);
+    let mut p1_done = state.clone();
+    decide(&mut p1_done, P1, MulliganChoice::Keep);
+    assert_eq!(both_deciding, preview_keep(&p1_done));
+}

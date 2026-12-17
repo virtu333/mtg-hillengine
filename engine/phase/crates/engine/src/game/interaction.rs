@@ -12637,6 +12637,14 @@ fn preview_action_outcome(
     }
     let mut projected = state.clone();
     apply_interaction_for_simulation(&mut projected, actor, semantic_owner, action)?;
+    // (mtg-hillengine) A player still deciding their opening is shown every
+    // other seat as deciding too (`visibility::conceal_other_openings`). An
+    // answer that ends the opening only does so because the others are done,
+    // so it reads as it would with them still deciding: replaced by their
+    // prompts.
+    if visibility::opening_hides_others(state, actor) && !visibility::in_opening(&projected) {
+        return Ok(InteractionOutcomeCode::Replaced);
+    }
     Ok(preview_outcome(state, &projected, interaction_id))
 }
 
