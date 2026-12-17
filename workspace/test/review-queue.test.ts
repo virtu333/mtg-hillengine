@@ -47,6 +47,15 @@ const attackSpot = {
   prompt: { v: 2, board: board('DeclareAttackers'), history: [], choices: { kind: 'attack', attackers: [{ r: 'o3', targets: ['opponent', 'o6'] }, { r: 'o4', targets: ['opponent'] }] } },
   reveal: { played: [{ turn: 5, phase: 'DeclareAttackers', text: 'You attack with Grizzly Bears' }], continuation: [], game_result: 'lost', play: 'attack:o3>opponent' },
 };
+// Seat 1 blocks: o3 (Gollum, menace) and o4 attack; o5 and o7 may block either. Lone blocks on
+// o3 are left out of the legal declarations, as the engine lists them.
+const blockSpot = {
+  ordinal: 11, line: 20, seat: 1,
+  prompt: { v: 2, board: { ...board('DeclareBlockers'), you: { ...board('x').opponent, battlefield: [{ r: 'o5', name: 'Llanowar Elves', types: ['creature'], power: 1, toughness: 1 }, { r: 'o7', name: 'Raging Goblin', types: ['creature'], power: 1, toughness: 1 }] }, opponent: { ...board('x').you, battlefield: [{ r: 'o3', name: 'Gollum, Silent Slinker', types: ['creature'], power: 1, toughness: 1, attacking: true }, { r: 'o4', name: 'Grizzly Bears', types: ['creature'], power: 2, toughness: 2, attacking: true }] } }, history: [],
+    choices: { kind: 'block', blockers: [{ r: 'o5', attackers: ['o3', 'o4'] }, { r: 'o7', attackers: ['o3', 'o4'] }],
+      declarations: ['block:', 'block:o5>o4', 'block:o7>o4', 'block:o5>o3,o7>o3', 'block:o5>o4,o7>o4'] } },
+  reveal: { played: [], continuation: [], play: 'block:o5>o3,o7>o3' },
+};
 const playSpot = {
   ordinal: 3, line: 6, seat: 0,
   prompt: { v: 2, board: board('Priority'), history: [], choices: { kind: 'plays', plays: [{ key: 'cast:Shock', label: 'Cast Shock' }, { key: 'land:Mountain', label: 'Play Mountain' }, { key: 'pass', label: 'Pass' }] } },
@@ -84,7 +93,7 @@ beforeEach(() => {
       ] });
     }
     positions++;
-    return Response.json(url.includes('ordinal=7') ? attackSpot : playSpot);
+    return Response.json(url.includes('ordinal=7') ? attackSpot : url.includes('ordinal=11') ? blockSpot : playSpot);
   }) as unknown as typeof fetch;
   app = createApp({ store, cards, teamPassword: TEAM, auth: { adminToken: 'admin-token' }, decisionsDir: dir, phase: { url: 'http://phase.internal', token: TEAM, fetch: fakePhase, queue: { perDay: 2 } } });
 });
@@ -109,7 +118,8 @@ describe('review answers as plays', () => {
     const dave = await signup('Dave'); // admin
     const team = await Promise.all(['Ana', 'Ben', 'Cal', 'Dee', 'Eve'].map(signup));
     const sam = await signup('Sam'); // played the match
-    await recordedMatch('R-1', 'Sam', 'Tom');
+    // The seat keeps the spelling typed at the table; it is still Sam's account.
+    await recordedMatch('R-1', 'sam', 'Tom');
     const made = await dave.req('POST', '/api/reviews', { recordId: 'R-1', ordinal: 7, line: 12 });
     expect(made.status).toBe(201);
     const id = made.json.id;
@@ -159,11 +169,31 @@ describe('review answers as plays', () => {
   });
 });
 
+describe('blocks picked as a whole', () => {
+  it('refuses a block the rules don’t allow together, such as one blocker on a creature with menace', async () => {
+    const dave = await signup('Dave');
+    const ana = await signup('Ana');
+    await recordedMatch('R-1', 'Sam', 'Tom');
+    const made = await dave.req('POST', '/api/reviews', { recordId: 'R-1', ordinal: 11, line: 20 });
+    expect(made.status).toBe(201);
+    const id = made.json.id;
+    // Each pair is offered, but a lone blocker on Gollum isn't a legal declaration.
+    for (const bad of ['block:o5>o3', 'block:o7>o3', 'block:o5>o3,o7>o4']) {
+      expect((await ana.req('POST', `/api/reviews/${id}/answer`, { play: bad, confidence: 'low' })).status).toBe(400);
+    }
+    const ok = await ana.req('POST', `/api/reviews/${id}/answer`, { play: 'block:o7>o3,o5>o3', confidence: 'high' });
+    expect(ok.status).toBe(200);
+    expect(ok.json.mine.first.play).toBe('block:o5>o3,o7>o3');
+    expect(ok.json.spread[0]).toMatchObject({ label: 'Llanowar Elves blocks Gollum, Silent Slinker, Raging Goblin blocks Gollum, Silent Slinker', played: true });
+  });
+});
+
 describe('the daily queue', () => {
   it('hands each teammate two spots a day from games they did not play, sharing spots so answers pile up', async () => {
     const dave = await signup('Dave');
     for (const n of ['Ana', 'Ben', 'Sam']) await signup(n);
-    await recordedMatch('R-1', 'Sam', 'Tom');
+    // Recorded as "sam": the account named Sam played it all the same.
+    await recordedMatch('R-1', 'sam', 'Tom');
     // Members can't run it.
     expect((await (await signup('Zed')).req('POST', '/api/review/queue/fill')).status).toBe(403);
 

@@ -486,11 +486,77 @@ pub enum ReviewChoices {
     /// board order), each attacking one of its targets (CR 508.1b). The key is
     /// `attack:` and `attacker>target` pairs in this order, joined by commas;
     /// a target is `opponent` or the ref of a planeswalker or battle.
-    Attack { attackers: Vec<AttackOption> },
+    Attack {
+        attackers: Vec<AttackOption>,
+        /// See [`ReviewChoices::Block::declarations`].
+        #[serde(skip_serializing_if = "Option::is_none")]
+        declarations: Option<Vec<String>>,
+    },
     /// Declaring blockers: each blocker (a board ref) may block the listed
     /// attackers. The key is `block:` and `blocker>attacker` pairs in this
     /// order, joined by commas.
-    Block { blockers: Vec<BlockOption> },
+    Block {
+        blockers: Vec<BlockOption>,
+        /// The keys of every legal whole declaration, when some pairings that
+        /// are each allowed are not allowed together (CR 509.1b + CR 702.111b:
+        /// a creature with menace can't be blocked by just one creature).
+        /// Absent when every combination of the listed pairs is legal.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        declarations: Option<Vec<String>>,
+    },
+}
+
+/// The most whole declarations checked for one combat prompt. Past it the
+/// combinations can't be listed, so the prompt has no picker and the reviewer
+/// answers in words.
+const MAX_DECLARATIONS: usize = 4096;
+
+/// One creature of a combat prompt: its id, its ref, and what it may be paired
+/// with (an attack target or an attacker), each with its ref.
+type CombatRow<T> = (ObjectId, String, Vec<(T, String)>);
+
+/// Every whole declaration over `rows` (each creature unpaired or paired with
+/// one of its options) checked by `legal`, the engine's own validator for the
+/// whole declaration. `Some(None)`: all are legal. `Some(Some(keys))`: the keys
+/// of the legal ones, pairs in row order as [`play_key`] writes them. `None`:
+/// more than [`MAX_DECLARATIONS`].
+fn legal_declarations<T: Copy>(
+    kind: &str,
+    rows: &[CombatRow<T>],
+    legal: impl Fn(&[(ObjectId, T)]) -> bool,
+) -> Option<Option<Vec<String>>> {
+    let total = rows.iter().try_fold(1usize, |n, (_, _, options)| {
+        n.checked_mul(options.len() + 1)
+            .filter(|n| *n <= MAX_DECLARATIONS)
+    })?;
+    let mut keys = Vec::new();
+    // Mixed-radix counter: picks[i] == 0 leaves row i out, k pairs it with option k-1.
+    let mut picks = vec![0usize; rows.len()];
+    for _ in 0..total {
+        let pairs: Vec<(ObjectId, T)> = rows
+            .iter()
+            .zip(&picks)
+            .filter(|(_, pick)| **pick > 0)
+            .map(|((id, _, options), pick)| (*id, options[pick - 1].0))
+            .collect();
+        if legal(&pairs) {
+            let refs: Vec<String> = rows
+                .iter()
+                .zip(&picks)
+                .filter(|(_, pick)| **pick > 0)
+                .map(|((_, r, options), pick)| format!("{r}>{}", options[pick - 1].1))
+                .collect();
+            keys.push(format!("{kind}:{}", refs.join(",")));
+        }
+        for (pick, (_, _, options)) in picks.iter_mut().zip(rows) {
+            *pick += 1;
+            if *pick <= options.len() {
+                break;
+            }
+            *pick = 0;
+        }
+    }
+    Some((keys.len() < total).then_some(keys))
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -1079,25 +1145,38 @@ fn review_choices(
             valid_attack_targets_by_attacker,
             ..
         } if *player == seat => {
-            let attackers = in_board_order(view, valid_attacker_ids.iter().copied(), refs)
+            let rows: Vec<CombatRow<AttackTarget>> =
+                in_board_order(view, valid_attacker_ids.iter().copied(), refs)
+                    .into_iter()
+                    .map(|(id, r)| {
+                        // CR 508.1b: what each creature may attack; the aggregate list for
+                        // prompts saved before the per-attacker map existed.
+                        let targets = match valid_attack_targets_by_attacker {
+                            Some(map) => map.get(&id).cloned().unwrap_or_default(),
+                            None => valid_attack_targets.clone(),
+                        };
+                        let targets = targets
+                            .into_iter()
+                            .filter_map(|t| Some((t, attack_target_ref(&t, seat, refs)?)))
+                            .collect();
+                        (id, r, targets)
+                    })
+                    .collect();
+            // CR 508.1c-d: limits and requirements apply to the declaration as a whole.
+            let declarations = legal_declarations("attack", &rows, |attacks| {
+                engine::game::combat::validate_attack_declaration(state, attacks, &[]).is_ok()
+            })?;
+            let attackers = rows
                 .into_iter()
-                .map(|(id, r)| {
-                    // CR 508.1b: what each creature may attack; the aggregate list for
-                    // prompts saved before the per-attacker map existed.
-                    let targets = match valid_attack_targets_by_attacker {
-                        Some(map) => map.get(&id).cloned().unwrap_or_default(),
-                        None => valid_attack_targets.clone(),
-                    };
-                    AttackOption {
-                        r,
-                        targets: targets
-                            .iter()
-                            .filter_map(|t| attack_target_ref(t, seat, refs))
-                            .collect(),
-                    }
+                .map(|(_, r, targets)| AttackOption {
+                    r,
+                    targets: targets.into_iter().map(|(_, t)| t).collect(),
                 })
                 .collect();
-            Some(ReviewChoices::Attack { attackers })
+            Some(ReviewChoices::Attack {
+                attackers,
+                declarations,
+            })
         }
         WaitingFor::DeclareBlockers {
             player,
@@ -1105,21 +1184,35 @@ fn review_choices(
             valid_block_targets,
             ..
         } if *player == seat => {
-            let blockers = in_board_order(view, valid_blocker_ids.iter().copied(), refs)
-                .into_iter()
-                .map(|(id, r)| BlockOption {
-                    r,
-                    attackers: in_board_order(
-                        view,
-                        valid_block_targets.get(&id).into_iter().flatten().copied(),
-                        refs,
-                    )
+            let rows: Vec<CombatRow<ObjectId>> =
+                in_board_order(view, valid_blocker_ids.iter().copied(), refs)
                     .into_iter()
-                    .map(|(_, r)| r)
-                    .collect(),
+                    .map(|(id, r)| {
+                        let attackers = in_board_order(
+                            view,
+                            valid_block_targets.get(&id).into_iter().flatten().copied(),
+                            refs,
+                        );
+                        (id, r, attackers)
+                    })
+                    .collect();
+            // CR 509.1b-c: restrictions such as menace (CR 702.111b) and block
+            // requirements apply to the declaration as a whole, so each one is
+            // checked by the engine's validator.
+            let declarations = legal_declarations("block", &rows, |assignments| {
+                engine::game::combat::validate_blockers_for_player(state, seat, assignments).is_ok()
+            })?;
+            let blockers = rows
+                .into_iter()
+                .map(|(_, r, attackers)| BlockOption {
+                    r,
+                    attackers: attackers.into_iter().map(|(_, a)| a).collect(),
                 })
                 .collect();
-            Some(ReviewChoices::Block { blockers })
+            Some(ReviewChoices::Block {
+                blockers,
+                declarations,
+            })
         }
         _ => None,
     }
@@ -1202,7 +1295,7 @@ fn play_key(
     let action: GameAction = serde_json::from_value(action.clone()).ok()?;
     match (choices, &action) {
         (ReviewChoices::Plays { .. }, _) => priority_play(&action, view).map(|p| p.key),
-        (ReviewChoices::Attack { attackers }, GameAction::DeclareAttackers { attacks, .. }) => {
+        (ReviewChoices::Attack { attackers, .. }, GameAction::DeclareAttackers { attacks, .. }) => {
             let chosen: Vec<(String, String)> = attacks
                 .iter()
                 .filter_map(|(id, target)| {
@@ -1219,7 +1312,7 @@ fn play_key(
             }
             Some(format!("attack:{}", pairs.join(",")))
         }
-        (ReviewChoices::Block { blockers }, GameAction::DeclareBlockers { assignments }) => {
+        (ReviewChoices::Block { blockers, .. }, GameAction::DeclareBlockers { assignments }) => {
             let chosen: Vec<(String, String)> = assignments
                 .iter()
                 .filter_map(|(b, a)| Some((refs.get(*b)?, refs.get(*a)?)))
