@@ -108,6 +108,13 @@ export const MAX_FILED_GAME = 3;
 
 /** Tries to send a hand before giving up on it. */
 export const MAX_SEND_TRIES = 4;
+
+/** Whether a send that got this status should be tried again: everything but a success or a
+ * refusal of the hand itself. */
+function retryable(status: number): boolean {
+  if (status >= 200 && status < 300) return false;
+  return status >= 500 || status === 401 || status === 403 || status === 408 || status === 429;
+}
 /** A send that hasn't answered by then counts as failed, so it can't hold up the next try. */
 export const SEND_TIMEOUT_MS = 15000;
 
@@ -228,9 +235,10 @@ export function useOpeningHandCapture(): void {
         if (c) save(key, { ...now, [g]: sent ? { ...c, sent: true } : { ...c, tries: (c.tries ?? 0) + 1 } });
       };
       putOpeningHand({ key, game: g, mulligans: capture.from, seen: capture.seen, bottom: capture.bottom })
-        // A refusal won't change on a retry; a server or network failure is tried again on a
-        // later update of the game, up to MAX_SEND_TRIES times.
-        .then((status) => settle(status < 500))
+        // A refusal of the hand itself won't change on a retry. A server or network failure, or
+        // a sign-in that lapsed (401/403), is tried again on a later update of the game, up to
+        // MAX_SEND_TRIES times.
+        .then((status) => settle(!retryable(status)))
         .catch(() => settle(false))
         .finally(() => {
           sending.current.delete(g);

@@ -15280,6 +15280,154 @@ mod tests {
         }
     }
 
+    /// V0.9 review: P1 starts a manual cast, taps a Forest and concedes the
+    /// match before paying. P2's seat view never saw the cast under way, so
+    /// the concession's final board is the one from before it, conceded.
+    #[test]
+    fn a_match_conceded_mid_cast_shows_the_other_seat_no_part_of_the_cast() {
+        use crate::decision_log::DecisionLog;
+        use crate::replay_view::{patch, replay_frames, ReplayHands, ReplayView};
+        use engine::types::match_config::MatchType;
+        use serde_json::Value;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let mut main_deck = Vec::new();
+        for (name, count) in [("Forest", 30), ("Grizzly Bears", 30)] {
+            main_deck.extend(std::iter::repeat_n(name.to_string(), count));
+        }
+        let data = crate::starter_decks::DeckData {
+            main_deck,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        mgr.fixed_stops = true;
+        let code = seat_room_in(&mut mgr, &db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.state.match_config.match_type = MatchType::Bo3;
+        session.start_game(&db).unwrap();
+        let tokens = session.player_tokens.clone();
+
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let forest = scenario.add_real_card(P0, "Forest", Zone::Battlefield, &db);
+        scenario.add_real_card(P0, "Forest", Zone::Battlefield, &db);
+        let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Hand, &db);
+        let mut state = scenario.build().state().clone();
+        state.format_config.fixed_stops = true;
+        state.match_config.match_type = MatchType::Bo3;
+        session.state = state;
+
+        let card_id = session.state.objects[&bears].card_id;
+        session
+            .handle_action(
+                &tokens[0],
+                GameAction::CastSpell {
+                    object_id: bears,
+                    card_id,
+                    targets: Vec::new(),
+                    payment_mode: CastPaymentMode::Manual,
+                },
+            )
+            .expect("the cast starts");
+        let selection =
+            engine::game::mana_sources::activatable_mana_source_selections(&session.state, P0)
+                .into_iter()
+                .find(|selection| selection.source.object_id == forest)
+                .expect("the Forest offers its mana");
+        session
+            .handle_action(&tokens[0], GameAction::TapLandForMana { selection })
+            .expect("the Forest taps");
+        assert!(matches!(
+            session.state.waiting_for,
+            WaitingFor::ManaPayment { .. }
+        ));
+        session
+            .handle_match_concede(&tokens[0])
+            .expect("the match concession applies");
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-C",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        let text = std::fs::read_to_string(path).unwrap();
+
+        let last_board = |seat: u8| {
+            let view = ReplayView {
+                seat: PlayerId(seat),
+                hands: ReplayHands::Seat,
+            };
+            let sent = replay_frames(&text, &db, view).unwrap();
+            assert_eq!(sent.steps.last().unwrap().label, "P1 concedes the match");
+            let mut board = Value::Null;
+            for frame in &sent.frames {
+                if let Some(ops) = frame.as_array() {
+                    patch(&mut board, ops);
+                }
+            }
+            board
+        };
+        let tapped = |board: &Value| {
+            board["objects"]
+                .as_object()
+                .unwrap()
+                .values()
+                .any(|o| o["name"] == "Forest" && o["tapped"] == true)
+        };
+        let on_stack = |board: &Value| !board["stack"].as_array().unwrap().is_empty();
+
+        // The caster's own view ends on the board they left: the Forest tapped.
+        let theirs = last_board(0);
+        assert_eq!(theirs["match_phase"], "Completed");
+        assert!(tapped(&theirs) || on_stack(&theirs));
+        // The other seat's view: the match is over, and no part of the cast shows.
+        let mine = last_board(1);
+        assert_eq!(mine["match_phase"], "Completed");
+        assert!(!tapped(&mine), "the other seat sees the tapped Forest");
+        assert!(!on_stack(&mine), "the other seat sees the cast");
+
+        // Steps of the cast that replay can't reproduce are shown to the other
+        // seat, but without naming the actions: the cast that began the play
+        // and every step after it until replay is back on track.
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        let line_of = |needle: &str| {
+            1 + lines
+                .iter()
+                .position(|l| !l.contains("\"t\":\"snap\"") && l.contains(needle))
+                .expect("the action was recorded")
+        };
+        let (cast_line, tap_line) = (line_of("CastSpell"), line_of("TapLandForMana"));
+        assert!(lines[cast_line - 1].contains("\"fp\":\""));
+        lines[cast_line - 1] = lines[cast_line - 1].replacen("\"fp\":\"", "\"fp\":\"x", 1);
+        let tampered = lines.join("\n");
+        let labels = |seat: u8| {
+            let view = ReplayView {
+                seat: PlayerId(seat),
+                hands: ReplayHands::Seat,
+            };
+            let steps = replay_frames(&tampered, &db, view).unwrap().steps;
+            [cast_line, tap_line].map(|line| {
+                let step = steps
+                    .iter()
+                    .find(|s| s.line == Some(line))
+                    .expect("the unverified step is shown");
+                assert!(!step.verified);
+                step.label.clone()
+            })
+        };
+        assert_eq!(labels(1), ["P1 acts", "P1 acts"]);
+        assert!(
+            labels(0).iter().all(|l| l != "P1 acts"),
+            "the caster's own view names them"
+        );
+    }
+
     /// Information symmetry: rewrite the log's mid-game snapshot so seat 0's
     /// opponent holds a different unseen card and the bottom of their library
     /// is in another order. Every later position from seat 0 must give the

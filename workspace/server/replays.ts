@@ -25,7 +25,7 @@ import type { Store } from './store.ts';
 export const REPLAY_VIEWS = ['both', '0', '1'] as const;
 export type ReplayView = (typeof REPLAY_VIEWS)[number];
 /** Bumped when the Phase server's replay payload changes shape, so old cached replays are not served. */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 /**
  * A computed replay is kept this long. The Phase server's output can change
  * (a new build, a hidden-card fix) while the log stays the same, and nothing

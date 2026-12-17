@@ -132,6 +132,8 @@ pub(crate) trait Visitor {
     /// Replay could not reach or reproduce this action.
     fn unverified(&mut self, _act: &Act, _reason: &'static str) {}
     fn takeback(&mut self, _marker: &Value) {}
+    /// Replay reached a match concession; `state` is the position before it.
+    fn before_concede(&mut self, _state: &GameState) {}
     /// A seat conceded the match. `state` is the position with the
     /// concession applied, when replay was on track; replay picks up again
     /// from the next snapshot.
@@ -156,6 +158,9 @@ pub(crate) fn replay(
                 // The server applies a match concession outside the action
                 // stream (it is not a `GameAction`); apply it the same way so
                 // the match's last position can be shown.
+                if let Some(current) = state.as_ref() {
+                    visitor.before_concede(current);
+                }
                 let conceded = match (state.as_mut(), actor) {
                     (Some(current), Some(actor)) => apply_trusted_match_forfeit(
                         current,
