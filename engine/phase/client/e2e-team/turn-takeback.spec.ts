@@ -30,8 +30,13 @@ function hostKeepsPassing(t: Table): () => Promise<void> {
   const loop = (async () => {
     while (running) {
       const revision = t.host.revision;
-      if (t.host.mine() && t.host.state?.waiting_for.type === "Priority") {
+      const waiting = t.host.state?.waiting_for;
+      if (t.host.mine() && waiting?.type === "Priority") {
         await t.host.play({ type: "PassPriority" }).catch(() => undefined);
+      } else if (t.host.mine() && waiting?.type === "DiscardToHandSize") {
+        // Her cleanup after a full turn's draw.
+        const { cards, count } = waiting.data as { cards: number[]; count: number };
+        await t.host.play({ type: "SelectCards", data: { cards: cards.slice(0, count) } }).catch(() => undefined);
       }
       if (!running) break;
       await t.host.until("a change", () => !running || t.host.revision > revision, 500).catch(() => undefined);
@@ -204,15 +209,16 @@ test.describe("taking back a play in a game on this device", () => {
         }).toPass({ intervals: [2_000], timeout: 30_000 });
         return seen;
       };
-      // Passed with Space: the main button drops a click that lands just
-      // after the game republishes the same prompt, which a local game does
-      // around the bot's moves; Space's guard compares the prompt itself.
+      // Passed with clicks on the main button, each once the position holds:
+      // by then the button no longer looks dimmed, and it takes the click
+      // (outside playtest, 2026-12-17: a button looked ready before it took clicks).
       const start = await settled();
-      await page.keyboard.press(" ");
+      await expect(main).not.toHaveClass(/tt-arriving/);
+      await main.click();
       await expect.poll(() => position(page)).not.toBe(start);
       const afterOne = await settled();
       await expect(takeBack).toBeVisible();
-      await page.keyboard.press(" ");
+      await main.click();
       await expect.poll(() => position(page)).not.toBe(afterOne);
       const afterTwo = await settled();
       expect(afterTwo).not.toBe(afterOne);
@@ -289,6 +295,99 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       } finally {
         await stopAna();
       }
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("Pass all, clicked in Ben's main phase, passes through Ana's quiet turn and stops at his next main phase", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", t.me);
+      await host.until("Ben's priority", () => host.waitingSeat() === t.me);
+      const passAll = page.getByRole("button", { name: "Pass all" });
+      await expect(passAll).toBeVisible();
+      await page.waitForTimeout(SETTLE);
+      const benTurn = host.state!.turn_number;
+      const stopAna = hostKeepsPassing(t);
+      try {
+        await passAll.click();
+        await host.until(
+          "Ben's main phase on his next turn",
+          () => host.state!.turn_number > benTurn + 1 && host.state!.active_player === t.me
+            && host.state!.phase === "PreCombatMain" && host.waitingSeat() === t.me,
+          45_000,
+        );
+        await page.waitForTimeout(1_500);
+        expect(host.state!.phase).toBe("PreCombatMain");
+        expect(host.waitingSeat()).toBe(t.me);
+        // The run is over and the pill is back for the next one.
+        await expect(page.getByRole("button", { name: /Passing until Ana acts/ })).toHaveCount(0);
+        await expect(passAll).toBeVisible();
+      } finally {
+        await stopAna();
+      }
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("a right-click on the bare table opens the passing menu there; Pass to end of turn ends with the turn", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", t.me);
+      await host.until("Ben's priority", () => host.waitingSeat() === t.me);
+      await page.waitForTimeout(SETTLE);
+      const stage = (await page.locator(".tt-stage").boundingBox())!;
+      const at = { x: stage.x + stage.width * 0.45, y: stage.y + stage.height * 0.25 };
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      const menu = page.getByRole("menu");
+      await expect(menu).toBeVisible();
+      const box = (await menu.boundingBox())!;
+      expect(Math.abs(box.x - at.x)).toBeLessThan(4);
+      expect(Math.abs(box.y - at.y)).toBeLessThan(4);
+      const benTurn = host.state!.turn_number;
+      const stopAna = hostKeepsPassing(t);
+      try {
+        await menu.getByRole("menuitem", { name: /Pass to end of turn/ }).click();
+        await expect(menu).toHaveCount(0);
+        // The rest of Ben's turn passes; Ana's turn stops him at his first stop there (her upkeep).
+        await host.until(
+          "Ben's stop in Ana's upkeep",
+          () => host.state!.turn_number === benTurn + 1 && host.state!.phase === "Upkeep" && host.waitingSeat() === t.me,
+          30_000,
+        );
+        await expect(page.getByRole("button", { name: /Passing to end of turn/ })).toHaveCount(0);
+      } finally {
+        await stopAna();
+      }
+      // A right-click on a card still opens the card, not the menu.
+      await page.locator(".tt-hand [data-object-id]").first().click({ button: "right" });
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("the waiting button counts how long Ana has had the game, once it is a while", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await create(t, "Mountain", host.player, "Battlefield", 2);
+      const [ritual] = await create(t, "Desperate Ritual", host.player, "Hand");
+      await waitingOnAna(t);
+      const clock = page.locator("[data-main-button] [data-wait-clock]");
+      await expect(clock).toHaveCount(0);
+      await expect(clock).toHaveText(/ · 0:1\d/, { timeout: 15_000 });
+      // Ana acts: the count starts over, so it is hidden again.
+      await hostCasts(t, ritual);
+      await expect(clock).toHaveCount(0);
+      expect(host.waitingSeat()).not.toBe(t.me);
     } finally {
       await closeTable(t);
     }

@@ -30,6 +30,8 @@ interface TableUiState {
   /** Stack entry under the pointer: its source and targets are ringed. */
   stackFocusId: ObjectId | null;
   openPanel: "stops" | "menu" | "more" | "report" | "keys" | "settings" | null;
+  /** Where a right-click on the bare table opened the passing menu (stage px); null: under the ▾ button. */
+  menuAt: { left: number; top: number } | null;
   /**
    * The hand card the player picked up. A click only picks a card up; a second
    * click, the main button or a drop on the table plays it, and Esc puts it back.
@@ -57,6 +59,7 @@ interface TableUiState {
   setPayIds: (ids: ReadonlySet<ObjectId>) => void;
   setStackFocus: (id: ObjectId | null) => void;
   setOpenPanel: (panel: TableUiState["openPanel"]) => void;
+  openMenuAt: (at: { left: number; top: number }) => void;
   setTakeback: (takeback: TakebackOffer | null) => void;
   lift: (id: ObjectId | null) => void;
   setDragging: (id: ObjectId | null) => void;
@@ -78,6 +81,7 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   payIds: NONE,
   stackFocusId: null,
   openPanel: null,
+  menuAt: null,
   takeback: null,
   liftedId: null,
   draggingId: null,
@@ -95,7 +99,8 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   },
   setPayIds: (ids) => set({ payIds: ids }),
   setStackFocus: (id) => set({ stackFocusId: id }),
-  setOpenPanel: (panel) => set({ openPanel: panel }),
+  setOpenPanel: (panel) => set({ openPanel: panel, menuAt: null }),
+  openMenuAt: (at) => set({ openPanel: "menu", menuAt: at }),
   setTakeback: (takeback) => set({ takeback }),
   lift: (id) => set({ liftedId: id }),
   setDragging: (id) => set({ draggingId: id }),
@@ -110,7 +115,7 @@ export const useTableStore = create<TableUiState>((set, get) => ({
   setAimingAll: (on) => set({ aimingAll: on }),
   clearAttackAims: () => set({ attackAims: NO_AIMS, aimingAttacker: null, aimingAll: false }),
   reset: () => set({
-    peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null,
+    peekId: null, peekName: null, peekNote: [], payIds: NONE, stackFocusId: null, openPanel: null, menuAt: null,
     liftedId: null, draggingId: null, detailId: null, attackAims: NO_AIMS, aimingAttacker: null, aimingAll: false,
   }),
 }));

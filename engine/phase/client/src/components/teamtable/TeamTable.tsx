@@ -278,6 +278,23 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           // close on any press outside them (the listener above).
           if (e.target === e.currentTarget && useTableStore.getState().liftedId != null) useTableStore.getState().lift(null);
         }}
+        // Right-click on the bare table opens the passing menu at the pointer
+        // (MTGO's right-click for F6). A card's own right-click opens its text.
+        onContextMenu={(e) => {
+          if (e.defaultPrevented || (e.target as Element).closest("button, a, input, select, textarea, [role='dialog'], [role='menu'], [data-object-id]")) return;
+          if (gameState.waiting_for.type === "GameOver") return;
+          e.preventDefault();
+          // In place of Phase's own board menu (backgrounds), which listens further up.
+          e.stopPropagation();
+          const box = e.currentTarget.getBoundingClientRect();
+          const x = (e.clientX - box.left) / stage.scale;
+          const y = (e.clientY - box.top) / stage.scale;
+          // Kept on the table: the menu is about 320 wide and 300 tall.
+          useTableStore.getState().openMenuAt({
+            left: Math.max(8, Math.min(x, stage.width - 328)),
+            top: Math.max(8, Math.min(y, stage.height - 308)),
+          });
+        }}
       >
         <OpponentHand playerId={opponent} onRead={readOn ? () => setReadOpen(!readOpen) : undefined} />
         <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} turn={gameState.active_player === opponent} />

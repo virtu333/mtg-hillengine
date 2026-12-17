@@ -18,7 +18,7 @@ export function KeysSheet({ opponentName, top, takeback }: { opponentName: strin
       rows: [
         ["Space", "Pass once"],
         ["Hold Space", `Keep passing until ${opponentName} acts or your next turn. With a stack, resolve all of it.`],
-        ["⇧ Hold Space", `Pass the turn, even if ${opponentName} acts`],
+        ["⇧ Hold Space", `Pass to end of turn, even if ${opponentName} acts`],
         ["Esc", "Stop passing"],
       ],
     },
