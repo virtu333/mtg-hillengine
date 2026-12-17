@@ -135,6 +135,9 @@ fn ready_attackers(state: &GameState, player: PlayerId) -> Vec<ObjectId> {
 pub(crate) struct AttackDamage {
     /// Damage to opposing players.
     pub(crate) to_opponents: f64,
+    /// Life-point worth of the opposing creatures the attack's blocks destroy
+    /// ([`blocker_worth`]).
+    pub(crate) blockers_lost: f64,
     /// CR 702.15b: life the attackers' controller gains from lifelink, from
     /// damage to players and to the creatures and permanents in the way alike.
     pub(crate) life_gain: f64,
@@ -145,12 +148,13 @@ impl AttackDamage {
     /// the average over `opponents` opponents: the damage reaches one of them,
     /// the life gain is the player's own.
     pub(crate) fn life_differential(self, opponents: usize) -> f64 {
-        self.to_opponents / opponents.max(1) as f64 + self.life_gain
+        (self.to_opponents + self.blockers_lost) / opponents.max(1) as f64 + self.life_gain
     }
 
     fn add(self, other: Self) -> Self {
         Self {
             to_opponents: self.to_opponents + other.to_opponents,
+            blockers_lost: self.blockers_lost + other.blockers_lost,
             life_gain: self.life_gain + other.life_gain,
         }
     }
@@ -186,11 +190,14 @@ fn damage_to_deal(
     (strikes > 0).then(|| (power * strikes, obj.has_keyword(&Keyword::Lifelink)))
 }
 
-/// Damage `attackers` would get through if they all attacked now.
+/// Damage `attackers` would get through if they all attacked now, and the
+/// opposing creatures the blocks would cost.
 /// CR 509.1a: each untapped opposing creature can block one attacker, and an
-/// attacker is stopped when enough of them can block it (CR 702.111b: two for
-/// menace) and one survives its damage. A stopped lifelinker still gains its
-/// controller life from the damage it deals the blocker (CR 702.15b).
+/// attacker is stopped when enough of them block it (CR 702.111b: two for
+/// menace). CR 510.1c: a blocked attacker divides its damage among its
+/// blockers, so it kills the ones it can (CR 704.5g), the most valuable first.
+/// A stopped lifelinker still gains its controller life from the damage it
+/// deals the blockers (CR 702.15b).
 fn damage_through(
     state: &GameState,
     legality: &BlockLegality<'_>,
@@ -198,19 +205,18 @@ fn damage_through(
     attackers: &[ObjectId],
 ) -> AttackDamage {
     let opponents = players::opponents(state, player);
-    let mut blockers: Vec<(ObjectId, i32)> = state
+    let blockers: Vec<ObjectId> = state
         .battlefield
         .iter()
-        .filter_map(|&id| {
-            let o = state.objects.get(&id)?;
-            (opponents.contains(&o.controller)
-                && !o.tapped
-                && o.card_types.core_types.contains(&CoreType::Creature))
-            .then(|| (id, o.toughness.unwrap_or(0)))
+        .copied()
+        .filter(|id| {
+            state.objects.get(id).is_some_and(|o| {
+                opponents.contains(&o.controller)
+                    && !o.tapped
+                    && o.card_types.core_types.contains(&CoreType::Creature)
+            })
         })
         .collect();
-    // The smallest wall that stops an attacker is the one assigned to it.
-    blockers.sort_by_key(|&(id, toughness)| (toughness, id));
 
     let combat = state.combat.as_ref();
     let mut life_gain = 0.0;
@@ -225,101 +231,230 @@ fn damage_through(
         })
         .collect();
     ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
-
-    // An attacker is stopped by a blocker that can block it and survives its
-    // damage (a wall), together with enough other blockers when it needs more
-    // than one (CR 702.111b). The blockers are shared out to stop the most
-    // damage: exactly on boards small enough to try every sharing, and
-    // otherwise by matching first.
     let total_attack: f64 = ranked.iter().map(|&(_, _, value)| value).sum();
-    let stopped = if blockers.len() <= EXACT_ALLOCATION_MAX_BLOCKERS {
+
+    let blocks = if blockers.len() <= EXACT_ALLOCATION_MAX_BLOCKERS {
+        let worth: Vec<f64> = blockers
+            .iter()
+            .map(|&id| blocker_worth(state, id))
+            .collect();
         let options: Vec<BlockOption> = ranked
             .iter()
             .map(|&(attacker, damage, value)| {
                 let mut able = 0u32;
-                let mut walls = 0u32;
-                for (bit, &(blocker, toughness)) in blockers.iter().enumerate() {
+                let mut kill_needs = Vec::with_capacity(blockers.len());
+                for (bit, &blocker) in blockers.iter().enumerate() {
                     if legality.can_block(blocker, attacker) {
                         able |= 1 << bit;
-                        if toughness > damage {
-                            walls |= 1 << bit;
-                        }
                     }
+                    kill_needs.push(damage_to_kill(state, attacker, blocker));
                 }
                 BlockOption {
                     needed: legality.blockers_needed(attacker).max(1),
                     able,
-                    walls,
+                    damage,
                     value,
+                    kill_needs,
                 }
             })
             .collect();
-        most_stopped_exact(&options, blockers.len())
+        // The defender blocks to lose the least: damage taken plus creatures
+        // given up. When that leaves damage enough to kill it, it blocks to
+        // stop the most damage instead (CR 104.3b), whatever it gives up.
+        let cheapest = best_blocks(&options, &worth, 1.0);
+        if total_attack - cheapest.stopped >= f64::from(lowest_life(state, &opponents)) {
+            best_blocks(&options, &worth, SURVIVAL_DAMAGE_WEIGHT)
+        } else {
+            cheapest
+        }
     } else {
-        most_stopped_by_matching(&ranked, &blockers, legality)
+        let mut sorted: Vec<(ObjectId, i32)> = blockers
+            .iter()
+            .map(|&id| (id, state.objects[&id].toughness.unwrap_or(0)))
+            .collect();
+        // The smallest wall that stops an attacker is the one assigned to it.
+        sorted.sort_by_key(|&(id, toughness)| (toughness, id));
+        Blocks {
+            stopped: most_stopped_by_matching(&ranked, &sorted, legality),
+            lost: 0.0,
+        }
     };
-    let total = (total_attack - stopped).max(0.0);
     AttackDamage {
-        to_opponents: total,
+        to_opponents: (total_attack - blocks.stopped).max(0.0),
+        blockers_lost: blocks.lost,
         life_gain,
     }
 }
 
 /// Boards with at most this many opposing untapped creatures share them out
-/// exactly ([`most_stopped_exact`]); 2^8 sets of used blockers keep the search
-/// cheap enough for the evaluator, which calls it at every leaf.
+/// exactly ([`best_blocks`]); 2^8 sets of used blockers keep the search cheap
+/// enough for the evaluator, which calls it at every leaf.
 const EXACT_ALLOCATION_MAX_BLOCKERS: usize = 8;
 
-/// One attacker's blocking options: the blockers that may block it (`able`)
-/// and the ones among them that survive its damage (`walls`), as bit sets
-/// over the opposing untapped creatures.
+/// How much more a point of damage stopped counts than a point of creatures
+/// lost, when the damage would otherwise be lethal: enough that stopping more
+/// damage always wins, with the creatures lost breaking ties.
+const SURVIVAL_DAMAGE_WEIGHT: f64 = 1000.0;
+
+/// The lowest life total among `opponents` (0 when there are none).
+fn lowest_life(state: &GameState, opponents: &[PlayerId]) -> i32 {
+    opponents
+        .iter()
+        .filter_map(|&id| state.players.get(id.0 as usize).map(|p| p.life))
+        .min()
+        .unwrap_or(0)
+}
+
+/// What losing creature `id` costs its controller, in points of life: the
+/// evaluator's own price of a creature (its count, power and toughness
+/// features) over its price of a point of life, at the learned weights for
+/// this turn. The same opponent model for every caller, so the pending attack
+/// the evaluator credits and the taps the policies price agree.
+fn blocker_worth(state: &GameState, id: ObjectId) -> f64 {
+    let Some(obj) = state.objects.get(&id) else {
+        return 0.0;
+    };
+    let weights = crate::eval::EvalWeightSet::learned();
+    let weights = weights.for_turn(state.turn_number);
+    if weights.life <= 0.0 {
+        return 0.0;
+    }
+    let power = f64::from(obj.power.unwrap_or(0).max(0));
+    let toughness = f64::from(obj.toughness.unwrap_or(0).max(0));
+    (weights.board_presence + weights.board_power * power + weights.board_toughness * toughness)
+        / weights.life
+}
+
+/// Damage `attacker` must assign to `blocker` to destroy it: its toughness
+/// less the damage already marked on it (CR 704.5g), or 1 from a deathtouch
+/// source (CR 702.2c). `None` for an indestructible blocker, which damage
+/// doesn't destroy (CR 702.12b).
+fn damage_to_kill(state: &GameState, attacker: ObjectId, blocker: ObjectId) -> Option<i32> {
+    let blocker = state.objects.get(&blocker)?;
+    if blocker.has_keyword(&Keyword::Indestructible) {
+        return None;
+    }
+    let deathtouch = state
+        .objects
+        .get(&attacker)
+        .is_some_and(|obj| obj.has_keyword(&Keyword::Deathtouch));
+    let remaining = blocker.toughness.unwrap_or(0) - blocker.damage_marked as i32;
+    Some(if deathtouch { 1 } else { remaining.max(1) })
+}
+
+/// One attacker's blocking options: the blockers that may block it (`able`,
+/// a bit set over the opposing untapped creatures), how many it needs, the
+/// damage it deals, and what each blocker takes to destroy.
 struct BlockOption {
     needed: usize,
     able: u32,
-    walls: u32,
+    damage: i32,
     value: f64,
+    kill_needs: Vec<Option<i32>>,
 }
 
-/// The most attack damage `blockers` creatures can stop, trying every way to
-/// share them out. CR 509.1a: each creature blocks at most one attacker; an
-/// attacker is stopped by `needed` of them (CR 702.111b), one a wall. Taking
-/// exactly `needed` is enough: an extra blocker stops nothing more.
-fn most_stopped_exact(options: &[BlockOption], blockers: usize) -> f64 {
-    fn best(
-        index: usize,
-        used: u32,
-        options: &[BlockOption],
-        stride: usize,
-        memo: &mut [f64],
-    ) -> f64 {
-        let Some(option) = options.get(index) else {
-            return 0.0;
-        };
-        let slot = index * stride + used as usize;
-        if !memo[slot].is_nan() {
-            return memo[slot];
-        }
-        let mut most = best(index + 1, used, options, stride, memo);
-        let free_walls = option.walls & !used;
-        let mut walls = free_walls;
-        while walls != 0 {
-            let wall = walls.isolate_lowest_one();
-            walls &= walls - 1;
-            let others = option.able & !used & !wall;
-            for_each_subset_of_size(others, option.needed - 1, &mut |helpers| {
-                let stopped =
-                    option.value + best(index + 1, used | wall | helpers, options, stride, memo);
-                if stopped > most {
-                    most = stopped;
+impl BlockOption {
+    /// CR 510.1c: the life-point worth of the blockers in `set` that this
+    /// attacker destroys, dividing its damage to destroy the most worth.
+    fn loss(&self, set: u32, worth: &[f64]) -> f64 {
+        let mut most = 0.0f64;
+        let mut killed = set;
+        loop {
+            let mut need = 0;
+            let mut value = 0.0;
+            let mut possible = true;
+            let mut bits = killed;
+            while bits != 0 {
+                let bit = bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                match self.kill_needs[bit] {
+                    Some(n) => {
+                        need += n;
+                        value += worth[bit];
+                    }
+                    None => possible = false,
                 }
-            });
+            }
+            if possible && need <= self.damage {
+                most = most.max(value);
+            }
+            if killed == 0 {
+                break;
+            }
+            killed = (killed - 1) & set;
         }
-        memo[slot] = most;
         most
     }
-    let stride = 1usize << blockers;
-    let mut memo = vec![f64::NAN; options.len() * stride];
-    best(0, 0, options, stride, &mut memo)
+}
+
+/// Damage the defender's blocks stop and the life-point worth of the
+/// creatures they cost.
+#[derive(Clone, Copy, Default)]
+struct Blocks {
+    stopped: f64,
+    lost: f64,
+}
+
+/// The defender's best blocks, trying every way to share out `worth.len()`
+/// blockers: each blocks at most one attacker (CR 509.1a) and an attacker is
+/// blocked by `needed` of them (CR 702.111b). Each point of damage stopped
+/// counts `damage_weight` and each point of creatures lost counts 1; an
+/// attacker is blocked only where that gains something. Taking exactly
+/// `needed` blockers is enough: the attacker's damage can't go up with more.
+fn best_blocks(options: &[BlockOption], worth: &[f64], damage_weight: f64) -> Blocks {
+    struct Search<'a> {
+        options: &'a [BlockOption],
+        worth: &'a [f64],
+        damage_weight: f64,
+        stride: usize,
+        /// Best (gain, blocks) from an attacker index on, by blockers used.
+        memo: Vec<Option<(f64, Blocks)>>,
+    }
+    impl Search<'_> {
+        fn best(&mut self, index: usize, used: u32) -> (f64, Blocks) {
+            let Some(option) = self.options.get(index) else {
+                return (0.0, Blocks::default());
+            };
+            let slot = index * self.stride + used as usize;
+            if let Some(found) = self.memo[slot] {
+                return found;
+            }
+            let mut most = self.best(index + 1, used);
+            let mut sets = Vec::new();
+            for_each_subset_of_size(option.able & !used, option.needed, &mut |set| {
+                sets.push(set)
+            });
+            for set in sets {
+                let lost = option.loss(set, self.worth);
+                let gain = option.value * self.damage_weight - lost;
+                if gain <= 0.0 {
+                    continue;
+                }
+                let (rest_gain, rest) = self.best(index + 1, used | set);
+                if gain + rest_gain > most.0 {
+                    most = (
+                        gain + rest_gain,
+                        Blocks {
+                            stopped: option.value + rest.stopped,
+                            lost: lost + rest.lost,
+                        },
+                    );
+                }
+            }
+            self.memo[slot] = Some(most);
+            most
+        }
+    }
+    let stride = 1usize << worth.len();
+    Search {
+        options,
+        worth,
+        damage_weight,
+        stride,
+        memo: vec![None; options.len() * stride],
+    }
+    .best(0, 0)
+    .1
 }
 
 /// Calls `visit` with every subset of `set` that has `size` members.
@@ -475,6 +610,13 @@ pub(crate) fn pending_attack_damage(state: &GameState, player: PlayerId) -> Atta
             .filter_map(|attacker| {
                 let (damage, lifelink) =
                     damage_to_deal(state, Some(current.combat), attacker.object_id)?;
+                let blockers_lost = current
+                    .combat
+                    .blocker_assignments
+                    .get(&attacker.object_id)
+                    .map_or(0.0, |blockers| {
+                        declared_block_loss(state, attacker.object_id, damage, blockers)
+                    });
                 let damage = f64::from(damage);
                 Some(AttackDamage {
                     to_opponents: if !attacker.blocked && at_player(&attacker) {
@@ -482,6 +624,7 @@ pub(crate) fn pending_attack_damage(state: &GameState, player: PlayerId) -> Atta
                     } else {
                         0.0
                     },
+                    blockers_lost,
                     life_gain: if lifelink { damage } else { 0.0 },
                 })
             })
@@ -499,10 +642,37 @@ pub(crate) fn pending_attack_damage(state: &GameState, player: PlayerId) -> Atta
         let elsewhere = damage_through(state, &legality, player, &ids(elsewhere));
         AttackDamage {
             to_opponents: through.to_opponents,
+            blockers_lost: through.blockers_lost + elsewhere.blockers_lost,
             life_gain: through.life_gain + elsewhere.life_gain,
         }
     };
     now.add(later)
+}
+
+/// CR 509.1h + CR 510.1c: the life-point worth of the declared `blockers`
+/// that `attacker`, dealing `damage`, destroys.
+fn declared_block_loss(
+    state: &GameState,
+    attacker: ObjectId,
+    damage: i32,
+    blockers: &[ObjectId],
+) -> f64 {
+    let blockers = &blockers[..blockers.len().min(EXACT_ALLOCATION_MAX_BLOCKERS)];
+    let worth: Vec<f64> = blockers
+        .iter()
+        .map(|&id| blocker_worth(state, id))
+        .collect();
+    let option = BlockOption {
+        needed: blockers.len(),
+        able: (1u32 << blockers.len()) - 1,
+        damage,
+        value: 0.0,
+        kill_needs: blockers
+            .iter()
+            .map(|&blocker| damage_to_kill(state, attacker, blocker))
+            .collect(),
+    };
+    option.loss(option.able, &worth)
 }
 
 /// Prices taps for one player in one game state.
@@ -852,13 +1022,62 @@ mod tests {
         let (walled, _) = board(
             Phase::PreCombatMain,
             &[(3, 3, Some(Keyword::Menace))],
-            &[(0, 4), (0, 1)],
+            &[(0, 4), (0, 4)],
         );
         assert_eq!(
             worth(&walled),
             0.0,
-            "two blockers, one of them a wall, stop it"
+            "two blockers that both survive it stop it for free"
         );
+    }
+
+    /// CR 702.111b + CR 510.1c: a 5/5 with menace facing two 1/1s, or a 0/6
+    /// and a 1/1. Either block stops it but loses the 1/1s it can kill, which
+    /// the evaluator prices above 5 life, so at 20 life the defender takes the
+    /// damage. At 5 life the damage is lethal (CR 104.3b), so it blocks, and
+    /// the attack is worth the creatures it destroys. Two 0/6s block it for free.
+    #[test]
+    fn blocks_that_lose_creatures_are_priced() {
+        let attack = |walls: &[(i32, i32)], life: i32| {
+            let (mut state, _) = board(
+                Phase::PreCombatMain,
+                &[(5, 5, Some(Keyword::Menace))],
+                walls,
+            );
+            state.players[P1.0 as usize].life = life;
+            let one_one = state
+                .battlefield
+                .iter()
+                .copied()
+                .find(|id| state.objects[id].toughness == Some(1));
+            let one_one = one_one.map_or(0.0, |id| blocker_worth(&state, id));
+            (pending_attack_damage(&state, P0), one_one)
+        };
+
+        let (attack_20, one_one) = attack(&[(1, 1), (1, 1)], 20);
+        assert!(one_one > 2.5, "a 1/1 is worth {one_one} life");
+        assert_eq!(
+            (attack_20.to_opponents, attack_20.blockers_lost),
+            (5.0, 0.0)
+        );
+        let (attack_5, _) = attack(&[(1, 1), (1, 1)], 5);
+        assert_eq!(attack_5.to_opponents, 0.0, "lethal: both 1/1s block");
+        assert!((attack_5.blockers_lost - 2.0 * one_one).abs() < 1e-9);
+
+        let (attack_20, _) = attack(&[(0, 6), (1, 1)], 20);
+        assert_eq!(
+            (attack_20.to_opponents, attack_20.blockers_lost),
+            (5.0, 0.0)
+        );
+        let (attack_5, _) = attack(&[(0, 6), (1, 1)], 5);
+        assert_eq!(attack_5.to_opponents, 0.0);
+        assert!(
+            (attack_5.blockers_lost - one_one).abs() < 1e-9,
+            "only the 1/1 dies; the 0/6 survives the 5 damage"
+        );
+
+        let (walls, _) = attack(&[(0, 6), (0, 6)], 20);
+        assert_eq!((walls.to_opponents, walls.blockers_lost), (0.0, 0.0));
     }
 
     /// CR 702.111b: the blockers are shared out to stop the most damage, not
@@ -877,66 +1096,118 @@ mod tests {
         assert_eq!(worth(&state), 0.0);
     }
 
-    /// The exact sharing never stops less than matching does, on random
-    /// small boards with menace, flying and reach in the mix.
+    /// The defender's blocks are the best of every legal way to block, on
+    /// random small boards with menace, deathtouch, flying, reach and
+    /// indestructible in the mix: least damage plus creatures lost, or, when
+    /// that leaves lethal damage, most damage stopped.
     #[test]
-    fn exact_sharing_stops_at_least_as_much_as_matching() {
+    fn blocks_match_trying_every_legal_block() {
         use rand::rngs::SmallRng;
         use rand::{Rng, SeedableRng};
 
         let mut rng = SmallRng::seed_from_u64(170);
-        for _ in 0..300 {
+        for case in 0..300 {
             let mut scenario = GameScenario::new();
             scenario.at_phase(Phase::PreCombatMain);
             let mut attackers = Vec::new();
-            for i in 0..rng.random_range(1..=4) {
+            for i in 0..rng.random_range(1..=3) {
                 let power = rng.random_range(1..=6);
                 let mut creature = scenario.add_creature(P0, &format!("A{i}"), power, power);
-                match rng.random_range(0..4) {
+                match rng.random_range(0..5) {
                     0 => {
                         creature.with_keyword(Keyword::Menace);
                     }
                     1 => {
                         creature.with_keyword(Keyword::Flying);
                     }
+                    2 => {
+                        creature.with_keyword(Keyword::Deathtouch);
+                    }
                     _ => {}
                 }
                 attackers.push(creature.id());
             }
-            for i in 0..rng.random_range(0..=EXACT_ALLOCATION_MAX_BLOCKERS) {
+            let mut blockers = Vec::new();
+            for i in 0..rng.random_range(0..=5) {
+                let power = rng.random_range(0..=3);
                 let toughness = rng.random_range(1..=7);
-                let mut wall = scenario.add_creature(P1, &format!("W{i}"), 0, toughness);
-                if rng.random_bool(0.3) {
-                    wall.with_keyword(Keyword::Reach);
+                let mut blocker = scenario.add_creature(P1, &format!("B{i}"), power, toughness);
+                match rng.random_range(0..5) {
+                    0 => {
+                        blocker.with_keyword(Keyword::Reach);
+                    }
+                    1 => {
+                        blocker.with_keyword(Keyword::Indestructible);
+                    }
+                    _ => {}
                 }
+                blockers.push(blocker.id());
             }
             let mut state = scenario.build().state().clone();
             state.active_player = P0;
+            let life = rng.random_range(1..=20);
+            state.players[P1.0 as usize].life = life;
             let legality = BlockLegality::new(&state);
-            let mut blockers: Vec<(ObjectId, i32)> = state
-                .battlefield
+
+            // Every assignment of each blocker to no attacker or one it can
+            // block; an attacker with fewer than it needs is an illegal block.
+            let mut outcomes = Vec::new();
+            let choices = attackers.len() + 1;
+            for code in 0..choices.pow(blockers.len() as u32) {
+                let mut sets = vec![Vec::new(); attackers.len()];
+                let mut rest = code;
+                let mut legal = true;
+                for &blocker in &blockers {
+                    let choice = rest % choices;
+                    rest /= choices;
+                    if choice > 0 {
+                        legal &= legality.can_block(blocker, attackers[choice - 1]);
+                        sets[choice - 1].push(blocker);
+                    }
+                }
+                let (mut through, mut lost) = (0.0, 0.0);
+                for (&attacker, set) in attackers.iter().zip(&sets) {
+                    let damage = state.objects[&attacker].power.unwrap_or(0);
+                    if set.is_empty() {
+                        through += f64::from(damage);
+                    } else if set.len() < legality.blockers_needed(attacker) {
+                        legal = false;
+                    } else {
+                        lost += declared_block_loss(&state, attacker, damage, set);
+                    }
+                }
+                if legal {
+                    outcomes.push((through, lost));
+                }
+            }
+            let cheapest = outcomes
                 .iter()
-                .filter_map(|&id| {
-                    let o = state.objects.get(&id)?;
-                    (o.controller == P1).then(|| (id, o.toughness.unwrap_or(0)))
-                })
-                .collect();
-            blockers.sort_by_key(|&(id, toughness)| (toughness, id));
-            let mut ranked: Vec<(ObjectId, i32, f64)> = attackers
+                .map(|&(through, lost)| through + lost)
+                .fold(f64::INFINITY, f64::min);
+            let cheapest_through = outcomes
                 .iter()
-                .map(|&id| {
-                    let power = state.objects[&id].power.unwrap_or(0);
-                    (id, power, f64::from(power))
-                })
-                .collect();
-            ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
-            let matching = most_stopped_by_matching(&ranked, &blockers, &legality);
-            let total: f64 = ranked.iter().map(|r| r.2).sum();
-            let through = pending_attack_damage(&state, P0).to_opponents;
+                .filter(|&&(through, lost)| through + lost == cheapest)
+                .map(|&(through, _)| through)
+                .fold(f64::INFINITY, f64::min);
+            let survival = |through: f64, lost: f64| through * SURVIVAL_DAMAGE_WEIGHT + lost;
+            let expected = if cheapest_through >= f64::from(life) {
+                outcomes
+                    .iter()
+                    .map(|&(through, lost)| survival(through, lost))
+                    .fold(f64::INFINITY, f64::min)
+            } else {
+                cheapest
+            };
+
+            let attack = pending_attack_damage(&state, P0);
+            let found = if cheapest_through >= f64::from(life) {
+                survival(attack.to_opponents, attack.blockers_lost)
+            } else {
+                attack.to_opponents + attack.blockers_lost
+            };
             assert!(
-                total - through >= matching,
-                "exact stopped {} < matching {matching}",
-                total - through
+                (found - expected).abs() < 1e-6,
+                "case {case}: blocks cost {found}, best legal blocks {expected}"
             );
         }
     }
@@ -956,6 +1227,7 @@ mod tests {
             attack,
             AttackDamage {
                 to_opponents: 2.0,
+                blockers_lost: 0.0,
                 life_gain: 2.0
             },
             "the wall stops the 3/3, the bigger attack"
