@@ -26,9 +26,9 @@ function over(winner: number | null) {
   useGameStore.setState({ gameMode: "online", gameState: state, waitingFor });
 }
 
-function show(mode: string) {
+function show(mode: string, state?: unknown) {
   return render(
-    <MemoryRouter initialEntries={[`/game/x?mode=${mode}`]}>
+    <MemoryRouter initialEntries={[{ pathname: "/game/x", search: `?mode=${mode}`, state }]}>
       <TableGameOver opponent={1} opponentName="Ana" />
     </MemoryRouter>,
   );
@@ -84,6 +84,7 @@ describe("team table game over", () => {
       aiSeats: [{ difficulty: "Medium", deckId: "saved:Dimir Control (team)", deckName: "Dimir Control (team)" }, { difficulty: "Medium", deckId: null, deckName: "Izzet (team)" }],
     });
     over(0);
+    useGameStore.setState({ gameId: "x" });
     show("ai");
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     const next = loadActiveGame();
@@ -92,6 +93,20 @@ describe("team table game over", () => {
       { difficulty: "Medium", deckId: "saved:Dimir Control (team)" },
       { difficulty: "Medium", deckId: null },
     ]);
+  });
+
+  it("keeps this game's bot when another tab started a bot game meanwhile", () => {
+    // Outside review 2026-12-16: the saved game is shared by every tab, so Play again took the
+    // other tab's bot deck and difficulty.
+    saveActiveGame({ id: "other-tab", mode: "ai", difficulty: "Goldfish", aiSeats: [{ difficulty: "Goldfish", deckId: null }] });
+    over(0);
+    useGameStore.setState({ gameId: "x" });
+    show("ai", { aiSeats: [{ difficulty: "Hard", deckId: "saved:Dimir Control (team)" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    const next = loadActiveGame();
+    expect(next?.id).not.toBe("other-tab");
+    expect(next?.difficulty).toBe("Hard");
+    expect(next?.aiSeats).toEqual([{ difficulty: "Hard", deckId: "saved:Dimir Control (team)" }]);
   });
 
   it("offers notes in teammate games, which run as host and join", () => {

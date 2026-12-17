@@ -9,6 +9,13 @@
 //! for after the match. Hidden piles stay hidden either way, and hidden cards
 //! go out by pile slot, as on the live wire.
 //!
+//! A seat's own view shows what that seat was shown live: while the other
+//! seat was putting a spell or ability on the stack under fixed stops, the
+//! board from before the play, and none of its steps (see
+//! [`crate::cast_hold`]). The play's lines come with the step that made it; a
+//! play its maker backed out of has no step at all. The both-hands view shows
+//! every step.
+//!
 //! Boards go out as patches: the first is the whole board, each later one
 //! only what changed since the last board sent (see [`diff`]). A step replay
 //! could not reproduce has no board (`null`), and the next board is patched
@@ -21,19 +28,22 @@ use engine::game::concealment::{conceal_hidden_identities, concealed_json};
 use engine::game::derived_views::derive_filtered_views;
 use engine::game::match_flow::game_on_board;
 use engine::game::{filter_state_for_viewer, filter_state_for_viewer_showing_hands};
+use engine::types::actions::GameAction;
 use engine::types::game_state::{ActionResult, GameState};
 use engine::types::identifiers::ObjectId;
+use engine::types::log::GameLogEntry;
 use engine::types::player::PlayerId;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use crate::cast_hold::{CastHold, CastView, Transition};
 use crate::review::{
     action_label, read_lines, render_naming, replay, taken_back, timeline, visible, waiting_kind,
     Act, Visitor,
 };
 
 /// Bumped whenever the payload's shape changes.
-pub const REPLAY_VERSION: u32 = 2;
+pub const REPLAY_VERSION: u32 = 3;
 
 /// Whose hands a replay shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,7 +99,9 @@ pub struct ReplayStep {
     pub prompt: Option<String>,
     /// The public log text of what happened. Seats are written `P1`, `P2`.
     pub label: String,
-    /// Nothing public happened: a pass that moved nothing worth a log line.
+    /// A priority pass that moved nothing worth a log line. Other decisions
+    /// without a log line (a keep, a choice, a land tapped for mana) are not
+    /// quiet: they are decisions the viewer may want to stop on.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub quiet: bool,
     /// Replay reproduced the recorded game here (false: no board).
@@ -153,6 +165,9 @@ pub fn replay_frames_encoded(
         shown_game: None,
         prompt: None,
         before_view: None,
+        hold: CastHold::default(),
+        pending: None,
+        after_takeback: false,
     };
     replay(&lines, db, &mut visitor)?;
     let flags = taken_back(&lines);
@@ -194,6 +209,30 @@ struct FrameVisitor {
     /// The viewer's projection of the position before the current action,
     /// for naming cards in its log text.
     before_view: Option<GameState>,
+    /// Plays the other seat made under fixed stops, tracked as the live
+    /// server tracks them (seat views only).
+    hold: CastHold,
+    /// The current action and the state `CastHold::before_action` kept for
+    /// it, between `before` and `applied`.
+    pending: Option<(GameAction, Option<GameState>)>,
+    /// A takeback was approved: the next position is the restored one.
+    after_takeback: bool,
+}
+
+/// What one applied action shows this viewer.
+enum Shown {
+    /// The action as it happened. `withheld` holds the lines of the other
+    /// seat's play that this action made (they come with the step that made
+    /// it).
+    Real { withheld: Vec<GameLogEntry> },
+    /// The board from before the other seat's play under way, with the lines
+    /// this action made there (a setting, a concession).
+    Held {
+        base: Arc<GameState>,
+        lines: Vec<GameLogEntry>,
+    },
+    /// Part of the other seat's play, which this viewer was not shown: no step.
+    Hidden,
 }
 
 impl FrameVisitor {
@@ -244,6 +283,120 @@ impl FrameVisitor {
         self.steps.push(step);
         self.frames.push(frame);
     }
+
+    /// Runs the hold tracker over the action `before` saw, and says what the
+    /// action shows this viewer.
+    fn shown(&mut self, act: &Act, state: &GameState, result: &ActionResult) -> Shown {
+        let real = || Shown::Real {
+            withheld: Vec::new(),
+        };
+        let Some((action, kept)) = self.pending.take() else {
+            return real();
+        };
+        self.hold.after_action(
+            kept,
+            Transition {
+                actor: act.actor,
+                action: &action,
+                state,
+                events: &result.events,
+                log_entries: &result.log_entries,
+                rolled_back: false,
+            },
+        );
+        let Some(view) = self.hold.take_transition() else {
+            return real();
+        };
+        if view.caster() == self.view.seat {
+            return real();
+        }
+        match view.as_ref() {
+            // The maker's own step in a play under way. Their concession is
+            // shown on the board from before the play, as it is live.
+            CastView::Held {
+                caster, decisions, ..
+            } if act.actor == *caster
+                && !*decisions
+                && !matches!(action, GameAction::Concede { .. }) =>
+            {
+                Shown::Hidden
+            }
+            CastView::Held {
+                base, log_entries, ..
+            } => Shown::Held {
+                base: Arc::clone(base),
+                lines: log_entries.clone(),
+            },
+            CastView::Released { log_entries, .. } => Shown::Real {
+                withheld: log_entries.clone(),
+            },
+            CastView::Withdrawn { .. } => Shown::Hidden,
+        }
+    }
+
+    /// Forget any play under way: replay lost track, or a takeback.
+    fn reset_hold(&mut self) {
+        self.hold = CastHold::default();
+        self.pending = None;
+        self.after_takeback = false;
+    }
+
+    /// The step for an action that showed `board` (the real position, or the
+    /// one from before the other seat's play) with `lines`. `real` is the
+    /// position replay is at.
+    fn push_act(&mut self, act: &Act, real: &GameState, board: &GameState, lines: &[GameLogEntry]) {
+        // A card is named only where this viewer's board showed it under
+        // that name, before or after the action (as blind review does).
+        let after_view = self.projection(board);
+        let before_view = self.before_view.take();
+        let named = |id: ObjectId, name: &str| {
+            let shows = |view: &GameState| {
+                view.objects
+                    .get(&id)
+                    .is_some_and(|o| visible(o) && o.name == name)
+            };
+            shows(&after_view) || before_view.as_ref().is_some_and(shows)
+        };
+        let text: Vec<String> = lines
+            .iter()
+            .filter(|e| timeline(e))
+            .map(|e| render_naming(e, &named))
+            .filter(|t| !t.is_empty())
+            .collect();
+        // Only a pass with nothing to show is folded away; another decision
+        // without a line (a keep, a choice, mana) is still a decision.
+        let quiet = text.is_empty() && act.entry["action"]["type"] == "PassPriority";
+        let label = if text.is_empty() {
+            format!(
+                "P{} {}",
+                act.actor.0 + 1,
+                action_label(&act.entry["action"]).to_lowercase()
+            )
+        } else {
+            text.join(" · ")
+        };
+        self.shown_revision = Some(real.state_revision);
+        // The action that ends a game belongs to that game, not the next.
+        let game = game_on_board(board);
+        self.shown_game = Some(game);
+        let step = ReplayStep {
+            kind: StepKind::Act,
+            ordinal: Some(act.ordinal),
+            line: Some(act.line),
+            actor: Some(act.actor.0),
+            game,
+            turn: board.turn_number,
+            active: Some(board.active_player.0),
+            prompt: self.prompt.take(),
+            label,
+            quiet,
+            verified: true,
+            taken_back: false,
+            ms: act.entry["ms"].as_u64(),
+            life: life_of(board),
+        };
+        self.push(step, Some(board));
+    }
 }
 
 fn life_of(state: &GameState) -> Vec<i32> {
@@ -251,9 +404,28 @@ fn life_of(state: &GameState) -> Vec<i32> {
 }
 
 impl Visitor for FrameVisitor {
-    fn before(&mut self, _act: &Act, state: &GameState) {
-        self.prompt = Some(waiting_kind(state));
-        self.before_view = Some(self.projection(state));
+    fn before(&mut self, act: &Act, state: &GameState) {
+        if self.view.hands == ReplayHands::Seat {
+            if std::mem::take(&mut self.after_takeback) {
+                // As live: a play the restored position is still in the middle
+                // of stays held from the same board.
+                self.hold.after_rollback(state);
+                self.hold.take_transition();
+            }
+            self.pending = serde_json::from_value::<GameAction>(act.entry["action"].clone())
+                .ok()
+                .map(|action| {
+                    let kept = self.hold.before_action(state, act.actor, Some(&action));
+                    (action, kept)
+                });
+        }
+        // What this viewer was shown before the action: the board from before
+        // the other seat's play while one is under way, with that board's
+        // prompt (the real one would say a play is under way).
+        let held = self.hold.board_for(state, self.view.seat).cloned();
+        let shown = held.as_ref().unwrap_or(state);
+        self.prompt = Some(waiting_kind(shown));
+        self.before_view = Some(self.projection(shown));
         if self.shown_revision == Some(state.state_revision) {
             return;
         }
@@ -261,7 +433,7 @@ impl Visitor for FrameVisitor {
         // or a gap left. Shown as its own step so the board never jumps.
         // The game the board holds: between games that is still the one that
         // just ended (sideboarding and the play/draw choice happen on it).
-        let game = game_on_board(state);
+        let game = game_on_board(shown);
         let label = if self.shown_game != Some(game) {
             format!("Game {game} begins")
         } else {
@@ -276,74 +448,39 @@ impl Visitor for FrameVisitor {
                 line: None,
                 actor: None,
                 game,
-                turn: state.turn_number,
-                active: Some(state.active_player.0),
+                turn: shown.turn_number,
+                active: Some(shown.active_player.0),
                 prompt: None,
                 label,
                 quiet: false,
                 verified: true,
                 taken_back: false,
                 ms: None,
-                life: life_of(state),
+                life: life_of(shown),
             },
-            Some(state),
+            Some(shown),
         );
     }
 
     fn applied(&mut self, act: &Act, state: &GameState, result: &ActionResult) {
-        // A card is named only where this viewer's board showed it under
-        // that name, before or after the action (as blind review does).
-        let after_view = self.projection(state);
-        let before_view = self.before_view.take();
-        let named = |id: ObjectId, name: &str| {
-            let shows = |view: &GameState| {
-                view.objects
-                    .get(&id)
-                    .is_some_and(|o| visible(o) && o.name == name)
-            };
-            shows(&after_view) || before_view.as_ref().is_some_and(shows)
-        };
-        let text: Vec<String> = result
-            .log_entries
-            .iter()
-            .filter(|e| timeline(e))
-            .map(|e| render_naming(e, &named))
-            .filter(|t| !t.is_empty())
-            .collect();
-        let quiet = text.is_empty();
-        let label = if quiet {
-            format!(
-                "P{} {}",
-                act.actor.0 + 1,
-                action_label(&act.entry["action"]).to_lowercase()
-            )
-        } else {
-            text.join(" · ")
-        };
-        self.shown_revision = Some(state.state_revision);
-        // The action that ends a game belongs to that game, not the next.
-        let game = game_on_board(state);
-        self.shown_game = Some(game);
-        let step = ReplayStep {
-            kind: StepKind::Act,
-            ordinal: Some(act.ordinal),
-            line: Some(act.line),
-            actor: Some(act.actor.0),
-            game,
-            turn: state.turn_number,
-            active: Some(state.active_player.0),
-            prompt: self.prompt.take(),
-            label,
-            quiet,
-            verified: true,
-            taken_back: false,
-            ms: act.entry["ms"].as_u64(),
-            life: life_of(state),
-        };
-        self.push(step, Some(state));
+        match self.shown(act, state, result) {
+            Shown::Hidden => {
+                // The board this viewer was shown stays, and the next action
+                // does not start from a new position.
+                self.shown_revision = Some(state.state_revision);
+                self.prompt = None;
+                self.before_view = None;
+            }
+            Shown::Held { base, lines } => self.push_act(act, state, &base, &lines),
+            Shown::Real { mut withheld } => {
+                withheld.extend(result.log_entries.iter().cloned());
+                self.push_act(act, state, state, &withheld);
+            }
+        }
     }
 
     fn unverified(&mut self, act: &Act, _reason: &'static str) {
+        self.reset_hold();
         self.shown_revision = None;
         let step = ReplayStep {
             kind: StepKind::Act,
@@ -369,7 +506,42 @@ impl Visitor for FrameVisitor {
     }
 
     fn takeback(&mut self, _marker: &Value) {
+        // The hold is settled against the restored position, which the next
+        // snapshot brings (`before`).
+        self.pending = None;
+        self.after_takeback = true;
         self.shown_revision = None;
+    }
+
+    /// The match's last step: who conceded it, on the board it ended on.
+    fn match_conceded(&mut self, actor: Option<PlayerId>, state: Option<&GameState>) {
+        self.reset_hold();
+        self.shown_revision = None;
+        let label = match actor {
+            Some(actor) => format!("P{} concedes the match", actor.0 + 1),
+            None => "The match is conceded".to_string(),
+        };
+        let game = state.map(game_on_board).or(self.shown_game).unwrap_or(1);
+        let step = ReplayStep {
+            kind: StepKind::Act,
+            ordinal: None,
+            line: None,
+            actor: actor.map(|a| a.0),
+            game,
+            turn: state
+                .map(|s| s.turn_number)
+                .or_else(|| self.steps.last().map(|s| s.turn))
+                .unwrap_or(0),
+            active: state.map(|s| s.active_player.0),
+            prompt: None,
+            label,
+            quiet: false,
+            verified: state.is_some(),
+            taken_back: false,
+            ms: None,
+            life: state.map(life_of).unwrap_or_default(),
+        };
+        self.push(step, state);
     }
 }
 

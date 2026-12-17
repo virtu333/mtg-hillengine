@@ -14677,6 +14677,218 @@ mod tests {
         assert!(sent.steps.windows(2).all(|w| w[0].game <= w[1].game));
     }
 
+    /// A recorded best-of-three under fixed stops (team games): seat 0 starts
+    /// casting Grizzly Bears, taps a Forest, has the tap taken back, taps the
+    /// other Forest and backs out, then casts it for
+    /// real; both seats pass so it resolves, and seat 1 concedes the match.
+    fn recorded_hidden_casts(db: &Arc<CardDatabase>) -> (String, usize) {
+        use crate::decision_log::DecisionLog;
+        use engine::types::match_config::MatchType;
+        let mut main_deck = Vec::new();
+        for (name, count) in [("Forest", 30), ("Grizzly Bears", 30)] {
+            main_deck.extend(std::iter::repeat_n(name.to_string(), count));
+        }
+        let data = crate::starter_decks::DeckData {
+            main_deck,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        mgr.fixed_stops = true;
+        let code = seat_room_in(&mut mgr, db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.state.match_config.match_type = MatchType::Bo3;
+        session.start_game(db).unwrap();
+        let tokens = session.player_tokens.clone();
+
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let forests = [(); 2].map(|_| scenario.add_real_card(P0, "Forest", Zone::Battlefield, db));
+        let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Hand, db);
+        scenario.add_real_card(P1, "Grizzly Bears", Zone::Hand, db);
+        let mut state = scenario.build().state().clone();
+        state.format_config.fixed_stops = true;
+        state.match_config.match_type = MatchType::Bo3;
+        session.state = state;
+
+        let mut acts = 0;
+        let mut act = |session: &mut GameSession, seat: usize, action: GameAction| {
+            session
+                .handle_action(&tokens[seat], action)
+                .expect("the action applies");
+            acts += 1;
+        };
+        let card_id = session.state.objects[&bears].card_id;
+        let cast = GameAction::CastSpell {
+            object_id: bears,
+            card_id,
+            targets: Vec::new(),
+            payment_mode: CastPaymentMode::Manual,
+        };
+        let tap = |session: &GameSession, forest: ObjectId| {
+            let selection =
+                engine::game::mana_sources::activatable_mana_source_selections(&session.state, P0)
+                    .into_iter()
+                    .find(|selection| selection.source.object_id == forest)
+                    .expect("the Forest offers its mana");
+            GameAction::TapLandForMana { selection }
+        };
+        act(&mut session, 0, cast.clone());
+        let first_tap = tap(&session, forests[0]);
+        act(&mut session, 0, first_tap);
+        // The tap is taken back: the position is still in the middle of the cast.
+        assert_eq!(
+            session.request_takeback(P0, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        assert_eq!(
+            session.respond_takeback(P1, true),
+            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
+        );
+        assert!(matches!(
+            session.state.waiting_for,
+            WaitingFor::ManaPayment { .. }
+        ));
+        let retap = tap(&session, forests[1]);
+        act(&mut session, 0, retap);
+        act(&mut session, 0, GameAction::CancelCast);
+        assert_eq!(session.state.objects[&bears].zone, Zone::Hand);
+        act(&mut session, 0, cast);
+        let second_tap = tap(&session, forests[0]);
+        act(&mut session, 0, second_tap);
+        act(&mut session, 0, GameAction::PassPriority);
+        assert_eq!(session.state.objects[&bears].zone, Zone::Stack);
+        act(&mut session, 0, GameAction::PassPriority);
+        act(&mut session, 1, GameAction::PassPriority);
+        assert_eq!(session.state.objects[&bears].zone, Zone::Battlefield);
+        session
+            .handle_match_concede(&tokens[1])
+            .expect("the match concession applies");
+
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-H",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        (std::fs::read_to_string(path).unwrap(), acts)
+    }
+
+    /// The replay viewer shows a seat what it was shown live (PR 171's hidden
+    /// casting): the other seat's cast it backed out of has no step, a cast
+    /// under way shows the board from before it, and the cast's lines come
+    /// with the step that put it on the stack. The caster's own view and the
+    /// both-hands view show every step. A match concession is the last step,
+    /// and only passes are folded away.
+    #[test]
+    fn replay_seat_views_hide_the_other_seats_cast_until_it_is_made() {
+        use crate::replay_view::{patch, replay_frames, ReplayHands, ReplayView, StepKind};
+        use serde_json::Value;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let (text, acts) = recorded_hidden_casts(&db);
+        assert_eq!(
+            text.lines().filter(|l| l.contains("\"t\":\"act\"")).count(),
+            acts
+        );
+        let replay = |seat: u8, hands| {
+            let view = ReplayView {
+                seat: PlayerId(seat),
+                hands,
+            };
+            let sent = replay_frames(&text, &db, view).unwrap();
+            let mut board = Value::Null;
+            let boards: Vec<Value> = sent
+                .frames
+                .iter()
+                .map(|f| {
+                    if let Some(ops) = f.as_array() {
+                        patch(&mut board, ops);
+                    }
+                    board.clone()
+                })
+                .collect();
+            (sent, boards)
+        };
+        let on_stack = |board: &Value| !board["stack"].as_array().unwrap().is_empty();
+        let tapped_forests = |board: &Value| {
+            board["objects"]
+                .as_object()
+                .unwrap()
+                .values()
+                .filter(|o| o["name"] == "Forest" && o["tapped"] == true)
+                .count()
+        };
+
+        for (seat, hands) in [
+            (0, ReplayHands::Seat),
+            (1, ReplayHands::Seat),
+            (0, ReplayHands::Both),
+        ] {
+            let (sent, boards) = replay(seat, hands);
+            let act_steps = sent
+                .steps
+                .iter()
+                .filter(|s| s.kind == StepKind::Act && s.ordinal.is_some())
+                .count();
+            assert!(sent.steps.iter().all(|s| s.verified), "clean log replays");
+            // Only passes are folded away.
+            for step in sent.steps.iter().filter(|s| s.quiet) {
+                assert!(step.label.ends_with(" pass"), "{}", step.label);
+            }
+            // The match concession is the last step, on the finished match.
+            let last = sent.steps.last().unwrap();
+            assert_eq!(last.label, "P2 concedes the match");
+            assert_eq!(last.actor, Some(1));
+            assert_eq!(boards.last().unwrap()["match_phase"], "Completed");
+
+            let cast_step = sent
+                .steps
+                .iter()
+                .position(|s| s.label.contains("casts Grizzly Bears"))
+                .expect("the cast is made");
+            assert!(on_stack(&boards[cast_step]));
+            if seat == 1 && hands == ReplayHands::Seat {
+                // Cast, tap, tap again after the takeback, back out, cast
+                // again and tap: none of it is shown, nor the takeback's
+                // position in the middle of the cast.
+                assert_eq!(act_steps, acts - 6);
+                for (step, board) in sent.steps.iter().zip(&boards).take(cast_step) {
+                    assert!(!step.label.contains("Grizzly Bears"), "{}", step.label);
+                    assert_eq!(tapped_forests(board), 0, "{}", step.label);
+                    assert!(!on_stack(board), "{}", step.label);
+                    assert_ne!(
+                        step.prompt.as_deref(),
+                        Some("ManaPayment"),
+                        "{}",
+                        step.label
+                    );
+                }
+                // The step that made the cast carries its lines.
+                assert!(
+                    sent.steps[cast_step].label.contains("Grizzly Bears"),
+                    "{}",
+                    sent.steps[cast_step].label
+                );
+                assert_eq!(sent.steps[cast_step].actor, Some(0));
+            } else {
+                assert_eq!(act_steps, acts);
+                // The backed-out cast and the mana are steps of their own.
+                assert!(sent.steps[..cast_step]
+                    .iter()
+                    .any(|s| s.label == "P1 cancel cast"));
+                assert!(sent.steps[..cast_step]
+                    .iter()
+                    .any(|s| !s.quiet && s.label == "P1 tap land for mana"));
+            }
+        }
+    }
+
     /// Information symmetry: rewrite the log's mid-game snapshot so seat 0's
     /// opponent holds a different unseen card and the bottom of their library
     /// is in another order. Every later position from seat 0 must give the

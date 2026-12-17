@@ -40,7 +40,7 @@ function teamDecksSource(): FeedSource[] {
   return TEAM_FORMATS.map((format) => ({
     id: teamDecksFeedId(format),
     name: format === TEAM_FORMAT ? "Team Decks" : `Team Decks · ${format}`,
-    description: "Decks registered in the team workspace",
+    description: "Decks registered in the team workshop",
     icon: "T",
     format: format.toLowerCase(),
     type: "bundled" as const,

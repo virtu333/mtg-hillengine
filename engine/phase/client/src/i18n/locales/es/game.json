@@ -2801,9 +2801,8 @@
     "declineDescription": "Rechaza el tributo. Dispara \"si no se pagó el tributo\"."
   },
   "triggerOrder": {
-    "eyebrow": "Orden de resolución",
     "title": "Ordena tus habilidades disparadas",
-    "subtitle": "Elige el orden en que estos disparos van a la pila. La parte superior de esta lista se resuelve la última (CR 405.3).",
+    "subtitle": "El de arriba se resuelve primero.",
     "confirmOrder": "Confirmar orden",
     "resolvesLast": "Se resuelve la última (fondo de la pila)",
     "resolvesFirst": "Se resuelve la primera (cima de la pila)",

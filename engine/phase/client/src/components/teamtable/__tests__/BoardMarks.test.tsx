@@ -77,7 +77,9 @@ describe("team table: copies, prepared spells and linked exile", () => {
   it("marks token copies, copies, a prepared creature and cards exiled with a permanent", () => {
     const tokenCopy = { ...land(1, "Llanowar Elves"), is_token: true, display_source: "Card" } as GameObject;
     const plainToken = { ...land(2, "Treasure"), is_token: true, display_source: "Token" } as GameObject;
-    const clone = land(3, "Sage of the Skies");
+    // Superior Spider-Man copying Uldaros Theorix keeps its own name; the copy
+    // shows Uldaros's printing (playtest review 2026-12-17: the note named Spider-Man).
+    const clone = { ...land(3, "Superior Spider-Man"), printed_ref: { oracle_id: "uldaros", face_name: "Uldaros Theorix" } } as GameObject;
     const cultivator = { ...land(4, "Carnivorous Cultivator"), prepared: true } as GameObject;
     const enroot = buildGameObject({ id: 5, name: "Enroot", zone: "Exile", prepared_copy_source: 4 }) as GameObject;
     const seamRip = land(6, "Seam Rip");
@@ -93,6 +95,7 @@ describe("team table: copies, prepared spells and linked exile", () => {
     expect(marks.get(1)?.tags).toEqual(["Token"]);
     expect(marks.get(2)).toBeUndefined();
     expect(marks.get(3)?.tags).toEqual(["Copy"]);
+    expect(marks.get(3)?.notes).toEqual(["A copy of Uldaros Theorix."]);
     expect(marks.get(4)?.tags).toEqual(["Prepared"]);
     expect(marks.get(4)?.notes[0]).toMatch(/Enroot/);
     expect(marks.get(6)?.tags).toEqual(["Exiled: 2 cards"]);

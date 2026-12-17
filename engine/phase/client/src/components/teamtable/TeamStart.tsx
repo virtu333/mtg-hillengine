@@ -262,7 +262,7 @@ export function TeamStart() {
           <p className="tt-start-error">{startError}</p>
           {workspace && (
             <div className="tt-start-foot">
-              <a className="tt-btn tt-quiet" href={workspace}>Back to the workspace</a>
+              <a className="tt-btn tt-quiet" href={workspace}>Back to the workshop</a>
             </div>
           )}
         </div>
@@ -408,7 +408,8 @@ function TeamStartFlow() {
     const formatConfig = { ...FORMAT_DEFAULTS[format], fixed_stops: true };
     const gameId = crypto.randomUUID();
     const deckId = opponent === "bot" ? teamBotDeckId(params.get("bot"), format, params.get("botVersion")) : null;
-    saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats: [{ difficulty, deckId }], formatConfig });
+    const aiSeats = [{ difficulty, deckId }];
+    saveActiveGame({ id: gameId, mode: "ai", difficulty, aiSeats, formatConfig });
     useGameStore.setState({ gameId });
     const assistParam = assist === "Practice" ? "" : `&assist=${assistQueryValue(assist)}`;
     // A goldfish has no list to show.
@@ -417,7 +418,8 @@ function TeamStartFlow() {
       `/game/${gameId}?mode=ai&difficulty=${encodeURIComponent(difficulty)}&format=${format}&players=2&match=${matchType.toLowerCase()}${assistParam}${listsParam}`,
       // The deck this page loaded goes with the game, as in a teammate game: the active deck
       // in storage is shared by every tab, and another Play link may change it while this game loads.
-      { replace: true, state: { formatConfig, launchDeck: captureLaunchDeck(deckName) } },
+      // The bot's seat goes with it too, for Play again: another tab's bot game replaces the saved one.
+      { replace: true, state: { formatConfig, launchDeck: captureLaunchDeck(deckName), aiSeats } },
     );
   }, [navigate, opponent, matchType, params, assist, format, decklists, deckName]);
 
