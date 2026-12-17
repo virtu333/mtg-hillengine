@@ -5132,3 +5132,77 @@ fn m21_kicked_burst_lightning_is_neither() {
     );
     assert_eq!(r, (false, false));
 }
+
+/// M46(g), paying by hand on the team table: the player taps one mana more
+/// than Deceit costs, Cavern among it, and presses Pay. The table has no way to
+/// pick which floating mana pays, so Pay itself must spend Cavern's mana (its
+/// rider makes the spell uncounterable) and leave a plain land's mana floating,
+/// whether Cavern was tapped first or last.
+/// CR 106.6 + CR 601.2h; Cavern rulings 2023-11-10.
+fn cavern_among_extra_mana_is_spent(cavern_first: bool) {
+    let CavernBoard {
+        mut runner,
+        cavern,
+        lands,
+        spell: deceit,
+        nml,
+        ..
+    } = cavern_board(
+        "Elemental",
+        &["Island", "Island", "Island", "Swamp", "Swamp", "Swamp"],
+        DECEIT,
+    );
+    let mut pay: Vec<_> = lands[..3]
+        .iter()
+        .map(|&l| (l, ManaType::Blue, None))
+        .chain(lands[3..].iter().map(|&l| (l, ManaType::Black, None)))
+        .collect();
+    let cavern_tap = (cavern, ManaType::Blue, Some(true));
+    if cavern_first {
+        pay.insert(0, cavern_tap);
+    } else {
+        pay.push(cavern_tap);
+    }
+    cast(
+        &mut runner,
+        deceit,
+        Cast {
+            alternative: Some(AlternativeCastDecision::Normal),
+            pay,
+            ..Default::default()
+        },
+    )
+    .expect("Deceit is cast for six with seven mana tapped");
+    assert_eq!(zone(&runner, deceit), Zone::Stack);
+    let floating: Vec<_> = runner.state().players[0]
+        .mana_pool
+        .units()
+        .map(|u| u.source_id)
+        .collect();
+    assert_eq!(floating.len(), 1, "one mana left over: {floating:?}");
+    assert_ne!(floating[0], cavern, "Cavern's mana paid for the spell");
+    no_more_lies_on(&mut runner, nml, deceit).expect("No More Lies may target it");
+    drive(
+        &mut runner,
+        Answers {
+            unless: vec![false],
+            ..Default::default()
+        },
+    );
+    assert_eq!(zone(&runner, nml), Zone::Graveyard);
+    assert_ne!(
+        zone(&runner, deceit),
+        Zone::Exile,
+        "Deceit can't be countered"
+    );
+}
+
+#[test]
+fn m46g_cavern_tapped_last_among_extra_mana_is_spent() {
+    cavern_among_extra_mana_is_spent(false);
+}
+
+#[test]
+fn m46g_cavern_tapped_first_among_extra_mana_is_spent() {
+    cavern_among_extra_mana_is_spent(true);
+}
