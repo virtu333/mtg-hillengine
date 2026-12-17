@@ -9,6 +9,7 @@ const STATUS_TEXT: Record<NoteStatus, string> = {
   "": "",
   saving: "Saving…",
   saved: "Saved to the workshop",
+  merged: "Changed somewhere else too. Both texts kept and saved.",
   failed: "Couldn't save. Trying again.",
   refused: "Couldn't save this note.",
   signin: "Sign in to the workshop to save.",

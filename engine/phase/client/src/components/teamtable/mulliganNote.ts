@@ -8,6 +8,10 @@ import { useEffect, useRef, useState } from "react";
  * still unsent, so an older save can't land after a newer one; "Saved" only once nothing is
  * unsent; a failed save goes again on a timer. The note takes no typing until the saved copy
  * is read, so a note can't replace one the player hasn't seen.
+ *
+ * Each note save names the saved note it was written from (`noteBase`). If the note was changed
+ * somewhere else meanwhile (another tab, the Hands tab), the workspace saves nothing and answers
+ * 409 with what it holds: both texts are kept in the box and saved together.
  */
 export interface TableHandRow {
   game: number;
@@ -21,13 +25,16 @@ export interface TableHandRow {
 }
 
 /** failed: tried again on a timer; refused: the workspace said no and won't change its mind; signin: signed out. */
-export type NoteStatus = "" | "saving" | "saved" | "failed" | "refused" | "signin";
+/** merged: saved, after the note was found changed somewhere else too and both texts were kept. */
+export type NoteStatus = "" | "saving" | "saved" | "merged" | "failed" | "refused" | "signin";
 export type ReadState = "loading" | "failed" | "signin" | "ok";
 
 const SAVE_DELAY_MS = 800;
 const RETRY_MS = [3000, 10000, 30000];
 const READ_TIMEOUT_MS = 8000;
 const SAVE_TIMEOUT_MS = 10000;
+/** Conflicts in a row before a note is given up as refused (another tab saving all the time). */
+const MAX_CONFLICTS = 3;
 
 type Field = "note" | "later" | "dismissed";
 const FIELDS: Field[] = ["note", "later", "dismissed"];
@@ -52,12 +59,21 @@ interface Outbox {
   failures: number;
   timer?: ReturnType<typeof setTimeout>;
   status: NoteStatus;
+  /** The saved note the unsent note was written from: undefined until the box first takes typing. */
+  noteBase?: string;
+  /** Notes in saves still out: a copy sent beside one of them may land after it. */
+  pendingNotes: string[];
+  /** Conflicts in a row, and whether the note now unsent holds both texts of one. */
+  conflicts: number;
+  merged: boolean;
 }
 
 interface Listener {
   status: (s: NoteStatus) => void;
   /** The row a save answered with, and when (on this page's clock) it was confirmed. */
   row: (r: TableHandRow, at: number) => void;
+  /** The note's text changed under the box: both texts of a conflict. */
+  note: (text: string) => void;
 }
 
 /** Orders this page's saves and reads: a read asked after a save was confirmed already has it. */
@@ -99,7 +115,7 @@ function outboxFor(key: string, game: number): Outbox {
   const id = idOf(key, game);
   let o = outboxes.get(id);
   if (!o) {
-    o = { key, game, fields: {}, inFlight: 0, failure: null, failures: 0, status: "" };
+    o = { key, game, fields: {}, inFlight: 0, failure: null, failures: 0, status: "", pendingNotes: [], conflicts: 0, merged: false };
     outboxes.set(id, o);
   }
   return o;
@@ -146,7 +162,20 @@ function unsentSave(o: Outbox): { body: Record<string, unknown>; versions: Parti
       body[f] = w.value;
     }
   }
+  // A save still out may land first; then the note it carries is the one this was written from.
+  if (body.note !== undefined) body.noteBase = [o.noteBase ?? "", ...o.pendingNotes];
   return Object.keys(versions).length ? { body, versions } : null;
+}
+
+/**
+ * Both texts of a note changed in two places since `base`: what each added after the base, or
+ * the saved note and then this page's one.
+ */
+function bothNotes(base: string, saved: string, mine: string): string {
+  if (saved === base || saved.trim() === mine.trim() || mine.includes(saved)) return mine;
+  if (mine === base || saved.includes(mine)) return saved;
+  if (base && saved.startsWith(base) && mine.startsWith(base)) return saved + mine.slice(base.length);
+  return `${saved}\n\n${mine}`;
 }
 
 /** Save what is unsent now, unless a save is in flight: its answer sends the rest. */
@@ -169,6 +198,11 @@ function put(body: Record<string, unknown>, keepalive: boolean): Promise<{ failu
     keepalive,
     signal: abort.signal,
   }).then(async (r) => {
+    if (r.status === 409) {
+      // The note was changed somewhere else: the answer holds what the workspace has.
+      const answer = (await r.json().catch(() => null)) as { hand?: TableHandRow | null } | null;
+      return { failure: 409, row: answer?.hand ?? null };
+    }
     if (!r.ok) return { failure: r.status, row: null };
     const row = (await r.json().catch(() => null)) as TableHandRow | null;
     return { failure: null, row };
@@ -198,12 +232,37 @@ const refuses = (status: number) => status >= 400 && status < 500 && status !== 
  */
 function send(o: Outbox, save: { body: Record<string, unknown>; versions: Partial<Record<Field, number>> }, keepalive: boolean, counts: boolean) {
   o.inFlight += 1;
+  const sentNote = typeof save.body.note === "string" ? save.body.note : undefined;
+  if (sentNote !== undefined) o.pendingNotes.push(sentNote);
   void put(save.body, keepalive).then(({ failure, row }) => {
     o.inFlight -= 1;
-    if (counts && failure === null) {
+    if (sentNote !== undefined) o.pendingNotes.splice(o.pendingNotes.indexOf(sentNote), 1);
+    if (counts && failure === 409 && o.conflicts < MAX_CONFLICTS && o.fields.note) {
+      // Changed somewhere else since this page read it: keep both texts, and save them over
+      // the note the workspace holds now.
+      o.conflicts += 1;
+      const w = o.fields.note;
+      const saved = row?.note ?? "";
+      const both = bothNotes(o.noteBase ?? "", saved, w.value as string);
+      o.noteBase = saved;
+      o.fields.note = { ...w, value: both, version: w.version + 1 };
+      // Only when the box now shows more than this page wrote.
+      if (both !== w.value) o.merged = true;
+      const at = ++clock;
+      const id = idOf(o.key, o.game);
+      if (row && typeof row === "object") learn(id, row, at);
+      for (const l of listeners.get(id) ?? []) {
+        if (row && typeof row === "object") l.row(row, at);
+        l.note(both);
+      }
+      o.failure = null;
+    } else if (counts && failure === null) {
       o.failures = 0;
       o.failure = null;
+      o.conflicts = 0;
       const at = ++clock;
+      // The workspace now holds this save's note: later typing is written from it.
+      if (sentNote !== undefined && row && typeof row === "object" && typeof row.note === "string") o.noteBase = row.note;
       for (const f of FIELDS) {
         const w = o.fields[f];
         const v = save.versions[f];
@@ -236,9 +295,10 @@ function send(o: Outbox, save: { body: Record<string, unknown>; versions: Partia
     } else if (failed !== null) {
       retryLater(o, failed);
     } else if (unsent(o)) {
-      flush(o, false); // written while this save was out
+      flush(o, false); // written while this save was out, or both texts of a conflict
     } else {
-      report(o, "saved");
+      report(o, o.merged ? "merged" : "saved");
+      o.merged = false;
     }
   });
 }
@@ -341,8 +401,11 @@ export function useMulliganNote(key: string, game: number) {
           }
           // This page's note while it is unsent or was confirmed after this read was asked
           // (the read can be older); else the saved one.
-          const w = outboxes.get(id)?.fields.note;
+          const o = outboxes.get(id);
+          const w = o?.fields.note;
           const mine = w && (w.version > w.saved || w.savedAt > askedAt) ? (w.value as string) : null;
+          // Shown as saved, with nothing of this page's out: typing from here is written from it.
+          if (mine === null && saved && o && o.inFlight === 0) o.noteBase = saved.note;
           setNote(mine ?? saved?.note ?? (typeof w?.value === "string" ? w.value : ""));
           read.current = true;
           setReadState("ok");
@@ -370,6 +433,7 @@ export function useMulliganNote(key: string, game: number) {
         rowAt.current = at;
         setRow(r);
       },
+      note: setNote,
     };
     let set = listeners.get(id);
     if (!set) listeners.set(id, (set = new Set()));
@@ -393,7 +457,10 @@ export function useMulliganNote(key: string, game: number) {
   const write = (next: string) => {
     if (!read.current) return;
     setNote(next);
-    change(outboxFor(key, game), "note", next, SAVE_DELAY_MS);
+    const o = outboxFor(key, game);
+    // The first typing on this page is written from the note the box opened with.
+    if (o.noteBase === undefined) o.noteBase = known.get(id)?.row?.note ?? "";
+    change(o, "note", next, SAVE_DELAY_MS);
   };
   const mark = (flags: { later?: boolean; dismissed?: boolean }) => {
     const o = outboxFor(key, game);
