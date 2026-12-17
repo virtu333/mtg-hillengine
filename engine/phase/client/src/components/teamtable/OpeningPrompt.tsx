@@ -48,7 +48,7 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
       const entry = waitingFor.data.pending.find((e) => e.player === me);
       // Mulligans are simultaneous: what the opponent did stays hidden until you've kept.
       const oppLine = "";
-      if (!entry) return <Waiting text={`Waiting for ${opponentName}`} />;
+      if (!entry) return <Waiting text={`Waiting for ${opponentName}`} notes />;
       if (entry.phase.type === "BottomCards") {
         const excluded = entry.phase.then.type === "UseSerumPowder" ? entry.phase.then.object_id : undefined;
         return <BottomCards count={entry.phase.count} excluded={excluded} oppLine={oppLine} />;
@@ -59,7 +59,7 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
     }
     case "OpeningHandBottomCards": {
       const entry = waitingFor.data.pending.find((e) => e.player === me);
-      if (!entry) return <Waiting text={`Waiting for ${opponentName}`} />;
+      if (!entry) return <Waiting text={`Waiting for ${opponentName}`} notes />;
       return <BottomCards count={entry.count} oppLine="" />;
     }
     default:
@@ -67,10 +67,18 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
   }
 }
 
-function Waiting({ text }: { text: string }) {
+/** `notes`: the wait comes in the middle of the mulligans, where the note box stays at hand. */
+function Waiting({ text, notes = false }: { text: string; notes?: boolean }) {
   return (
     <div className="tt-scrim" style={{ background: "rgba(8, 12, 10, 0.45)" }}>
-      <span className="tt-dig-title">{text}</span>
+      {notes ? (
+        <div className="tt-dig">
+          <span className="tt-dig-title">{text}</span>
+          <MulliganNoteField />
+        </div>
+      ) : (
+        <span className="tt-dig-title">{text}</span>
+      )}
     </div>
   );
 }
@@ -226,6 +234,7 @@ function BottomCards({ count, excluded, oppLine }: { count: number; excluded?: O
           Done
         </button>
         {oppLine && <span className="tt-dig-sub">{oppLine}</span>}
+        <MulliganNoteField />
       </div>
     </div>
   );

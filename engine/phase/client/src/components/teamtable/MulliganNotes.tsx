@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useGameStore } from "../../stores/gameStore.ts";
 import { NameCard } from "./read/NameCard.tsx";
-import { type NoteStatus, type ReadState, useMulliganNote } from "./mulliganNote.ts";
+import { type NoteStatus, openNote, type ReadState, useMulliganNote, useNoteOpened } from "./mulliganNote.ts";
 import { MAX_FILED_GAME, useOpeningKey } from "./openingHand.ts";
 
 const STATUS_TEXT: Record<NoteStatus, string> = {
@@ -23,23 +23,36 @@ const READ_TEXT: Record<ReadState, string> = {
 };
 
 /**
- * On the keep-or-mulligan prompt: a quiet way to write down why, while the decision is fresh.
- * The note goes with the hand to the deck's Hands tab in the workspace.
+ * On every mulligan screen (keep or mulligan, the cards to put on the bottom, the wait for the
+ * opponent): a quiet way to write down why, while the decision is fresh. One note per game,
+ * the same box on each screen; it goes with the hand to the deck's Hands tab in the workspace.
  */
 export function MulliganNoteField() {
   const key = useOpeningKey();
   const game = useGameStore((s) => s.gameState?.game_number ?? 1);
-  const [open, setOpen] = useState(false);
+  const id = `${key}#${game}`;
+  const opened = useNoteOpened(id);
+  // Focus goes to the box when the player opens it here, not when it reopens on the next screen.
+  const [clicked, setClicked] = useState<string | null>(null);
   if (!key || game > MAX_FILED_GAME) return null;
-  if (!open) {
+  if (!opened) {
     return (
-      <button type="button" className="tt-link" style={{ marginRight: 0 }} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="tt-link"
+        style={{ marginRight: 0 }}
+        onClick={() => {
+          openNote(id);
+          setClicked(id);
+        }}
+      >
         Add mulligan notes
       </button>
     );
   }
-  return <NoteBox matchKey={key} game={game} autoFocus />;
+  return <NoteBox matchKey={key} game={game} autoFocus={clicked === id} />;
 }
+
 
 function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game: number; autoFocus?: boolean }) {
   const { note, write, status, readOk, readState } = useMulliganNote(matchKey, game);
@@ -64,7 +77,7 @@ function NoteBox({ matchKey, game, autoFocus = false }: { matchKey: string; game
 }
 
 /**
- * After a game: the hand this player kept, with a prompt to add mulligan notes, or leave it for
+ * After a game: each seven this player threw back, the hand they kept, and a prompt to add mulligan notes, or leave it for
  * later (the hand is marked on the deck's Hands tab), or dismiss the prompt for this game.
  */
 export function MulliganNotes({ matchKey, game }: { matchKey: string; game: number }) {
@@ -81,14 +94,28 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
       : `Kept ${7 - row.bottom.length} after ${mulligans === 1 ? "a mulligan" : `${mulligans} mulligans`}`;
   const bottom = [...row.bottom];
   const showBox = writing || !!note || !!row.note;
+  const thrownBack = row.seen.slice(0, -1);
 
   return (
     <div className="tt-mull" role="group" aria-label="Opening hand">
       <div className="tt-mull-head">
         <span>Your opening hand{summary && ` · ${summary}`}</span>
       </div>
+      {thrownBack.map((seven, n) => (
+        <div key={`m${n}`} className="tt-mull-seven" aria-label={`Mulligan ${n + 1}`}>
+          <span className="tt-mull-step">Mulliganed</span>
+          <div className="tt-mull-cards">
+            {seven.map((name, i) => (
+              <div key={i} className="tt-mull-card" title={name}>
+                <NameCard name={name} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {kept && thrownBack.length > 0 && <span className="tt-mull-step">Kept</span>}
       {kept && (
-        <div className="tt-mull-cards">
+        <div className="tt-mull-cards" aria-label="Kept hand">
           {kept.map((name, i) => {
             const j = bottom.indexOf(name);
             const down = j >= 0;

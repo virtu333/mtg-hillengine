@@ -64,6 +64,35 @@ interface Listener {
 let clock = 0;
 const outboxes = new Map<string, Outbox>();
 const listeners = new Map<string, Set<Listener>>();
+/** Games ("key#game") whose note box the player opened: it stays open on every mulligan screen after. */
+const opened = new Set<string>();
+const openedListeners = new Set<() => void>();
+
+export function openNote(id: string) {
+  opened.add(id);
+  for (const l of openedListeners) l();
+}
+
+/** Whether the player opened this game's note box (`id` is "key#game"). */
+export function useNoteOpened(id: string): boolean {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const l = () => bump((n) => n + 1);
+    openedListeners.add(l);
+    return () => void openedListeners.delete(l);
+  }, []);
+  return opened.has(id);
+}
+/**
+ * The newest row this page has seen for each game (from a read or a save's answer), and when.
+ * The note box opens on each mulligan screen in turn: a box for a game this page already read
+ * takes typing at once instead of waiting on a new read.
+ */
+const known = new Map<string, { row: TableHandRow | null; at: number }>();
+function learn(id: string, row: TableHandRow | null, at: number) {
+  const k = known.get(id);
+  if (!k || k.at <= at) known.set(id, { row, at });
+}
 const idOf = (key: string, game: number) => `${key}#${game}`;
 
 function outboxFor(key: string, game: number): Outbox {
@@ -81,6 +110,8 @@ export function forgetMulliganNotes() {
   for (const o of outboxes.values()) clearTimeout(o.timer);
   outboxes.clear();
   listeners.clear();
+  known.clear();
+  opened.clear();
   clock = 0;
 }
 
@@ -181,7 +212,10 @@ function send(o: Outbox, save: { body: Record<string, unknown>; versions: Partia
           w.savedAt = at;
         }
       }
-      if (row && typeof row === "object") for (const l of listeners.get(idOf(o.key, o.game)) ?? []) l.row(row, at);
+      if (row && typeof row === "object") {
+        learn(idOf(o.key, o.game), row, at);
+        for (const l of listeners.get(idOf(o.key, o.game)) ?? []) l.row(row, at);
+      }
     } else if (counts && failure !== null) {
       if (refuses(failure)) {
         // Trying again won't help, and the refused text mustn't hold up later saves.
@@ -259,14 +293,14 @@ function openingStatus(o: Outbox | undefined): NoteStatus {
  */
 export function useMulliganNote(key: string, game: number) {
   const id = idOf(key, game);
-  const [row, setRow] = useState<TableHandRow | null>(null);
-  /** When the row shown came from a save's answer (on this page's clock); 0 if from a read. */
-  const rowAt = useRef(0);
-  const [readState, setReadState] = useState<ReadState>("loading");
-  const read = useRef(false);
+  const [row, setRow] = useState<TableHandRow | null>(() => known.get(id)?.row ?? null);
+  /** When (on this page's clock) the row shown was known; a read asked earlier can't replace it. */
+  const rowAt = useRef(known.get(id)?.at ?? 0);
+  const [readState, setReadState] = useState<ReadState>(() => (known.has(id) ? "ok" : "loading"));
+  const read = useRef(known.has(id));
   const [note, setNote] = useState(() => {
     const v = outboxes.get(id)?.fields.note?.value;
-    return typeof v === "string" ? v : "";
+    return typeof v === "string" ? v : (known.get(id)?.row?.note ?? "");
   });
   const [status, setStatus] = useState<NoteStatus>(() => openingStatus(outboxes.get(id)));
 
@@ -276,8 +310,11 @@ export function useMulliganNote(key: string, game: number) {
     let attempt = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let abort: AbortController | undefined;
-    read.current = false;
-    setReadState("loading");
+    // A game this page already read stays open to typing while it is read again.
+    if (!known.has(id)) {
+      read.current = false;
+      setReadState("loading");
+    }
     const load = () => {
       abort = new AbortController();
       const askedAt = ++clock;
@@ -296,8 +333,12 @@ export function useMulliganNote(key: string, game: number) {
           if (!Array.isArray(rows)) throw new Error("opening hands read: not a list");
           if (!live) return;
           const saved = (rows as TableHandRow[]).find((r) => r.game === game) ?? null;
+          learn(id, saved, askedAt);
           // A save answered after this read was asked holds a newer row (Later, Dismiss).
-          if (rowAt.current <= askedAt) setRow(saved);
+          if (rowAt.current <= askedAt) {
+            rowAt.current = askedAt;
+            setRow(saved);
+          }
           // This page's note while it is unsent or was confirmed after this read was asked
           // (the read can be older); else the saved one.
           const w = outboxes.get(id)?.fields.note;
@@ -308,7 +349,7 @@ export function useMulliganNote(key: string, game: number) {
         })
         .catch((err: unknown) => {
           if (!live) return;
-          setReadState(err instanceof SignedOut ? "signin" : "failed");
+          if (!read.current) setReadState(err instanceof SignedOut ? "signin" : "failed");
           retry = setTimeout(load, RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]);
           attempt += 1;
         })

@@ -583,9 +583,10 @@ describe("mulligan note saves", () => {
     expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
   });
 
-  // Fresh review 2026-12-16: the after-game box could show (from a save's answer) before its
-  // read landed, and dropped what was typed without a sign.
-  it("keeps the after-game box read-only until its read lands", async () => {
+  // Fresh review 2026-12-16: a reopened box must not drop typing or lose it to an older read.
+  // The box reopens on each mulligan screen: for a game this page already read, it takes
+  // typing at once, and a read asked before the newest save can't replace what was typed.
+  it("a reopened box takes typing at once and keeps it over an older read", async () => {
     server = { ...server, seen: [first.map(([, n]) => n)], note: "abc" };
     render(<MulliganNotes matchKey="ABCD-3" game={1} />);
     await settle();
@@ -594,12 +595,68 @@ describe("mulligan note saves", () => {
     held = [];
     render(<MulliganNotes matchKey="ABCD-3" game={1} />);
     await settle();
-    puts[0].answer();
-    await settle();
-    expect(box()).toHaveAttribute("readonly");
+    expect(box()).toHaveValue("abcd");
+    expect(box()).not.toHaveAttribute("readonly");
+    await type("abcdef");
     held.forEach((go) => go());
     await settle();
-    expect(box()).not.toHaveAttribute("readonly");
-    expect(box()).toHaveValue("abcd");
+    expect(box()).toHaveValue("abcdef");
+    // The first box sent a copy as it closed; once both are answered the newest text goes.
+    puts[0].answer();
+    puts[1].answer();
+    await settle();
+    expect(puts.map((p) => p.body.note)).toEqual(["abcd", "abcd", "abcdef"]);
+    puts[2].answer();
+    await settle();
+    expect(server.note).toBe("abcdef");
+  });
+
+  // Dave 2026-12-17: notes while mulliganing, on every screen of it, and every seven kept for later.
+  it("keeps the note box open and its text through every mulligan screen", async () => {
+    const props = { opponent: 1, opponentName: "Ana", hold: false };
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add mulligan notes" }));
+    await settle();
+    await type("Two lands, no plays.");
+    const screens: [string, () => void][] = [
+      ["the next seven", () => table(second, decide(1))],
+      ["the bottom cards", () => table(second, decide(1, "BottomCards"))],
+      ["the wait for the opponent", () => table(second.filter(([id]) => id !== 17), opponentStillDeciding)],
+    ];
+    for (const [, show] of screens) {
+      show();
+      rerender(<OpeningPrompt {...props} />);
+      await settle();
+      expect(box()).toHaveValue("Two lands, no plays.");
+      expect(box()).not.toHaveAttribute("readonly");
+    }
+    await type("Two lands, no plays. Six was fine.");
+    puts.forEach((p) => p.answer());
+    await settle();
+    puts.forEach((p) => p.answer());
+    await settle();
+    expect(server.note).toBe("Two lands, no plays. Six was fine.");
+    expect(screen.queryByRole("button", { name: "Add mulligan notes" })).toBeNull();
+  });
+
+  it("starts each game's openings with the box closed", async () => {
+    await open();
+    table(first, decide(0), 2);
+    render(<OpeningPrompt opponent={1} opponentName="Ana" hold={false} />);
+    await settle();
+    expect(screen.getAllByRole("button", { name: "Add mulligan notes" }).length).toBeGreaterThan(0);
+  });
+
+  it("shows each seven thrown back above the kept hand after the game", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n), second.map(([, n]) => n)], bottom: ["Negate"] };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    expect(screen.getByRole("group", { name: "Opening hand" })).toHaveTextContent("Kept 6 after a mulligan");
+    const thrown = screen.getByLabelText("Mulligan 1");
+    expect(thrown).toHaveTextContent("Mulliganed");
+    for (const [, n] of first) expect(thrown).toHaveTextContent(n);
+    expect(screen.getByLabelText("Kept hand")).toHaveTextContent("Swiftspear");
+    expect(screen.getByTitle("Negate (bottom)")).toBeInTheDocument();
   });
 });
