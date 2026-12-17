@@ -45,13 +45,19 @@ export function RevealReceipt({ viewer, top }: { viewer: PlayerId; top: number }
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
   const turn = useGameStore((s) => s.gameState?.turn_number);
-  const rewind = useGameStore((s) => s.rewindCount);
+  const session = useGameStore((s) => s.gameSessionGeneration);
   const [reveal, setReveal] = useState<Reveal | null>(null);
 
-  // A reveal belongs to the turn it happened in, and to the game as played:
-  // an undo or an approved takeback puts back a board where it never
-  // happened. Runs before the events effect so a reveal on the new turn still shows.
-  useEffect(() => setReveal(null), [turn, rewind]);
+  // A reveal belongs to the turn and game it happened in. Runs before the events effect so a reveal on the new turn still shows.
+  useEffect(() => setReveal(null), [turn, session]);
+
+  // A board where the revealed cards are back in the library (an undo or a
+  // takeback put back the search that found them) no longer holds the reveal.
+  // Checked on every board, not on the rewind notice: a takeback's restored
+  // board can land after the reveal's own late-committed batch.
+  useEffect(() => {
+    if (reveal && reveal.ids.every((id) => objects?.[id] == null || objects[id].zone === "Library")) setReveal(null);
+  }, [reveal, objects]);
 
   useEffect(() => {
     const next = latestReveal(events, useGameStore.getState().gameState?.objects);

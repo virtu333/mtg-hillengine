@@ -102,10 +102,11 @@ describe("team table: reveal receipt", () => {
     useGameStore.setState({ gameMode: "online", gameState: state, events: [reveal] });
     render(<RevealReceipt viewer={0} top={0} />);
     expect(screen.getByText(/reveal Forest/)).toBeInTheDocument();
-    // The restored position comes with no events of its own, then the rewind is counted.
-    act(() => useGameStore.setState({ events: [] }));
+    // A later board with the Forest still in hand keeps it.
+    act(() => useGameStore.setState({ events: [], gameState: { ...state, objects: { 31: { ...forest } } } }));
     expect(screen.getByText(/reveal Forest/)).toBeInTheDocument();
-    act(() => useGameStore.setState((s) => ({ rewindCount: s.rewindCount + 1 })));
+    // The restored board (no events of its own) has the Forest back in the library.
+    act(() => useGameStore.setState({ events: [], gameState: { ...state, objects: { 31: { ...forest, zone: "Library" } } } }));
     expect(screen.queryByText(/reveal Forest/)).toBeNull();
   });
 });
