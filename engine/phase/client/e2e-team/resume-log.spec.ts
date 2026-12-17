@@ -77,7 +77,10 @@ test.describe("the game log after leaving and coming back", () => {
       // Entries that arrive after the rejoin follow the earlier ones.
       await host.until("Ben back at the table", () => host.seen.includes("OpponentReconnected"));
       await hostCasts(t, pyretic);
-      expect(host.state!.stack, "Ana's second spell was cast").toHaveLength(2);
+      // hostCasts returns on the next revision, which need not be the cast's:
+      // Ben's returning table can send a preference (its stops) that moves the
+      // revision too. Wait for the cast itself; a lost cast still fails here.
+      await host.until("Ana's second spell was cast", () => host.state?.stack.length === 2);
       await expect(guest.page.getByLabel("Stack"), "Ben's table got the spell").toContainText("Pyretic Ritual");
       await expect.poll(() => gameLog(guest.page)).toContain("Pyretic Ritual");
       const log = await gameLog(guest.page);
