@@ -152,8 +152,11 @@ describe("bot game decision logs", () => {
   });
 
   it("records a new game while an earlier log's send hangs", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    const hung = vi.fn(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal("fetch", hung);
     await finishedGame(nextGame());
+    // The send is under way (and stays so: it never reaches a later test's fetch).
+    await vi.waitFor(() => expect(hung).toHaveBeenCalledTimes(1));
     const next = nextGame();
     const engine = fakeEngine();
     await flushBotGameLog(engine, next, SAM);
