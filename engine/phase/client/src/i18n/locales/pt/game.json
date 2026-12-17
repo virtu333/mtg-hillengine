@@ -2802,6 +2802,7 @@
   },
   "triggerOrder": {
     "title": "Ordene Suas Habilidades Disparadas",
+    "subtitle": "O de cima resolve primeiro.",
     "confirmOrder": "Confirmar Ordem",
     "resolvesLast": "Resolve por último (fundo da pilha)",
     "resolvesFirst": "Resolve primeiro (topo da pilha)",

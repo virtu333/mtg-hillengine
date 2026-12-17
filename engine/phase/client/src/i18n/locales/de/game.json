@@ -2802,6 +2802,7 @@
   },
   "triggerOrder": {
     "title": "Ordne deine ausgelösten Fähigkeiten",
+    "subtitle": "Der oberste wird zuerst aufgelöst.",
     "confirmOrder": "Reihenfolge bestätigen",
     "resolvesLast": "Löst sich zuletzt auf (unten im Stapel)",
     "resolvesFirst": "Löst sich zuerst auf (oben im Stapel)",

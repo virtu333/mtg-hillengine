@@ -2802,6 +2802,7 @@
   },
   "triggerOrder": {
     "title": "Ustal kolejność swoich zdolności wyzwalanych",
+    "subtitle": "Górny jest rozpatrywany jako pierwszy.",
     "confirmOrder": "Potwierdź kolejność",
     "resolvesLast": "Rozpatrywany jako ostatni (spód stosu)",
     "resolvesFirst": "Rozpatrywany jako pierwszy (wierzch stosu)",

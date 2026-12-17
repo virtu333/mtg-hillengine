@@ -2802,6 +2802,7 @@
   },
   "triggerOrder": {
     "title": "Ordonnez vos capacités déclenchées",
+    "subtitle": "Celui du haut se résout en premier.",
     "confirmOrder": "Confirmer l'ordre",
     "resolvesLast": "Se résout en dernier (bas de la pile)",
     "resolvesFirst": "Se résout en premier (haut de la pile)",

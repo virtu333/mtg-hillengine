@@ -2802,6 +2802,7 @@
   },
   "triggerOrder": {
     "title": "Ordena tus habilidades disparadas",
+    "subtitle": "El de arriba se resuelve primero.",
     "confirmOrder": "Confirmar orden",
     "resolvesLast": "Se resuelve la última (fondo de la pila)",
     "resolvesFirst": "Se resuelve la primera (cima de la pila)",

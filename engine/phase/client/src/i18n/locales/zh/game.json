@@ -2967,6 +2967,7 @@
     "resolvesFirst": "最先结算（堆叠顶部）",
     "resolvesLast": "最后结算（堆叠底部）",
     "title": "排列你的触发式异能",
+    "subtitle": "最上方的一项最先结算。",
     "triggerFallback": "触发式异能 {{number}}"
   },
   "unhandledWaitingFor": {

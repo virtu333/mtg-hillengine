@@ -2802,6 +2802,7 @@
   },
   "triggerOrder": {
     "title": "Ordina le tue abilità innescate",
+    "subtitle": "Quello in cima si risolve per primo.",
     "confirmOrder": "Conferma ordine",
     "resolvesLast": "Si risolve per ultima (fondo della pila)",
     "resolvesFirst": "Si risolve per prima (cima della pila)",

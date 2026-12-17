@@ -2843,6 +2843,7 @@
   },
   "triggerOrder": {
     "title": "誘発型能力を並べ替え",
+    "subtitle": "一番上が最初に解決されます。",
     "confirmOrder": "順序を確認",
     "resolvesLast": "最後に解決（スタックの下）",
     "resolvesFirst": "最初に解決（スタックの上）",
