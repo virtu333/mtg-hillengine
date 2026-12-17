@@ -121,10 +121,14 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // Logs are replayed on the Phase server, so they are Phase logs; another engine's match can
   // share the record id.
   const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
+  /** The player who sent a game against the bot (it has no Match; its log row names them). */
+  const botLogOwner = (recordId: string) =>
+    store.all<{ recordId: string; engine?: string; player?: string; bot?: string }>('decisionLogs')
+      .find((l) => (l.engine ?? 'phase-rs') === 'phase-rs' && l.recordId === recordId && l.bot)?.player;
   /** The one test of who played a recorded game, for the queue and for counting blind answers. */
   const playedIn = (recordId: string, name: string) => {
     const m = matchOf(recordId);
-    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer);
+    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer) || samePlayer(name, botLogOwner(recordId));
   };
 
   /** Card data for every name the person may see, for images. */
@@ -236,10 +240,12 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // ---------- picking a decision (curator) ----------
   /** Recorded matches that have a decision log. */
   app.get('/api/review/logs', (c) => {
-    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
+    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string; player?: string; bot?: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
     const out = logs.map((l) => {
       const m = matchOf(l.recordId);
-      return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players: [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'], games: m?.games.length ?? 0 };
+      // A game against the bot has no match: its log names the player.
+      const players = l.bot ? [l.player ?? 'Seat 1', 'Bot'] : [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'];
+      return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players, games: m?.games.length ?? 0 };
     });
     return c.json(out.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)));
   });
