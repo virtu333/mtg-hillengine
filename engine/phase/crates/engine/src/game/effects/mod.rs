@@ -35615,7 +35615,15 @@ fn resolve_chain_body(
                     }
                     progress =
                         resolve_ability_chain_step(state, &else_resolved, events, depth + 1)?;
-                } else if let Some(next) = sub.sub_ability.as_deref().filter(|_| sub.forward_result) {
+                } else if let Some(next) = next_independent_instruction(sub.sub_ability.as_deref())
+                    .filter(|next| {
+                        // The gate's own resolution steps went with it. A
+                        // conditional first instruction (a "When you do"
+                        // rider, an Omnath-style branch) keeps the sibling
+                        // walk below, which owns those rules.
+                        sub.forward_result && next.condition.is_none()
+                    })
+                {
                     // CR 608.2c + CR 609.3: the gated instruction forwards the
                     // object it moves or chooses to the instructions after it
                     // (Deadly Cover-Up: "If evidence was collected, exile a card
@@ -35626,8 +35634,8 @@ fn resolve_chain_body(
                     // the referent of the instruction before the gate (the
                     // creatures Destroy all creatures destroyed) never stands in
                     // for it. The shared missing-forward-result authority prunes
-                    // exactly those instructions and resumes at the first
-                    // independent one.
+                    // exactly those instructions, starting at the first
+                    // instruction printed after the gate.
                     progress = resolve_sub_with_missing_forward_result(
                         state,
                         ability,
