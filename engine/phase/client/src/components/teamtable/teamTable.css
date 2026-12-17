@@ -1105,7 +1105,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-set-board:focus-visible .tt-set-board-sw { outline: 2px solid var(--tt-text); }
 /* Mulligan notes: the sevens thrown back, above the kept hand (after a game) */
 .tt-mull-seven { display: flex; flex-direction: column; gap: 6px; }
-.tt-mull-seven .tt-mull-card { width: 44px; height: 61px; }
+.tt-mull-seven .tt-mull-card { flex-basis: 44px; }
 .tt-mull-step { font-size: 12px; color: var(--tt-text-3, var(--tt-text-2)); }
 /* The mulligan screens share one backdrop with the note box under the prompt */
 .tt-opening { flex-direction: column; gap: 22px; }
