@@ -112,10 +112,12 @@ export function ReplayBoard({ near, names, bothHands, acting }: ReplayBoardProps
         <Piles playerId={far} whose={`${nameOf(far)}'s`} top={92} onView={onView} />
         <BattlefieldSide playerId={far} near={false} stageWidth={stage.width} sideInset={SIDE} />
 
-        <div style={{ position: "absolute", top: 350, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
+        <div className="tt-turnline" style={{ top: 318 }}>
           <span className="tt-turn" data-turn={active === near ? "mine" : "theirs"}>
             {nameOf(active)}'s turn {gameState.turn_number}
           </span>
+        </div>
+        <div style={{ position: "absolute", top: 348, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", alignItems: "center" }}>
           <div className="tt-strip" data-turn={active === near ? "mine" : "theirs"}>
             {STRIP.map((s, i) => (
               <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`}>

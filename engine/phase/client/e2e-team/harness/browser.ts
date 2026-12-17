@@ -1,3 +1,5 @@
+import { gunzipSync } from "node:zlib";
+
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 import type { DeckList } from "./seat";
@@ -19,6 +21,8 @@ export interface BrowserSeat {
   page: Page;
   name: string;
   deckName: string;
+  /** The `type` of every frame the page sent on a WebSocket, in order. */
+  sent: string[];
 }
 
 export async function openBrowserSeat(
@@ -53,7 +57,21 @@ export async function openBrowserSeat(
   }, { deckName, saved, name: opts.name });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
-  return { context, page, name: opts.name, deckName };
+  const sent: string[] = [];
+  page.on("websocket", (ws) => ws.on("framesent", ({ payload }) => {
+    try {
+      // Text frames are JSON; binary ones are the wire envelope: a format
+      // byte (0 raw, else gzip) and the JSON.
+      const json = typeof payload === "string"
+        ? payload
+        : (payload[0] === 0 ? payload.subarray(1) : gunzipSync(payload.subarray(1))).toString("utf8");
+      const type = (JSON.parse(json) as { type?: unknown }).type;
+      if (typeof type === "string") sent.push(type);
+    } catch {
+      // Not a frame of the game protocol.
+    }
+  }));
+  return { context, page, name: opts.name, deckName, sent };
 }
 
 /** Join a game by its code from the team start page, as a workspace invite link does. */

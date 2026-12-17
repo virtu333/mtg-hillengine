@@ -1,7 +1,7 @@
 import { test, type BrowserContext, type Page } from "@playwright/test";
 
 import { openBrowserSeat } from "./harness/browser";
-import { browserPassesUntil, closeTable, expect, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, closeTable, create, expect, hostCasts, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { buildDataDir, startServer, type RunningServer } from "./harness/server";
 
@@ -11,7 +11,8 @@ import { buildDataDir, startServer, type RunningServer } from "./harness/server"
  * on your turn and a blue one on theirs, on the step strip and on the active
  * player's plate; Take back sits beside the main button where table help
  * allows it, as an undo in a game on this device and a request to the
- * opponent in a teammate game.
+ * opponent in a teammate game. While the game waits on the opponent, a held
+ * Space or a held press on the main button sets up a held pass.
  */
 
 const deck = { main: copies([60, "Mountain"]) };
@@ -48,15 +49,11 @@ function plate(page: Page, name: string) {
   return page.locator(".tt-plate").filter({ has: page.locator(".tt-name", { hasText: name }) });
 }
 
-/** What the table says about the turn: the label, its colour, the lit step's colour. */
-async function turnShown(page: Page): Promise<{ label: string; side: string | null; strip: string | null; litStep: string }> {
-  const label = page.locator(".tt-turn").first();
-  return {
-    label: (await label.textContent()) ?? "",
-    side: await label.getAttribute("data-turn"),
-    strip: await page.locator(".tt-strip").first().getAttribute("data-turn"),
-    litStep: await page.locator(".tt-strip .tt-stp.cur").first().evaluate((el) => getComputedStyle(el).backgroundColor),
-  };
+/** The table shows `side`'s turn: the label's dot, the strip, and the lit step's colour (retried: it fades in). */
+async function expectTurnShown(page: Page, side: "mine" | "theirs"): Promise<void> {
+  await expect(page.locator(".tt-turn").first()).toHaveAttribute("data-turn", side);
+  await expect(page.locator(".tt-strip").first()).toHaveAttribute("data-turn", side);
+  await expect(page.locator(".tt-strip .tt-stp.cur").first()).toHaveCSS("background-color", side === "mine" ? GOLD : THEIR_BLUE);
 }
 
 const GOLD = "rgb(242, 193, 78)";
@@ -71,16 +68,14 @@ test.describe("whose turn", () => {
       const page = guest.page;
       // Ana is on the play: her turn 1.
       await expect(page.locator(".tt-turn").first()).toHaveText("Ana's turn 1");
-      let shown = await turnShown(page);
-      expect(shown).toMatchObject({ side: "theirs", strip: "theirs", litStep: THEIR_BLUE });
+      await expectTurnShown(page, "theirs");
       await expect(plate(page, "Ana").locator(".tt-turn-dot")).toHaveCount(1);
       await expect(plate(page, "Ben").locator(".tt-turn-dot")).toHaveCount(0);
 
       // Ben passes through Ana's turn until his own begins.
       await browserPassesUntil(t, "Ben's turn", () => host.state?.active_player === t.me);
       await expect(page.locator(".tt-turn").first()).toHaveText("Your turn 2");
-      shown = await turnShown(page);
-      expect(shown).toMatchObject({ side: "mine", strip: "mine", litStep: GOLD });
+      await expectTurnShown(page, "mine");
       await expect(plate(page, "Ben").locator(".tt-turn-dot")).toHaveCount(1);
       await expect(plate(page, "Ana").locator(".tt-turn-dot")).toHaveCount(0);
     } finally {
@@ -100,12 +95,23 @@ test.describe("taking back a play in a teammate game", () => {
       await host.until("Ben's priority", () => host.waitingSeat() === t.me);
       const takeBack = page.getByRole("button", { name: /Ask for a takeback/ });
       await expect(takeBack).toBeVisible();
+      // It sits clear of the hand (review: a pill beside the main button covered the rightmost cards).
+      const box = (await takeBack.boundingBox())!;
+      for (const card of await page.locator(".tt-hand .tt-card").all()) {
+        const c = (await card.boundingBox())!;
+        const overlaps = box.x < c.x + c.width && c.x < box.x + box.width && box.y < c.y + c.height && c.y < box.y + box.height;
+        expect(overlaps, "Take back overlaps a hand card").toBe(false);
+      }
       await page.waitForTimeout(SETTLE);
       // Ben passes in his main phase: the game moves on.
       await page.locator("[data-main-button]").click();
       await host.until("the game to move on", () => host.waitingSeat() !== t.me || host.state?.phase !== "PreCombatMain");
       await takeBack.click();
       await host.until("a takeback request", () => host.seen.includes("TakebackRequested"));
+      // The button let go of focus: Space while waiting does not ask again.
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(500);
+      expect(guest.sent.filter((type) => type === "RequestTakeback")).toHaveLength(1);
       host.send({ type: "RespondTakeback", data: { approve: true } });
       await host.until("Ben's main phase again", () => host.state?.phase === "PreCombatMain" && host.waitingSeat() === t.me);
       await expect(page.locator("[data-main-button]")).toBeEnabled();
@@ -125,7 +131,9 @@ test.describe("taking back a play in a teammate game", () => {
       await expect(page.locator("[data-takeback]")).toHaveCount(0);
       await page.keyboard.press("z");
       await page.waitForTimeout(1_000);
-      expect(host.seen).not.toContain("TakebackRequested");
+      // Checked on what the browser sent: the server would refuse a request in silence.
+      expect(guest.sent).not.toContain("RequestTakeback");
+      expect(guest.sent.length, "frames the browser sent were seen").toBeGreaterThan(0);
       // The turn still shows.
       await expect(page.locator(".tt-turn").first()).toHaveText(/^Your turn/);
     } finally {
@@ -167,23 +175,31 @@ test.describe("taking back a play in a game on this device", () => {
       // Nothing played yet: nothing to take back.
       await expect(takeBack).toHaveCount(0);
 
-      // Two passes, each one play the game can rewind.
-      const start = await position(page);
-      await page.waitForTimeout(SETTLE);
+      // Two passes, each one play the game can rewind. Each position is read
+      // once the game is back with Ben (his main button live again), not on
+      // the way there.
+      const settled = async (): Promise<string> => {
+        await expect(main).toBeEnabled({ timeout: 30_000 });
+        await page.waitForTimeout(SETTLE);
+        return position(page);
+      };
+      const start = await settled();
       await main.click();
       await expect.poll(() => position(page)).not.toBe(start);
-      const afterOne = await position(page);
+      const afterOne = await settled();
       await expect(takeBack).toBeVisible();
-      await expect(main).toBeEnabled();
-      await page.waitForTimeout(SETTLE);
       await main.click();
       await expect.poll(() => position(page)).not.toBe(afterOne);
+      const afterTwo = await settled();
+      expect(afterTwo).not.toBe(afterOne);
 
-      // A double-click takes back one play, not two.
+      // A double-click takes back one play, not two, and its second click
+      // picks nothing up from the hand.
       await takeBack.dblclick();
       await expect.poll(() => position(page)).toBe(afterOne);
       await page.waitForTimeout(1_000);
       expect(await position(page)).toBe(afterOne);
+      await expect(page.locator(".tt-hand .tt-sel")).toHaveCount(0);
 
       // Z takes back the other; then there is nothing left to take back.
       await page.keyboard.press("z");
@@ -191,6 +207,70 @@ test.describe("taking back a play in a game on this device", () => {
       await expect(takeBack).toHaveCount(0);
     } finally {
       await seat.context.close();
+    }
+  });
+});
+
+test.describe("setting up a held pass while waiting on the opponent", () => {
+  /** Ana's first main phase, Ana holding priority: Ben's button says he waits. */
+  async function waitingOnAna(t: Table): Promise<void> {
+    await setPhase(t, "PreCombatMain", t.host.player);
+    await t.host.until("Ana's priority", () => t.host.mine());
+    await expect(t.guest.page.getByRole("button", { name: "Waiting for Ana" })).toBeVisible();
+    await t.guest.page.waitForTimeout(SETTLE);
+  }
+
+  test("a held Space while waiting passes Ben's next window by itself; a tap does nothing", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await waitingOnAna(t);
+      const pill = page.getByRole("button", { name: /Passing until Ana acts/ });
+      // A tap while waiting sets nothing up and sends nothing.
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(500);
+      await expect(pill).toHaveCount(0);
+      // Held: the run is set up while Ana still has priority.
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(800);
+      await page.keyboard.up(" ");
+      await expect(pill).toBeVisible();
+      expect(host.mine()).toBe(true);
+      // Ana passes: Ben's window comes and is passed without a click, so the game leaves main 1.
+      await host.play({ type: "PassPriority" });
+      await host.until("the game to leave main 1", () => host.state?.phase !== "PreCombatMain", 10_000);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("a held press on the waiting button sets one up, and it stops when Ana casts a spell", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await create(t, "Mountain", host.player, "Battlefield", 1);
+      const [ritual] = await create(t, "Desperate Ritual", host.player, "Hand");
+      await waitingOnAna(t);
+      const waiting = page.getByRole("button", { name: "Waiting for Ana" });
+      const box = (await waiting.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(800);
+      await page.mouse.up();
+      const pill = page.getByRole("button", { name: /Passing until Ana acts/ });
+      await expect(pill).toBeVisible();
+      // Ana acts: Ben is asked about her spell, not passed over it.
+      await hostCasts(t, ritual);
+      await host.play({ type: "PassPriority" });
+      await host.until("Ben's priority over the ritual", () => host.waitingSeat() === t.me && host.state!.stack.length === 1);
+      await page.waitForTimeout(1_500);
+      expect(host.waitingSeat()).toBe(t.me);
+      expect(host.state!.stack).toHaveLength(1);
+      await expect(pill).toHaveCount(0);
+    } finally {
+      await closeTable(t);
     }
   });
 });

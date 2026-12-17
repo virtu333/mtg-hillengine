@@ -1,9 +1,12 @@
 import { create } from "zustand";
 
-import { getCanActForWaitingState } from "../../hooks/usePlayerId.ts";
+import type { WaitingFor } from "../../adapter/types.ts";
+import { getCanActForWaitingState, getPlayerId } from "../../hooks/usePlayerId.ts";
+import { isSpectatorModeNow } from "../../hooks/useSpectatorMode.ts";
 import { passRunKindFor, usePassRun } from "../../game/passRun.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { isPassWithheld } from "../../viewmodel/passAdmission.ts";
+import { waitingActors } from "../../viewmodel/stateDisplay.ts";
 import { priorityWindowKey, useTableStore } from "./tableStore.ts";
 
 /**
@@ -39,6 +42,37 @@ export function mayPassNow(): boolean {
     && useTableStore.getState().liftedId == null;
 }
 
+/**
+ * Prompts outside the turns of a game: who plays first, the opening hand,
+ * sideboarding between games, the end. Nothing is passed, or taken back, there.
+ */
+export function isOutsidePlay(waitingFor: WaitingFor | null | undefined): boolean {
+  switch (waitingFor?.type) {
+    case undefined:
+    case "GameOver":
+    case "ChooseStartingPlayer":
+    case "MulliganDecision":
+    case "OpeningHandBottomCards":
+    case "BetweenGamesSideboard":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether this client may set up a held pass now without passing anything:
+ * the game is waiting on the opponent (Dave, 2026-12-16). The run starts now
+ * and the game loop passes the windows it covers as they come.
+ */
+export function mayArmNow(): boolean {
+  const store = useGameStore.getState();
+  const wf = store.waitingFor;
+  if (!store.gameState || isOutsidePlay(wf) || isSpectatorModeNow() || getCanActForWaitingState()) return false;
+  const actors = waitingActors(wf ?? null);
+  return actors.length > 0 && !actors.includes(getPlayerId());
+}
+
 /** What the main button draws while a press is held: its fill. */
 export const usePassPress = create<{ since: number | null }>(() => ({ since: null }));
 
@@ -62,11 +96,12 @@ function clear(): void {
 
 /**
  * Starts a press on the window on screen. Does nothing unless this client may
- * pass it. A new press replaces any other, from either source.
+ * pass it, or set up a held pass while it waits on the opponent (then only a
+ * full hold does anything). A new press replaces any other, from either source.
  */
 export function beginPassPress(shift: boolean, source: PressSource): void {
   clear();
-  if (!mayPassNow()) return;
+  if (!mayPassNow() && !mayArmNow()) return;
   const start = useGameStore.getState();
   const current: Press = {
     source,
@@ -77,7 +112,7 @@ export function beginPassPress(shift: boolean, source: PressSource): void {
       const store = useGameStore.getState();
       const same = passWindowKey(store) === current.window;
       clear();
-      if (!same || !mayPassNow() || !store.gameState) return;
+      if (!same || !(mayPassNow() || mayArmNow()) || !store.gameState) return;
       // The game loop passes this window, and every one after it the run covers.
       // The press is over: its release passes nothing more.
       usePassRun.getState().start(current.shift ? "always" : passRunKindFor(store.gameState), store.gameState);

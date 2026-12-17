@@ -86,7 +86,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
       </button>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <span className="tt-name">
-          {turn && <i className="tt-turn-dot" data-turn={near ? "mine" : "theirs"} title={near ? "Your turn" : `${name}'s turn`} />}
+          {turn && <i className="tt-turn-dot" data-turn={near ? "mine" : "theirs"} title={`${name}'s turn`} />}
           {name}
         </span>
         <span className="tt-sub">

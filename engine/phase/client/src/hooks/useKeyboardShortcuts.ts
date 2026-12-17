@@ -27,6 +27,7 @@ import {
   cancelPassPress,
   endPassPress,
   isPassPressPending,
+  mayArmNow,
 } from "../components/teamtable/passPress.ts";
 import { priorityWindowKey, useTableStore } from "../components/teamtable/tableStore.ts";
 import { pressTakeback } from "../components/teamtable/takeback.ts";
@@ -373,6 +374,12 @@ export function useKeyboardShortcuts({
             if (e.ctrlKey || e.metaKey || e.altKey) break;
             const settling = performance.now() - windowOpenedAt < PROMPT_SETTLE_MS;
             if (!settling) beginPassPress(e.shiftKey, "key");
+          } else if (teamTable && mayArmNow()) {
+            // mtg-hillengine fork: waiting on the opponent, a held Space sets
+            // up a held pass for the windows still to come; a tap does nothing.
+            e.preventDefault();
+            if (e.ctrlKey || e.metaKey || e.altKey) break;
+            beginPassPress(e.shiftKey, "key");
           } else if (waitingFor?.type === "Priority" && getCanActForWaitingState()) {
             // Space stays claimed so it cannot activate a focused button instead.
             e.preventDefault();

@@ -428,7 +428,8 @@
 
 /* ── Step strip ───────────────────────────────────────── */
 .tt-strip { display: flex; gap: 2px; white-space: nowrap; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 99px; padding: 3px; }
-.tt-stp { position: relative; font-size: 12px; padding: 5px 10px; color: #8fa398; border-radius: 99px; }
+button.tt-strip:hover { border-color: var(--tt-line-2); }
+.tt-stp { position: relative; font-size: 13px; padding: 6px 11px; color: #8fa398; border-radius: 99px; }
 .tt-stp.cur { background: var(--tt-text); color: #17181c; font-weight: 600; }
 .tt-dot { position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--tt-gold); }
 /* Stop arrows: gold above a step for your turn, blue below it for the opponent's. */
@@ -442,8 +443,10 @@
 
 /* Whose turn: the label with a dot, the lit step and the active player's name
    dot in gold on your turn, blue on theirs. */
-.tt-turn { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--tt-text); white-space: nowrap; }
-.tt-turn::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tt-gold); }
+.tt-turnline { position: absolute; left: 24px; width: 240px; display: flex; flex-direction: column; gap: 2px; }
+.tt-turn { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--tt-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-storm { font-size: 12px; color: var(--tt-muted); padding-left: 18px; }
+.tt-turn::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tt-gold); }
 .tt-turn[data-turn="theirs"]::before { background: var(--tt-their); }
 .tt-strip[data-turn="mine"] .tt-stp.cur { background: var(--tt-gold); }
 .tt-strip[data-turn="theirs"] .tt-stp.cur { background: var(--tt-their); }

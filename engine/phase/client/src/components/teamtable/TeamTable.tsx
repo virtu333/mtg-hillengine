@@ -37,7 +37,7 @@ import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
-import { StepStrip, StopsEditor, TurnBanner } from "./StepStrip.tsx";
+import { StepStrip, StopsEditor, TurnBanner, TurnLine } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { takebackLabel } from "./takeback.ts";
 import { StuckPrompt } from "./StuckPrompt.tsx";
@@ -286,7 +286,8 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
 
         <EventLine viewer={me} top={360} />
         <RevealReceipt viewer={me} top={404} />
-        <StepStrip turnLabel={turnLabel} myTurn={myTurn} opponentName={oppName} top={350} left={SIDE} right={SIDE} />
+        <TurnLine label={turnLabel} myTurn={myTurn} top={318} />
+        <StepStrip myTurn={myTurn} opponentName={oppName} top={348} left={SIDE} right={SIDE} />
         <TurnBanner turn={gameState.turn_number} label={turnLabel} top={286} />
 
         <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />

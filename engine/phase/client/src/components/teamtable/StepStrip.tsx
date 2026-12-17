@@ -81,8 +81,7 @@ export function useWalkingIndex(target: number, turn: number, level: MotionLevel
 }
 
 interface StepStripProps {
-  turnLabel: string;
-  /** Whose turn it is: the label's dot and the lit step are gold on yours, blue on theirs. */
+  /** Whose turn it is: the lit step is gold on yours, blue on theirs. */
   myTurn: boolean;
   opponentName: string;
   top: number;
@@ -91,28 +90,31 @@ interface StepStripProps {
 }
 
 /**
- * Turn label, the steps with the current one lit, and Stops. Your stops show
- * as small arrows on both turns at once: gold above a step for your turn,
- * blue below it for the opponent's.
+ * The steps with the current one lit, in the colour of whose turn it is. The
+ * strip is also the Stops button. Your stops show as small arrows on both
+ * turns at once: gold above a step for your turn, blue below it for the
+ * opponent's.
  */
-export function StepStrip({ turnLabel, myTurn, opponentName, top, left, right }: StepStripProps) {
+export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripProps) {
   const phase = useGameStore((s) => s.gameState?.phase);
   const turn = useGameStore((s) => s.gameState?.turn_number ?? 0);
   const fixedStops = useGameStore((s) => s.gameState?.format_config?.fixed_stops === true);
-  // CR 702.40a: the engine's table-wide storm count, in plain words, once it can matter.
-  const storm = useGameStore((s) => s.gameState?.derived?.storm_count ?? 0);
   const stops = usePreferencesStore((s) => s.phaseStops);
   const setOpenPanel = useTableStore((s) => s.setOpenPanel);
   const openPanel = useTableStore((s) => s.openPanel);
   const level = useMotionLevel();
   const cur = useWalkingIndex(stripIndex(phase), turn, level);
   return (
-    <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
-        <span className="tt-turn" data-turn={myTurn ? "mine" : "theirs"}>{turnLabel}</span>
-        {storm > 1 && <span style={{ fontSize: 12, color: "var(--tt-muted)" }}>· {storm} spells cast this turn</span>}
-      </span>
-      <div className="tt-strip" data-turn={myTurn ? "mine" : "theirs"}>
+    <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", pointerEvents: "none" }}>
+      <button
+        type="button"
+        className="tt-strip"
+        data-turn={myTurn ? "mine" : "theirs"}
+        aria-label="Stops"
+        title="Stops: choose the steps where you stop"
+        style={{ pointerEvents: "auto" }}
+        onClick={() => setOpenPanel(openPanel === "stops" ? null : "stops")}
+      >
         {STRIP.map((s, i) => {
           const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);
           const theirs = stopsOn(stops, s.phase, false);
@@ -127,15 +129,24 @@ export function StepStrip({ turnLabel, myTurn, opponentName, top, left, right }:
             </span>
           );
         })}
-      </div>
-      <button
-        type="button"
-        className="tt-pill"
-        style={{ height: 32, fontSize: 12 }}
-        onClick={() => setOpenPanel(openPanel === "stops" ? null : "stops")}
-      >
-        Stops
       </button>
+    </div>
+  );
+}
+
+/**
+ * Whose turn it is, at the left edge beside the step strip: "Your turn 7" with
+ * a gold dot, "Ana's turn 7" with a blue one, and the spells cast this turn
+ * under it once that can matter.
+ */
+export function TurnLine({ label, myTurn, top }: { label: string; myTurn: boolean; top: number }) {
+  // CR 702.40a: the engine's table-wide storm count, in plain words, once it can matter.
+  const storm = useGameStore((s) => s.gameState?.derived?.storm_count ?? 0);
+  if (!label) return null;
+  return (
+    <div className="tt-turnline" style={{ top }}>
+      <span className="tt-turn" data-turn={myTurn ? "mine" : "theirs"}>{label}</span>
+      {storm > 1 && <span className="tt-storm">{storm} spells cast this turn</span>}
     </div>
   );
 }

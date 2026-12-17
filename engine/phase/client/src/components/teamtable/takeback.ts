@@ -1,6 +1,6 @@
 import { usePassRun } from "../../game/passRun.ts";
-import { hasUndoableHistory, useGameStore } from "../../stores/gameStore.ts";
-import { cancelPassPress } from "./passPress.ts";
+import { canUndo, useGameStore } from "../../stores/gameStore.ts";
+import { cancelPassPress, isOutsidePlay } from "./passPress.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -30,14 +30,17 @@ export function pressTakeback(): void {
 }
 
 /**
- * The takeback the table shows now, or null. An undo shows only while the
- * game holds a play it can rewind (and no undo is running); a request shows
- * for the whole game, since only the server knows what it can take back and
- * answers a request it can't serve.
+ * The takeback the table shows now, or null. None outside the turns of a game
+ * (who plays first, the opening hand, sideboarding). An undo shows only while
+ * the game can rewind a play now (`canUndo`: a play to rewind, no undo
+ * running, no engine recovery); a request shows the rest of the game, since
+ * only the server knows what it can take back and answers a request it can't
+ * serve.
  */
 export function useShownTakeback(): TakebackOffer | null {
   const offer = useTableStore((s) => s.takeback);
-  const undoable = useGameStore((s) => hasUndoableHistory(s) && s.pendingUndoId === null);
-  if (!offer) return null;
+  const undoable = useGameStore((s) => canUndo(s));
+  const outsidePlay = useGameStore((s) => isOutsidePlay(s.waitingFor));
+  if (!offer || outsidePlay) return null;
   return offer.kind === "ask" || undoable ? offer : null;
 }
