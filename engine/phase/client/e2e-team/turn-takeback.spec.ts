@@ -469,4 +469,47 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       await closeTable(t);
     }
   });
+  // V0.9 review: an approved takeback left the approver's held pass going,
+  // so it passed his windows on the restored board.
+  test("Ana's takeback, approved, ends Ben's held pass, and his next window waits for him", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      // A stop in Ana's main phase: without the held pass, Ben stops there.
+      // A held pass passes saved stops, so only its end keeps him there.
+      await page.getByRole("button", { name: "Stops" }).click();
+      const stops = page.getByRole("dialog", { name: "Stops" });
+      const theirMain = stops.locator('[data-stop-row="1"][data-stop-col="2"]');
+      await theirMain.click();
+      await expect(theirMain).toHaveAttribute("aria-pressed", "true");
+      await stops.getByRole("button", { name: "Done" }).click();
+      await create(t, "Swamp", host.player, "Hand");
+      await waitingOnAna(t);
+      const land = host.legal.find((a) => a.type === "PlayLand");
+      if (!land) throw new Error("Ana has no land to play");
+      await host.play(land);
+      await host.until("Ana's priority after her land", () => host.mine());
+      await page.waitForTimeout(SETTLE);
+      await page.keyboard.down(" ");
+      await page.waitForTimeout(800);
+      await page.keyboard.up(" ");
+      const pill = page.getByRole("button", { name: /Passing until Ana acts/ });
+      await expect(pill).toBeVisible();
+
+      host.send({ type: "RequestTakeback" });
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await host.until("the takeback approved", () => host.seen.includes("TakebackResolved"));
+      await expect(pill).toHaveCount(0);
+
+      // Ana passes on the restored board: Ben is asked, not passed over.
+      await host.until("Ana's priority on the restored board", () => host.mine());
+      await host.play({ type: "PassPriority" });
+      await host.until("Ben's priority", () => host.waitingSeat() === t.me);
+      await page.waitForTimeout(1_500);
+      expect(host.waitingSeat()).toBe(t.me);
+    } finally {
+      await closeTable(t);
+    }
+  });
 });

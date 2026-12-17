@@ -257,6 +257,7 @@ import { isTeamMode, START_PATH } from "../config/teamMode.ts";
 import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
+import { stopPassingForTakeback } from "../components/teamtable/takeback.ts";
 import { useBotGameLog } from "../components/teamtable/botGameLog.ts";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
 import { decklistsFromQuery } from "../config/decklists.ts";
@@ -488,6 +489,8 @@ export function GamePage() {
   const handleTakebackEvent = useCallback((event: TakebackEvent) => {
     switch (event.type) {
       case "takebackRequested":
+        // mtg-hillengine fork: no held pass outlives a takeback question.
+        stopPassingForTakeback();
         setPendingTakeback({
           requester: event.requester,
           requesterName: event.requesterName,
@@ -497,6 +500,7 @@ export function GamePage() {
       case "takebackResolved": {
         setPendingTakeback(null);
         if (event.resolution === "approved") {
+          stopPassingForTakeback();
           useGameStore.setState((s) => ({ rewindCount: s.rewindCount + 1 }));
         }
         const toastKey = TAKEBACK_RESOLUTION_TOAST_KEYS[event.resolution];
@@ -1460,6 +1464,9 @@ function GamePageContent({
   const handleRespondTakeback = useCallback(
     (approve: boolean) => {
       if (supportsTakeback(adapter)) {
+        // Before the vote goes: the restored position arrives ahead of the
+        // notice that the takeback was approved.
+        if (approve) stopPassingForTakeback();
         adapter.sendRespondTakeback(approve);
       }
       onCloseTakebackDialog();

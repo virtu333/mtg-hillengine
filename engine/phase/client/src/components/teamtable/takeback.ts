@@ -43,9 +43,21 @@ type GameStoreState = ReturnType<typeof useGameStore.getState>;
 export function pressTakeback(): void {
   const now = offerNow(useGameStore.getState(), useTableStore.getState().takeback);
   if (!now?.ready) return;
+  stopPassingForTakeback();
+  now.offer.run();
+}
+
+/**
+ * Ends a pending held press and a pass run on this client. A takeback puts
+ * back an earlier position, and a run armed for the board before it must not
+ * pass a window on the restored one. Both seats call it: the asker on asking,
+ * the other seat when the request arrives and when it approves (the server
+ * sends the restored position before it says the takeback was approved, so
+ * clearing on that notice alone would be too late).
+ */
+export function stopPassingForTakeback(): void {
   cancelPassPress();
   usePassRun.getState().cancel();
-  now.offer.run();
 }
 
 /**

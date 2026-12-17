@@ -10,6 +10,7 @@ import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFa
 import { ActionCorner, BUTTON_SETTLE_MS } from "../ActionCorner.tsx";
 import { EMPTY_DECLARATION_SETTLE_MS, useCombatMarks, useTableCombat } from "../Combat.tsx";
 import { StackColumn } from "../StackColumn.tsx";
+import { usePassRun } from "../../../game/passRun.ts";
 
 const dispatchMock = vi.fn(() => Promise.resolve());
 
@@ -278,5 +279,25 @@ describe("team table review fixes", () => {
     } as unknown as Partial<GameState>);
     const { result } = renderHook(() => useCombatMarks());
     expect(result.current(5, false).chip).toBe("Blocked");
+  });
+  // V0.9 review: Pass all pressed while waiting in Ana's end step and let go
+  // (Shift held) after my turn arrived started "always" on my turn and gave
+  // all of it away. A press binds to the window it began on.
+  it("Pass all pressed in Ana's turn and let go in mine starts nothing", () => {
+    usePassRun.getState().cancel();
+    show({ type: "Priority", data: { player: 1 } }, { active_player: 1, turn_number: 6, phase: "End" } as Partial<GameState>);
+    render(<ActionCorner opponentName="Ana" combat={null} />);
+    const pill = screen.getByRole("button", { name: "Pass all" });
+    fireEvent.pointerDown(pill, { button: 0 });
+    act(() => show({ type: "Priority", data: { player: 0 } }, { active_player: 0, turn_number: 7, phase: "PreCombatMain" } as Partial<GameState>));
+    now += BUTTON_SETTLE_MS * 2;
+    fireEvent.click(screen.getByRole("button", { name: "Pass all" }), { detail: 1, shiftKey: true });
+    expect(usePassRun.getState().run).toBeNull();
+
+    // A press that begins and ends on the same window starts the run.
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Pass all" }), { button: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "Pass all" }), { detail: 1, shiftKey: true });
+    expect(usePassRun.getState().run).toMatchObject({ kind: "always", turn: 7 });
+    usePassRun.getState().cancel();
   });
 });
