@@ -26,7 +26,10 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
   const me = usePlayerId();
   // The player's own opening hand goes to the workspace's mulligan trainer (team games only).
   useOpeningHandCapture();
-  if (hold || !waitingFor) return null;
+  // The mulligan note box has focus: it outlasts the opening until the player leaves it.
+  const [typing, setTyping] = useState(false);
+  const linger = typing ? <OpeningShell linger onTyping={setTyping} /> : null;
+  if (hold || !waitingFor) return linger;
 
   switch (waitingFor.type) {
     case "ChooseStartingPlayer": {
@@ -48,23 +51,53 @@ export function OpeningPrompt({ opponent, opponentName, hold }: OpeningPromptPro
       const entry = waitingFor.data.pending.find((e) => e.player === me);
       // Mulligans are simultaneous: what the opponent did stays hidden until you've kept.
       const oppLine = "";
-      if (!entry) return <Waiting text={`Waiting for ${opponentName}`} />;
+      if (!entry) return <OpeningShell dim onTyping={setTyping}><WaitingTitle text={`Waiting for ${opponentName}`} /></OpeningShell>;
       if (entry.phase.type === "BottomCards") {
         const excluded = entry.phase.then.type === "UseSerumPowder" ? entry.phase.then.object_id : undefined;
-        return <BottomCards count={entry.phase.count} excluded={excluded} oppLine={oppLine} />;
+        return <OpeningShell onTyping={setTyping}><BottomCards count={entry.phase.count} excluded={excluded} oppLine={oppLine} /></OpeningShell>;
       }
       return (
-        <KeepOrMulligan mulliganCount={entry.mulligan_count} freeFirst={waitingFor.data.free_first_mulligan} oppLine={oppLine} />
+        <OpeningShell onTyping={setTyping}>
+          <KeepOrMulligan mulliganCount={entry.mulligan_count} freeFirst={waitingFor.data.free_first_mulligan} oppLine={oppLine} />
+        </OpeningShell>
       );
     }
     case "OpeningHandBottomCards": {
       const entry = waitingFor.data.pending.find((e) => e.player === me);
-      if (!entry) return <Waiting text={`Waiting for ${opponentName}`} />;
-      return <BottomCards count={entry.count} oppLine="" />;
+      if (!entry) return <OpeningShell dim onTyping={setTyping}><WaitingTitle text={`Waiting for ${opponentName}`} /></OpeningShell>;
+      return <OpeningShell onTyping={setTyping}><BottomCards count={entry.count} oppLine="" /></OpeningShell>;
     }
     default:
-      return null;
+      return linger;
   }
+}
+
+/**
+ * The screens of the mulligans (each seven, the cards to put on the bottom, the wait for the
+ * opponent) share one backdrop and one mulligan note box, so the box keeps its text and focus
+ * when the screen changes, the opponent's choices included. When the opening ends while the
+ * player is typing, the box stays (`linger`) until they leave it: keys must not fall through to
+ * the table's shortcuts mid-word.
+ */
+function OpeningShell({ children, dim = false, linger = false, onTyping }: {
+  children?: React.ReactNode;
+  dim?: boolean;
+  linger?: boolean;
+  onTyping: (typing: boolean) => void;
+}) {
+  return (
+    <div
+      className={linger ? "tt-opening-linger" : "tt-scrim tt-opening"}
+      style={dim && !linger ? { background: "rgba(8, 12, 10, 0.45)" } : undefined}
+    >
+      {linger ? null : children}
+      <MulliganNoteField onTyping={onTyping} />
+    </div>
+  );
+}
+
+function WaitingTitle({ text }: { text: string }) {
+  return <span className="tt-dig-title">{text}</span>;
 }
 
 function Waiting({ text }: { text: string }) {
@@ -140,30 +173,27 @@ function KeepOrMulligan({ mulliganCount, freeFirst, oppLine }: { mulliganCount: 
   }
 
   return (
-    <div className="tt-scrim" role="dialog" aria-label={title}>
-      <div className="tt-dig">
-        <span className="tt-dig-title">{title}</span>
-        {playDraw && <span className="tt-dig-sub">{playDraw}</span>}
-        <div className="tt-dig-cards" style={{ gap: 12 }}>
-          {hand.map((id) => {
-            const obj = objects[id];
-            return obj ? <TableCard key={id} obj={obj} size="lg" faceSize="large" bare /> : null;
-          })}
-        </div>
-        <div style={{ display: "flex", gap: 12 }}>
-          {extras.map((x) => (
-            <Send key={x.label} className="tt-quiet" action={x.action}>{x.label}</Send>
-          ))}
-          <Send className="tt-quiet" action={{ type: "MulliganDecision", data: { choice: { type: "Mulligan" } } }}>
-            {nextFree ? "Free mulligan" : "Mulligan"}
-          </Send>
-          <Send className="tt-go" action={{ type: "MulliganDecision", data: { choice: { type: "Keep" } } }}>
-            Keep
-          </Send>
-        </div>
-        {oppLine && <span className="tt-dig-sub">{oppLine}</span>}
-        <MulliganNoteField />
+    <div className="tt-dig" role="dialog" aria-label={title}>
+      <span className="tt-dig-title">{title}</span>
+      {playDraw && <span className="tt-dig-sub">{playDraw}</span>}
+      <div className="tt-dig-cards" style={{ gap: 12 }}>
+        {hand.map((id) => {
+          const obj = objects[id];
+          return obj ? <TableCard key={id} obj={obj} size="lg" faceSize="large" bare /> : null;
+        })}
       </div>
+      <div style={{ display: "flex", gap: 12 }}>
+        {extras.map((x) => (
+          <Send key={x.label} className="tt-quiet" action={x.action}>{x.label}</Send>
+        ))}
+        <Send className="tt-quiet" action={{ type: "MulliganDecision", data: { choice: { type: "Mulligan" } } }}>
+          {nextFree ? "Free mulligan" : "Mulligan"}
+        </Send>
+        <Send className="tt-go" action={{ type: "MulliganDecision", data: { choice: { type: "Keep" } } }}>
+          Keep
+        </Send>
+      </div>
+      {oppLine && <span className="tt-dig-sub">{oppLine}</span>}
     </div>
   );
 }
@@ -199,34 +229,32 @@ function BottomCards({ count, excluded, oppLine }: { count: number; excluded?: O
   const title = `Put ${count} on the bottom`;
 
   return (
-    <div className="tt-scrim" role="dialog" aria-label={title}>
-      <div className="tt-dig">
-        <span className="tt-dig-title">{title}</span>
-        <div className="tt-dig-cards" style={{ gap: 12 }}>
-          {hand.map((id) => {
-            const obj = objects[id];
-            if (!obj) return null;
-            const down = bottom.includes(id);
-            return (
-              <div key={id} className="tt-dig-card">
-                <TableCard
-                  obj={obj}
-                  size="lg"
-                  faceSize="large"
-                  bare
-                  marks={down ? ["down", "dim"] : id === excluded ? ["dim"] : []}
-                  onClick={() => toggle(id)}
-                />
-                <span className="tt-dig-pos" style={{ marginTop: 18 }}>{down ? "Bottom" : ""}</span>
-              </div>
-            );
-          })}
-        </div>
-        <button type="button" className={`tt-btn ${ready ? "tt-go" : "tt-idle"}`} disabled={!ready || sent} onClick={done}>
-          Done
-        </button>
-        {oppLine && <span className="tt-dig-sub">{oppLine}</span>}
+    <div className="tt-dig" role="dialog" aria-label={title}>
+      <span className="tt-dig-title">{title}</span>
+      <div className="tt-dig-cards" style={{ gap: 12 }}>
+        {hand.map((id) => {
+          const obj = objects[id];
+          if (!obj) return null;
+          const down = bottom.includes(id);
+          return (
+            <div key={id} className="tt-dig-card">
+              <TableCard
+                obj={obj}
+                size="lg"
+                faceSize="large"
+                bare
+                marks={down ? ["down", "dim"] : id === excluded ? ["dim"] : []}
+                onClick={() => toggle(id)}
+              />
+              <span className="tt-dig-pos" style={{ marginTop: 18 }}>{down ? "Bottom" : ""}</span>
+            </div>
+          );
+        })}
       </div>
+      <button type="button" className={`tt-btn ${ready ? "tt-go" : "tt-idle"}`} disabled={!ready || sent} onClick={done}>
+        Done
+      </button>
+      {oppLine && <span className="tt-dig-sub">{oppLine}</span>}
     </div>
   );
 }
