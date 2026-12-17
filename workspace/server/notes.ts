@@ -43,6 +43,9 @@ const MAX_LIMIT = 1000;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const now = () => new Date().toISOString();
 const fail = (status: number, msg: string) => new AuthError(status, msg);
+/** Text from a stored record. Some write paths store whatever was sent, so never trust the type. */
+const txt = (v: unknown): string => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(txt).filter(Boolean) : []);
 
 export const SECTIONS = ['matches', 'hands', 'deckNotes', 'reviews', 'sessions', 'questions'] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -122,7 +125,7 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
     const rows = store.all<Match>('matches')
       .filter((m) => m.complete)
       .map((m) => {
-        const date = matchDate(m, sessions);
+        const date = txt(matchDate(m, sessions));
         const mode = matchMode(m, sessions);
         const a = m.aPlayer ?? 'Side A', b = m.bPlayer ?? 'Side B';
         const who = (s: 'a' | 'b' | 'draw') => (s === 'draw' ? 'draw' : s === 'a' ? a : b);
@@ -144,12 +147,12 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
             onPlay: g.aOnPlay ? a : b,
             winner: who(g.winner),
             ...(g.turns ? { turns: g.turns } : {}),
-            ...(g.lossReason ? { lossReason: lossReasonLabel(g.lossReason) } : {}),
-            ...(g.note ? { note: g.note } : {}),
+            ...(g.lossReason ? { lossReason: lossReasonLabel(txt(g.lossReason)) } : {}),
+            ...(g.note ? { note: txt(g.note) } : {}),
           })),
-          notes: m.notes || undefined,
-          lossReasons: m.lossReasons?.length ? m.lossReasons.map(lossReasonLabel) : undefined,
-          tags: m.tags?.length ? m.tags : undefined,
+          notes: txt(m.notes) || undefined,
+          lossReasons: list(m.lossReasons).length ? list(m.lossReasons).map(lossReasonLabel) : undefined,
+          tags: list(m.tags).length ? list(m.tags) : undefined,
         };
       })
       .filter((r) => onOrAfter(r.date) && (!q.format || r.format === q.format) && deckHit(r.decks.a, r.decks.b) && playerHit(r.players.a, r.players.b)
@@ -180,8 +183,8 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
           kept: h.kept,
           ...(h.bottom?.length ? { bottom: h.bottom } : {}),
           ...(h.won !== undefined ? { won: h.won } : {}),
-          note: h.note || undefined,
-          tags: h.tags?.length ? h.tags : undefined,
+          note: txt(h.note) || undefined,
+          tags: list(h.tags).length ? list(h.tags) : undefined,
           ...(h.inGuide ? { inGuide: true } : {}),
           ...(h.asked ? { teamAnswers: (h.answers ?? []).map((a) => ({ player: a.player, kept: a.kept, ...(a.why ? { why: a.why } : {}) })) } : {}),
         };
@@ -194,10 +197,10 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
 
   if (want.has('deckNotes')) {
     const rows = store.all<{ id: string; text: string; by?: string; updatedAt?: string }>('handNotes')
-      .filter((n) => n.text.trim())
+      .filter((n) => txt(n.text).trim())
       .map((n) => {
         const deck = decks.get(n.id);
-        return { deck: deck?.name ?? '?', format: deck?.format, mulliganNotes: n.text, by: n.by, updatedAt: n.updatedAt };
+        return { deck: deck?.name ?? '?', format: deck?.format, mulliganNotes: txt(n.text), by: n.by, updatedAt: n.updatedAt };
       })
       .filter((r) => (!q.since || (r.updatedAt ?? '') >= q.since) && (!q.format || r.format === q.format) && deckHit(r.deck) && matchesText(r.mulliganNotes));
     out.deckNotes = rows.slice(0, limit);
@@ -236,8 +239,8 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
 
   if (want.has('sessions')) {
     const rows = [...sessions.values()]
-      .filter((s) => s.notes?.trim())
-      .map((s) => ({ id: s.id, date: s.date, title: s.title, format: s.format, mode: MODE_INFO[s.mode]?.label ?? s.mode, notes: s.notes }))
+      .filter((s) => txt(s.notes).trim())
+      .map((s) => ({ id: s.id, date: txt(s.date), title: txt(s.title), format: s.format, mode: MODE_INFO[s.mode]?.label ?? s.mode, notes: txt(s.notes) }))
       .filter((r) => onOrAfter(r.date) && (!q.format || !r.format || r.format === q.format) && matchesText(r.title, r.notes))
       .sort((x, y) => y.date.localeCompare(x.date));
     out.sessions = rows.slice(0, limit);
@@ -245,7 +248,7 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
 
   if (want.has('questions')) {
     const rows = store.all<Question>('questions')
-      .map((x) => ({ number: x.number, title: x.title, decision: x.decision, status: x.status, ...(x.answer ? { answer: x.answer } : {}), date: x.createdAt.slice(0, 10) }))
+      .map((x) => ({ number: Number(x.number) || 0, title: txt(x.title), decision: txt(x.decision), status: x.status, ...(x.answer ? { answer: txt(x.answer) } : {}), date: txt(x.createdAt).slice(0, 10) }))
       .filter((r) => matchesText(r.title, r.decision, r.answer))
       .sort((x, y) => y.number - x.number);
     out.questions = rows.slice(0, limit);
@@ -354,15 +357,17 @@ type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; par
 const rpcError = (id: Rpc['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
 function handleRpc(store: Store, me: Player, msg: Rpc): object | undefined {
-  if (!msg || typeof msg !== 'object' || typeof msg.method !== 'string') return rpcError(msg?.id, -32600, 'Invalid request.');
-  const isNotification = msg.id === undefined;
-  if (isNotification) return undefined;
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return rpcError(null, -32600, 'Invalid request.');
+  // A client's reply to a server request (none are ever sent) or a notification: nothing to answer.
+  if (msg.method === undefined && ('result' in msg || 'error' in msg)) return undefined;
+  if (msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return rpcError(msg.id, -32600, 'Invalid request.');
+  if (msg.id === undefined) return undefined;
   const ok = (result: object) => ({ jsonrpc: '2.0', id: msg.id, result });
   switch (msg.method) {
     case 'initialize': {
       const asked = msg.params?.protocolVersion;
       return ok({
-        protocolVersion: MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[1],
+        protocolVersion: MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'team-notes', title: 'Team notes', version: '1.0.0' },
         instructions: INSTRUCTIONS,
@@ -381,7 +386,9 @@ function handleRpc(store: Store, me: Player, msg: Rpc): object | undefined {
         const feed = buildNotes(store, me, q);
         return ok({ content: [{ type: 'text', text: JSON.stringify(feed) }] });
       } catch (e) {
-        return ok({ content: [{ type: 'text', text: e instanceof Error ? e.message : 'Failed.' }], isError: true });
+        if (e instanceof AuthError) return ok({ content: [{ type: 'text', text: e.message }], isError: true });
+        console.error('notes feed failed:', e);
+        return ok({ content: [{ type: 'text', text: 'The notes could not be read.' }], isError: true });
       }
     }
     default: return rpcError(msg.id, -32601, `Method not found: ${msg.method}`);
@@ -419,10 +426,8 @@ export function mountNotes(app: Hono, { store }: { store: Store }) {
     let body: unknown;
     try { body = await c.req.json(); } catch { return c.json(rpcError(null, -32700, 'Parse error.'), 400); }
     c.header('cache-control', 'no-store');
-    if (Array.isArray(body)) {
-      const replies = body.map((m) => handleRpc(store, me, m)).filter(Boolean);
-      return replies.length ? c.json(replies) : c.body(null, 202);
-    }
+    // Batches were dropped from MCP (2025-06-18) and would let one request build the feed many times.
+    if (Array.isArray(body)) return c.json(rpcError(null, -32600, 'Send one JSON-RPC message per request.'), 400);
     const reply = handleRpc(store, me, body as Rpc);
     return reply ? c.json(reply) : c.body(null, 202);
   };

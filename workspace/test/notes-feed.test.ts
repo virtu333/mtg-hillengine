@@ -158,6 +158,18 @@ describe('the feed', () => {
   });
 });
 
+describe('records written with odd types', () => {
+  it('still give a feed: a session saved with a number for notes and date does not break it', async () => {
+    await call('POST', '/api/sessions', { title: 'x', mode: 'counted', notes: 5, date: 20250101 }, 'Sam');
+    await call('POST', '/api/sessions', { title: 'y', mode: 'counted', notes: 'fine', date: 20250102 }, 'Sam');
+    const key = await newKey('Ana');
+    const r = await feed(key);
+    expect(r.status).toBe(200);
+    expect(r.json.sessions.map((s: any) => s.notes)).toContain('5');
+    expect((await feed(key, '?as=md')).status).toBe(200);
+  });
+});
+
 describe('the MCP server', () => {
   it('starts, lists its two read-only tools, and answers a call and a search', async () => {
     const key = await newKey('Ana');
@@ -184,6 +196,16 @@ describe('the MCP server', () => {
     expect((await rpc(key, { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'delete_everything' } })).json.error.code).toBe(-32602);
     expect((await rpc(key, { jsonrpc: '2.0', id: 7, method: 'resources/list' })).json.error.code).toBe(-32601);
     expect((await call('GET', `/api/notes/k/${key}/mcp`)).status).toBe(405);
+  });
+
+  it('refuses batches, so one request cannot build the feed many times, and answers client replies with 202', async () => {
+    const key = await newKey('Ana');
+    const call1 = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_team_notes', arguments: {} } };
+    const batch = await rpc(key, Array.from({ length: 50 }, (_, i) => ({ ...call1, id: i })));
+    expect(batch.status).toBe(400);
+    expect(batch.json.error.code).toBe(-32600);
+    expect((await rpc(key, { jsonrpc: '2.0', id: 9, result: {} })).status).toBe(202);
+    expect((await rpc(key, { id: 9, method: 'ping' })).json.error.code).toBe(-32600);
   });
 
   it('works with the key as a bearer header too', async () => {
