@@ -211,6 +211,18 @@ export function mainButton(page: Page, text: string): Locator {
 }
 
 /**
+ * Presses Pay while paying by hand. Pay is the main button, which drops a
+ * press in its first 400 ms (the guard against a double press on "Cast X"
+ * landing on Pay), so a test waits that out the way a player's hand does.
+ */
+export async function pressPay(page: Page): Promise<void> {
+  const pay = mainButton(page, "Pay");
+  await expect(pay).toBeVisible();
+  await page.waitForTimeout(500);
+  await pay.click();
+}
+
+/**
  * Marks a test that reproduces a known, unfixed bug: it passes while the bug
  * is there and is reported as an unexpected pass once the fix lands, so the
  * marker comes off with the fix. E2E_SHOW_KNOWN=1 runs them as plain tests,

@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { browserPassesUntil, closeTable, create, expect, sandboxGame, setPhase } from "./harness/game";
+import { browserPassesUntil, closeTable, create, expect, pressPay, sandboxGame, setPhase } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -30,10 +30,9 @@ test("Wish: the sideboard card is picked when it is played", async ({ browser })
     // Let the new lands settle: the table refuses clicks while cards move.
     await page.waitForTimeout(1_000);
 
-    // Team players pay by hand: the payment panel opens, and Pay taps what the spell owes.
-    const pay = page.getByRole("button", { name: "Pay", exact: true });
+    // Team players pay by hand: the main button becomes Pay, which taps what the spell owes.
     await hand.getByRole("button", { name: "Wish", exact: true }).first().dblclick();
-    await pay.click();
+    await pressPay(page);
     await host.until("Wish on the stack", () => host.state!.stack.length === 1 && host.state!.waiting_for.type !== "ManaPayment");
     const wishResolved = () =>
       host.state!.stack.length === 0 && host.objectsNamed("Wish", "Graveyard").length === 1;
@@ -69,7 +68,7 @@ test("Wish: the sideboard card is picked when it is played", async ({ browser })
     // hand), so wait out its settle time the way a player's eye would.
     await page.waitForTimeout(1_000);
     await opt.dblclick();
-    await pay.click();
+    await pressPay(page);
     // The picked card is cast from hand like any other card.
     await host.until("Opt on the stack", () => host.objectsNamed("Opt", "Stack").length === 1 && host.state!.waiting_for.type !== "ManaPayment");
     await expect(playFromSideboard).toHaveCount(0);

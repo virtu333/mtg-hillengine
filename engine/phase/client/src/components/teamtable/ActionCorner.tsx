@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { dispatchAction } from "../../game/dispatch.ts";
 import { usePassRun, type PassRunKind } from "../../game/passRun.ts";
@@ -13,6 +13,7 @@ import { ActionButton } from "../board/ActionButton.tsx";
 import type { CombatPrompt } from "./Combat.tsx";
 import { playLabel, playLiftedCard } from "./handPlay.ts";
 import { passLabel } from "./passLabel.ts";
+import { cancelPayment, OwedMana, pay, usePayPrompt } from "./PayBar.tsx";
 import { beginPassPress, cancelPassPress, endPassPress, HOLD_MS, mayArmNow, passWindowKey, usePassPress } from "./passPress.ts";
 import { priorityWindowKey, useTableStore } from "./tableStore.ts";
 import { TakebackButton } from "./TakebackButton.tsx";
@@ -128,8 +129,10 @@ export function pressMainConfirm(before?: () => void): boolean {
  * second click of a double-click never acts: after a cast or a pass the
  * button already means something else.
  */
-function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm = false, settling = false, title }: {
-  text: React.ReactNode;
+function MainButton({ text, trail, kind, go, onClick, disabled, pass = false, confirm = false, settling = false, settleOnPrompt = true, title }: {
+  text: ReactNode;
+  /** Drawn after the text, left out of the button's name (the mana still owed beside Pay). */
+  trail?: ReactNode;
   /** What the button does now: a new kind (or a new prompt) restarts the settle. */
   kind: string;
   go: boolean;
@@ -141,6 +144,11 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   /** The button is waiting out a guard (drawn dimmed). */
   settling?: boolean;
   title?: string;
+  /**
+   * Whether a new prompt under the same kind restarts the settle. Off for Pay:
+   * each land tapped while paying is a new prompt, and Pay still means Pay.
+   */
+  settleOnPrompt?: boolean;
 }) {
   // The prompt by content and window, not by object: a state update that
   // repeats the same prompt is not a new decision and must not restart the
@@ -155,6 +163,7 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
   // How the last pointer press ended, if it began on a pass button: the click that follows obeys it.
   const pressEnded = useRef<"tap" | "dropped" | null>(null);
   const pressedAsPass = useRef(false);
+  const settleKey = settleOnPrompt ? prompt : null;
   // Before paint: the first frame of a new meaning is already dimmed, and a
   // click in that frame is already measured from the change.
   useLayoutEffect(() => {
@@ -162,7 +171,7 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
     setArriving(true);
     const timer = window.setTimeout(() => setArriving(false), BUTTON_SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [kind, prompt]);
+  }, [kind, settleKey]);
   const settled = () => performance.now() - changedAt.current >= BUTTON_SETTLE_MS;
   const send = useRef<(before?: () => void) => boolean>(() => false);
   // `before` (Shift+Enter's stop) runs only when the press acted: a play the
@@ -214,7 +223,7 @@ function MainButton({ text, kind, go, onClick, disabled, pass = false, confirm =
       disabled={disabled || settling}
     >
       {filling && <span className="tt-fill" aria-hidden />}
-      <span style={{ position: "relative" }}>{text}</span>
+      <span style={{ position: "relative" }}>{text}{trail}</span>
     </button>
   );
 }
@@ -260,6 +269,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   const menuAt = useTableStore((s) => s.menuAt);
   const liftedId = useTableStore((s) => s.liftedId);
   const lift = useTableStore((s) => s.lift);
+  const paying = usePayPrompt();
 
   const unusualPriority = canAct && waitingFor?.type === "Priority" && (stackRunPause != null || endOffers > 0 || companion);
   // Phase's own panel stands in for this corner then, and has no passing
@@ -312,7 +322,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
     });
   }
 
-  let button: { text: React.ReactNode; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean; settling?: boolean; title?: string } | null = null;
+  let button: { text: ReactNode; trail?: ReactNode; kind: string; go: boolean; onClick?: () => void | boolean; pass?: boolean; confirm?: boolean; settling?: boolean; settleOnPrompt?: boolean; title?: string } | null = null;
   // A picked-up hand card: the button plays it, Put back lowers it.
   const liftedLabel = myPriority && !combat && liftedId != null ? playLabel(liftedId) : null;
   if (liftedLabel && liftedId != null) {
@@ -326,6 +336,9 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       settling: combat.button.settling,
       onClick: () => { if (!actionPending) combat.button.onClick(); },
     };
+  } else if (paying) {
+    // Paying by hand: the lands stay clear, Pay taps whatever is still owed.
+    button = { text: "Pay", trail: <OwedMana />, kind: "pay", go: true, confirm: true, settleOnPrompt: false, onClick: () => !actionPending && pay() };
   } else if (myPriority) {
     const text = stackLength > 0 ? "Resolve" : passLabel(passDestination, myTurn);
     button = {
@@ -349,6 +362,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
         : `Hold to keep passing until ${opponentName} acts or your turn`,
     };
   }
+
+  const side = combat?.side ?? (paying ? { text: "Cancel", onClick: cancelPayment } : null);
 
   const menu = [
     ...(combat?.menu.map((m) => ({ ...m, key: "" })) ?? []),
@@ -445,24 +460,25 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
           </button>
         ))}
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {combat?.side && (
+          {side && (
             <button
               type="button"
-              className="tt-pill"
+              className={`tt-pill${paying ? " tt-pay" : ""}`}
               style={{ height: 40 }}
               disabled={actionPending}
               onClick={(event) => {
                 // The second click of a double-click lands on whatever moved under it.
                 if (event.detail > 1 || actionPending) return;
-                combat.side?.onClick();
+                side.onClick();
               }}
             >
-              {combat.side.text}
+              {side.text}
             </button>
           )}
           {button && (
             <MainButton
               text={button.text}
+              trail={button.trail}
               kind={button.kind}
               go={button.go}
               onClick={button.onClick}
@@ -471,6 +487,7 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
               disabled={(!button.go && !button.pass) || actionPending}
               settling={button.settling}
               title={button.title}
+              settleOnPrompt={button.settleOnPrompt}
             />
           )}
           <button
