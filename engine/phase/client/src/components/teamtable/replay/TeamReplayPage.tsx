@@ -168,9 +168,6 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   }, [data, board]);
 
   const step = steps[index];
-  useEffect(() => {
-    if (data && data.replay.steps[index]) keep.current = { place: placeOf(data.replay.steps, index) };
-  }, [data, index]);
 
   const go = useCallback((to: number) => {
     setIndex(Math.max(0, Math.min(to, steps.length - 1)));
@@ -219,6 +216,9 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
 
   const pickView = (v: ReplayViewName) => {
     setPlaying(false);
+    // The place is read when the view is picked, from the steps and step on
+    // screen: read later, a new view's steps could meet the old view's step.
+    if (data && data.replay.steps[index]) keep.current = { place: placeOf(data.replay.steps, index) };
     setWant(v);
   };
   // The address follows the view on screen.
