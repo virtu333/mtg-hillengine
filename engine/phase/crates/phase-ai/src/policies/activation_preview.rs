@@ -5,26 +5,28 @@
 //! classifying abilities by shape, the holds play the activation out on a copy
 //! of the game and read what changed:
 //!
-//! - [`play_out`] activates, answers each prompt with the last legal answer
-//!   (for a library search, the largest selection), and passes priority until
-//!   the activation has resolved.
-//! - [`changes_this_turn`] asks whether anything in the result is usable
-//!   before the opponent's end step. It is coarse in the safe direction: any
-//!   doubt answers yes, and the search then judges the activation like any
-//!   other play.
+//! - [`play_out`] activates, answers each prompt ([`prompt_answer`]), and
+//!   passes priority until the activation has resolved.
+//! - [`changes_this_turn`] asks whether the result could be used before the
+//!   opponent's end step. It lists what MAY change (the cost's mana, life and
+//!   tapped noncreatures; the AI's library, and its hand on an opponent's
+//!   turn; a new creature token that can't act yet) and treats any other
+//!   difference as a change. Any doubt answers yes, and the search then judges
+//!   the activation like any other play.
 //!
 //! The preview clones the game and runs the engine, so callers use it only for
 //! the root decision.
 
 use engine::ai_support::legal_actions_full;
 use engine::game::engine::apply_as_current_for_simulation;
-use engine::game::players;
+use engine::game::game_object::GameObject;
+use engine::game::{mana_abilities, players};
+use engine::types::ability::AbilityKind;
 use engine::types::actions::GameAction;
 use engine::types::card_type::CoreType;
 use engine::types::game_state::{GameState, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::keywords::Keyword;
-use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
 
 /// The game after an activation has resolved on a copy.
@@ -83,7 +85,7 @@ pub(crate) fn play_out(state: &GameState, action: &GameAction) -> Option<Preview
             WaitingFor::Priority { .. } if entry.is_none() => return None,
             WaitingFor::Priority { .. } => GameAction::PassPriority,
             WaitingFor::GameOver { .. } => return None,
-            _ => legal_actions_full(&sim).0.pop()?,
+            _ => prompt_answer(legal_actions_full(&sim).0)?,
         };
         apply_as_current_for_simulation(&mut sim, next).ok()?;
     }
@@ -99,21 +101,36 @@ pub(crate) fn play_out(state: &GameState, action: &GameAction) -> Option<Preview
     })
 }
 
-/// Whether anything the activation did can be used before the opponent's end
-/// step, so waiting for it would not reproduce activating now.
+/// The preview's answer to a prompt: "yes" to a "you may" (so the line with
+/// the optional effect is the one judged), else the last legal answer that
+/// doesn't cancel the activation (for a library search, the largest
+/// selection, which finds a card whenever the library holds one).
+fn prompt_answer(mut answers: Vec<GameAction>) -> Option<GameAction> {
+    let accept = GameAction::DecideOptionalEffect { accept: true };
+    if answers.contains(&accept) {
+        return Some(accept);
+    }
+    answers.retain(|answer| !matches!(answer, GameAction::CancelCast));
+    answers.pop()
+}
+
+/// Whether the activation's result could be used before the opponent's end
+/// step, so waiting would not reproduce activating now. Only these may differ
+/// after it resolves; anything else is a change:
 ///
-/// - A trigger saw it (CR 603.2).
-/// - It touched an opponent: their life, hand, or any permanent of theirs.
-/// - It cost or changed a creature of the AI's, which could attack or block
-///   this turn (CR 508.1a, CR 509.1a), or changed any other permanent of the
-///   AI's beyond tapping it (its types, power, toughness, counters, damage,
-///   keywords or abilities): a land that becomes a creature can attack. Lands
-///   tapped for its cost are what waiting keeps open, so they don't count.
-/// - It gave the AI a permanent that acts this turn: an untapped mana source
-///   (CR 106.1), or on the AI's own turn before combat a creature with haste
-///   (CR 302.6, CR 702.10).
-/// - On the AI's own turn before its end step, it put a card in the AI's hand,
-///   which this turn could play.
+/// - Its cost: the AI's life going down (CR 119.4) and noncreature permanents
+///   of the AI's becoming tapped (CR 701.26a). A creature of the AI's becoming
+///   tapped is a change: it could attack or block this turn (CR 508.1a,
+///   CR 509.1a).
+/// - The AI's library (a draw, a scry), and its hand only on an opponent's
+///   turn: on its own turn a new card could be played this turn.
+/// - New creature tokens of the AI's that can't act before the opponent's end
+///   step: no haste (CR 302.6, CR 702.10) and no activated ability other than a
+///   mana ability.
+///
+/// A trigger that saw the activation (CR 603.2) is a change, as is any new
+/// continuous effect, delayed trigger or damage replacement (a prevention or
+/// regeneration shield), and any change to another player or another zone.
 pub(crate) fn changes_this_turn(
     before: &GameState,
     preview: &Preview,
@@ -123,77 +140,154 @@ pub(crate) fn changes_this_turn(
         return true;
     }
     let after = &preview.after;
-
-    for opponent in players::opponents(before, ai_player) {
-        let (was, now) = (
-            &before.players[opponent.0 as usize],
-            &after.players[opponent.0 as usize],
-        );
-        if was.life != now.life || was.hand.len() != now.hand.len() {
-            return true;
-        }
-    }
-    let controlled_by = |state: &GameState, id: &ObjectId, player: PlayerId| {
-        state
-            .objects
-            .get(id)
-            .is_some_and(|object| object.controller == player)
-    };
-    // `tapped_counts`: whether becoming tapped is a change. A noncreature of the
-    // AI's tapped for the cost is what waiting keeps open, so for those it isn't.
-    let unchanged = |id: &ObjectId, tapped_counts: bool| match (
-        before.objects.get(id),
-        after.objects.get(id),
-    ) {
-        (Some(was), Some(now)) => {
-            after.battlefield.contains(id)
-                && was.controller == now.controller
-                && (!tapped_counts || was.tapped == now.tapped)
-                && was.card_types == now.card_types
-                && was.keywords == now.keywords
-                && was.abilities == now.abilities
-                && was.damage_marked == now.damage_marked
-                && was.power == now.power
-                && was.toughness == now.toughness
-                && was.counters == now.counters
-        }
-        _ => false,
-    };
-    for id in before.battlefield.iter() {
-        let Some(object) = before.objects.get(id) else {
-            continue;
-        };
-        let is_ours = object.controller == ai_player;
-        let is_creature = object.card_types.core_types.contains(&CoreType::Creature);
-        if !unchanged(id, !is_ours || is_creature) {
-            return true;
-        }
+    if after.next_continuous_effect_id != before.next_continuous_effect_id
+        || after.next_delayed_trigger_token != before.next_delayed_trigger_token
+        || after.pending_damage_replacements != before.pending_damage_replacements
+        || after.exile != before.exile
+        || after.command_zone != before.command_zone
+        || !after.stack.is_empty()
+    {
+        return true;
     }
 
     let own_turn = !players::is_opponents_turn(before, ai_player);
-    for id in after.battlefield.iter() {
-        if before.battlefield.contains(id) {
-            continue;
+    for (was, now) in before.players.iter().zip(after.players.iter()) {
+        let mut expected = was.clone();
+        if was.id == ai_player {
+            if now.life <= was.life {
+                expected.life = now.life;
+                expected.life_lost_this_turn = now.life_lost_this_turn;
+            }
+            expected.library = now.library.clone();
+            expected.has_drawn_this_turn = now.has_drawn_this_turn;
+            expected.cards_drawn_this_turn = now.cards_drawn_this_turn;
+            expected.cards_drawn_this_step = now.cards_drawn_this_step;
+            if !own_turn {
+                expected.hand = now.hand.clone();
+            }
         }
-        let Some(object) = after.objects.get(id) else {
-            continue;
-        };
-        if !controlled_by(after, id, ai_player) {
-            return true;
-        }
-        if !object.tapped && crate::zone_eval::is_intrinsic_mana_source(object) {
-            return true;
-        }
-        if own_turn
-            && before.phase <= Phase::BeginCombat
-            && object.card_types.core_types.contains(&CoreType::Creature)
-            && object.has_keyword(&Keyword::Haste)
-        {
+        if expected != *now {
             return true;
         }
     }
 
-    let hand_grew = after.players[ai_player.0 as usize].hand.len()
-        > before.players[ai_player.0 as usize].hand.len();
-    own_turn && before.phase < Phase::End && hand_grew
+    for id in before.battlefield.iter() {
+        let (Some(was), Some(now)) = (before.objects.get(id), after.objects.get(id)) else {
+            return true;
+        };
+        let cost_tap = was.controller == ai_player
+            && !was.card_types.core_types.contains(&CoreType::Creature)
+            && !was.tapped;
+        let unchanged = after.battlefield.contains(id)
+            && was.controller == now.controller
+            && (was.tapped == now.tapped || cost_tap)
+            && was.card_types == now.card_types
+            && was.damage_marked == now.damage_marked
+            && was.power == now.power
+            && was.toughness == now.toughness
+            && was.counters == now.counters
+            && was.keywords == now.keywords
+            && was.abilities == now.abilities
+            && was.replacement_definitions == now.replacement_definitions;
+        if !unchanged {
+            return true;
+        }
+    }
+    after.battlefield.iter().any(|id| {
+        !before.battlefield.contains(id)
+            && !after
+                .objects
+                .get(id)
+                .is_some_and(|object| waiting_creature_token(object, ai_player))
+    })
+}
+
+/// A creature token of `ai_player`'s that can neither attack nor activate an
+/// ability (other than for mana) before the opponent's end step.
+fn waiting_creature_token(object: &GameObject, ai_player: PlayerId) -> bool {
+    object.is_token
+        && object.controller == ai_player
+        && object.card_types.core_types.contains(&CoreType::Creature)
+        && !object.has_keyword(&Keyword::Haste)
+        && object.abilities.iter().all(|ability| {
+            ability.kind != AbilityKind::Activated || mana_abilities::is_mana_ability(ability)
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::game::scenario::{GameScenario, P0, P1};
+    use engine::types::game_state::CastPaymentMode;
+    use engine::types::mana::ManaColor;
+    use engine::types::phase::Phase;
+
+    /// Plays P0's artifact activation `oracle` out on `active`'s `phase` with three
+    /// untapped Forests and a 2/2 of P0's, and reports whether it changes this turn.
+    fn changes(oracle: &str, active: PlayerId, phase: Phase) -> bool {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(phase);
+        let source = scenario.add_artifact_from_oracle(P0, "Source", oracle).id();
+        scenario.add_creature(P0, "Bear", 2, 2);
+        for _ in 0..3 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        for _ in 0..4 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Forest");
+        }
+        let mut runner = scenario.build();
+        let state = runner.state_mut();
+        state.turn_number = 5;
+        state.active_player = active;
+        state.priority_player = P0;
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        let action = GameAction::ActivateAbility {
+            source_id: source,
+            ability_index: 0,
+            payment_mode: CastPaymentMode::Auto,
+        };
+        let preview = play_out(state, &action).expect("the activation plays out");
+        changes_this_turn(state, &preview, P0)
+    }
+
+    #[test]
+    fn a_draw_or_a_creature_token_on_the_opponents_turn_changes_nothing() {
+        for oracle in [
+            "{2}, {T}: Draw a card.",
+            "{1}, {T}: Scry 1.",
+            "{2}, {T}: Create a 1/1 blue Fish creature token.",
+        ] {
+            assert!(!changes(oracle, P1, Phase::PreCombatMain), "{oracle}");
+        }
+    }
+
+    #[test]
+    fn a_result_usable_this_turn_is_a_change() {
+        for (oracle, active) in [
+            // Treasure: mana this turn (sacrificed for it, so not a standing source).
+            ("{T}: Create a Treasure token.", P1),
+            // A creature that can attack now.
+            (
+                "{2}, {T}: Create a 1/1 red Goblin creature token with haste.",
+                P0,
+            ),
+            // A regeneration shield on the AI's creature.
+            ("{1}: Regenerate target creature you control.", P1),
+            // A pump on the AI's creature.
+            (
+                "{1}: Target creature you control gets +1/+1 until end of turn.",
+                P1,
+            ),
+            // Damage to the opponent.
+            (
+                "{2}, {T}: This artifact deals 1 damage to each opponent.",
+                P1,
+            ),
+            // A card the AI could play on its own turn, also behind "you may".
+            ("{2}, {T}: You may draw a card.", P0),
+        ] {
+            assert!(changes(oracle, active, Phase::PreCombatMain), "{oracle}");
+        }
+    }
 }

@@ -23,9 +23,9 @@
 //! also be one the end step can repeat ([`repeats_at_end_step`]).
 //!
 //! The windows: every priority with an empty stack, except the end step of an
-//! opponent's turn, where it is released, and an opponent's beginning of combat
-//! and declare attackers steps, where a creature made now can still block
-//! (CR 509.1a), so the search decides on its own. On the AI's own turn it holds
+//! opponent's turn, where it is released, and every combat step on either turn,
+//! where a result can be needed at once (a blocker, CR 509.1a, or a shield), so
+//! the search decides on its own. On the AI's own turn it holds
 //! only after its draw step (upstream's upkeep and draw windows answer before
 //! it) and once nothing on offer is limited to that turn (a land, a
 //! sorcery-speed play), because the lent line could go on to one.
@@ -41,6 +41,8 @@ use engine::types::keywords::Keyword;
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
 
+use crate::ability_chain::{collect_scoped_nodes, AbilityScope};
+
 /// Whether this priority is one where the AI should hold an end-step token maker.
 ///
 /// On the AI's own turn the hold also needs passing to keep the line it is lent: no root action
@@ -52,6 +54,12 @@ pub(crate) fn holds_for_end_step(
     candidates: &[CandidateAction],
 ) -> bool {
     if !state.stack.is_empty() || !matches!(state.waiting_for, WaitingFor::Priority { .. }) {
+        return false;
+    }
+    // CR 506.1: combat is where an activation's result is most likely to be needed (a
+    // regeneration or prevention shield, a blocker), so every combat step is left to the
+    // search, on either player's turn.
+    if (Phase::BeginCombat..=Phase::EndCombat).contains(&state.phase) {
         return false;
     }
     // A team's shared turn is the AI's own turn too.
@@ -66,10 +74,7 @@ pub(crate) fn holds_for_end_step(
             .iter()
             .any(|candidate| only_this_turn(state, &candidate.action));
     }
-    !matches!(
-        state.phase,
-        Phase::End | Phase::BeginCombat | Phase::DeclareAttackers
-    )
+    state.phase != Phase::End
 }
 
 /// An action the opponent's end step can't repeat: a land (CR 305.1), a spell without instant
@@ -103,7 +108,8 @@ fn only_this_turn(state: &GameState, action: &GameAction) -> bool {
 /// Whether the ability at `ability_index` of `source_id` can be activated at the opponent's end
 /// step just as now: no activation restriction ("as a sorcery" can't wait for an end step, and
 /// "only once each turn" would lose this turn's activation, CR 602.5b), no modes, and no
-/// resolution condition (`activation_patience`'s escape hatch 4). What it does is read by
+/// resolution condition on any part of it (`activation_patience`'s escape hatch 4): a
+/// condition true now may be false at the end step. What it does is read by
 /// playing it out ([`super::activation_preview`]), not from its shape.
 pub(crate) fn repeats_at_end_step(
     state: &GameState,
@@ -117,6 +123,8 @@ pub(crate) fn repeats_at_end_step(
         .is_some_and(|ability| {
             ability.activation_restrictions.is_empty()
                 && ability.modal.is_none()
-                && ability.condition.is_none()
+                && collect_scoped_nodes(ability, AbilityScope::Potential)
+                    .iter()
+                    .all(|node| node.condition.is_none())
         })
 }
