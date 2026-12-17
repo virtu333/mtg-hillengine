@@ -1410,7 +1410,86 @@ fn redact_activation_records(filtered: &mut GameState) {
 }
 
 pub fn filter_state_for_viewer(state: &GameState, viewer: PlayerId) -> GameState {
-    filter_state_for_scope(state, Some(viewer))
+    let mut filtered = filter_state_for_scope(state, Some(viewer));
+    conceal_other_openings(state, &mut filtered, viewer);
+    filtered
+}
+
+/// (mtg-hillengine) CR 103.5: mulligan decisions here are made by every player
+/// at once (see `mulligan::start_mulligan`), so a player still deciding must
+/// not learn what the others chose. While `viewer` has an opening decision
+/// pending, every other player's opening is shown as a first look at seven
+/// cards: their mulligan count reads zero, and the cards a kept mulligan put on
+/// the bottom of their library are shown back in their hand. Their redraws
+/// already move only hidden cards (CR 400.2), so counts are the only tell.
+///
+/// Display only: the projection is never rules authority, and the real counts
+/// appear as soon as `viewer` has kept.
+fn conceal_other_openings(state: &GameState, filtered: &mut GameState, viewer: PlayerId) {
+    let viewer_deciding = match &state.waiting_for {
+        WaitingFor::MulliganDecision { pending, .. } => pending.iter().any(|e| e.player == viewer),
+        WaitingFor::OpeningHandBottomCards { pending, .. } => {
+            pending.iter().any(|e| e.player == viewer)
+        }
+        _ => false,
+    };
+    if !viewer_deciding {
+        return;
+    }
+    if let WaitingFor::MulliganDecision { pending, .. } = &mut filtered.waiting_for {
+        for entry in pending.iter_mut().filter(|e| e.player != viewer) {
+            entry.mulligan_count = 0;
+            entry.phase = crate::types::game_state::MulliganDecisionPhase::default();
+        }
+    }
+    let others: Vec<PlayerId> = filtered
+        .players
+        .iter()
+        .map(|player| player.id)
+        .filter(|&player| {
+            player != viewer
+                && !crate::game::horde::player_skips_opening_hand(state, player)
+                && !viewer_has_private_access_to_player(state, viewer, player)
+        })
+        .collect();
+    let mut moved = false;
+    for player_id in others {
+        let Some(player) = filtered.players.iter_mut().find(|p| p.id == player_id) else {
+            continue;
+        };
+        // CR 103.5: a kept hand after N mulligans put N cards on the bottom.
+        let bottomed = crate::game::mulligan::STARTING_HAND_SIZE.saturating_sub(player.hand.len());
+        // The bottom of the library is its last slot. Only cards this
+        // viewer can't identify are moved; a known card stays where it is.
+        let mut back: Vec<ObjectId> = Vec::new();
+        while back.len() < bottomed {
+            let Some(&last) = player.library.last() else {
+                break;
+            };
+            let hidden = filtered
+                .objects
+                .get(&last)
+                .is_some_and(|object| object.name == HIDDEN_CARD_NAME);
+            if !hidden {
+                break;
+            }
+            // allow-raw-zone: a viewer-projection clone shows hidden cards in their pre-bottom place; no gameplay zone change occurs (CR 400.2).
+            player.library.pop_back();
+            back.push(last);
+        }
+        for object_id in back {
+            // allow-raw-zone: same viewer-projection overlay as above.
+            player.hand.push_back(object_id);
+            if let Some(object) = filtered.objects.get_mut(&object_id) {
+                // allow-raw-zone: the projected object follows its display slot back into hand; no gameplay zone change occurs (CR 400.2).
+                object.zone = Zone::Hand;
+            }
+            moved = true;
+        }
+    }
+    if moved {
+        filtered.card_back_seats = DisplayOnly::new(project_card_back_seats(filtered));
+    }
 }
 
 /// How a seated viewer's projection treats hands the viewer cannot privately see.

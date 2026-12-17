@@ -2,7 +2,7 @@ import type { GameState, PlayerId, WaitingFor } from "../../adapter/types.ts";
 import { usePlayerId } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 
-/** CR 103.4: each player draws a starting hand of seven cards. */
+/** Each player draws a starting hand of seven cards. */
 const OPENING_HAND = 7;
 
 export interface ShownCounts {
