@@ -1243,6 +1243,16 @@ pub struct DerivedViews {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_payment_remaining: Option<ManaCost>,
 
+    /// CR 118.3a + CR 601.2g: during the viewer's own manual (non-convoke)
+    /// `ManaPayment` for a spell or an activated ability, the portion of the
+    /// locked cost that the WHOLE pool cannot pay — the cost reduced against
+    /// every unit in the payer's pool, pinned or not. Mana tapped for the cost
+    /// lands in the pool unpinned, so this is what shrinks as a player taps
+    /// their lands one by one (`NoCost` once the pool covers the cost). `None`
+    /// outside that window. Viewer-scoped, like `pending_payment_remaining`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_payment_unpaid_by_pool: Option<ManaCost>,
+
     /// CR 601.2g + CR 602.2b + CR 605.3a: the viewer's own manual payment of a
     /// mana ability's mana cost — its source, the mana it costs (X announced)
     /// and the pool units they've directed. `None` outside that window.
@@ -1733,6 +1743,48 @@ fn pending_payment_remaining(
     )
 }
 
+/// CR 118.3a + CR 601.2g + CR 106.6: the part of the viewer's own pending
+/// cost (a spell, or an activated ability's mana portion) that their whole
+/// mana pool cannot pay, under the same spend-restriction context the
+/// finalize spend uses. `None` unless the viewer is mid a non-convoke
+/// `ManaPayment` with a pending cast: convoke/improvise/delve markers sit in
+/// the pool as staged taps, not mana, and keep their own staged display.
+fn pending_payment_unpaid_by_pool(state: &GameState, viewer: PlayerId) -> Option<ManaCost> {
+    let WaitingFor::ManaPayment {
+        player,
+        convoke_mode: None,
+    } = &state.waiting_for
+    else {
+        return None;
+    };
+    if *player != viewer {
+        return None;
+    }
+    let pending = state.pending_cast.as_deref()?;
+    // CR 602.2b + CR 106.6: an activation's mana is spent under the
+    // activation's context (activation-only mana qualifies), a spell's under
+    // the spell's — the same split `handle_spend_pool_mana` makes.
+    let spell_meta;
+    let activation_context;
+    let ctx = if pending.activation_ability_index.is_some() {
+        activation_context =
+            crate::game::casting::pending_activation_payment_context(state, pending);
+        Some(activation_context.as_payment_context())
+    } else {
+        spell_meta = crate::game::casting::build_spell_meta(state, viewer, pending.object_id);
+        spell_meta.as_ref().map(PaymentContext::Spell)
+    };
+    let pool = &state.players.iter().find(|p| p.id == viewer)?.mana_pool;
+    Some(reduce_against_pool(
+        state,
+        viewer,
+        pending.object_id,
+        pool,
+        &pending.cost,
+        ctx.as_ref(),
+    ))
+}
+
 /// CR 118.3a + CR 106.6: `cost` reduced against a scratch pool of ONLY
 /// `viewer`'s pinned units (their current selection), under `ctx` and the
 /// payment's mana-spend permission for `source`.
@@ -1751,8 +1803,23 @@ fn remaining_after_pins(
             .units()
             .filter(|unit| pins.contains(&unit.pip_id)),
     );
-    Some(crate::game::mana_payment::reduce_cost_by_pool(
-        &selected,
+    Some(reduce_against_pool(
+        state, viewer, source, &selected, cost, ctx,
+    ))
+}
+
+/// CR 118.3a + CR 106.6: `cost` reduced against `pool` under `ctx` and the
+/// payment's mana-spend permission for `source`.
+fn reduce_against_pool(
+    state: &GameState,
+    viewer: PlayerId,
+    source: ObjectId,
+    pool: &ManaPool,
+    cost: &ManaCost,
+    ctx: Option<&PaymentContext<'_>>,
+) -> ManaCost {
+    crate::game::mana_payment::reduce_cost_by_pool(
+        pool,
         cost,
         ctx,
         crate::game::casting::player_mana_spend_permission_for_payment(
@@ -1762,7 +1829,7 @@ fn remaining_after_pins(
             ctx,
         ),
         None,
-    ))
+    )
 }
 
 /// CR 601.2g + CR 605.3a: the mana ability `viewer` is paying for by hand in
@@ -2807,6 +2874,7 @@ fn derive_views_with_authority(
     // pinned (selected) pool mana — drives the payment UI's live-shrinking cost.
     if let Some(viewer) = viewer {
         views.pending_payment_remaining = pending_payment_remaining(state, authority, viewer);
+        views.pending_payment_unpaid_by_pool = pending_payment_unpaid_by_pool(state, viewer);
         views.mana_ability_payment = mana_ability_payment_view(state, viewer);
         views.undoable_mana_taps =
             crate::game::interaction::undoable_mana_taps_for_submitter(state, viewer);
