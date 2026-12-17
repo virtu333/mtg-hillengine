@@ -26,12 +26,13 @@ use std::sync::Arc;
 use engine::database::CardDatabase;
 use engine::game::concealment::{conceal_hidden_identities, concealed_json};
 use engine::game::derived_views::derive_filtered_views;
-use engine::game::match_flow::game_on_board;
+use engine::game::match_flow::{apply_trusted_match_forfeit, game_on_board};
 use engine::game::{filter_state_for_viewer, filter_state_for_viewer_showing_hands};
 use engine::types::actions::GameAction;
 use engine::types::game_state::{ActionResult, GameState};
 use engine::types::identifiers::ObjectId;
 use engine::types::log::GameLogEntry;
+use engine::types::match_config::MatchForfeitCause;
 use engine::types::player::PlayerId;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -43,7 +44,7 @@ use crate::review::{
 };
 
 /// Bumped whenever the payload's shape changes.
-pub const REPLAY_VERSION: u32 = 3;
+pub const REPLAY_VERSION: u32 = 4;
 
 /// Whose hands a replay shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,6 +168,8 @@ pub fn replay_frames_encoded(
         before_view: None,
         hold: CastHold::default(),
         pending: None,
+        held_at_concede: None,
+        lost_in_hidden_play: false,
         after_takeback: false,
     };
     replay(&lines, db, &mut visitor)?;
@@ -215,6 +218,13 @@ struct FrameVisitor {
     /// The current action and the state `CastHold::before_action` kept for
     /// it, between `before` and `applied`.
     pending: Option<(GameAction, Option<GameState>)>,
+    /// The board a play under way by the other seat hid, when a match
+    /// concession came (`before_concede`).
+    held_at_concede: Option<GameState>,
+    /// Replay lost track while the other seat may have had a play under way
+    /// that this viewer was not shown: until replay is back on track, the
+    /// other seat's actions are not named.
+    lost_in_hidden_play: bool,
     /// A takeback was approved: the next position is the restored one.
     after_takeback: bool,
 }
@@ -405,6 +415,8 @@ fn life_of(state: &GameState) -> Vec<i32> {
 
 impl Visitor for FrameVisitor {
     fn before(&mut self, act: &Act, state: &GameState) {
+        // Back on track (a snapshot was restored).
+        self.lost_in_hidden_play = false;
         if self.view.hands == ReplayHands::Seat {
             if std::mem::take(&mut self.after_takeback) {
                 // As live: a play the restored position is still in the middle
@@ -480,8 +492,24 @@ impl Visitor for FrameVisitor {
     }
 
     fn unverified(&mut self, act: &Act, _reason: &'static str) {
+        // While the other seat had a play under way this viewer was not shown
+        // (or this action may have begun one), the action's name would say
+        // what that play was. That holds until replay is back on track.
+        let seat = self.view.seat;
+        let starts_play = act.actor != seat && matches!(self.pending, Some((_, Some(_))));
+        self.lost_in_hidden_play |= starts_play || self.hold.may_hide_from(seat);
+        let hidden = act.actor != seat && self.lost_in_hidden_play;
         self.reset_hold();
         self.shown_revision = None;
+        let label = if hidden {
+            format!("P{} acts", act.actor.0 + 1)
+        } else {
+            format!(
+                "P{} {}",
+                act.actor.0 + 1,
+                action_label(&act.entry["action"]).to_lowercase()
+            )
+        };
         let step = ReplayStep {
             kind: StepKind::Act,
             ordinal: Some(act.ordinal),
@@ -491,11 +519,7 @@ impl Visitor for FrameVisitor {
             turn: act.turn,
             active: None,
             prompt: self.prompt.take(),
-            label: format!(
-                "P{} {}",
-                act.actor.0 + 1,
-                action_label(&act.entry["action"]).to_lowercase()
-            ),
+            label,
             quiet: false,
             verified: false,
             taken_back: false,
@@ -513,8 +537,30 @@ impl Visitor for FrameVisitor {
         self.shown_revision = None;
     }
 
-    /// The match's last step: who conceded it, on the board it ended on.
+    fn before_concede(&mut self, state: &GameState) {
+        // A play the other seat had under way is still hidden from this
+        // viewer: the concession is shown on the board from before it.
+        self.held_at_concede = self.hold.board_for(state, self.view.seat).cloned();
+    }
+
+    /// The match's last step: who conceded it, on the board it ended on (for
+    /// a viewer the other seat's unfinished play was hidden from, the board
+    /// from before that play, with the concession applied).
     fn match_conceded(&mut self, actor: Option<PlayerId>, state: Option<&GameState>) {
+        let hiding = self.held_at_concede.is_some();
+        let held = self.held_at_concede.take().and_then(|mut base| {
+            let actor = actor?;
+            apply_trusted_match_forfeit(&mut base, actor, MatchForfeitCause::MatchConcede)
+                .ok()
+                .map(|_| base)
+        });
+        // A board the other seat's play was hidden on is never swapped for
+        // the real one: without it the step has no board.
+        let state = match (hiding, state) {
+            (true, Some(_)) => held.as_ref(),
+            (false, state) => state,
+            (true, None) => None,
+        };
         self.reset_hold();
         self.shown_revision = None;
         let label = match actor {

@@ -379,6 +379,13 @@ impl CastHold {
         (held.caster != viewer && held.holds(state)).then(|| held.base.as_ref())
     }
 
+    /// Whether a play under way, made by another seat than `viewer`, may be
+    /// hidden from `viewer`. Errs towards yes: a play the state has moved
+    /// past counts until the next action forgets it.
+    pub fn may_hide_from(&self, viewer: PlayerId) -> bool {
+        self.held.as_ref().is_some_and(|held| held.caster != viewer)
+    }
+
     /// Whether `viewer`'s full snapshot of `state` must carry no decision:
     /// the board shown is from before a play under way, and the decision is
     /// the caster's. Between games after a game that ended mid-play the
