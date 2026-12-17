@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { GameEvent, GameLogEntry, GameObject, ManaCost, SerializedAbility, WaitingFor } from "../../../adapter/types.ts";
@@ -92,5 +92,20 @@ describe("team table: reveal receipt", () => {
     expect(screen.getByText(/reveals Elvish Archdruid/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));
     expect(screen.queryByText(/reveals Elvish Archdruid/)).toBeNull();
+  });
+  // V0.9 live check: "You reveal Forest" from Bushwhack's search stayed after
+  // the takeback that put the search back.
+  it("drops a reveal when an undo or takeback puts back the board before it", () => {
+    const forest = buildGameObject({ id: 31, card_id: 31, name: "Forest", zone: "Hand", owner: 0, controller: 0 }) as GameObject;
+    const state = buildGameState({ players: [buildPlayer({ id: 0 }), buildPlayer({ id: 1 })], objects: { 31: forest } });
+    const reveal = { type: "CardsRevealed", data: { player: 0, card_ids: [31], card_names: ["Forest"] } } as GameEvent;
+    useGameStore.setState({ gameMode: "online", gameState: state, events: [reveal] });
+    render(<RevealReceipt viewer={0} top={0} />);
+    expect(screen.getByText(/reveal Forest/)).toBeInTheDocument();
+    // The restored position comes with no events of its own, then the rewind is counted.
+    act(() => useGameStore.setState({ events: [] }));
+    expect(screen.getByText(/reveal Forest/)).toBeInTheDocument();
+    act(() => useGameStore.setState((s) => ({ rewindCount: s.rewindCount + 1 })));
+    expect(screen.queryByText(/reveal Forest/)).toBeNull();
   });
 });
