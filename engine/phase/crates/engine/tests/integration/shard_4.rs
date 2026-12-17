@@ -533,6 +533,7 @@ mod omo_queen_of_vesuva;
 mod onakke_oathkeeper;
 mod one_ring_burden_upkeep_lethal;
 mod one_sided_fight_illegal_damage_source;
+mod one_turn_phase_stop;
 mod open_the_vaults_staged_entry_answers;
 mod opening_play_draw_view;
 mod opponent_gains_control_from_you_trigger;

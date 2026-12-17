@@ -187,15 +187,19 @@ describe("team table review fixes", () => {
   // Resolve on her top spell came straight back as Resolve on the next one,
   // and a quick second click (a fresh press, not detail 2) passed on that too.
   it("drops a click that lands just after a new prompt under the same label", () => {
-    show({ type: "Priority", data: { player: 0 } } as WaitingFor);
+    // Resolve on one spell becomes Resolve on the next when the opponent
+    // passes straight back: the stack's top is the new decision.
+    const spell = (id: number) => ({ id, source_id: id, controller: 1, kind: { type: "Spell", data: { card_id: id } } });
+    const priority = { type: "Priority", data: { player: 0 } } as WaitingFor;
+    show(priority, { stack: [spell(7)] } as unknown as Partial<GameState>);
     render(<ActionCorner opponentName="Ana" combat={null} />);
     now += BUTTON_SETTLE_MS + 10;
-    const label = "Pass";
+    const label = "Resolve";
     fireEvent.click(screen.getByRole("button", { name: label }));
     expect(dispatchMock).toHaveBeenCalledTimes(1);
     dispatchMock.mockClear();
 
-    act(() => show({ type: "Priority", data: { player: 0 } } as WaitingFor));
+    act(() => show(priority, { stack: [spell(8)] } as unknown as Partial<GameState>));
     expect(screen.getByRole("button", { name: label })).toBeTruthy();
     now += 50;
     fireEvent.click(screen.getByRole("button", { name: label }));
@@ -203,6 +207,18 @@ describe("team table review fixes", () => {
 
     now += BUTTON_SETTLE_MS;
     fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(dispatchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a click when an update repeats the same prompt", () => {
+    const priority = { type: "Priority", data: { player: 0 } } as WaitingFor;
+    show(priority);
+    render(<ActionCorner opponentName="Ana" combat={null} />);
+    now += BUTTON_SETTLE_MS + 10;
+    // The same decision, published again as a new object: not a new prompt.
+    act(() => show({ type: "Priority", data: { player: 0 } } as WaitingFor));
+    now += 50;
+    fireEvent.click(screen.getByRole("button", { name: "Pass" }));
     expect(dispatchMock).toHaveBeenCalledTimes(1);
   });
 

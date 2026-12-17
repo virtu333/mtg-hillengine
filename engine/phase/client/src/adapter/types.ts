@@ -1062,8 +1062,9 @@ export type Phase =
   | "End"
   | "Cleanup";
 
-/** Turn-direction scope for a phase stop (mirrors engine `PhaseStopScope`). */
-export type PhaseStopScope = "AllTurns" | "OwnTurn" | "OpponentsTurns";
+/** Which turns a phase stop fires on (mirrors engine `PhaseStopScope`):
+ *  `OnlyTurn` is a stop for one turn alone, set from the step bar. */
+export type PhaseStopScope = "AllTurns" | "OwnTurn" | "OpponentsTurns" | { OnlyTurn: { turn_number: number } };
 
 /** A single phase stop: the phase to pause at plus its turn-direction scope
  *  (mirrors engine `PhaseStop`). */
@@ -5290,6 +5291,14 @@ export interface DerivedViews {
    * `engine::game::derived_views::DerivedViews::pending_payment_remaining`.
    */
   pending_payment_remaining?: ManaCost;
+  /**
+   * CR 118.3a + CR 601.2g: during the viewing player's own manual (non-convoke)
+   * mana payment for a spell or an activated ability, the part of the locked
+   * cost their WHOLE mana pool cannot pay yet. Shrinks as they tap lands;
+   * `NoCost` once the pool covers the cost. Mirrors
+   * `engine::game::derived_views::DerivedViews::pending_payment_unpaid_by_pool`.
+   */
+  pending_payment_unpaid_by_pool?: ManaCost;
   /**
    * CR 601.2g + CR 602.2b + CR 605.3a: the viewing player's own manual payment
    * of a mana ability's mana cost — its source, the mana it costs (X announced)

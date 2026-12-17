@@ -261,7 +261,8 @@ describe("replay viewer", () => {
     fireEvent.click(screen.getByText("Sam casts Shock targeting Ana"));
     fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
-    expect(current()).toContain("Game 1 begins");
+    // The view is already loaded, so the button can show pressed a render before the place moves.
+    await waitFor(() => expect(current()).toContain("Game 1 begins"));
   });
 
   it("stays on the view that is showing when another view fails to load", async () => {

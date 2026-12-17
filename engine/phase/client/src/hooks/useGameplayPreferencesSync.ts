@@ -11,6 +11,7 @@ import { currentEngineClaim, isEngineRecovering } from "../stores/engineRecovery
 import { isAuthorityRemote, useGameStore } from "../stores/gameStore";
 import { usePreferencesStore } from "../stores/preferencesStore";
 import { seedTeamStops } from "../stores/teamStops";
+import { effectivePhaseStops, pruneTurnStops, samePhaseStops, useTurnStops } from "../stores/turnStops";
 
 type LastSent = {
   adapter: EngineAdapter;
@@ -41,12 +42,7 @@ let lastSent: LastSent | null = null;
 let syncRequested = false;
 let syncInFlight = false;
 
-function phaseStopsEqual(a: readonly PhaseStop[], b: readonly PhaseStop[]): boolean {
-  return a.length === b.length
-    && a.every((value, index) =>
-      value.phase === b[index]?.phase && value.scope === b[index]?.scope,
-    );
-}
+const phaseStopsEqual = samePhaseStops;
 
 function isCurrentSession(adapter: EngineAdapter, generation: number, claim: number, rewind: number): boolean {
   const game = useGameStore.getState();
@@ -96,7 +92,9 @@ async function drainGameplayPreferenceSync(): Promise<void> {
       // commit sends again.
       const claim = currentEngineClaim();
       seedTeamStops(gameState, generation);
-      const stops = usePreferencesStore.getState().phaseStops;
+      // The saved stops and this turn's one-turn stops (mtg-hillengine fork):
+      // a new turn sends the list again without the last turn's.
+      const stops = effectivePhaseStops(gameState);
       const mode = effectivePriorityPassingMode();
       const sent = successfulSendFor(adapter, generation, claim, rewind);
 
@@ -126,7 +124,7 @@ async function drainGameplayPreferenceSync(): Promise<void> {
             ...successfulSendFor(adapter, generation, claim, rewind),
             stops: stops.slice(),
           };
-          if (!phaseStopsEqual(usePreferencesStore.getState().phaseStops, stops)) {
+          if (!phaseStopsEqual(effectivePhaseStops(useGameStore.getState().gameState), stops)) {
             syncRequested = true;
             continue;
           }
@@ -238,10 +236,22 @@ export function useGameplayPreferencesSync(): void {
       { fireImmediately: true },
     );
     const unsubPreferences = usePreferencesStore.subscribe(sendGameplayPreferences);
+    const unsubTurnStops = useTurnStops.subscribe(sendGameplayPreferences);
+    // One-turn stops end with their turn, game or session.
+    const unsubTurnStopsPrune = useGameStore.subscribe(
+      (state) => [state.gameSessionGeneration, state.gameState?.turn_number, state.gameState?.game_number] as const,
+      () => {
+        const { gameSessionGeneration, gameState } = useGameStore.getState();
+        pruneTurnStops(gameSessionGeneration, gameState);
+      },
+      { fireImmediately: true },
+    );
 
     return () => {
       unsubGame();
       unsubPreferences();
+      unsubTurnStops();
+      unsubTurnStopsPrune();
     };
   }, []);
 }
