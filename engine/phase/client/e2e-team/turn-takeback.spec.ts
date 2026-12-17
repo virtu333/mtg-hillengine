@@ -108,13 +108,12 @@ test.describe("taking back a play in a teammate game", () => {
       await host.until("the game to move on", () => host.waitingSeat() !== t.me || host.state?.phase !== "PreCombatMain");
       await takeBack.click();
       await host.until("a takeback request", () => host.seen.includes("TakebackRequested"));
-      // The button let go of focus: Space while waiting does not ask again.
-      await page.keyboard.press(" ");
-      await page.waitForTimeout(500);
+      // The button let go of focus, so no key can press it again by accident.
+      expect(await takeBack.evaluate((el) => el === document.activeElement)).toBe(false);
       expect(guest.sent.filter((type) => type === "RequestTakeback")).toHaveLength(1);
       host.send({ type: "RespondTakeback", data: { approve: true } });
       await host.until("Ben's main phase again", () => host.state?.phase === "PreCombatMain" && host.waitingSeat() === t.me);
-      await expect(page.locator("[data-main-button]")).toBeEnabled();
+      await expect(page.locator("[data-main-button]")).not.toHaveText(/^Waiting/);
     } finally {
       await closeTable(t);
     }
@@ -127,13 +126,18 @@ test.describe("taking back a play in a teammate game", () => {
       const page = guest.page;
       await setPhase(t, "PreCombatMain", t.me);
       await host.until("Ben's priority", () => host.waitingSeat() === t.me);
-      await expect(page.locator("[data-main-button]")).toBeEnabled();
+      await expect(page.locator("[data-main-button]")).not.toHaveText(/^Waiting/);
       await expect(page.locator("[data-takeback]")).toHaveCount(0);
+      await page.waitForTimeout(SETTLE);
       await page.keyboard.press("z");
       await page.waitForTimeout(1_000);
-      // Checked on what the browser sent: the server would refuse a request in silence.
+      // Checked on what the browser sent (the server would refuse a request
+      // in silence): a pass after Z is seen going out, a request is not.
+      const before = guest.sent.length;
+      await page.keyboard.press(" ");
+      await host.until("Ben's pass", () => host.waitingSeat() !== t.me || host.state?.phase !== "PreCombatMain");
+      await expect.poll(() => guest.sent.length).toBeGreaterThan(before);
       expect(guest.sent).not.toContain("RequestTakeback");
-      expect(guest.sent.length, "frames the browser sent were seen").toBeGreaterThan(0);
       // The turn still shows.
       await expect(page.locator(".tt-turn").first()).toHaveText(/^Your turn/);
     } finally {
@@ -190,7 +194,8 @@ test.describe("taking back a play in a game on this device", () => {
       const settled = async (): Promise<string> => {
         let seen = "";
         await expect(async () => {
-          await expect(main).toBeEnabled({ timeout: 1_000 });
+          // Ben's own window: the waiting button is live too (a hold sets up a pass), so read its words.
+          await expect(main).not.toHaveText(/^Waiting/, { timeout: 1_000 });
           const now = await position(page);
           if (now !== seen) {
             seen = now;
@@ -244,6 +249,14 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
     try {
       const { host, guest } = t;
       const page = guest.page;
+      // A stop in Ben's upkeep: the old held pass ended with Ana's turn and
+      // would stop there; "pass all" goes on to his main phase.
+      await page.getByRole("button", { name: "Stops" }).click();
+      const stops = page.getByRole("dialog", { name: "Stops" });
+      const upkeep = stops.locator('[data-stop-row="0"][data-stop-col="0"]');
+      await upkeep.click();
+      await expect(upkeep).toHaveAttribute("aria-pressed", "true");
+      await stops.getByRole("button", { name: "Done" }).click();
       await waitingOnAna(t);
       const pill = page.getByRole("button", { name: /Passing until Ana acts/ });
       // A tap while waiting sets nothing up and sends nothing.

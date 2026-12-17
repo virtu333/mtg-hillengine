@@ -29,8 +29,10 @@ export type PassRunKind = "stack" | "turn" | "always";
 
 interface PassRun {
   kind: PassRunKind;
-  /** Turn the run started on: a "turn" run ends with it. */
+  /** Turn the run started on: an "always" run ends with it. */
   turn: number;
+  /** The run started in the steps before that turn's first main phase. */
+  beforeMain: boolean;
   /** Stack ids when the run started: a "stack" run stops at any other. */
   stackIds: string[];
 }
@@ -41,10 +43,20 @@ interface PassRunState {
   cancel: () => void;
 }
 
+/** The steps of a turn before its first main phase. */
+const BEFORE_MAIN: ReadonlySet<Phase> = new Set<Phase>(["Untap", "Upkeep", "Draw"]);
+
 export const usePassRun = create<PassRunState>((set) => ({
   run: null,
   start: (kind, state) =>
-    set({ run: { kind, turn: state.turn_number, stackIds: state.stack.map((entry) => String(entry.id)) } }),
+    set({
+      run: {
+        kind,
+        turn: state.turn_number,
+        beforeMain: BEFORE_MAIN.has(state.phase),
+        stackIds: state.stack.map((entry) => String(entry.id)),
+      },
+    }),
   cancel: () => set({ run: null }),
 }));
 
@@ -66,14 +78,15 @@ export function passRunCovers(run: PassRun, state: GameState, me: PlayerId, deci
     return state.stack.every((entry) => started.has(String(entry.id)));
   }
   if (run.kind === "always") return state.turn_number === run.turn;
-  // The player's own next turn, from its first main phase: they play their turn.
-  if (state.turn_number !== run.turn && state.active_player === me && !BEFORE_MAIN.has(state.phase)) return false;
+  // The player's own turn, from its first main phase, unless the run started
+  // in that turn's main phases or later: they play their turn.
+  if (state.active_player === me && !BEFORE_MAIN.has(state.phase) && (state.turn_number !== run.turn || run.beforeMain)) {
+    return false;
+  }
   // Anything of theirs on the stack, on top or under the player's own trigger, means they acted.
   return state.stack.every((entry) => entry.controller === me);
 }
 
-/** The steps of a turn before its first main phase. */
-const BEFORE_MAIN: ReadonlySet<Phase> = new Set<Phase>(["Untap", "Upkeep", "Draw"]);
 
 /** Whether a run is going and covers this state's priority window for `me` (no decision pending). */
 export function passRunCoversNow(state: GameState, me: PlayerId): boolean {

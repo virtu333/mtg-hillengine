@@ -313,7 +313,9 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
       kind: "wait",
       go: false,
       pass: mayArm,
-      title: mayArm ? `Hold to keep passing until ${opponentName} acts` : undefined,
+      title: !mayArm ? undefined
+        : stackLength > 0 ? "Hold to keep passing until the stack is empty"
+        : `Hold to keep passing until ${opponentName} acts or your turn`,
     };
   }
 
@@ -355,6 +357,8 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
   return (
     <>
       <div style={{ position: "absolute", bottom: 28, right: 28, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10, zIndex: 20 }}>
+        {/* On top: when it goes, nothing below it moves under the pointer. */}
+        <TakebackButton opponentName={opponentName} />
         {/* Wish: the unused permission lasts the turn, so it sits beside the
             usual controls instead of replacing them. */}
         {myPriority && !combat && outsideGamePlay && (
@@ -383,7 +387,6 @@ export function ActionCorner({ opponentName, combat }: ActionCornerProps) {
             <span style={{ marginLeft: 8, opacity: 0.7 }}>{p.key ?? "×"}</span>
           </button>
         ))}
-        <TakebackButton opponentName={opponentName} />
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {combat?.side && (
             <button

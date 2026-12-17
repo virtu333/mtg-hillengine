@@ -6,13 +6,15 @@ import { pressTakeback, takebackLabel, useShownTakeback } from "./takeback.ts";
  * opponent in a teammate game. Hidden where table help is off.
  */
 export function TakebackButton({ opponentName }: { opponentName: string }) {
-  const offer = useShownTakeback();
-  if (!offer) return null;
+  const shown = useShownTakeback();
+  if (!shown) return null;
+  const { offer, ready } = shown;
   return (
     <button
       type="button"
       className="tt-pill tt-takeback"
       data-takeback=""
+      disabled={!ready}
       title={offer.kind === "ask" ? `Ask ${opponentName} to let you take back your last play` : "Take back your last play"}
       onClick={(e) => {
         // One click, one takeback: a double-click must not rewind two plays.

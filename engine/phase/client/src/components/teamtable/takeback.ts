@@ -1,5 +1,5 @@
 import { usePassRun } from "../../game/passRun.ts";
-import { canUndo, useGameStore } from "../../stores/gameStore.ts";
+import { canUndo, hasUndoableHistory, useGameStore } from "../../stores/gameStore.ts";
 import { cancelPassPress, isOutsidePlay } from "./passPress.ts";
 import { useTableStore } from "./tableStore.ts";
 
@@ -18,29 +18,48 @@ export function takebackLabel(offer: Pick<TakebackOffer, "kind">): string {
 }
 
 /**
- * Z and the Take back button. A held pass or a pass run stops first: the
- * takeback puts back a window the run would pass again at once.
+ * The takeback the table offers now, or null: the same answer for the button
+ * and for Z. None outside the turns of a game (who plays first, the opening
+ * hand, sideboarding). A request (teammate game) is offered the rest of the
+ * game, since only the server knows what it can take back and answers a
+ * request it can't serve. An undo (game on this device) is offered while the
+ * game holds a play to rewind (`hasUndoableHistory`); `ready` says whether
+ * it can run this moment (no undo running, no engine recovery: `canUndo`).
+ */
+function offerNow(store: GameStoreState, offer: TakebackOffer | null): { offer: TakebackOffer; ready: boolean } | null {
+  if (!offer || isOutsidePlay(store.waitingFor)) return null;
+  if (offer.kind === "ask") return { offer, ready: true };
+  if (!hasUndoableHistory(store)) return null;
+  return { offer, ready: canUndo(store) };
+}
+
+type GameStoreState = ReturnType<typeof useGameStore.getState>;
+
+/**
+ * Z and the Take back button. Does nothing where the table offers no
+ * takeback now. A held pass or a pass run stops first: the takeback puts
+ * back a window the run would pass again at once.
  */
 export function pressTakeback(): void {
-  const offer = useTableStore.getState().takeback;
-  if (!offer) return;
+  const now = offerNow(useGameStore.getState(), useTableStore.getState().takeback);
+  if (!now?.ready) return;
   cancelPassPress();
   usePassRun.getState().cancel();
-  offer.run();
+  now.offer.run();
 }
 
 /**
- * The takeback the table shows now, or null. None outside the turns of a game
- * (who plays first, the opening hand, sideboarding). An undo shows only while
- * the game can rewind a play now (`canUndo`: a play to rewind, no undo
- * running, no engine recovery); a request shows the rest of the game, since
- * only the server knows what it can take back and answers a request it can't
- * serve.
+ * The takeback the table shows, and whether it can be pressed this moment.
+ * The button stays (disabled) while an undo runs, so a second click of a
+ * double-click lands on it and not on whatever is under it.
  */
-export function useShownTakeback(): TakebackOffer | null {
+export function useShownTakeback(): { offer: TakebackOffer; ready: boolean } | null {
   const offer = useTableStore((s) => s.takeback);
-  const undoable = useGameStore((s) => canUndo(s));
-  const outsidePlay = useGameStore((s) => isOutsidePlay(s.waitingFor));
-  if (!offer || outsidePlay) return null;
-  return offer.kind === "ask" || undoable ? offer : null;
+  // A string, so the store only redraws the button when the answer changes.
+  const shown = useGameStore((s) => {
+    const now = offerNow(s, offer);
+    return now ? (now.ready ? "ready" : "busy") : null;
+  });
+  if (!offer || !shown) return null;
+  return { offer, ready: shown === "ready" };
 }

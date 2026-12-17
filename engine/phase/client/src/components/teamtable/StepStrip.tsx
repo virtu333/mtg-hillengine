@@ -113,7 +113,11 @@ export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripP
         aria-label="Stops"
         title="Stops: choose the steps where you stop"
         style={{ pointerEvents: "auto" }}
-        onClick={() => setOpenPanel(openPanel === "stops" ? null : "stops")}
+        onClick={(e) => {
+          // Focus left on the strip would let Space open Stops again.
+          e.currentTarget.blur();
+          setOpenPanel(openPanel === "stops" ? null : "stops");
+        }}
       >
         {STRIP.map((s, i) => {
           const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);

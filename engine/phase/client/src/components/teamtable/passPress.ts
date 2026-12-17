@@ -43,17 +43,21 @@ export function mayPassNow(): boolean {
 }
 
 /**
- * Prompts outside the turns of a game: who plays first, the opening hand,
- * sideboarding between games, the end. Nothing is passed, or taken back, there.
+ * Prompts outside the turns of a game: who plays first (and the draw order),
+ * a companion reveal, the opening hand, sideboarding and play/draw between
+ * games, the end. Nothing is passed, or taken back, there.
  */
 export function isOutsidePlay(waitingFor: WaitingFor | null | undefined): boolean {
   switch (waitingFor?.type) {
     case undefined:
     case "GameOver":
     case "ChooseStartingPlayer":
+    case "ChooseDrawStepOrder":
+    case "CompanionReveal":
     case "MulliganDecision":
     case "OpeningHandBottomCards":
     case "BetweenGamesSideboard":
+    case "BetweenGamesChoosePlayDraw":
       return true;
     default:
       return false;
