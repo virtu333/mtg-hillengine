@@ -444,6 +444,8 @@
 /* ── Buttons, pills, menus ────────────────────────────── */
 .tt-btn { height: 52px; min-width: 170px; padding: 0 26px; border-radius: 26px; border: 0; font-size: 16px; font-weight: 600; }
 .tt-go { background: var(--tt-gold); color: #17181c; }
+/* Paying by hand: the mana still owed, beside Pay. */
+.tt-owed { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; vertical-align: middle; }
 .tt-idle { background: #2b3a32; color: var(--tt-muted); cursor: default !important; }
 .tt-settling { opacity: 0.5; cursor: default !important; }
 .tt-quiet { background: transparent; color: #c9d3cd; border: 1px solid var(--tt-line-2); }

@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { browserPassesUntil, closeTable, create, expect, mainButton, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, closeTable, create, expect, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -31,7 +31,7 @@ function inWindow(page: Page, id: number) {
 async function payAndResolve(t: Table, name: string): Promise<void> {
   const { host, guest } = t;
   // Pay sits under where the window's backdrop was.
-  await guest.page.getByRole("button", { name: "Pay", exact: true }).click({ timeout: 5_000 });
+  await pressPay(guest.page);
   await host.until(`${name} on the stack`, () => host.objectsNamed(name, "Stack").length === 1);
   await browserPassesUntil(t, `${name} resolved`, () => host.state!.stack.length === 0 && host.waitingSeat() === t.me);
 }
