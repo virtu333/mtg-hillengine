@@ -266,6 +266,195 @@ fn sibling_tiebreak(score: f64, best: f64, is_maximizing: bool) -> f64 {
     }
 }
 
+/// What [`search_children`]'s callback made of one child.
+enum ChildSearch {
+    /// The child's searched value, in the shifted window it was given.
+    Value(f64),
+    /// The move doesn't apply; it is not a child after all.
+    Skip,
+    /// Stop searching this node's children.
+    Stop,
+}
+
+/// Fork: one node's alpha-beta pass over its children. Each child carries the
+/// [`sibling_tiebreak`] that is added to its searched value. The child is
+/// searched in the window shifted by that amount, so a cutoff inside it is
+/// judged against the value the parent will actually compare: searching in the
+/// parent's own window would let a child whose tie-break lifts it above alpha
+/// be cut off while it still looked below alpha. A child whose tie-break is
+/// infinite was rejected by policy; its value is that infinity, in the mover's
+/// losing direction, so it is never searched. `search_child` may also skip a
+/// child (the move doesn't apply) or stop (the deadline ran out). Returns the
+/// node's value, or the mover's worst infinity when no child was searched, and
+/// the index of the child that caused a cutoff.
+fn search_children<C>(
+    children: &[(f64, C)],
+    is_maximizing: bool,
+    mut alpha: f64,
+    mut beta: f64,
+    mut search_child: impl FnMut(&C, f64, f64) -> ChildSearch,
+) -> (f64, Option<usize>) {
+    let mut best = if is_maximizing {
+        f64::NEG_INFINITY
+    } else {
+        f64::INFINITY
+    };
+    for (index, (tiebreak, child)) in children.iter().enumerate() {
+        if !tiebreak.is_finite() {
+            continue;
+        }
+        let searched = match search_child(child, alpha - tiebreak, beta - tiebreak) {
+            ChildSearch::Value(value) => value,
+            ChildSearch::Skip => continue,
+            ChildSearch::Stop => break,
+        };
+        let value = searched + tiebreak;
+        if is_maximizing {
+            best = best.max(value);
+            alpha = alpha.max(best);
+        } else {
+            best = best.min(value);
+            beta = beta.min(best);
+        }
+        if alpha >= beta {
+            return (best, Some(index));
+        }
+    }
+    (best, None)
+}
+
+#[cfg(test)]
+mod search_children_tests {
+    use super::{search_children, sibling_tiebreak, ChildSearch};
+    use rand::{Rng, SeedableRng};
+    use rand_chacha::ChaCha8Rng;
+
+    /// A toy game tree: leaves hold a position value, inner nodes a mover and
+    /// each move's policy score (`NEG_INFINITY` = rejected by policy).
+    #[derive(Clone)]
+    enum Tree {
+        Leaf(f64),
+        Node {
+            is_maximizing: bool,
+            moves: Vec<(f64, Tree)>,
+        },
+    }
+
+    fn random_tree(rng: &mut ChaCha8Rng, depth: u32, is_maximizing: bool) -> Tree {
+        if depth == 0 || rng.random_bool(0.15) {
+            return Tree::Leaf(f64::from(rng.random_range(-40..=40)) / 4.0);
+        }
+        let moves = (0..rng.random_range(1..=4))
+            .map(|_| {
+                let score = if rng.random_bool(0.1) {
+                    f64::NEG_INFINITY
+                } else {
+                    f64::from(rng.random_range(-60..=60))
+                };
+                (score, random_tree(rng, depth - 1, !is_maximizing))
+            })
+            .collect();
+        Tree::Node {
+            is_maximizing,
+            moves,
+        }
+    }
+
+    fn reversed(tree: &Tree) -> Tree {
+        match tree {
+            Tree::Leaf(value) => Tree::Leaf(*value),
+            Tree::Node {
+                is_maximizing,
+                moves,
+            } => Tree::Node {
+                is_maximizing: *is_maximizing,
+                moves: moves
+                    .iter()
+                    .rev()
+                    .map(|(score, child)| (*score, reversed(child)))
+                    .collect(),
+            },
+        }
+    }
+
+    fn tiebreaks(moves: &[(f64, Tree)], is_maximizing: bool) -> Vec<(f64, Tree)> {
+        let best = moves
+            .iter()
+            .map(|(score, _)| *score)
+            .fold(f64::NEG_INFINITY, f64::max);
+        moves
+            .iter()
+            .map(|(score, child)| (sibling_tiebreak(*score, best, is_maximizing), child.clone()))
+            .collect()
+    }
+
+    /// Every line scored in full: the value the search must reproduce.
+    fn exhaustive(tree: &Tree) -> f64 {
+        match tree {
+            Tree::Leaf(value) => *value,
+            Tree::Node {
+                is_maximizing,
+                moves,
+            } => {
+                let values = tiebreaks(moves, *is_maximizing)
+                    .into_iter()
+                    .filter(|(tiebreak, _)| tiebreak.is_finite())
+                    .map(|(tiebreak, child)| exhaustive(&child) + tiebreak);
+                let best = if *is_maximizing {
+                    values.fold(f64::NEG_INFINITY, f64::max)
+                } else {
+                    values.fold(f64::INFINITY, f64::min)
+                };
+                if best.is_finite() {
+                    best
+                } else {
+                    0.0
+                }
+            }
+        }
+    }
+
+    fn alpha_beta(tree: &Tree, alpha: f64, beta: f64) -> f64 {
+        match tree {
+            Tree::Leaf(value) => *value,
+            Tree::Node {
+                is_maximizing,
+                moves,
+            } => {
+                let children = tiebreaks(moves, *is_maximizing);
+                let (best, _) =
+                    search_children(&children, *is_maximizing, alpha, beta, |child, a, b| {
+                        ChildSearch::Value(alpha_beta(child, a, b))
+                    });
+                if best.is_finite() {
+                    best
+                } else {
+                    0.0
+                }
+            }
+        }
+    }
+
+    /// Pruning must never change a node's value: with tie-breaks added after
+    /// each child's search, alpha-beta agrees with scoring every line, in
+    /// either move order.
+    #[test]
+    fn pruning_with_tiebreaks_matches_exhaustive_scoring_in_both_orders() {
+        let mut rng = ChaCha8Rng::seed_from_u64(0x71e);
+        for case in 0..3000 {
+            let tree = random_tree(&mut rng, 4, case % 2 == 0);
+            for tree in [tree.clone(), reversed(&tree)] {
+                let expected = exhaustive(&tree);
+                let searched = alpha_beta(&tree, f64::NEG_INFINITY, f64::INFINITY);
+                assert!(
+                    (expected - searched).abs() < 1e-9,
+                    "case {case}: exhaustive {expected}, alpha-beta {searched}"
+                );
+            }
+        }
+    }
+}
+
 /// Whether a leaf `state` is not yet quiet: something is on the stack, or a
 /// spell or ability is being paid for. CR 602.2a creates an activated ability
 /// on the stack as its activation begins, but the engine adds it to
@@ -2377,8 +2566,8 @@ impl BeamContinuationPlanner {
         state: &GameState,
         depth: u32,
         ply: usize,
-        mut alpha: f64,
-        mut beta: f64,
+        alpha: f64,
+        beta: f64,
         services: &mut PlannerServices<'_>,
         budget: &mut SearchBudget,
     ) -> f64 {
@@ -2464,60 +2653,91 @@ impl BeamContinuationPlanner {
         // first to maximize alpha-beta pruning. Reorder-only — candidate scores
         // are never mutated (they leak into the value function below).
         services.order_killers_first(ply, &mut ranked);
-        let best_score = ranked
-            .iter()
-            .map(|ranked| ranked.score)
-            .fold(f64::NEG_INFINITY, f64::max);
-
-        // Alpha-beta pruning: explicit loop for early cutoff.
-        // Move ordering from rank_candidates (best-first) maximizes pruning effectiveness.
-        let mut best = if is_maximizing {
-            f64::NEG_INFINITY
-        } else {
-            f64::INFINITY
-        };
-
-        for ranked in ranked {
-            // Bail mid-loop on wall-clock budget: the outer beam can be wide
-            // (branching × depth), so checking only at entry lets a single node
-            // burn the full deadline before bubbling back up.
+        // The tie-break baseline is the best move that can actually be played
+        // here: a move `successor_edge` refuses is not a sibling, and a
+        // baseline taken from it would push every playable move's tie-break
+        // down (or, at a minimizing node, up) by the same gap. Moves are tried
+        // best score first until one applies; its successor is kept for the
+        // search, so normally nothing is applied twice and moves the search
+        // prunes are never applied.
+        let mut by_score: Vec<usize> = (0..ranked.len()).collect();
+        by_score.sort_by(|&a, &b| ranked[b].score.total_cmp(&ranked[a].score));
+        let mut first_edge = None;
+        let mut best_score = f64::NEG_INFINITY;
+        for index in by_score {
             if services.deadline.expired() {
                 break;
             }
-            let Some((child, sim)) = services.successor_edge(
+            let candidate = &ranked[index];
+            if let Some(edge) = services.successor_edge(
                 node,
                 state,
-                &ranked.candidate,
-                ranked.payment_successor.clone(),
-            ) else {
-                continue;
-            };
-            let value = self.search_value_at(
-                child,
-                &sim,
-                child_depth,
-                ply + 1,
-                alpha,
-                beta,
-                services,
-                budget,
-            ) + sibling_tiebreak(ranked.score, best_score, is_maximizing);
-
-            if is_maximizing {
-                best = best.max(value);
-                alpha = alpha.max(best);
-            } else {
-                best = best.min(value);
-                beta = beta.min(best);
-            }
-
-            if alpha >= beta {
-                // Beta cutoff: record the cutting move as a killer for this ply
-                // and count the cutoff (both witness-only; scores untouched).
-                services.beta_cutoffs += 1;
-                services.record_killer(ply, &ranked.candidate.action);
+                &candidate.candidate,
+                candidate.payment_successor.clone(),
+            ) {
+                best_score = candidate.score;
+                first_edge = Some((index, edge));
                 break;
             }
+        }
+        let children: Vec<_> = ranked
+            .iter()
+            .enumerate()
+            .map(|(index, candidate)| {
+                (
+                    sibling_tiebreak(candidate.score, best_score, is_maximizing),
+                    index,
+                )
+            })
+            .collect();
+
+        // Alpha-beta pruning with early cutoff. Move ordering from
+        // rank_candidates (best-first) maximizes pruning effectiveness.
+        let (best, cutoff) = search_children(
+            &children,
+            is_maximizing,
+            alpha,
+            beta,
+            |&index, alpha, beta| {
+                // Bail mid-loop on wall-clock budget: the outer beam can be
+                // wide (branching × depth), so checking only at entry lets a
+                // single node burn the full deadline before bubbling back up.
+                if services.deadline.expired() {
+                    return ChildSearch::Stop;
+                }
+                let edge = match first_edge.take() {
+                    Some((first, edge)) if first == index => Some(edge),
+                    other => {
+                        first_edge = other;
+                        let candidate = &ranked[index];
+                        services.successor_edge(
+                            node,
+                            state,
+                            &candidate.candidate,
+                            candidate.payment_successor.clone(),
+                        )
+                    }
+                };
+                let Some((child, sim)) = edge else {
+                    return ChildSearch::Skip;
+                };
+                ChildSearch::Value(self.search_value_at(
+                    child,
+                    &sim,
+                    child_depth,
+                    ply + 1,
+                    alpha,
+                    beta,
+                    services,
+                    budget,
+                ))
+            },
+        );
+        if let Some(index) = cutoff {
+            // Beta cutoff: record the cutting move as a killer for this ply
+            // and count the cutoff (both witness-only; scores untouched).
+            services.beta_cutoffs += 1;
+            services.record_killer(ply, &ranked[children[index].1].candidate.action);
         }
 
         let result = if best.is_infinite() {

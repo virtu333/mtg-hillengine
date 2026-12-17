@@ -76,12 +76,14 @@ export interface ManaPoolGroup {
   grants: ManaSpellGrant[];
   /** Carries spend restrictions or spell grants — rendered distinctly. */
   special: boolean;
+  /** Snow mana (CR 107.4h): only it pays {S}, so it never shares a group with non-snow mana. */
+  snow: boolean;
   /** Concrete pip ids in this group, in pool order — the pin targets. */
   pipIds: number[];
 }
 
 /**
- * Group a player's pool units by (color, restrictions, grants), excluding the
+ * Group a player's pool units by (color, snow, restrictions, grants), excluding the
  * internal `ConvokePayment` markers (not spendable mana). Stable display order:
  * by color, with plain (unrestricted) groups before restricted/granting ones of
  * the same color.
@@ -93,6 +95,7 @@ export function groupManaPoolUnits(units: ManaUnit[]): ManaPoolGroup[] {
     const grants = unit.grants ?? [];
     const key = JSON.stringify([
       unit.color,
+      unit.snow,
       [...unit.restrictions].map(canonRestriction).sort(),
       [...grants].map(canonGrant).sort(),
     ]);
@@ -105,6 +108,7 @@ export function groupManaPoolUnits(units: ManaUnit[]): ManaPoolGroup[] {
         restrictions: unit.restrictions,
         grants,
         special: unit.restrictions.length > 0 || grants.length > 0,
+        snow: unit.snow,
         pipIds: [unit.pip_id],
       });
     }

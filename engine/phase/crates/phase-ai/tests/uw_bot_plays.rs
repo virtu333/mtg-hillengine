@@ -301,9 +301,10 @@ fn get_lost_takes_the_bigger_flier() {
 // Jund Sacrifice bot against Dimir Control (Dave's game, 2026-12-16)
 // ---------------------------------------------------------------------------
 
-/// P1 (Jund Sacrifice) on its own turn: The Sackville-Bagginses (2/2) out and
-/// Torch the Tower in hand, against P0's untapped Superior Spider-Man (4/4) at
-/// 13 life.
+/// P1 (Jund Sacrifice) on its own turn: a 2/2 out (The Sackville-Bagginses in
+/// Dave's game) and Torch the Tower in hand, against P0's untapped Superior
+/// Spider-Man (4/4) at 13 life. Every real card is in the engine's committed
+/// integration fixture, so the test runs without the client's card data.
 fn torch_board(db: &CardDatabase) -> (GameRunner, ObjectId) {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
@@ -314,14 +315,9 @@ fn torch_board(db: &CardDatabase) -> (GameRunner, ObjectId) {
     for land in ["Swamp", "Mountain", "Forest", "Swamp"] {
         scenario.add_real_card(P1, land, Zone::Battlefield, db);
     }
-    scenario.add_real_card(P1, "The Sackville-Bagginses", Zone::Battlefield, db);
+    scenario.add_creature(P1, "Sackville Stand-In", 2, 2);
     scenario.add_real_card(P1, "Torch the Tower", Zone::Hand, db);
-    for card in [
-        "Magda, the Hoardmaster",
-        "Greedy Freebooter",
-        "Swamp",
-        "Forest",
-    ] {
+    for card in ["Greedy Freebooter", "Greedy Freebooter", "Swamp", "Forest"] {
         scenario.add_real_card(P1, card, Zone::Library, db);
     }
     for _ in 0..5 {
@@ -360,7 +356,7 @@ fn torch_margin(state: &GameState, config: &AiConfig) -> f64 {
 /// that choice.
 #[test]
 fn torch_the_tower_is_not_spent_on_a_creature_it_cannot_kill() {
-    let Some(db) = load_db() else { return };
+    let db = CardDatabase::from_integration_fixture_cached().expect("integration fixture loads");
     for difficulty in [AiDifficulty::Medium, AiDifficulty::VeryHard] {
         for config in configs(difficulty) {
             let (runner, _) = torch_board(&db);

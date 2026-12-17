@@ -7,15 +7,17 @@
 //! `DerivedViews::pending_payment_unpaid_by_pool` is that cost reduced against
 //! the whole pool, published to the payer alone.
 
-use engine::game::derived_views::derive_views;
+use engine::game::casting::activated_ability_definitions;
+use engine::game::derived_views::{derive_filtered_views, derive_views};
 use engine::game::printed_cards::rehydrate_game_from_card_db;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
-use engine::types::ability::TargetRef;
+use engine::game::visibility::filter_state_for_viewer;
+use engine::types::ability::{Effect, TargetRef};
 use engine::types::actions::GameAction;
 use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
-use engine::types::mana::{ManaColor, ManaCost, ManaCostShard};
+use engine::types::mana::{ManaColor, ManaCost, ManaCostShard, ManaType, ManaUnit};
 use engine::types::phase::Phase;
 use engine::types::zones::Zone;
 
@@ -195,4 +197,113 @@ fn an_activated_ability_paid_by_hand_shrinks_too() {
     assert_eq!(unpaid(&runner), Some(cost(vec![], 1)));
     tap(&mut runner, mountain);
     assert_eq!(unpaid(&runner), Some(ManaCost::NoCost));
+}
+
+const GRELL_PHILOSOPHER: &str = "Aberrant Tinkering — When this creature enters and at the beginning of your upkeep, each Horror you control gains all activated abilities of target artifact an opponent controls until end of turn. You may spend blue mana as though it were mana of any color to activate those abilities.";
+const FIRE_NATION_TURRET: &str = "At the beginning of combat on your turn, up to one target creature gets +2/+0 and gains firebending 2 until end of turn.\n{R}: Put a charge counter on this artifact.\nRemove fifty charge counters from this artifact: It deals 50 damage to any target.";
+
+fn add_pool_mana(runner: &mut GameRunner, source: ObjectId, kinds: &[ManaType]) {
+    for &kind in kinds {
+        let _ = runner
+            .state_mut()
+            .add_mana_to_pool(P0, ManaUnit::new(kind, source, false, vec![]));
+    }
+}
+
+/// The payer reads the owed mana through their own filtered view, and viewer
+/// filtering clears an activation's granted spend concession (engine
+/// authority). The view must still count the concession: Grell Philosopher's
+/// Horror pays the Turret's {R} with blue mana (CR 609.4b), so nothing is owed.
+/// The opponent's view of the same moment shows nothing.
+#[test]
+fn a_granted_spend_concession_counts_in_the_payers_filtered_view() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let grell = scenario
+        .add_creature_to_hand_from_oracle(P0, "Grell Philosopher", 1, 4, GRELL_PHILOSOPHER)
+        .with_subtypes(vec!["Horror", "Wizard"])
+        .from_oracle_text(GRELL_PHILOSOPHER)
+        .with_mana_cost(cost(vec![ManaCostShard::Blue], 2))
+        .id();
+    let turret = scenario
+        .add_artifact_from_oracle(P1, "Fire Nation Turret", FIRE_NATION_TURRET)
+        .id();
+    let mut runner = scenario.build();
+
+    // Grell enters; its trigger gives it the Turret's abilities.
+    add_pool_mana(
+        &mut runner,
+        grell,
+        &[ManaType::Blue, ManaType::Colorless, ManaType::Colorless],
+    );
+    let card_id = runner.state().objects[&grell].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: grell,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("Grell is cast");
+    runner.pass_both_players();
+    // The Turret is the trigger's only legal target, so it may be chosen without asking.
+    if matches!(
+        runner.state().waiting_for,
+        WaitingFor::TriggerTargetSelection { .. }
+    ) {
+        runner
+            .act(GameAction::ChooseTarget {
+                target: Some(TargetRef::Object(turret)),
+            })
+            .expect("the Turret is a legal target");
+    }
+    runner.pass_both_players();
+    assert!(runner.state().stack.is_empty());
+
+    let turret_ability = activated_ability_definitions(runner.state(), grell)
+        .into_iter()
+        .find(|(_, definition)| matches!(definition.effect.as_ref(), Effect::PutCounter { .. }))
+        .expect("Grell gained the Turret's {R} ability")
+        .0;
+    add_pool_mana(&mut runner, grell, &[ManaType::Blue]);
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: grell,
+            ability_index: turret_ability,
+            payment_mode: CastPaymentMode::Manual,
+        })
+        .expect("the activation begins");
+    assert!(matches!(
+        runner.state().waiting_for,
+        WaitingFor::ManaPayment { player: P0, .. }
+    ));
+
+    let authority = runner.state();
+    let own = filter_state_for_viewer(authority, P0);
+    // The precondition: the filter does take the concession out of the payer's view.
+    let concession = |state: &engine::types::game_state::GameState| {
+        state
+            .pending_cast
+            .as_deref()
+            .and_then(|pending| {
+                pending
+                    .ability
+                    .context
+                    .granted_activation_mana_spending
+                    .as_ref()
+            })
+            .is_some()
+    };
+    assert!(concession(authority) && !concession(&own));
+    assert_eq!(
+        derive_filtered_views(authority, &own, Some(P0)).pending_payment_unpaid_by_pool,
+        Some(ManaCost::NoCost),
+        "the blue mana pays {{R}} under the concession"
+    );
+
+    let theirs = filter_state_for_viewer(authority, P1);
+    assert_eq!(
+        derive_filtered_views(authority, &theirs, Some(P1)).pending_payment_unpaid_by_pool,
+        None
+    );
 }

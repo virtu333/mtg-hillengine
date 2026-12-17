@@ -21,9 +21,9 @@ use std::sync::Arc;
 
 use engine::database::CardDatabase;
 use engine::game::combat::AttackTarget;
-use engine::game::engine::{apply, apply_interaction};
 use engine::game::game_object::{AttachTarget, GameObject};
 use engine::game::match_flow::apply_trusted_match_forfeit;
+use engine::game::replay::apply_recorded_action;
 use engine::game::visibility::HIDDEN_CARD_NAME;
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
@@ -132,6 +132,8 @@ pub(crate) trait Visitor {
     /// Replay could not reach or reproduce this action.
     fn unverified(&mut self, _act: &Act, _reason: &'static str) {}
     fn takeback(&mut self, _marker: &Value) {}
+    /// Replay reached a match concession; `state` is the position before it.
+    fn before_concede(&mut self, _state: &GameState) {}
     /// A seat conceded the match. `state` is the position with the
     /// concession applied, when replay was on track; replay picks up again
     /// from the next snapshot.
@@ -156,6 +158,9 @@ pub(crate) fn replay(
                 // The server applies a match concession outside the action
                 // stream (it is not a `GameAction`); apply it the same way so
                 // the match's last position can be shown.
+                if let Some(current) = state.as_ref() {
+                    visitor.before_concede(current);
+                }
                 let conceded = match (state.as_mut(), actor) {
                     (Some(current), Some(actor)) => apply_trusted_match_forfeit(
                         current,
@@ -193,12 +198,7 @@ pub(crate) fn replay(
                     .unwrap_or_default();
                 visitor.before(act, current);
                 let revision_before = current.state_revision;
-                let applied = match kind {
-                    RecordedActionKind::OwnedPriorityPass { semantic_owner } => {
-                        apply_interaction(current, act.actor, semantic_owner, action)
-                    }
-                    _ => apply(current, act.actor, action),
-                };
+                let applied = apply_recorded_action(current, act.actor, kind, action);
                 let replayed_steps = current.state_revision.wrapping_sub(revision_before);
                 match applied {
                     Ok(result)

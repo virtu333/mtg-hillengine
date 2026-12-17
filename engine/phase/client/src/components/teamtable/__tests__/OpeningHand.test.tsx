@@ -282,6 +282,27 @@ describe("opening hands on the team table", () => {
     }
   });
 
+  // Outside review 2026-12-17: a lapsed sign-in (401) marked the hand sent, so it was never filed.
+  it("tries again after a lapsed sign-in and files the hand once the workspace takes it", async () => {
+    let calls = 0;
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        calls += 1;
+        return Promise.resolve(new Response("{}", { status: calls === 1 ? 401 : 200 }));
+      }
+      return answer(url, init);
+    });
+    table(first, decide(0));
+    const { rerender } = render(<OpeningPrompt {...props} />);
+    for (let turn = 0; turn < 4; turn++) {
+      table(first, { type: "Priority", data: { player: turn % 2 } } as WaitingFor);
+      await act(async () => {
+        rerender(<OpeningPrompt {...props} />);
+      });
+    }
+    expect(puts()).toHaveLength(2);
+  });
+
   it("tries again after server failures, a bounded number of times", async () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response("{}", { status: 502 })));
     table(first, decide(0));

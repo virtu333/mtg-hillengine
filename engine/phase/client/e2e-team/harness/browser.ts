@@ -23,6 +23,8 @@ export interface BrowserSeat {
   deckName: string;
   /** The `type` of every frame the page sent on a WebSocket, in order. */
   sent: string[];
+  /** The action `type` of every Action frame the page sent, in order. */
+  actions: string[];
 }
 
 export async function openBrowserSeat(
@@ -58,6 +60,7 @@ export async function openBrowserSeat(
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   const sent: string[] = [];
+  const actions: string[] = [];
   page.on("websocket", (ws) => ws.on("framesent", ({ payload }) => {
     try {
       // Text frames are JSON; binary ones are the wire envelope: a format
@@ -65,13 +68,15 @@ export async function openBrowserSeat(
       const json = typeof payload === "string"
         ? payload
         : (payload[0] === 0 ? payload.subarray(1) : gunzipSync(payload.subarray(1))).toString("utf8");
-      const type = (JSON.parse(json) as { type?: unknown }).type;
-      if (typeof type === "string") sent.push(type);
+      const frame = JSON.parse(json) as { type?: unknown; data?: { action?: { type?: unknown } } };
+      if (typeof frame.type === "string") sent.push(frame.type);
+      const action = frame.type === "Action" ? frame.data?.action?.type : undefined;
+      if (typeof action === "string") actions.push(action);
     } catch {
       // Not a frame of the game protocol.
     }
   }));
-  return { context, page, name: opts.name, deckName, sent };
+  return { context, page, name: opts.name, deckName, sent, actions };
 }
 
 /** Join a game by its code from the team start page, as a workspace invite link does. */
