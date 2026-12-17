@@ -193,14 +193,15 @@ test.describe("opening hand", () => {
       await bottom.locator(".tt-dig-card").first().click();
       await bottom.getByRole("button", { name: "Done", exact: true }).click();
 
-      // The wait for Ana: type, and Ana keeps mid-word.
-      await expect(page.getByText(/^Waiting for /)).toBeVisible();
+      // The wait for Ana: type, and Ana keeps mid-word. (The pass button says "Waiting for Ana" too.)
+      const waiting = page.locator(".tt-dig-title", { hasText: /^Waiting for / });
+      await expect(waiting).toBeVisible();
       await box.click();
       await box.press("End");
       await box.pressSequentially(" Six, one on the bottom");
       await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
       await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
-      await expect(page.getByText(/^Waiting for /)).toBeHidden();
+      await expect(waiting).toBeHidden();
       // Play has begun; the box stays while Ben types, and every key (spaces too) lands in it.
       await expect(box).toBeFocused();
       await page.keyboard.type(" and done.  ");
