@@ -119,7 +119,7 @@ interface TableSideboardProps {
  * Sideboarding between games, over the whole table. Both players board at
  * once and in private: the deck by mana value (MTGO style), the sideboard
  * above it, swaps against game 1 in the footer, notes on the game just
- * played, and play or draw for whoever chooses. Ready sends the lists
+ * played. Ready sends the lists
  * (`SubmitSideboard`); Change takes them back (`WithdrawSideboard`) until
  * both are ready. The engine checks the lists.
  */

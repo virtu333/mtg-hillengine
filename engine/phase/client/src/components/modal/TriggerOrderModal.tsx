@@ -89,7 +89,7 @@ export function TriggerOrderModal() {
                 {...hoverProps(trigger.source_id)}
                 className="flex items-start gap-2 rounded-[16px] border border-white/8 bg-white/5 px-4 py-3"
               >
-                <TriggerSummary trigger={trigger} number={engineIndex + 1} />
+                <TriggerSummary trigger={trigger} number={position + 1} />
                 <div className="flex flex-col gap-1">
                   <button
                     type="button"
