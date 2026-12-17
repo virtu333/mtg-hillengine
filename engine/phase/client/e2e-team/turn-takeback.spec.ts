@@ -165,11 +165,18 @@ test.describe("taking back a play in a game on this device", () => {
       await page.waitForURL(/\/game\//);
       const hand = page.getByRole("dialog", { name: "Opening hand" });
       const first = page.getByRole("dialog", { name: "Who plays first" });
-      await expect(hand.or(first)).toBeVisible({ timeout: 90_000 });
-      if (await first.isVisible()) await first.getByRole("button", { name: "Play first" }).click();
-      await hand.getByRole("button", { name: "Keep" }).click();
-
       const main = page.locator("[data-main-button]");
+      await expect(hand.or(first)).toBeVisible({ timeout: 90_000 });
+      // Ben draws first when he is asked (the roll may come after the hand
+      // shows), and the bot takes the play when it chooses, so the passes
+      // below fall in the bot's turn: priority windows only, no attack step.
+      await expect(async () => {
+        if (await first.isVisible()) await first.getByRole("button", { name: "Draw first" }).click();
+        else if (await hand.isVisible()) await hand.getByRole("button", { name: "Keep" }).click();
+        await expect(main).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 60_000 });
+      await expect(page.locator(".tt-turn").first()).toHaveText("Bot's turn 1");
+
       const takeBack = page.getByRole("button", { name: /^Take back/ });
       await expect(main).toBeEnabled({ timeout: 30_000 });
       // Nothing played yet: nothing to take back.
@@ -178,17 +185,29 @@ test.describe("taking back a play in a game on this device", () => {
       // Two passes, each one play the game can rewind. Each position is read
       // once the game is back with Ben (his main button live again), not on
       // the way there.
+      // The bot's own passes come in bursts (Ben, bot, Ben again), so a
+      // position counts once it has held for 2 s with Ben's button live.
       const settled = async (): Promise<string> => {
-        await expect(main).toBeEnabled({ timeout: 30_000 });
-        await page.waitForTimeout(SETTLE);
-        return position(page);
+        let seen = "";
+        await expect(async () => {
+          await expect(main).toBeEnabled({ timeout: 1_000 });
+          const now = await position(page);
+          if (now !== seen) {
+            seen = now;
+            throw new Error(`still moving: ${now}`);
+          }
+        }).toPass({ intervals: [2_000], timeout: 30_000 });
+        return seen;
       };
+      // Passed with Space: the main button drops a click that lands just
+      // after the game republishes the same prompt, which a local game does
+      // around the bot's moves; Space's guard compares the prompt itself.
       const start = await settled();
-      await main.click();
+      await page.keyboard.press(" ");
       await expect.poll(() => position(page)).not.toBe(start);
       const afterOne = await settled();
       await expect(takeBack).toBeVisible();
-      await main.click();
+      await page.keyboard.press(" ");
       await expect.poll(() => position(page)).not.toBe(afterOne);
       const afterTwo = await settled();
       expect(afterTwo).not.toBe(afterOne);
@@ -220,7 +239,7 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
     await t.guest.page.waitForTimeout(SETTLE);
   }
 
-  test("a held Space while waiting passes Ben's next window by itself; a tap does nothing", async ({ browser }) => {
+  test("a held Space while waiting passes on through Ana's quiet turn and stops at Ben's own main phase; a tap does nothing", async ({ browser }) => {
     const t = await sandboxGame(browser, server, deck);
     try {
       const { host, guest } = t;
@@ -237,9 +256,26 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       await page.keyboard.up(" ");
       await expect(pill).toBeVisible();
       expect(host.mine()).toBe(true);
-      // Ana passes: Ben's window comes and is passed without a click, so the game leaves main 1.
-      await host.play({ type: "PassPriority" });
-      await host.until("the game to leave main 1", () => host.state?.phase !== "PreCombatMain", 10_000);
+      // Ana passes and does nothing else: every window of Ben's is passed
+      // without a click, through the end of her turn ("pass all"), until
+      // Ben's own turn reaches its main phase.
+      const anaTurn = host.state!.turn_number;
+      const stopAna = hostKeepsPassing(t);
+      try {
+        await host.until(
+          "Ben's main phase on his own turn",
+          () => host.state!.turn_number > anaTurn && host.state!.active_player === t.me
+            && host.state!.phase === "PreCombatMain" && host.waitingSeat() === t.me,
+          30_000,
+        );
+        await page.waitForTimeout(1_500);
+        // It stopped there: Ben plays his turn.
+        expect(host.state!.phase).toBe("PreCombatMain");
+        expect(host.waitingSeat()).toBe(t.me);
+        await expect(pill).toHaveCount(0);
+      } finally {
+        await stopAna();
+      }
     } finally {
       await closeTable(t);
     }
@@ -250,7 +286,7 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
     try {
       const { host, guest } = t;
       const page = guest.page;
-      await create(t, "Mountain", host.player, "Battlefield", 1);
+      await create(t, "Mountain", host.player, "Battlefield", 2);
       const [ritual] = await create(t, "Desperate Ritual", host.player, "Hand");
       await waitingOnAna(t);
       const waiting = page.getByRole("button", { name: "Waiting for Ana" });

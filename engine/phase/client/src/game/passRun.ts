@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { GameState, PlayerId } from "../adapter/types.ts";
+import type { GameState, Phase, PlayerId } from "../adapter/types.ts";
 
 /**
  * mtg-hillengine fork: "keep passing until they act", the team table's held
@@ -13,8 +13,12 @@ import type { GameState, PlayerId } from "../adapter/types.ts";
  *
  * - "stack" run (started with something on the stack): the stack empties, or
  *   an object that was not on it at the start appears (a response, a trigger).
- * - "turn" run (started on an empty stack): an object the player doesn't
- *   control is on the stack (they acted), or the turn ends.
+ * - "turn" run (started on an empty stack, "pass all"): an object the player
+ *   doesn't control is on the stack (they acted), or the player's own next
+ *   turn reaches its first main phase. It keeps passing through the rest of
+ *   this turn and the opponent's turn while they do nothing (Dave,
+ *   2026-12-17), so the player is back for their own turn and for anything
+ *   the opponent does.
  * - "always" run ("pass the turn, even if they act"): the turn ends.
  * - either: the game asks the player anything but priority (attackers,
  *   blockers, a target, a choice). A pass never answers those.
@@ -61,11 +65,15 @@ export function passRunCovers(run: PassRun, state: GameState, me: PlayerId, deci
     const started = new Set(run.stackIds);
     return state.stack.every((entry) => started.has(String(entry.id)));
   }
-  if (state.turn_number !== run.turn) return false;
-  if (run.kind === "always") return true;
+  if (run.kind === "always") return state.turn_number === run.turn;
+  // The player's own next turn, from its first main phase: they play their turn.
+  if (state.turn_number !== run.turn && state.active_player === me && !BEFORE_MAIN.has(state.phase)) return false;
   // Anything of theirs on the stack, on top or under the player's own trigger, means they acted.
   return state.stack.every((entry) => entry.controller === me);
 }
+
+/** The steps of a turn before its first main phase. */
+const BEFORE_MAIN: ReadonlySet<Phase> = new Set<Phase>(["Untap", "Upkeep", "Draw"]);
 
 /** Whether a run is going and covers this state's priority window for `me` (no decision pending). */
 export function passRunCoversNow(state: GameState, me: PlayerId): boolean {
