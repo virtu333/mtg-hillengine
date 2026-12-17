@@ -105,4 +105,82 @@ test.describe("starting a game against the bot", () => {
       await seat.context.close();
     }
   });
+
+  /** The bot game's first prompt, past the play/draw choice. */
+  async function reachOpeningHand(page: Page): Promise<void> {
+    const hand = page.getByRole("dialog", { name: "Opening hand" });
+    const first = page.getByRole("dialog", { name: "Who plays first" });
+    await expect(hand.or(first)).toBeVisible({ timeout: 90_000 });
+    if (await first.isVisible()) await first.getByRole("button", { name: "Play first" }).click();
+    await expect(hand).toBeVisible();
+  }
+
+  /** ⋯ → Concede → "Concede this game", then wait for the result. */
+  async function concede(page: Page): Promise<void> {
+    await page.getByRole("button", { name: "Game menu" }).click();
+    await page.getByRole("menuitem", { name: "Concede" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Concede this game" }).click();
+    await expect(page.getByRole("button", { name: "Play again" })).toBeVisible({ timeout: 30_000 });
+  }
+
+  const activeGame = (page: Page) =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("phase-active-game") ?? "null") as { id: string; difficulty: string; aiSeats?: Array<{ difficulty: string; deckId: string | null }> } | null);
+
+  test("Play again keeps this game's bot when another tab started a bot game meanwhile", async ({ browser }) => {
+    // Outside review 2026-12-16: the saved game is shared by every tab, so Play again took the
+    // other tab's bot deck and difficulty.
+    const seat = await openSeat(browser, copies([60, "Forest"]));
+    try {
+      const { page, context } = seat;
+      await saveTeamDeck(page, "Swamp Bot", copies([60, "Swamp"]));
+      await page.goto(`/start?vs=bot&match=bo1&deck=${encodeURIComponent(seat.deckName)}&bot=${encodeURIComponent("Swamp Bot")}`);
+      await page.waitForURL(/\/game\//, { timeout: 30_000 });
+      await reachOpeningHand(page);
+      const mine = await activeGame(page);
+      expect(mine?.aiSeats?.[0]?.deckId).toContain("Swamp Bot");
+
+      const other = await context.newPage();
+      await other.goto(`/start?vs=goldfish&match=bo1&deck=${encodeURIComponent(seat.deckName)}`);
+      // This browser has the first tab's game in progress: start the new one anyway.
+      await other.getByRole("button", { name: "Start the new game" }).click();
+      await other.waitForURL(/\/game\//);
+      await expect.poll(async () => (await activeGame(other))?.difficulty).not.toBe(mine?.difficulty);
+      await other.close();
+
+      await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
+      await concede(page);
+      const before = page.url();
+      await page.getByRole("button", { name: "Play again" }).click();
+      await page.waitForURL((url) => url.href !== before && /\/game\//.test(url.pathname));
+      const next = await activeGame(page);
+      expect(next?.id).not.toBe(mine?.id);
+      expect(next?.difficulty).toBe(mine?.difficulty);
+      expect(next?.aiSeats).toEqual([{ difficulty: mine?.aiSeats?.[0]?.difficulty, deckId: mine?.aiSeats?.[0]?.deckId }]);
+      await reachOpeningHand(page);
+    } finally {
+      await seat.context.close();
+    }
+  });
+
+  test("a conceded best-of-one isn't offered to go back to", async ({ browser }) => {
+    // Outside review 2026-12-16: a finished game is never saved, so the save from before the
+    // concession was offered as a game in progress.
+    const seat = await openSeat(browser, copies([60, "Forest"]));
+    try {
+      const { page } = seat;
+      await saveTeamDeck(page, "Swamp Bot", copies([60, "Swamp"]));
+      await page.goto(`/start?vs=bot&match=bo1&deck=${encodeURIComponent(seat.deckName)}&bot=${encodeURIComponent("Swamp Bot")}`);
+      await page.waitForURL(/\/game\//, { timeout: 30_000 });
+      await reachOpeningHand(page);
+      await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
+      await concede(page);
+      await page.goto("/start");
+      await expect(page.getByRole("heading", { name: "You have a game in progress" })).toBeHidden();
+      await expect(page.locator(".tt-start")).toBeVisible();
+      await page.waitForTimeout(1_000);
+      await expect(page.getByRole("heading", { name: "You have a game in progress" })).toBeHidden();
+    } finally {
+      await seat.context.close();
+    }
+  });
 });

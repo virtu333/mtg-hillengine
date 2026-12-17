@@ -591,7 +591,8 @@ html[data-team-table] [data-board-choice-actions] button {
 /* Opening hand and mulligan notes (mulligan trainer in the workspace) */
 .tt-mull { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--tt-line); padding-top: 14px; font-size: 13px; color: var(--tt-text-2); }
 .tt-mull-cards { display: flex; gap: 6px; }
-.tt-mull-card { width: 62px; height: 86px; border-radius: 5px; overflow: hidden; background: #0d0d0d; flex: 0 0 auto; }
+/* Seven cards fit the box they are in: full size where there is room, narrower in the sideboarding notes panel. */
+.tt-mull-card { flex: 0 1 62px; min-width: 0; aspect-ratio: 62 / 86; border-radius: 5px; overflow: hidden; background: #0d0d0d; }
 .tt-mull-card img { width: 100%; height: 100%; display: block; }
 .tt-mull-card > div { width: 100%; height: 100%; }
 .tt-mull-card.down { opacity: 0.4; }
@@ -632,13 +633,17 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-notes { width: 380px; flex: none; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 12px; padding: 12px 14px; }
 .tt-sb-notes textarea { height: 64px; }
 .tt-sb-cols { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 4px 32px 12px; overflow-y: auto; }
-.tt-sb-col { width: 216px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+/* Columns share the width (up to 216px each) so the changes column stays on screen with a full curve. */
+.tt-sb-col { flex: 1 1 0; min-width: 0; max-width: 216px; display: flex; flex-direction: column; gap: 4px; container-type: inline-size; }
+/* In a narrow column the name needs the room more than the cost: the column already says the mana value. */
+@container (max-width: 205px) { .tt-sb-bar .tt-sb-cost { display: none; } }
 .tt-sb-bar { display: flex; align-items: center; gap: 0; height: 32px; flex: none; padding-right: 6px; border-radius: 6px; border: 1px solid var(--tt-line); background: #16221c; font-size: 13px; overflow: hidden; }
 .tt-sb-bar:hover { background: #1e2d25; }
 .tt-sb-bar i { width: 5px; align-self: stretch; flex: none; }
 .tt-sb-name { padding-left: 7px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tt-sb-bar button { opacity: 0; width: 0; overflow: hidden; height: 22px; padding: 0; border: 0; border-radius: 5px; background: #2a3d33; font-size: 14px; line-height: 22px; flex: none; }
-.tt-sb-bar:hover button, .tt-sb-bar:focus-within button { opacity: 1; width: 22px; margin-left: 4px; }
+/* Add and remove stay visible: hover-only controls were hard to find. */
+.tt-sb-bar button { width: 22px; margin-left: 4px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: #2a3d33; font-size: 14px; line-height: 22px; flex: none; opacity: 0.75; }
+.tt-sb-bar:hover button, .tt-sb-bar:focus-within button { opacity: 1; }
 .tt-sb-bar button:disabled { visibility: hidden; }
 .tt-sb-x { margin-left: 6px; font-weight: 700; font-size: 12px; min-width: 22px; text-align: right; }
 .tt-sb-bar.up { border-color: var(--tt-gold); }
@@ -650,7 +655,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-sb-sum > div:first-child { display: flex; align-items: baseline; gap: 14px; }
 .tt-sb-total { font-size: 15px; font-weight: 600; }
 .tt-sb-total.bad { color: #e9a38f; }
-.tt-sb-changes { margin-left: auto; width: 220px; }
+.tt-sb-col.tt-sb-changes { margin-left: auto; flex: 0 0 200px; max-width: none; }
 .tt-sb-chg { display: flex; align-items: center; gap: 8px; height: 30px; flex: none; padding: 0 10px 0 0; border: 0; border-radius: 6px; background: transparent; color: var(--tt-text); font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-sb-chg:hover:not(:disabled) { background: #1e2d25; }
 .tt-sb-chg:disabled { cursor: default; }

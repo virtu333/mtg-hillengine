@@ -42,6 +42,9 @@ export type OpeningView =
 
 export function openingView(waitingFor: WaitingFor | null | undefined, me: PlayerId, hand: string[], sawDecision: boolean): OpeningView | null {
   if (!waitingFor) return null;
+  // The game ended (a concession during the opening, say) or the match is between games: no
+  // hand was kept here, whatever the player holds.
+  if (waitingFor.type === "GameOver" || waitingFor.type === "BetweenGamesSideboard" || waitingFor.type === "BetweenGamesChoosePlayDraw") return null;
   if (waitingFor.type === "MulliganDecision") {
     const entry = waitingFor.data.pending.find((e) => e.player === me);
     if (entry) return { kind: "decide", mulligans: entry.mulligan_count, hand, free: waitingFor.data.free_first_mulligan };
@@ -105,6 +108,8 @@ export const MAX_FILED_GAME = 3;
 
 /** Tries to send a hand before giving up on it. */
 export const MAX_SEND_TRIES = 4;
+/** A send that hasn't answered by then counts as failed, so it can't hold up the next try. */
+export const SEND_TIMEOUT_MS = 15000;
 
 const storageKey = (key: string) => `tt-opening:${key}`;
 /**
@@ -165,14 +170,19 @@ function namesOf(ids: ObjectId[] | undefined, objects: Record<ObjectId, GameObje
   return ids.map((id) => objects[id]?.name ?? "");
 }
 
-function putOpeningHand(body: Record<string, unknown>, keepalive = false) {
+/** The send's status, or a rejection when it failed or didn't answer in time. */
+function putOpeningHand(body: Record<string, unknown>): Promise<number> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), SEND_TIMEOUT_MS);
   return fetch("/api/auth/opening-hands", {
     method: "PUT",
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-    keepalive,
-  });
+    signal: abort.signal,
+  })
+    .then((r) => r.status)
+    .finally(() => clearTimeout(timer));
 }
 
 /**
@@ -186,39 +196,45 @@ export function useOpeningHandCapture(): void {
   const game = useGameStore((s) => s.gameState?.game_number ?? 1);
   const handIds = useGameStore((s) => s.gameState?.players[me]?.hand);
   const objects = useGameStore((s) => s.gameState?.objects);
-  const sending = useRef(false);
+  /** Games whose hand is being sent: each game's send waits only on its own. */
+  const sending = useRef(new Set<number>());
   /** Games whose mulligan decision this page showed. */
   const sawDecision = useRef(new Set<number>());
 
   useEffect(() => {
-    if (!key || game > MAX_FILED_GAME) return;
+    if (!key) return;
+    const all = load(key);
     const names = namesOf(handIds, objects);
     // Every card in the player's own hand has a name; a blank or hidden one means a wrong read.
-    if (names.some((n) => !n || n === HIDDEN_CARD_NAME)) return;
-    const view = openingView(waitingFor, me, names, sawDecision.current.has(game));
-    if (view?.kind === "decide") sawDecision.current.add(game);
-    const all = load(key);
-    const prev = all[game];
-    const next = stepCapture(prev, game, view);
-    if (!next) return;
-    if (next !== prev) {
-      all[game] = next;
-      save(key, all);
+    if (game <= MAX_FILED_GAME && !names.some((n) => !n || n === HIDDEN_CARD_NAME)) {
+      const view = openingView(waitingFor, me, names, sawDecision.current.has(game));
+      if (view?.kind === "decide") sawDecision.current.add(game);
+      const prev = all[game];
+      const next = stepCapture(prev, game, view);
+      if (next && next !== prev) {
+        all[game] = next;
+        save(key, all);
+      }
     }
-    if (!next.bottom || next.sent || (next.tries ?? 0) >= MAX_SEND_TRIES || sending.current) return;
-    sending.current = true;
-    const settle = (sent: boolean) => {
-      const now = load(key);
-      const c = now[game];
-      if (c) save(key, { ...now, [game]: sent ? { ...c, sent: true } : { ...c, tries: (c.tries ?? 0) + 1 } });
-    };
-    putOpeningHand({ key, game, mulligans: next.from, seen: next.seen, bottom: next.bottom })
-      // A refusal won't change on a retry; a server or network failure is tried again on a
-      // later update of the game, up to MAX_SEND_TRIES times.
-      .then((r) => settle(r.status < 500))
-      .catch(() => settle(false))
-      .finally(() => {
-        sending.current = false;
-      });
+    // Send every hand that is ready, an earlier game's that failed included. Each game waits
+    // only on its own send.
+    for (const capture of Object.values(all)) {
+      const g = capture.game;
+      if (!capture.bottom || capture.sent || (capture.tries ?? 0) >= MAX_SEND_TRIES || sending.current.has(g)) continue;
+      sending.current.add(g);
+      const settle = (sent: boolean) => {
+        const now = load(key);
+        const c = now[g];
+        if (c) save(key, { ...now, [g]: sent ? { ...c, sent: true } : { ...c, tries: (c.tries ?? 0) + 1 } });
+      };
+      putOpeningHand({ key, game: g, mulligans: capture.from, seen: capture.seen, bottom: capture.bottom })
+        // A refusal won't change on a retry; a server or network failure is tried again on a
+        // later update of the game, up to MAX_SEND_TRIES times.
+        .then((status) => settle(status < 500))
+        .catch(() => settle(false))
+        .finally(() => {
+          sending.current.delete(g);
+        });
+    }
   }, [key, me, game, waitingFor, handIds, objects]);
 }

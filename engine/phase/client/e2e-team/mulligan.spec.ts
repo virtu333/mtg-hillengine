@@ -1,10 +1,12 @@
 import { test } from "@playwright/test";
 
-import { choosePlayFirst, closeTable, raceSecondClick, expect, mulliganEntry, openTable } from "./harness/game";
+import { choosePlayFirst, closeTable, raceSecondClick, expect, keepBoth, mulliganEntry, openTable } from "./harness/game";
 import { copies } from "./harness/seat";
+import { FakeWorkspace } from "./harness/workspace";
 import { startServer, type RunningServer } from "./harness/server";
 
 const deck = { main: copies([60, "Island"]) };
+const bo3Deck = { main: copies([60, "Island"]), sideboard: copies([15, "Island"]) };
 let server: RunningServer;
 
 test.beforeAll(async () => { server = await startServer(); });
@@ -49,6 +51,112 @@ test.describe("opening hand", () => {
       await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
       await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
       expect(t.host.state!.players[t.me].hand.length).toBe(7);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("the opponent's mulligans stay hidden until this player keeps: hand, backs and library", async ({ browser }) => {
+    // Outside playtest review 2026-12-17: before deciding, the player saw the
+    // opponent at 5 cards in hand and 55 in library, so they knew the opponent
+    // had gone to five.
+    const t = await openTable(browser, server, { hostDeck: deck, guestDeck: deck });
+    try {
+      await choosePlayFirst(t);
+      const page = t.guest.page;
+      await expect(page.getByRole("dialog", { name: "Opening hand" })).toBeVisible();
+      const hostEntry = () => {
+        const wf = t.host.state?.waiting_for;
+        if (wf?.type !== "MulliganDecision") return undefined;
+        return (wf.data as { pending: Array<{ player: number; mulligan_count: number; phase: { type: string } }> }).pending.find((e) => e.player === t.host.player);
+      };
+      // Ana mulligans twice, keeps, and puts two cards on the bottom.
+      for (const n of [1, 2]) {
+        await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Mulligan" } } });
+        await t.host.until(`Ana's mulligan ${n}`, () => hostEntry()?.mulligan_count === n);
+      }
+      await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
+      await t.host.until("Ana's bottom step", () => hostEntry()?.phase.type === "BottomCards");
+      const hand = t.host.state!.players[t.host.player].hand;
+      await t.host.play({ type: "SelectCards", data: { cards: hand.slice(0, 2) } });
+      await t.host.until("Ana kept five", () => t.host.state!.players[t.host.player].hand.length === 5);
+      await page.waitForTimeout(1_000);
+
+      // Ben, still deciding, sees a full seven and the cards bottomed as still in hand.
+      await expect(page.getByRole("dialog", { name: "Opening hand" })).toBeVisible();
+      await expect(page.getByText("Hand 7", { exact: true })).toBeVisible();
+      await expect(page.getByText("Hand 5", { exact: true })).toHaveCount(0);
+      await expect(page.locator(`[data-motion-anchor="hand:${t.host.player}"] .tt-back`)).toHaveCount(7);
+      await expect(page.getByRole("button", { name: /^Ana.s library, 53 cards/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Ana.s library, 55 cards/ })).toHaveCount(0);
+      // Nor does the library viewer or the read panel give it away.
+      // The opening prompt covers it; a keyboard press would still reach it.
+      await page.getByRole("button", { name: /^Ana.s library/ }).dispatchEvent("click");
+      await page.waitForTimeout(500);
+      await expect(page.getByText(/\b55\b/)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Read their hand" })).toHaveCount(0);
+
+      // Once Ben keeps, the real counts show.
+      await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
+      await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
+      await expect(page.getByText("Hand 5", { exact: true })).toBeVisible();
+      await expect(page.locator(`[data-motion-anchor="hand:${t.host.player}"] .tt-back`)).toHaveCount(5);
+      await expect(page.getByRole("button", { name: /^Ana.s library, 55 cards/ })).toBeVisible();
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  // Best of one: the game number stays 1 when the game ends. (A best-of-three already moves on to game 2.)
+  test("the opponent concedes before this player keeps: no hand is filed", async ({ browser }) => {
+    // Outside review 2026-12-16: the hand on screen was filed as "Kept 7" when the opponent
+    // conceded during the opening.
+    const workspace = new FakeWorkspace();
+    const t = await openTable(browser, server, { hostDeck: deck, guestDeck: deck, match: "Bo1", workspace });
+    try {
+      await choosePlayFirst(t);
+      const page = t.guest.page;
+      await expect(page.getByRole("dialog", { name: "Opening hand" })).toBeVisible();
+      t.host.send({ type: "Concede" });
+      await t.host.until("the game's end", () => {
+        const type = t.host.state?.waiting_for.type;
+        return type === "GameOver" || type === "BetweenGamesSideboard";
+      });
+      await expect(page.getByRole("dialog", { name: "Opening hand" })).toBeHidden();
+      // Long enough for a send the table would make on the next update.
+      await page.waitForTimeout(2_000);
+      expect(workspace.openingHands).toEqual([]);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("game 2's hand is filed while game 1's send hangs", async ({ browser }) => {
+    // Outside review 2026-12-16: one send at a time for the whole match, with no time limit, so
+    // a stuck game 1 send held up game 2's for good.
+    const workspace = new FakeWorkspace();
+    workspace.hangOpeningHands.add(1);
+    const t = await openTable(browser, server, { hostDeck: bo3Deck, guestDeck: bo3Deck, match: "Bo3", workspace });
+    try {
+      await choosePlayFirst(t);
+      await keepBoth(t);
+      await expect.poll(() => workspace.openingHands.map((h) => h.game)).toEqual([1]);
+      t.host.send({ type: "Concede" });
+      await t.host.until("sideboarding", () => t.host.state?.waiting_for.type === "BetweenGamesSideboard");
+      const page = t.guest.page;
+      await page.getByRole("button", { name: "Ready" }).click();
+      await t.host.until("Ben's Ready", () => {
+        const wf = t.host.state?.waiting_for;
+        return wf?.type !== "BetweenGamesSideboard" || !(wf.data as { pending: Array<{ player: number }> }).pending.some((e) => e.player === t.me);
+      });
+      const choose = t.host.legal.find((a) => a.type === "ChoosePlayDraw");
+      if (choose) await t.host.play(choose);
+      const submit = t.host.legal.find((a) => a.type === "SubmitSideboard");
+      if (submit) await t.host.play(submit);
+      await t.host.until("game 2's opening", () => t.host.state?.waiting_for.type === "MulliganDecision");
+      await keepBoth(t);
+      await expect.poll(() => workspace.openingHands.some((h) => h.game === 2), { timeout: 10_000 }).toBe(true);
+      expect(workspace.openingHands.find((h) => h.game === 2)).toMatchObject({ game: 2, bottom: [] });
     } finally {
       await closeTable(t);
     }

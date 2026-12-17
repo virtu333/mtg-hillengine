@@ -1,4 +1,5 @@
 import type { GameEvent, GameObject, GameState, ObjectId, PlayerId, Zone } from "../../../adapter/types.ts";
+import { openingHidesOthers } from "../openingConceal.ts";
 
 /**
  * What one engine update should look like on the table. Presentation only:
@@ -173,6 +174,7 @@ export function planMotion({ prev, next, events, viewer }: PlanInput): MotionPla
     pulses: [],
     sources: [],
   };
+  const hidesOthers = openingHidesOthers(next.waiting_for, viewer);
   if (!prev || !plan.animate) return plan;
 
   const tokenSource = new Map<ObjectId, ObjectId>();
@@ -262,7 +264,9 @@ export function planMotion({ prev, next, events, viewer }: PlanInput): MotionPla
     plan.origins.set(id, origin);
     plan.destinations.set(id, destination);
 
-    if (was && is) {
+    // During the opening, another player's redraws and bottomed cards are not
+    // shown to a viewer still deciding (openingConceal.ts).
+    if (was && is && !(hidesOthers && is.owner !== viewer)) {
       const fromHidden = isElementless(was.zone, was.owner, viewer);
       const toHidden = isElementless(is.zone, is.owner, viewer);
       if (was.zone === "Library" && is.zone === "Hand" && is.owner !== viewer) {
@@ -284,6 +288,7 @@ export function planMotion({ prev, next, events, viewer }: PlanInput): MotionPla
     return (nextSlots.get(key) ?? 0) - (prevSlots.get(key) ?? 0) + (offSlots.get(key) ?? 0);
   };
   for (const { id: owner } of next.players) {
+    if (hidesOthers && owner !== viewer) continue;
     const hand = unseen("Hand", owner);
     const library = unseen("Library", owner);
     const drawn = Math.min(Math.max(hand, 0), Math.max(-library, 0));

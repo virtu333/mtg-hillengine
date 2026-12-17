@@ -101,3 +101,17 @@
 .rv-turnseg > i { position: absolute; top: 6px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #e07a55; }
 .rv-turnseg > i.near { background: #6fa8ff; }
 .rv-handle { position: absolute; top: -4px; width: 2px; height: 48px; margin-left: -1px; background: var(--tt-gold); border-radius: 1px; box-shadow: 0 0 6px rgba(242, 193, 78, 0.6); pointer-events: none; }
+
+/* Phone width: the board on top at its own height, the log under it, the controls without the key hints. */
+@media (max-width: 760px) {
+  .rv-top { height: auto; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .rv-top .rv-grow { display: none; }
+  .rv-access { flex-basis: 100%; order: 3; }
+  .rv-main { flex-direction: column; }
+  .rv-table { flex: none; height: min(72vw, 52vh); }
+  .rv-log { flex: 1; width: auto; min-height: 0; border-left: 0; border-top: 1px solid var(--tt-line); }
+  .rv-bar { height: auto; padding: 8px 12px; }
+  .rv-row { height: auto; flex-wrap: wrap; gap: 8px; }
+  .rv-row > .rv-seg { flex-basis: 100%; overflow-x: auto; }
+  .rv-keys { display: none; }
+}
