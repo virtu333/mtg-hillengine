@@ -1268,12 +1268,122 @@ fn m03d_kaito_regains_abilities_when_tidebinder_leaves() {
 }
 
 // ===========================================================================
+// Shoot the Sheriff and outlaws (whole-table review 2026-12-18, RU-01)
+// ===========================================================================
+
+/// "Destroy target non-outlaw creature." CR 700.12: an outlaw has the
+/// Assassin, Mercenary, Pirate, Rogue and/or Warlock creature type.
+/// Carnivorous Cultivator is an Elf Warlock and Spyglass Siren a Siren Pirate,
+/// so with both sides' Llanowar Elves on the battlefield the two Elves are
+/// the only legal targets.
+#[test]
+fn ru01_shoot_the_sheriff_offers_only_non_outlaws() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    add_n(&mut scenario, P0, "Swamp", Zone::Battlefield, 2);
+    let sheriff = add(&mut scenario, P0, "Shoot the Sheriff", Zone::Hand);
+    let siren = add(&mut scenario, P0, SIREN, Zone::Battlefield);
+    let my_elves = add(&mut scenario, P0, "Llanowar Elves", Zone::Battlefield);
+    let cultivator = add(
+        &mut scenario,
+        P1,
+        "Carnivorous Cultivator",
+        Zone::Battlefield,
+    );
+    let their_elves = add(&mut scenario, P1, "Llanowar Elves", Zone::Battlefield);
+    let mut r = scenario.build();
+    evaluate_layers(r.state_mut());
+    for (id, subtype) in [(cultivator, "Warlock"), (siren, "Pirate")] {
+        assert!(
+            o(&r, id).card_types.subtypes.iter().any(|s| s == subtype),
+            "reach-guard: {} is a {subtype}",
+            o(&r, id).name
+        );
+    }
+
+    let legal = first_slot_legal_targets(&mut r, sheriff).expect("the cast starts");
+    assert!(legal.contains(&TargetRef::Object(my_elves)), "{legal:?}");
+    assert!(legal.contains(&TargetRef::Object(their_elves)), "{legal:?}");
+    assert!(
+        !legal.contains(&TargetRef::Object(cultivator)),
+        "a Warlock is an outlaw: {legal:?}"
+    );
+    assert!(
+        !legal.contains(&TargetRef::Object(siren)),
+        "a Pirate is an outlaw: {legal:?}"
+    );
+
+    // Naming the outlaw anyway is refused, and it stays on the battlefield.
+    let card_id = o(&r, sheriff).card_id;
+    r.act(GameAction::CastSpell {
+        object_id: sheriff,
+        card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    })
+    .expect("the cast starts again");
+    assert!(matches!(
+        r.state().waiting_for,
+        WaitingFor::TargetSelection { .. }
+    ));
+    assert!(
+        r.act(GameAction::ChooseTarget {
+            target: Some(TargetRef::Object(cultivator)),
+        })
+        .is_err(),
+        "an outlaw is not a legal target"
+    );
+    assert_eq!(zone(&r, cultivator), Zone::Battlefield);
+}
+
+/// CR 601.2c: with only outlaws on the battlefield Shoot the Sheriff has no
+/// legal target, so it can't be cast at all.
+#[test]
+fn ru01_shoot_the_sheriff_cannot_be_cast_when_every_creature_is_an_outlaw() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    add_n(&mut scenario, P0, "Swamp", Zone::Battlefield, 2);
+    let sheriff = add(&mut scenario, P0, "Shoot the Sheriff", Zone::Hand);
+    add(&mut scenario, P0, SIREN, Zone::Battlefield);
+    add(
+        &mut scenario,
+        P1,
+        "Carnivorous Cultivator",
+        Zone::Battlefield,
+    );
+    let mut r = scenario.build();
+    evaluate_layers(r.state_mut());
+
+    assert!(!engine::game::casting::can_cast_object_now(
+        r.state(),
+        P0,
+        sheriff
+    ));
+    let (actions, _, _) = legal_actions_full(r.state());
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, GameAction::CastSpell { object_id, .. } if *object_id == sheriff)),
+        "no legal target, so the cast is not offered"
+    );
+}
+
+// ===========================================================================
 // M04 Kaito: hexproof/targeting windows, damage while a creature, sweepers
 // ===========================================================================
 
 fn kaito_board(
     b_hand: &[&str],
     b_lands: &[&str],
+) -> (GameRunner, ObjectId, ObjectId, Vec<ObjectId>) {
+    kaito_board_with(b_hand, b_lands, &[])
+}
+
+/// `kaito_board` with more creatures on A's side.
+fn kaito_board_with(
+    b_hand: &[&str],
+    b_lands: &[&str],
+    more_a_creatures: &[&str],
 ) -> (GameRunner, ObjectId, ObjectId, Vec<ObjectId>) {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
@@ -1282,6 +1392,9 @@ fn kaito_board(
     // A second legal creature target, so the engine asks for a target instead
     // of auto-picking the only legal one.
     add(&mut scenario, P0, SALT_VAMPIRE, Zone::Battlefield);
+    for name in more_a_creatures {
+        add(&mut scenario, P0, name, Zone::Battlefield);
+    }
     let spells: Vec<ObjectId> = b_hand
         .iter()
         .map(|n| add(&mut scenario, P1, n, Zone::Hand))
@@ -1323,15 +1436,20 @@ fn m04a_bitter_triumph_cannot_target_kaito_on_his_turn() {
 /// Kaito's static applies only during his controller's turn; CR 109.2.
 #[test]
 fn m04b_on_bs_turn_sheriff_cannot_target_but_triumph_kills_kaito() {
-    let (mut r, kaito, siren, spells) = kaito_board(
+    // The Siren is a Pirate, an outlaw (CR 700.12), so Shoot the Sheriff needs
+    // two other creatures to ask for a target: the Vampire and the Elves.
+    let (mut r, kaito, siren, spells) = kaito_board_with(
         &["Shoot the Sheriff", "Bitter Triumph"],
         &["Swamp", "Swamp", "Swamp", "Swamp"],
+        &["Llanowar Elves"],
     );
     let (sheriff, triumph) = (spells[0], spells[1]);
     set_turn(&mut r, P1, Phase::PreCombatMain);
     assert!(!is_creature(&r, kaito));
+    let vampire = named_on_battlefield(&r, P0, SALT_VAMPIRE)[0];
     let legal = first_slot_legal_targets(&mut r, sheriff).expect("cast can start");
-    assert!(legal.contains(&TargetRef::Object(siren)), "reach-guard");
+    assert!(legal.contains(&TargetRef::Object(vampire)), "reach-guard");
+    assert!(!legal.contains(&TargetRef::Object(siren)), "an outlaw");
     assert!(!legal.contains(&TargetRef::Object(kaito)));
     assert_eq!(zone(&r, sheriff), Zone::Hand);
 

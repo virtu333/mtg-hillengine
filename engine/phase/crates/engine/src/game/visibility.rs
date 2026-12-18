@@ -2103,6 +2103,19 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     // and cost-recipient relationships. It is server authority and must not
     // expose one player's mana history to another viewer.
     filtered.reset_resolved_rules_journal();
+    // CR 733.1: a cast or activation a player backs out of is undone, and the
+    // other players are never shown that it was started. The cancel ledger
+    // names the objects started and withdrawn in this priority window (an AI
+    // loop guard), and the announcement allocator and the identities it minted
+    // count every announcement, undone ones included, so a viewer could read
+    // both the withdrawn play and how many there have been. They are rules
+    // execution authority: the AI reads the ledger from the authoritative
+    // state, and no viewer consumer reads either.
+    filtered.cancelled_casts.clear();
+    filtered.next_spell_announcement = 0;
+    for (_, object) in filtered.objects.iter_mut() {
+        object.spell_announcement = None;
+    }
     // Delayed-trigger allocation and firing receipts are server authority.
     // Server transport serializes this filtered state directly, so clear every
     // root carrier here as well as in the dedicated WASM client projection.

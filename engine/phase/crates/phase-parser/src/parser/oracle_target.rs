@@ -5823,6 +5823,16 @@ fn classify_negation(negated: &str) -> NegationResult {
         return result;
     }
 
+    // CR 700.12: "non-outlaw" — outlaw is not a creature type but a term for an
+    // object with any of five creature types, so its negation is the negated
+    // disjunction, not the vacuous `Non(Subtype("Outlaw"))` (no object carries
+    // that subtype, so the exclusion would match every creature).
+    if let Ok((_, outlaw @ TypeFilter::AnyOf(_))) =
+        all_consuming(nom_target::parse_type_filter_word).parse(negated)
+    {
+        return NegationResult::Type(TypeFilter::Non(Box::new(outlaw)));
+    }
+
     match negated {
         // Color negation — parallel to HasColor
         "white" => NegationResult::Prop(FilterProp::NotColor {
@@ -25143,6 +25153,40 @@ mod tests {
         assert!(typed.type_filters.iter().any(|type_filter| {
             matches!(type_filter, TypeFilter::AnyOf(filters) if filters.len() == 5)
         }));
+    }
+
+    /// CR 700.12: "non-outlaw" negates the outlaw disjunction. Outlaw is not a
+    /// creature type, so `Non(Subtype("Outlaw"))` would exclude nothing
+    /// (Shoot the Sheriff, Caught in the Crossfire).
+    #[test]
+    fn parse_type_phrase_non_outlaw_creature_negates_the_outlaw_disjunction() {
+        for phrase in ["non-outlaw creature", "nonoutlaw creature"] {
+            let (filter, remainder) = parse_type_phrase_folding(phrase);
+            assert!(remainder.trim().is_empty(), "{phrase}: '{remainder}'");
+            let TargetFilter::Typed(typed) = filter else {
+                panic!("{phrase}: expected Typed filter, got {filter:?}");
+            };
+            assert!(typed.type_filters.contains(&TypeFilter::Creature));
+            let outlaws = crate::types::text_grammar::OUTLAW_SUBTYPES
+                .iter()
+                .map(|subtype| TypeFilter::Subtype((*subtype).to_string()))
+                .collect();
+            assert!(
+                typed
+                    .type_filters
+                    .contains(&TypeFilter::Non(Box::new(TypeFilter::AnyOf(outlaws)))),
+                "{phrase}: {:?}",
+                typed.type_filters
+            );
+            assert!(
+                !typed.type_filters.iter().any(|type_filter| matches!(
+                    type_filter,
+                    TypeFilter::Non(inner) if matches!(**inner, TypeFilter::Subtype(_))
+                )),
+                "{phrase}: no vacuous subtype exclusion: {:?}",
+                typed.type_filters
+            );
+        }
     }
 
     #[test]
