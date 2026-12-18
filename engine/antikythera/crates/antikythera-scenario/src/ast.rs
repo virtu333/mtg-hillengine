@@ -43,6 +43,15 @@ pub struct CardSpec {
     pub attached_to: Option<String>,
     /// `with N +1/+1`: counters already on the permanent.
     pub counters: Vec<(String, u32)>,
+    /// `sick`: the permanent came under its controller's control this turn
+    /// (CR 302.6).
+    pub sick: bool,
+    /// `damaged N`: damage already marked on the permanent (CR 120.6).
+    pub damage: u32,
+    /// `chosen Island`, `chosen red`, `chosen "Human"`: the type or color
+    /// chosen as the permanent entered ("As this land enters, choose a
+    /// basic land type").
+    pub chosen: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -62,6 +71,9 @@ pub struct SetupSpec {
     pub energy: [u32; 2],
     /// `speed A: 3`: starting speed (CR 702.179).
     pub speed: [u8; 2],
+    /// `lands_played A: 1`: lands the player has already played this turn
+    /// (CR 305.2).
+    pub lands_played: [u32; 2],
     pub zones: Vec<ZoneSpec>,
     /// `sideboard A: "Lightning Bolt"`: cards outside the game (CR
     /// 400.11a), for "a card you own from outside the game".

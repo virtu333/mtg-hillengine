@@ -96,6 +96,8 @@ pub struct PlayerSetup {
     pub energy: u32,
     /// Starting speed (scenarios; CR 702.179).
     pub speed: u8,
+    /// Lands already played this turn (scenarios; CR 305.2).
+    pub lands_played: u32,
     /// Bottom first; the last card is on top. Not shuffled.
     pub library: Vec<CardRef>,
     pub hand: Vec<CardRef>,
@@ -116,6 +118,14 @@ pub struct SetupPermanent {
     pub attached_to: Option<String>,
     /// Counters already on the permanent.
     pub counters: Vec<(crate::card::CounterKind, u32)>,
+    /// Its controller has not controlled it continuously since the turn
+    /// began (CR 302.6): it came under their control this turn.
+    pub sick: bool,
+    /// Damage already marked on it this turn (CR 120.6).
+    pub damage: u32,
+    /// What was chosen as it entered ("As this land enters, choose a
+    /// basic land type").
+    pub chosen: crate::state::Chosen,
 }
 
 impl SetupPermanent {
@@ -125,6 +135,9 @@ impl SetupPermanent {
             tapped: false,
             attached_to: None,
             counters: Vec::new(),
+            sick: false,
+            damage: 0,
+            chosen: crate::state::Chosen::None,
         }
     }
 }
@@ -229,6 +242,7 @@ impl Engine {
         for (i, p) in setup.players.iter().enumerate() {
             state.players[i].poison = p.poison;
             state.players[i].energy = p.energy;
+            state.players[i].lands_played_this_turn = p.lands_played;
             if p.speed > 0 {
                 state.desig.speed[i.min(3)] = p.speed.min(4);
                 state.desig.live = true;
@@ -290,7 +304,9 @@ impl Engine {
                     o.kind = crate::state::ObjKind::Token;
                 }
                 o.tapped = perm.tapped;
-                o.controlled_since_turn_start = true;
+                o.controlled_since_turn_start = !perm.sick;
+                o.damage = perm.damage;
+                o.chosen = perm.chosen;
                 for (kind, n) in &perm.counters {
                     o.add_counters(*kind, *n);
                     state.shield_counters |= *kind == crate::card::CounterKind::Shield;

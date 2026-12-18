@@ -20224,6 +20224,24 @@ impl CardPool {
         self.by_name.get(name).copied()
     }
 
+    /// Every key that finds a token definition named `name`, in order:
+    /// the name itself and each definition's own key ("Illusion" and
+    /// "1/1 blue Illusion creature"), for a caller that has a token's
+    /// name and must tell the definitions that share it apart.
+    pub fn token_keys(&self, name: &str) -> Vec<&str> {
+        let mut keys: Vec<&str> = self
+            .by_name
+            .iter()
+            .filter(|(_, r)| {
+                let d = self.get(**r);
+                d.token && d.name == name
+            })
+            .map(|(k, _)| k.as_str())
+            .collect();
+        keys.sort_unstable();
+        keys
+    }
+
     /// Link a definition to its other faces after both are in the pool (a
     /// double-faced card's faces name each other).
     pub fn set_faces(&mut self, r: CardRef, layout: Layout, faces: Vec<CardRef>) {
