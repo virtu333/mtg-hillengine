@@ -41,6 +41,7 @@ use serde_json::{json, Value};
 
 use crate::decision_log::{fingerprint, mark_taken_back, restore_snapshot};
 use crate::filter::filter_state_for_player;
+use crate::replay_view::{SeatHold, Shown};
 
 /// Bumped whenever the prompt's shape changes, so stored prompts can be told apart.
 pub const PROJECTION_VERSION: u32 = 2;
@@ -76,17 +77,31 @@ pub(crate) enum Line {
     /// A match concession, by the seat that conceded (absent in old logs).
     Concede(Option<PlayerId>),
     End(Value),
+    /// A line that does not read (the server was stopped while writing it).
+    /// What it held is lost, so the position is unknown until the next
+    /// snapshot; the rest of the log is still good.
+    Lost,
 }
 
 pub(crate) fn read_lines(text: &str) -> Result<Vec<Line>, String> {
     let mut out = Vec::new();
     let mut ordinal = 0usize;
+    let mut readable = 0usize;
+    let mut first_unreadable: Option<String> = None;
     for (index, raw) in text.lines().enumerate() {
         if raw.trim().is_empty() {
             continue;
         }
-        let entry: Value =
-            serde_json::from_str(raw).map_err(|e| format!("line {}: not JSON: {e}", index + 1))?;
+        let entry: Value = match serde_json::from_str(raw) {
+            Ok(entry) => entry,
+            Err(e) => {
+                first_unreadable
+                    .get_or_insert_with(|| format!("line {}: not JSON: {e}", index + 1));
+                out.push(Line::Lost);
+                continue;
+            }
+        };
+        readable += 1;
         match entry["t"].as_str() {
             Some("snap") => out.push(Line::Snap(entry["state"].clone())),
             Some("act") => {
@@ -112,7 +127,12 @@ pub(crate) fn read_lines(text: &str) -> Result<Vec<Line>, String> {
             _ => {}
         }
     }
-    Ok(out)
+    // One cut-off line is a server stopped mid-write. Nothing readable at all
+    // is not a decision log.
+    match first_unreadable {
+        Some(reason) if readable == 0 => Err(reason),
+        _ => Ok(out),
+    }
 }
 
 fn phase_name(value: &Value) -> String {
@@ -150,6 +170,7 @@ pub(crate) fn replay(
     for line in lines {
         match line {
             Line::Snap(snapshot) => state = Some(restore_snapshot(snapshot.clone(), db)?),
+            Line::Lost => state = None,
             Line::Takeback(marker) => {
                 visitor.takeback(marker);
                 state = None;
@@ -672,7 +693,16 @@ struct PositionVisitor {
     played: Vec<(usize, HistoryLine)>,
     playing: bool,
     played_count: usize,
+    /// The play so far is only a stand-in line ("You: cast spell"): the
+    /// action logged nothing yet. The play's first real line replaces it.
+    played_stand_in: bool,
+    /// The seat is paying for a spell or ability by hand: its next pass is
+    /// the Pay press, which is part of the play and not a pass.
+    paying: bool,
     continuation: Vec<(usize, HistoryLine)>,
+    /// What the live server's cast hold showed this seat of the other seat's
+    /// plays: one still being paid for, or backed out of, was never shown.
+    hold: SeatHold,
     before_view: Option<GameState>,
     unavailable: Option<&'static str>,
     winner: Option<Option<u8>>,
@@ -681,10 +711,17 @@ struct PositionVisitor {
 
 impl Visitor for PositionVisitor {
     fn before(&mut self, act: &Act, state: &GameState) {
+        self.hold.before(act, state);
         if act.game != self.game {
             self.before_view = None;
             return;
         }
+        self.paying =
+            act.actor == self.seat && matches!(state.waiting_for, WaitingFor::ManaPayment { .. });
+        // The board this seat was shown: while the other seat has a play
+        // under way, the one from before it.
+        let held = self.hold.board_for(state).cloned();
+        let state = held.as_ref().unwrap_or(state);
         let view = filter_state_for_player(state, self.seat);
         if act.ordinal == self.target {
             let (board, refs) = seat_view_with_refs(&view, self.seat);
@@ -699,10 +736,22 @@ impl Visitor for PositionVisitor {
     }
 
     fn applied(&mut self, act: &Act, state: &GameState, result: &ActionResult) {
+        // The lines this action showed the seat, and the board they were
+        // shown on. A step of the other seat's play under way showed nothing;
+        // its lines come with the action that finishes the play, or never if
+        // the play is backed out of.
+        let (shown_lines, held) = match self.hold.shown(act, state, result) {
+            Shown::Hidden => (Vec::new(), None),
+            Shown::Held { base, lines } => (lines, Some(base)),
+            Shown::Real { mut withheld } => {
+                withheld.extend(result.log_entries.iter().cloned());
+                (withheld, None)
+            }
+        };
         if act.game == self.game {
-            let after = filter_state_for_player(state, self.seat);
+            let after = filter_state_for_player(held.as_deref().unwrap_or(state), self.seat);
             let lines = seat_lines(
-                &result.log_entries,
+                &shown_lines,
                 self.seat,
                 self.before_view.as_ref(),
                 &after,
@@ -717,7 +766,10 @@ impl Visitor for PositionVisitor {
                 }
                 // The play runs on while the same seat keeps acting.
                 if self.playing && act.actor == self.seat && self.played_count < PLAY_ACTIONS {
-                    let is_pass = act.entry["action"]["type"] == "PassPriority";
+                    // Pay, pressed for a spell paid by hand, reaches the
+                    // server as a pass. It finishes the play (the "casts"
+                    // line comes with it); it does not pass priority.
+                    let is_pass = act.entry["action"]["type"] == "PassPriority" && !self.paying;
                     if act.ordinal == self.target || !is_pass {
                         self.played_count += 1;
                         let mut lines = lines;
@@ -729,6 +781,9 @@ impl Visitor for PositionVisitor {
                                 phase: act.phase.clone(),
                                 text: own_action_label(&act.entry["action"]),
                             });
+                            self.played_stand_in = !is_pass;
+                        } else if !lines.is_empty() && std::mem::take(&mut self.played_stand_in) {
+                            self.played.clear();
                         }
                         self.played
                             .extend(lines.into_iter().map(|l| (act.ordinal, l)));
@@ -763,7 +818,12 @@ impl Visitor for PositionVisitor {
         if act.ordinal > self.target {
             self.playing = false;
         }
+        self.hold.reset();
         self.before_view = None;
+    }
+
+    fn takeback(&mut self, _marker: &Value) {
+        self.hold.takeback();
     }
 
     fn end(&mut self, entry: &Value) {
@@ -821,7 +881,10 @@ pub fn review_position(
         played: Vec::new(),
         playing: false,
         played_count: 0,
+        played_stand_in: false,
+        paying: false,
         continuation: Vec::new(),
+        hold: SeatHold::new(act.actor),
         before_view: None,
         unavailable: None,
         winner: None,

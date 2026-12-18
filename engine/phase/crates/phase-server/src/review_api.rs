@@ -123,7 +123,10 @@ fn log_text_capped(body: &[u8], cap: u64) -> Result<String, LogError> {
     } else {
         body.to_vec()
     };
-    String::from_utf8(bytes).map_err(|_| LogError::Bad("the log is not text".to_string()))
+    // A line cut off in the middle of a character (the server was stopped
+    // while writing it) must not cost the whole log: that line fails to parse
+    // on its own and the reader skips it.
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 async fn run<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> Option<T> {
@@ -229,9 +232,12 @@ mod tests {
             log_text_capped(&[0x1f, 0x8b, 0, 1], 100),
             Err(LogError::Bad(_))
         ));
-        assert!(matches!(
-            log_text_capped(&[0xff, 0xfe], 100),
-            Err(LogError::Bad(_))
-        ));
+        // Bytes that are not text stay out of the lines that parse: a line cut
+        // off mid-character costs that line, and the log readers refuse a log
+        // with no readable line at all.
+        assert_eq!(
+            log_text_capped(&[0xff, 0xfe], 100).unwrap(),
+            "\u{fffd}\u{fffd}"
+        );
     }
 }

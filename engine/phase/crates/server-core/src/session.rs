@@ -14782,6 +14782,79 @@ mod tests {
         assert!(matched > 8, "plays matched: {matched}");
     }
 
+    /// A server stopped while writing a line leaves it cut off (SD-10). The
+    /// log is still read: the cut-off action is lost, and Review and the
+    /// export pick up again at the snapshot the restarted server wrote.
+    #[test]
+    fn a_cut_off_line_costs_one_action_not_the_log() {
+        use crate::decision_log::{export_decisions, ExportOptions};
+        use crate::review::index_log;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let full = recorded_game_for_review(&db, 30);
+        let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
+        let snap_at = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+            .nth(1)
+            .map(|(i, _)| i)
+            .expect("a mid-game snapshot");
+        // Any prefix of a log is a log: a stretch of play after the snapshot.
+        lines.truncate(snap_at + 41);
+        let acts = lines.iter().filter(|l| l.contains("\"t\":\"act\"")).count();
+        let cut = snap_at - 1;
+        assert!(lines[cut].contains("\"t\":\"act\""), "{}", lines[cut]);
+        let mut half = lines[cut].len() / 2;
+        while !lines[cut].is_char_boundary(half) {
+            half -= 1;
+        }
+        lines[cut].truncate(half);
+        let text = lines.join("\n");
+
+        let index = index_log(&text, &db).expect("the log still reads");
+        assert_eq!(index.decisions.len(), acts - 1);
+        assert!(
+            index.decisions.iter().all(|d| d.verified),
+            "both sides of the cut replay"
+        );
+
+        let mut out = Vec::new();
+        let summary = export_decisions(
+            std::io::BufReader::new(text.as_bytes()),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut out,
+        )
+        .expect("the log still exports");
+        assert_eq!(summary.unreadable, 1, "{summary:?}");
+        assert_eq!(summary.desynced, 0, "{summary:?}");
+        assert_eq!(summary.decisions, acts - 1);
+
+        // Cut off in the middle of a character, as bytes on disk are.
+        let mut bytes = lines[..cut].join("\n").into_bytes();
+        bytes.extend_from_slice(b"\n{\"t\":\"act\",\"name\":\"L\xc3\n");
+        bytes.extend_from_slice(lines[snap_at..].join("\n").as_bytes());
+        let summary = export_decisions(
+            std::io::BufReader::new(&bytes[..]),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut Vec::new(),
+        )
+        .expect("a line that is not text is skipped too");
+        assert_eq!(summary.unreadable, 1, "{summary:?}");
+        assert_eq!(summary.decisions, acts - 1);
+
+        // Nothing readable at all is not a decision log.
+        assert!(index_log("not a log\n{\"t\":", &db).is_err());
+    }
+
     /// Blind review end to end: every recorded decision is indexed by its
     /// place in the file, a position shows only its seat's information, and a
     /// replay failure makes positions unavailable only until the next snapshot.

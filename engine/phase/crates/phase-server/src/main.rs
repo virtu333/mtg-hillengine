@@ -12157,7 +12157,12 @@ async fn handle_full_game_submission(
                     ));
                 }
             }
-            let HandledAction { result, takeback } = match submission {
+            // The pass hold above is the server's wait, not the player's: the
+            // decision log takes it off this answer's think time.
+            session
+                .decision_cursor
+                .answer_was_held(hold.as_millis() as u64);
+            let handled = match submission {
                 GameSubmission::Action(action) => session.handle_action_with_card_db_outcome(
                     &player_token,
                     action,
@@ -12169,7 +12174,10 @@ async fn handle_full_game_submission(
                         result,
                         takeback: None,
                     }),
-            }?;
+            };
+            // An answer refused before it was logged leaves nothing for the next one.
+            session.decision_cursor.answer_was_held(0);
+            let HandledAction { result, takeback } = handled?;
             if is_zero_count_debug_create {
                 return Ok(None);
             }
