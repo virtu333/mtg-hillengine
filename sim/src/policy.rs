@@ -12,10 +12,10 @@
 //! lookahead doesn't cover (mulligans, scry, what to discard).
 
 use antikythera_agents::ActivationGuard;
-use antikythera_core::card::{AbilityDef, CardDef, CardPool, CardRef, Keyword, Layout, Supertype, TargetSpec};
+use antikythera_core::card::{AbilityDef, CardDef, CardPool, CardRef, CounterKind, Keyword, Layout, Supertype, TargetSpec};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{Characteristics, GameState, ObjKind, Target, Zone};
+use antikythera_core::state::{Characteristics, Flow, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
 use crate::cards;
@@ -73,6 +73,9 @@ pub struct Policy {
     /// Every deck plays by the same rules: none of what a deck's role
     /// adds (`control`). The pilot of before the roles, for comparisons.
     pub no_role: bool,
+    /// An attacker goes at a planeswalker only when its own power removes
+    /// it, as before 2026-12-18: attackers are not sent together.
+    pub lone_attackers: bool,
     /// Each seat's role, once read.
     pub roles: [Option<Role>; 2],
 }
@@ -742,15 +745,7 @@ impl Policy {
             DecisionKind::DeclareAttackers => Self::declare_attackers(state, d),
             DecisionKind::DeclareBlockers => Self::declare_blockers(state, d),
             DecisionKind::AssignCombatDamage { attacker } => Self::assign_damage(state, d, attacker),
-            DecisionKind::ChooseAttackTarget { attacker } => best_by(d, |_, c| match c {
-                Choice::AttackTarget(Target::Player(_)) => 5.0,
-                Choice::AttackTarget(Target::Object(pw)) => {
-                    let power = state.characteristics(attacker).map_or(0, |c| c.power().max(0));
-                    let loyalty = state.objects.get(*pw).map_or(0, |o| o.counters(antikythera_core::card::CounterKind::Loyalty));
-                    if u32::try_from(power).unwrap_or(0) >= loyalty && loyalty > 0 { 10.0 } else { 2.0 }
-                }
-                _ => f64::NEG_INFINITY,
-            }),
+            DecisionKind::ChooseAttackTarget { attacker } => self.attack_target(state, d, attacker),
             DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => self.cards.and_then(|m| cards::discard(m, state, d)).unwrap_or_else(|| Self::discard(state, d)),
             DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => best_by(d, |_, c| match c {
                 Choice::Sacrifice(id) => -eval::permanent_value(state, *id) - if state.def_of(*id).is_some_and(CardDef::is_land) { 3.0 } else { 0.0 },
@@ -1794,6 +1789,64 @@ impl Policy {
             }
         }
         u32::try_from(fallback.unwrap_or(0)).unwrap_or(0)
+    }
+
+    /// What an attacker attacks where the defender has planeswalkers: one of
+    /// them when the attack removes it, and the player otherwise. The
+    /// attackers that go at a planeswalker are the ones that remove it for
+    /// the least power, counting what is already going at it, so two small
+    /// creatures go together where neither would alone and a large one
+    /// stays on the player where two small ones are enough. All of them go
+    /// at the player when that is lethal. Who can block is not asked, as it
+    /// was not for one attacker.
+    fn attack_target(&self, state: &GameState, d: &Decision, attacker: ObjId) -> ChoiceId {
+        let power = |id: ObjId| state.characteristics(id).map_or(0, |c| c.power().max(0));
+        let loyalty = |pw: ObjId| i32::try_from(state.objects.get(pw).map_or(0, |o| o.counters(CounterKind::Loyalty))).unwrap_or(i32::MAX);
+        // The attackers still to be given a target (this one first), and
+        // what the ones before it were given.
+        let (chosen, rest): (&[(ObjId, Target)], &[ObjId]) = match &state.flow {
+            Flow::AttackTargets { chosen, remaining } if !self.lone_attackers => (chosen, remaining.get(1..).unwrap_or(&[])),
+            _ => (&[], &[]),
+        };
+        // Whether the least power that removes `need` loyalty, taken from
+        // this attacker and the ones after it, includes this attacker.
+        let needed = |need: i32| -> bool {
+            let others: Vec<i32> = rest.iter().take(12).map(|id| power(*id)).filter(|p| *p > 0).collect();
+            let mine = power(attacker);
+            let mut best: Option<(i32, u32, bool)> = None;
+            for mask in 0u32..(1 << others.len()) {
+                let sum: i32 = others.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, p)| *p).sum();
+                for with_me in [false, true] {
+                    let total = sum + if with_me { mine } else { 0 };
+                    if total < need || (with_me && mine == 0) {
+                        continue;
+                    }
+                    let key = (total, mask.count_ones() + u32::from(with_me), !with_me);
+                    if best.is_none_or(|b| key < (b.0, b.1, !b.2)) {
+                        best = Some((key.0, key.1, with_me));
+                    }
+                }
+            }
+            best.is_some_and(|b| b.2)
+        };
+        // The whole attack on the player ends the game: no planeswalker is
+        // worth more than that.
+        let lethal = !self.lone_attackers
+            && d.options.iter().any(|c| match c {
+                Choice::AttackTarget(Target::Player(p)) => {
+                    let all: i32 = chosen.iter().map(|(id, _)| power(*id)).chain(rest.iter().map(|id| power(*id))).sum::<i32>() + power(attacker);
+                    all >= state.player(*p).life
+                }
+                _ => false,
+            });
+        best_by(d, |_, c| match c {
+            Choice::AttackTarget(Target::Player(_)) => 5.0,
+            Choice::AttackTarget(Target::Object(pw)) => {
+                let left = loyalty(*pw) - chosen.iter().filter(|(_, t)| *t == Target::Object(*pw)).map(|(id, _)| power(*id)).sum::<i32>();
+                if !lethal && loyalty(*pw) > 0 && left > 0 && needed(left) { 10.0 } else { 2.0 }
+            }
+            _ => f64::NEG_INFINITY,
+        })
     }
 
     /// Every (blocker, attacker) pair some option allows.

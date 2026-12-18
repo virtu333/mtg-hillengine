@@ -79,3 +79,34 @@ position "two small attackers together at the planeswalker" {
   want attack "Grizzly Bears" at "Teferi, Hero of Dominaria" times 2
   want count B "Teferi, Hero of Dominaria" <= 0
 }
+
+position "the large attacker stays on the player when two small ones remove the planeswalker" {
+  principle combat
+  source a recorded team game (2026-12): two creatures were sent at a planeswalker together and the rest at the player
+  why The two Bears remove Teferi at four loyalty. The Giant adds nothing there and three damage to the player.
+  battlefield A: 2 "Grizzly Bears", "Hill Giant", 4 "Forest"
+  library A: 20 "Forest", 20 "Grizzly Bears"
+  battlefield B: "Teferi, Hero of Dominaria" with 4 loyalty, 3 "Plains", 2 "Island"
+  hand B: "Plains"
+  library B: 20 "Plains", 20 "Island"
+  start turn 11 A precombat_main
+  foe pass
+  want attack "Grizzly Bears" at "Teferi, Hero of Dominaria" times 2
+  want attack "Hill Giant" at player B
+  want count B "Teferi, Hero of Dominaria" <= 0
+  want life B <= 17
+}
+
+position "the attack that wins goes at the player, not the planeswalker" {
+  principle combat
+  why Three damage ends the game. Teferi does nothing for a player who has lost.
+  life B 3
+  battlefield A: "Hill Giant", 4 "Mountain"
+  library A: 20 "Mountain", 20 "Hill Giant"
+  battlefield B: "Teferi, Hero of Dominaria" with 3 loyalty, 3 "Plains", 2 "Island"
+  hand B: "Plains"
+  library B: 20 "Plains", 20 "Island"
+  start turn 11 A precombat_main
+  foe pass
+  want life B <= 0
+}

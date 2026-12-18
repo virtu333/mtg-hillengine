@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCOR, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORW, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -37,6 +37,17 @@ fn skilled(name: &str) -> Option<Config> {
         } else if let Some(r) = rest.strip_prefix("-fast") {
             cfg.search = false;
             rest = r;
+        } else if let Some(r) = rest.strip_prefix("-far") {
+            // To the end of the game: a lookahead is scored by who won it,
+            // and only one that runs out of decisions by the evaluation.
+            cfg.turns = 500;
+            cfg.cap = 6000;
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("-turns") {
+            let digits = r.chars().take_while(char::is_ascii_digit).count();
+            cfg.turns = r[..digits].parse().ok().filter(|k| (1..=50).contains(k))?;
+            cfg.cap = cfg.turns * Config::default().cap;
+            rest = &r[digits..];
         } else if let Some(r) = rest.strip_prefix("-deep") {
             cfg.turns = 2;
             cfg.cap = 2 * Config::default().cap;
@@ -58,14 +69,19 @@ fn skilled(name: &str) -> Option<Config> {
             // Priority (what to cast), Lands, Inner choices (targets, modes).
             // Not kinds: Then (a play, then the mana kept open), Cards (by
             // the rules), Order (a play weighed before the land), Role
-            // (what a control deck's rules add).
-            let letters = r.chars().take_while(|c| "ABPLITCOR".contains(*c)).count();
+            // (what a control deck's rules add), W (attackers sent together
+            // at a planeswalker).
+            let letters = r.chars().take_while(|c| "ABPLITCORW".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
             for c in r[..letters].chars() {
                 if c == 'C' {
                     cfg.cards = Cards::Rules;
+                    continue;
+                }
+                if c == 'W' {
+                    cfg.lone_attackers = true;
                     continue;
                 }
                 cfg.skip |= match c {
@@ -127,7 +143,11 @@ fn skilled(name: &str) -> Option<Config> {
 /// FILE choose them (`skilled+cards.tsv@score.tsv`). `O` plays the land
 /// before anything else, as the policy has it, and `R` leaves out what a
 /// deck's role adds to the policy (`skilled-fast-noR` for the policy
-/// alone).
+/// alone). `W` sends an attacker at a planeswalker only where its own
+/// power removes it, as before 2026-12-18.
+/// `skilled-turnsN` looks N of its own turns ahead and `skilled-far` to
+/// the end of the game (about 15 times the cost). Neither played recorded
+/// turns more like the player did (`results/2026-12-18-real-positions.md`).
 /// `skilled-nest` has the imagined opponent look ahead too on its own
 /// turn (two deals), `skilled-nestall` also at its responses on the
 /// pilot's turn, and `skilled-nestboth` has the pilot's own later
