@@ -1055,10 +1055,13 @@ pub fn export_positions(
                 && before().all(|x| x.verified)
                 && !collector.breaks.iter().any(|b| *b > at && *b <= turn_end)
                 && !(turn_end == seen.len() && end.is_null());
-            // Not where the turn starts if a takeback came back into it.
+            // Not where the turn starts if a takeback came back into it: an
+            // earlier run of the log then holds a point of this same turn.
+            // (Decisions between two games carry the turn number the game
+            // before ended on, and are at no point of any turn.)
             let came_back = seen[..from]
                 .iter()
-                .any(|x| x.game == game && x.turn == turn && !undone(x));
+                .any(|x| x.game == game && x.turn == turn && !undone(x) && x.board.is_some());
             let turn_start = first && earlier.is_empty() && !came_back;
             let deciding = if decision.seat == "A" {
                 PlayerId(0)
