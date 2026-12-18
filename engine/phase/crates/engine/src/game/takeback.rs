@@ -150,6 +150,9 @@ struct PendingTakeback {
     /// `target_state` once the rollback lands. Sound to compute at request
     /// time because no point is recorded while a vote is open.
     history_truncate_len: usize,
+    /// mtg-hillengine fork: this request's number, so an answer meant for an
+    /// earlier request is not applied to it.
+    id: u64,
 }
 
 /// What a host captures before applying a human action, for
@@ -265,6 +268,10 @@ pub struct TakebackLedger {
     noop_concessions: BTreeMap<PlayerId, u64>,
     /// Which seats have privately seen hidden cards, transition by transition.
     hidden_cards: HiddenCardWatch,
+    /// How many requests this ledger has opened; the open one's number.
+    requests: u64,
+    /// The clock of the point the last approved rollback went back to.
+    restored_at: Option<u64>,
 }
 
 impl TakebackLedger {
@@ -278,6 +285,8 @@ impl TakebackLedger {
             clock: 0,
             noop_concessions: BTreeMap::new(),
             hidden_cards: HiddenCardWatch::default(),
+            requests: 0,
+            restored_at: None,
         }
     }
 
@@ -470,11 +479,15 @@ impl TakebackLedger {
     /// act, unless a vote is open. Caps retention at [`MAX_TAKEBACK_HISTORY`]
     /// (oldest dropped first).
     pub fn record_point(&mut self, actor: PlayerId, pre_state: GameState) {
-        if self.pending.is_some() {
+        // mtg-hillengine fork: the start of the first turn is a wall. Choosing
+        // who plays first, the opening hands and sideboarding are not plays a
+        // takeback reaches back into (see `outside_play`).
+        if self.pending.is_some() || outside_play(&pre_state.waiting_for) {
             return;
         }
-        if self.hidden_cards.hidden.is_empty() {
-            // No transition observed yet: the point's own state is the last one seen.
+        if self.history.is_empty() && self.turn_history.as_ref().is_none_or(VecDeque::is_empty) {
+            // Nothing retained to mark yet: the point's own state is the last
+            // one that matters.
             self.hidden_cards.reset(&pre_state);
         }
         if self.history.len() >= MAX_TAKEBACK_HISTORY {
@@ -544,6 +557,12 @@ impl TakebackLedger {
         if self.pending.is_some() {
             return Err("A takeback request is already pending for this game".to_string());
         }
+        if outside_play(&state.waiting_for) {
+            return Err(
+                "Takebacks are only for plays during the game, not opening hands or sideboarding"
+                    .to_string(),
+            );
+        }
         if !is_human_seat(state, player, ai_seats) {
             return Err("Only human players may request a takeback".to_string());
         }
@@ -598,6 +617,7 @@ impl TakebackLedger {
             target_at,
             approvals: HashSet::from([player]),
             history_truncate_len,
+            id: self.requests + 1,
         };
         // mtg-hillengine fork: a player can't ask the table to go back past hidden
         // cards they have privately seen since (see `HiddenCardWatch`). With nobody to
@@ -609,6 +629,7 @@ impl TakebackLedger {
                     .to_string(),
             );
         }
+        self.requests = pending.id;
         self.pending = Some(pending);
         Ok(self
             .try_resolve(state, ai_seats)
@@ -705,6 +726,7 @@ impl TakebackLedger {
             return None;
         }
         let pending = self.pending.take().expect("checked above");
+        self.restored_at = Some(pending.target_at);
         // A takeback installs an earlier state in place: continue the replaced state's revision
         // and advance it, so the restored snapshot and every later one carry revisions not used
         // by the discarded branch.
@@ -774,6 +796,32 @@ impl TakebackLedger {
         self.pending.is_some()
     }
 
+    /// The open request's number, for answers to name (mtg-hillengine fork).
+    pub fn pending_request(&self) -> Option<u64> {
+        self.pending.as_ref().map(|pending| pending.id)
+    }
+
+    /// The ledger clock: a point recorded now is stamped with it.
+    pub fn clock(&self) -> u64 {
+        self.clock
+    }
+
+    /// The clock of the point the last approved rollback went back to.
+    pub fn restored_at(&self) -> Option<u64> {
+        self.restored_at
+    }
+
+    /// Forgets the takeback points recorded at or after `at` (mtg-hillengine
+    /// fork). A host calls it for the steps of a play it keeps hidden from the
+    /// other seats: they are not plays a takeback goes back to, and one
+    /// backed out of leaves no point at all.
+    pub fn discard_points_from(&mut self, at: u64) {
+        if self.pending.is_some() {
+            return;
+        }
+        self.history.retain(|point| point.at < at);
+    }
+
     /// The seats that have approved the open vote, requester included, in seat order.
     #[cfg(feature = "test-support")]
     pub fn approvals(&self) -> Option<Vec<PlayerId>> {
@@ -806,6 +854,23 @@ impl TakebackLedger {
     pub fn game_number(&self) -> u8 {
         self.game_number
     }
+}
+
+/// Prompts outside the turns of a game: who plays first, the draw order, the
+/// opening hands, sideboarding between games, and a finished game. No takeback
+/// point is recorded there and no takeback is asked for there.
+fn outside_play(waiting_for: &WaitingFor) -> bool {
+    matches!(
+        waiting_for,
+        WaitingFor::ChooseStartingPlayer { .. }
+            | WaitingFor::ChooseDrawStepOrder { .. }
+            | WaitingFor::CompanionReveal { .. }
+            | WaitingFor::MulliganDecision { .. }
+            | WaitingFor::OpeningHandBottomCards { .. }
+            | WaitingFor::BetweenGamesSideboard { .. }
+            | WaitingFor::BetweenGamesChoosePlayDraw { .. }
+            | WaitingFor::GameOver { .. }
+    )
 }
 
 fn is_human_seat(state: &GameState, player: PlayerId, ai_seats: &[PlayerId]) -> bool {
@@ -1364,6 +1429,67 @@ mod tests {
         assert_eq!(
             table.request(P0),
             Err("A takeback cannot be requested after the game has ended".to_string())
+        );
+    }
+
+    /// The start of the first turn is a wall (mtg-hillengine fork): no
+    /// takeback is asked for while the opening hands are kept, and none
+    /// reaches back into them once the game is under way. Keeping a hand is
+    /// not a play, and a takeback there would hand back a hand already seen.
+    #[test]
+    fn a_takeback_does_not_reach_back_into_the_opening_hands() {
+        use crate::types::actions::MulliganChoice;
+        use crate::types::identifiers::CardId;
+        use crate::types::zones::Zone;
+
+        let mut state = crate::game::engine::new_game(29);
+        for player in [P0, P1] {
+            for n in 0..10 {
+                crate::game::zones::create_object(
+                    &mut state,
+                    CardId(n + 1),
+                    player,
+                    format!("Card {n}"),
+                    Zone::Library,
+                );
+            }
+        }
+        crate::game::engine::start_game_with_starting_player(&mut state, P0);
+        assert!(
+            matches!(state.waiting_for, WaitingFor::MulliganDecision { .. }),
+            "{:?}",
+            state.waiting_for
+        );
+        let mut table = Table::new(state, &[]);
+        let refusal = table
+            .request(P0)
+            .expect_err("no takeback over the opening hands");
+        assert!(refusal.contains("opening hands"), "{refusal}");
+
+        for player in [P0, P1] {
+            table.act(
+                player,
+                GameAction::MulliganDecision {
+                    choice: MulliganChoice::Keep,
+                },
+            );
+        }
+        assert_eq!(
+            table.ledger.history().len(),
+            0,
+            "keeping a hand is no point"
+        );
+        assert_eq!(table.state.waiting_for, WaitingFor::Priority { player: P0 });
+        let first_priority = table.state.clone();
+
+        table.pass(P0);
+        assert_eq!(table.request(P0), Ok(TakebackOutcome::Pending));
+        assert_eq!(table.respond(P1, true), Ok(APPROVED));
+        assert_eq!(table.state.waiting_for, first_priority.waiting_for);
+        assert_eq!(table.state.turn_number, 1);
+        assert_eq!(
+            table.request(P0),
+            Err("There is no previous action of yours to take back".to_string())
         );
     }
 

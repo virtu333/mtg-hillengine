@@ -1,0 +1,6 @@
+{
+  "surfaces": [
+    "full"
+  ],
+  "reason": "TakebackRequested carries a request number and RespondTakeback may name it; an older server ignores the number and applies the answer to whatever request is open"
+}

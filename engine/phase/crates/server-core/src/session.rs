@@ -570,6 +570,10 @@ pub struct GameSession {
     /// The play another seat must not see yet, for the hidden casting hold
     /// (`cast_hold`). Runtime only, like `pass_window`.
     pub cast_hold: crate::cast_hold::CastHold,
+    /// mtg-hillengine fork: what an approved takeback undid, for the decision
+    /// log, and the takeback points of a hidden play (`takeback`). Runtime
+    /// only, like `cast_hold`.
+    pub takeback_marks: crate::takeback::TakebackMarks,
     /// The latest revisions that changed only players' own preferences, for
     /// the stale-action guard (`preference_tail`). Runtime only, like
     /// `simultaneous`.
@@ -1863,6 +1867,7 @@ impl GameSession {
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
             cast_hold: crate::cast_hold::CastHold::default(),
+            takeback_marks: crate::takeback::TakebackMarks::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
@@ -2029,6 +2034,7 @@ impl GameSession {
         action: &GameAction,
         semantic_owner: Option<PlayerId>,
     ) {
+        self.takeback_marks.row_recorded();
         decision_log::record(
             &self.decisions,
             &mut self.decision_cursor,
@@ -2059,6 +2065,14 @@ impl GameSession {
         }
         if let Some(crate::takeback::RewindTarget::TurnStart { turn_number }) = target {
             line["toTurn"] = serde_json::json!(turn_number);
+        } else if let Some(undone) = self
+            .takeback
+            .restored_at()
+            .and_then(|at| self.takeback_marks.rows_undone_back_to(at))
+        {
+            // mtg-hillengine fork: exactly the rows this takeback undid, so a
+            // second takeback in a row doesn't find the first one's row again.
+            line["undone"] = serde_json::json!(undone);
         }
         decision_log::mark(
             &self.decisions,
@@ -2215,6 +2229,8 @@ impl GameSession {
             .pending_vote(&self.state, &self.ai_seat_list())
             .map(|vote| vote.requester);
         let capture = TakebackLedger::capture(&self.state, Some(&action));
+        let clock_before = self.takeback.clock();
+        self.takeback_marks.note_point(clock_before);
 
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
@@ -2222,6 +2238,7 @@ impl GameSession {
         let cast_before = self
             .cast_hold
             .before_action(&self.state, player, Some(&action));
+        let held_before = self.cast_hold.is_holding();
 
         // Apply action. `player` is the PlayerId authenticated from the
         // WebSocket session (resolved from the join token) — never from the
@@ -2302,6 +2319,7 @@ impl GameSession {
                 rolled_back: takeback == Some(TakebackResolution::Approved),
             },
         );
+        self.settle_hidden_play_points(clock_before, held_before);
 
         // Computed after the takeback bookkeeping: an approved rollback
         // returns the restored state with its own decision inputs.
@@ -2392,12 +2410,15 @@ impl GameSession {
         // `submit_interaction` returns, so the capture always snapshots and
         // the ledger applies the preference rule afterwards.
         let capture = TakebackLedger::capture(&self.state, None);
+        let clock_before = self.takeback.clock();
+        self.takeback_marks.note_point(clock_before);
         let pending_decision = self.begin_decision();
 
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
 
         let cast_before = self.cast_hold.before_action(&self.state, player, None);
+        let held_before = self.cast_hold.is_holding();
         let applied = submit_interaction_with_rejection(&mut self.state, player, submission)
             .map_err(SessionActionError::Rejected)?;
 
@@ -2438,6 +2459,7 @@ impl GameSession {
                 rolled_back: false,
             },
         );
+        self.settle_hidden_play_points(clock_before, held_before);
 
         let (new_legal_actions, spell_costs, by_object) = engine_legal_actions_full(&self.state);
         let auto_pass = auto_pass_recommended(&self.state, &new_legal_actions);
@@ -3018,6 +3040,7 @@ impl SessionManager {
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
             cast_hold: crate::cast_hold::CastHold::default(),
+            takeback_marks: crate::takeback::TakebackMarks::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             player_count,
             ai_seats: HashSet::new(),
@@ -5511,13 +5534,46 @@ mod tests {
         assert!(session.cast_hold.board_for(&next, P1).is_none());
     }
 
+    /// While the caster's play is hidden from the other seat, the caster
+    /// can't ask for a takeback: asking would show the other seat a play it
+    /// has not been shown (Cancel is the way out). Once the play is withdrawn
+    /// none of its steps is left to take back.
     #[test]
-    fn a_takeback_into_the_middle_of_a_cast_keeps_it_hidden() {
+    fn a_hidden_play_is_neither_announced_nor_left_to_take_back() {
         let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
         let mut session = mgr.try_session(&code).unwrap();
         cast_manually(&mut session, &token0, spell);
-        let (_, view) = tap_forest(&mut session, &token0, forests[0]);
-        let base = held_base(&view);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let refusal = session
+            .request_takeback(P0, RewindTarget::LastAction)
+            .expect_err("no takeback while the play is hidden");
+        assert!(refusal.contains("Finish or cancel"), "{refusal}");
+        assert!(session.takeback.pending_request().is_none());
+
+        let (_, view) = act_seen(&mut session, &token0, GameAction::CancelCast);
+        assert!(matches!(
+            view.as_deref(),
+            Some(CastView::Withdrawn { caster: P0 })
+        ));
+        assert_eq!(
+            session.request_takeback(P0, RewindTarget::LastAction),
+            Err("There is no previous action of yours to take back".to_string())
+        );
+    }
+
+    /// Once the play is on the stack, a takeback goes back to before the whole
+    /// play, not into the middle of paying for it, where the other seat would
+    /// be asked about steps it never saw.
+    #[test]
+    fn a_takeback_after_a_hidden_play_goes_back_before_the_whole_play() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+        let (_, view) = act_seen(&mut session, &token0, GameAction::PassPriority);
+        assert!(matches!(view.as_deref(), Some(CastView::Released { .. })));
+        assert_eq!(session.state.objects[&spell].zone, Zone::Stack);
 
         assert_eq!(
             session.request_takeback(P0, RewindTarget::LastAction),
@@ -5527,16 +5583,65 @@ mod tests {
             session.respond_takeback(P1, true),
             Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
         );
-        assert!(
-            matches!(session.state.waiting_for, WaitingFor::ManaPayment { .. }),
-            "reach guard: the takeback undid the tap, not the cast"
+        assert_eq!(
+            session.state.waiting_for,
+            WaitingFor::Priority { player: P0 }
         );
-        let view = session.cast_hold.take_transition();
-        assert!(Arc::ptr_eq(&held_base(&view), &base));
-        assert!(std::ptr::eq(
-            session.cast_hold.board_for(&session.state, P1).unwrap(),
-            base.as_ref()
-        ));
+        assert_eq!(session.state.objects[&spell].zone, Zone::Hand);
+        assert!(forests
+            .iter()
+            .all(|forest| !session.state.objects[forest].tapped));
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+    }
+
+    /// An answer names the request it answers: one sent to a request that
+    /// has since closed doesn't answer the next one.
+    #[test]
+    fn an_answer_to_a_closed_request_does_not_answer_the_next() {
+        let (mgr, code, token0, token1) = setup_two_player_game();
+        let mut session = mgr.try_session(&code).unwrap();
+        let WaitingFor::Priority { player: asker } = session.state.waiting_for else {
+            panic!("expected priority, got {:?}", session.state.waiting_for);
+        };
+        let (token, voter) = if asker == P0 {
+            (token0, P1)
+        } else {
+            (token1, P0)
+        };
+        session
+            .handle_action(&token, GameAction::PassPriority)
+            .expect("the asker passes");
+
+        assert_eq!(
+            session.request_takeback(asker, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        let first = session
+            .takeback
+            .pending_request()
+            .expect("a request is open");
+        session
+            .cancel_takeback(asker)
+            .expect("the asker withdraws it");
+        assert_eq!(
+            session.request_takeback(asker, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        let second = session
+            .takeback
+            .pending_request()
+            .expect("a new request is open");
+        assert_ne!(first, second);
+
+        let stale = session
+            .respond_takeback_to(voter, true, Some(first))
+            .expect_err("the old answer is refused");
+        assert!(stale.contains("no longer open"), "{stale}");
+        assert_eq!(session.takeback.pending_request(), Some(second));
+        assert_eq!(
+            session.respond_takeback_to(voter, true, Some(second)),
+            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
+        );
     }
 
     #[test]
@@ -6353,7 +6458,12 @@ mod tests {
 
         let mut session = mgr.try_session(&code).unwrap();
         // Force a known checkpoint to take back to, since the AI may have
-        // already acted past mulligans by the time the game starts.
+        // already acted past mulligans by the time the game starts. A
+        // takeback point is a priority window of the game, never the opening
+        // hands (mtg-hillengine fork).
+        session.state.waiting_for = WaitingFor::Priority {
+            player: PlayerId(0),
+        };
         session.push_takeback_snapshot(PlayerId(0));
         let outcome = session
             .request_takeback(PlayerId(0), RewindTarget::LastAction)
@@ -6479,8 +6589,9 @@ mod tests {
 
         // Retroactively mark seat 2 as AI-controlled (server-side bookkeeping
         // only — the engine state itself has no notion of AI seats), and
-        // hand it a known legal action: an undecided mulligan. This is
-        // exactly the kind of action `run_ai` would otherwise resolve.
+        // hand it a known legal action: priority to pass. This is exactly
+        // the kind of action `run_ai` would otherwise take. (Not a mulligan:
+        // no takeback is asked for over the opening hands.)
         let ai_pid = PlayerId(2);
         let mut session = mgr.try_session(&code).unwrap();
         session.ai_seats.insert(ai_pid);
@@ -6488,16 +6599,7 @@ mod tests {
             ai_pid,
             phase_ai::config::create_config_for_players(AiDifficulty::Easy, Platform::Native, 3),
         );
-        session.state.waiting_for = WaitingFor::MulliganDecision {
-            pending: vec![engine::types::game_state::MulliganDecisionEntry {
-                free_reveals_taken: 0,
-                player: ai_pid,
-                mulligan_count: 0,
-                phase: engine::types::game_state::MulliganDecisionPhase::Declare,
-            }],
-            free_first_mulligan: true,
-            declared: Vec::new(),
-        };
+        session.state.waiting_for = WaitingFor::Priority { player: ai_pid };
 
         // Player 0 requests a takeback; with two human seats (0 and 1) it
         // stays Pending until player 1 also approves.
@@ -9118,6 +9220,7 @@ mod tests {
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
             cast_hold: crate::cast_hold::CastHold::default(),
+            takeback_marks: crate::takeback::TakebackMarks::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             full_runtime: None,
             state_revision: 0,
@@ -15069,8 +15172,7 @@ mod tests {
     }
 
     /// A recorded best-of-three under fixed stops (team games): seat 0 starts
-    /// casting Grizzly Bears, taps a Forest, has the tap taken back, taps the
-    /// other Forest and backs out, then casts it for
+    /// casting Grizzly Bears, taps a Forest and backs out, then casts it for
     /// real; both seats pass so it resolves, and seat 1 concedes the match.
     fn recorded_hidden_casts(db: &Arc<CardDatabase>) -> (String, usize) {
         use crate::decision_log::DecisionLog;
@@ -15128,21 +15230,12 @@ mod tests {
         act(&mut session, 0, cast.clone());
         let first_tap = tap(&session, forests[0]);
         act(&mut session, 0, first_tap);
-        // The tap is taken back: the position is still in the middle of the cast.
+        // No takeback while the cast is hidden from P2 (mtg-hillengine fork):
+        // backing out is the way to undo it.
         assert_eq!(
             session.request_takeback(P0, RewindTarget::LastAction),
-            Ok(TakebackOutcome::Pending)
+            Err("Finish or cancel the play first".to_string())
         );
-        assert_eq!(
-            session.respond_takeback(P1, true),
-            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
-        );
-        assert!(matches!(
-            session.state.waiting_for,
-            WaitingFor::ManaPayment { .. }
-        ));
-        let retap = tap(&session, forests[1]);
-        act(&mut session, 0, retap);
         act(&mut session, 0, GameAction::CancelCast);
         assert_eq!(session.state.objects[&bears].zone, Zone::Hand);
         act(&mut session, 0, cast);
@@ -15245,10 +15338,9 @@ mod tests {
                 .expect("the cast is made");
             assert!(on_stack(&boards[cast_step]));
             if seat == 1 && hands == ReplayHands::Seat {
-                // Cast, tap, tap again after the takeback, back out, cast
-                // again and tap: none of it is shown, nor the takeback's
-                // position in the middle of the cast.
-                assert_eq!(act_steps, acts - 6);
+                // Cast, tap, back out, cast again and tap: none of it is
+                // shown.
+                assert_eq!(act_steps, acts - 5);
                 for (step, board) in sent.steps.iter().zip(&boards).take(cast_step) {
                     assert!(!step.label.contains("Grizzly Bears"), "{}", step.label);
                     assert_eq!(tapped_forests(board), 0, "{}", step.label);
