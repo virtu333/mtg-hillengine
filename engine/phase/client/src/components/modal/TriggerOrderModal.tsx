@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { PendingTriggerSummary } from "../../adapter/types.ts";
+import { useContentKey } from "../../hooks/useContentKey.ts";
 import { useInspectHoverProps } from "../../hooks/useInspectHoverProps.ts";
 import { useLocalizedCardContent } from "../../hooks/useLocalizedCardContent.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
@@ -39,10 +40,14 @@ export function TriggerOrderModal() {
   // first. Starts as the engine's default order reversed, so confirming
   // without changes submits the identity. Reset whenever the engine sends a
   // new prompt because successive CR 603.3b groups can have the same count.
+  // "New" is by content: the same group sent again (the opponent changed a
+  // stop) keeps the order made so far.
   const [order, setOrder] = useState<number[]>(() => stackTopFirst(engineTriggers.length));
+  const triggersKey = useContentKey(engineTriggers);
+  const triggerCount = engineTriggers.length;
   useEffect(() => {
-    setOrder(stackTopFirst(engineTriggers.length));
-  }, [engineTriggers, isOrderTriggers]);
+    setOrder(stackTopFirst(triggerCount));
+  }, [triggersKey, triggerCount, isOrderTriggers]);
 
   const move = useCallback((from: number, to: number) => {
     setOrder((prev) => {

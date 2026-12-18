@@ -14,11 +14,12 @@ import type { GameState, Phase, PlayerId } from "../adapter/types.ts";
  * - "stack" run (started with something on the stack): the stack empties, or
  *   an object that was not on it at the start appears (a response, a trigger).
  * - "turn" run (started on an empty stack, "pass all"): an object the player
- *   doesn't control is on the stack (they acted), or the player's own next
- *   turn reaches its first main phase. It keeps passing through the rest of
- *   this turn and the opponent's turn while they do nothing (Dave,
- *   2026-12-17), so the player is back for their own turn and for anything
- *   the opponent does.
+ *   doesn't control is on the stack (they acted), they attack (attackers
+ *   declared since the run began: nothing goes on the stack, and the window
+ *   after it is the last one before blocks), or the player's own next turn
+ *   reaches its first main phase. It keeps passing through the rest of this
+ *   turn and the opponent's turn while they do nothing (Dave, 2026-12-17), so
+ *   the player is back for their own turn and for anything the opponent does.
  * - "always" run ("pass to end of turn, even if they act", MTGO's F6): the
  *   turn ends.
  * - "turn" or "always": a step the player marked for this turn alone (a
@@ -42,6 +43,15 @@ interface PassRun {
   stackIds: string[];
   /** The step it started in (`game:turn:phase`): a one-turn stop there is already met. */
   from: string;
+  /** The attack on the table when the run started ("" for none): the player has seen that one. */
+  attack: string;
+}
+
+/** The declared attack as the engine reports it: which turn, which attackers. "" when nobody attacks. */
+function attackKey(state: GameState): string {
+  const attackers = state.combat?.attackers ?? [];
+  if (attackers.length === 0) return "";
+  return `${state.game_number ?? 1}:${state.turn_number}:${attackers.map((a) => a.object_id).join(",")}`;
 }
 
 function stepKey(state: GameState): string {
@@ -77,6 +87,7 @@ export const usePassRun = create<PassRunState>((set) => ({
         beforeMain: BEFORE_MAIN.has(state.phase),
         stackIds: state.stack.map((entry) => String(entry.id)),
         from: stepKey(state),
+        attack: attackKey(state),
       },
     }),
   cancel: () => set({ run: null }),
@@ -106,6 +117,9 @@ export function passRunCovers(run: PassRun, state: GameState, me: PlayerId, deci
   if (state.active_player === me && !BEFORE_MAIN.has(state.phase) && (state.turn_number !== run.turn || run.beforeMain)) {
     return false;
   }
+  // Their attack is them acting, with nothing on the stack to show for it.
+  // An attack already declared when the run began is one the player has seen.
+  if (state.active_player !== me && attackKey(state) !== "" && attackKey(state) !== run.attack) return false;
   // Anything of theirs on the stack, on top or under the player's own trigger, means they acted.
   return state.stack.every((entry) => entry.controller === me);
 }
