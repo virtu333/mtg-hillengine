@@ -53,6 +53,24 @@ Each row has:
 
 Replay is checked at every step. If an action does not reproduce the recorded result, the exporter skips rows until the next snapshot and reports how many decisions were not replayable on stderr, so a mismatch never produces wrong rows.
 
+## Turning a log into positions for the simulator
+
+`phase-decisions --cards card-data.json --positions LOG.jsonl.gz > positions.jsonl` writes a header line and then one line per position (`"t":"position"`, schema 1; the types are in `engine/phase/crates/server-core/src/position.rs`). `hillsim import-positions` turns them into test positions (`sim/positions/README.md`, "Recorded games").
+
+A position is the board at a point where the stack is empty, no mana floats, no attack is under way, and a player has priority or is about to declare attackers. Cards are named by their Oracle names: nothing in a position is an id of this engine. There is one at the first such point of every turn, one at every such point where the player to act began a play, and one for each hand kept or sent back.
+
+| Field | Meaning |
+|---|---|
+| `game`, `turn`, `active`, `step`, `decision` | Where the game stood, and who was deciding what (`priority`, `attack` or `mulligan`). Seats are `A` (seat 0 of the log) and `B`. |
+| `turnStart` | The first point of its turn, with nothing played in the turn yet |
+| `players.A`, `players.B` | Life, poison, energy, lands played this turn, and the cards of the battlefield, hand, graveyard, exile and library (true order, top first). A permanent says what a board needs to say: tapped, counters, what it is attached to, damage, whether it came this turn (`sick`), what was chosen as it entered, and its power and toughness as this engine has them, for a reader to check its own against. |
+| `legal` | The plays this engine offered the deciding player (`cast:Name`, `land:Name`, `activate:Name:index`, `pass`) |
+| `earlier`, `window` | The plays of the turn before this point and from it to the end of the turn, both players', in order: spells cast (with targets, step and what was on the stack), lands, activated abilities other than mana abilities, attackers, blocks. Decisions made with something on the stack get no position of their own; they are in the `window` of the point before. |
+| `windowComplete` | False where part of the rest of the turn was taken back or could not be replayed |
+| `winner` | Who won that game |
+
+This is the full projection: both hands and both libraries. Treat a positions file like the raw log. The header keeps the two lists and the results, and leaves out who played them.
+
 ## Teammates know
 
 Set `PHASE_RECORDING_NOTICE` on `phase-web` (for example "Games here are recorded for team training data.") and the multiplayer lobby shows that line.
