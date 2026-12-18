@@ -1793,12 +1793,14 @@ impl Policy {
 
     /// What an attacker attacks where the defender has planeswalkers: one of
     /// them when the attack removes it, and the player otherwise. The
-    /// attackers that go at a planeswalker are the ones that remove it for
-    /// the least power, counting what is already going at it, so two small
-    /// creatures go together where neither would alone and a large one
-    /// stays on the player where two small ones are enough. All of them go
-    /// at the player when that is lethal. Who can block is not asked, as it
-    /// was not for one attacker.
+    /// planeswalkers are taken in turn, and each is given, from the attackers
+    /// with no target yet, the ones that remove it for the least power,
+    /// counting what is already going at it. So two small creatures go
+    /// together where neither would alone, a large one stays on the player
+    /// where two small ones are enough, and nothing is sent at a planeswalker
+    /// the rest of the attack won't finish. All of them go at the player when
+    /// that is lethal and the defender has no creature to block with. Past
+    /// that, who can block is not asked, as it was not for one attacker.
     fn attack_target(&self, state: &GameState, d: &Decision, attacker: ObjId) -> ChoiceId {
         let power = |id: ObjId| state.characteristics(id).map_or(0, |c| c.power().max(0));
         let loyalty = |pw: ObjId| i32::try_from(state.objects.get(pw).map_or(0, |o| o.counters(CounterKind::Loyalty))).unwrap_or(i32::MAX);
@@ -1808,42 +1810,54 @@ impl Policy {
             Flow::AttackTargets { chosen, remaining } if !self.lone_attackers => (chosen, remaining.get(1..).unwrap_or(&[])),
             _ => (&[], &[]),
         };
-        // Whether the least power that removes `need` loyalty, taken from
-        // this attacker and the ones after it, includes this attacker.
-        let needed = |need: i32| -> bool {
-            let others: Vec<i32> = rest.iter().take(12).map(|id| power(*id)).filter(|p| *p > 0).collect();
-            let mine = power(attacker);
-            let mut best: Option<(i32, u32, bool)> = None;
-            for mask in 0u32..(1 << others.len()) {
-                let sum: i32 = others.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, p)| *p).sum();
-                for with_me in [false, true] {
-                    let total = sum + if with_me { mine } else { 0 };
-                    if total < need || (with_me && mine == 0) {
-                        continue;
-                    }
-                    let key = (total, mask.count_ones() + u32::from(with_me), !with_me);
-                    if best.is_none_or(|b| key < (b.0, b.1, !b.2)) {
-                        best = Some((key.0, key.1, with_me));
-                    }
+        let mut free: Vec<(ObjId, i32)> = std::iter::once(attacker).chain(rest.iter().copied().take(12)).map(|id| (id, power(id))).filter(|(_, p)| *p > 0).collect();
+        // The least power among `free` that removes `need` loyalty: fewer
+        // attackers on a tie, then a set with this attacker in it.
+        let least = |free: &[(ObjId, i32)], need: i32| -> Option<Vec<ObjId>> {
+            let mut best: Option<((i32, u32, bool), u32)> = None;
+            for mask in 1u32..(1 << free.len()) {
+                let of = |k: usize| mask & (1 << k) != 0;
+                let total: i32 = free.iter().enumerate().filter(|(k, _)| of(*k)).map(|(_, (_, p))| *p).sum();
+                if total < need {
+                    continue;
+                }
+                let with_me = free.iter().enumerate().any(|(k, (id, _))| of(k) && *id == attacker);
+                let key = (total, mask.count_ones(), !with_me);
+                if best.is_none_or(|(b, _)| key < b) {
+                    best = Some((key, mask));
                 }
             }
-            best.is_some_and(|b| b.2)
+            best.map(|(_, mask)| free.iter().enumerate().filter(|(k, _)| mask & (1 << k) != 0).map(|(_, (id, _))| *id).collect())
         };
-        // The whole attack on the player ends the game: no planeswalker is
-        // worth more than that.
+        let mut mine: Option<ObjId> = None;
+        for c in &d.options {
+            let Choice::AttackTarget(Target::Object(pw)) = c else { continue };
+            let left = loyalty(*pw) - chosen.iter().filter(|(_, t)| *t == Target::Object(*pw)).map(|(id, _)| power(*id)).sum::<i32>();
+            if loyalty(*pw) <= 0 || left <= 0 {
+                continue;
+            }
+            let Some(set) = least(&free, left) else { continue };
+            if set.contains(&attacker) {
+                mine = Some(*pw);
+                break;
+            }
+            free.retain(|(id, _)| !set.contains(id));
+        }
+        // The whole attack on the player ends the game and nothing can
+        // block it: no planeswalker is worth more than that.
         let lethal = !self.lone_attackers
             && d.options.iter().any(|c| match c {
                 Choice::AttackTarget(Target::Player(p)) => {
                     let all: i32 = chosen.iter().map(|(id, _)| power(*id)).chain(rest.iter().map(|id| power(*id))).sum::<i32>() + power(attacker);
-                    all >= state.player(*p).life
+                    let blocker = state.permanents_of(*p).any(|id| !state.objects[id].tapped && state.characteristics(id).is_some_and(|c| c.is_creature()));
+                    all >= state.player(*p).life && !blocker
                 }
                 _ => false,
             });
         best_by(d, |_, c| match c {
             Choice::AttackTarget(Target::Player(_)) => 5.0,
             Choice::AttackTarget(Target::Object(pw)) => {
-                let left = loyalty(*pw) - chosen.iter().filter(|(_, t)| *t == Target::Object(*pw)).map(|(id, _)| power(*id)).sum::<i32>();
-                if !lethal && loyalty(*pw) > 0 && left > 0 && needed(left) { 10.0 } else { 2.0 }
+                if !lethal && mine == Some(*pw) { 10.0 } else { 2.0 }
             }
             _ => f64::NEG_INFINITY,
         })

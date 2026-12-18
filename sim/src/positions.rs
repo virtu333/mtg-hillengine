@@ -28,7 +28,7 @@ use antikythera_core::decision::{Choice, Decision, DecisionKind, StepResult};
 use antikythera_core::engine::Engine;
 use antikythera_core::event::Event;
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameResult, GameState, Target, Zone};
+use antikythera_core::state::{Flow, GameResult, GameState, Target, Zone};
 use antikythera_core::turn::Step;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -211,8 +211,9 @@ pub enum Foe {
     Pass,
     AttackAll,
     AttackNone,
-    /// Every creature of these names attacks.
-    Attack(Vec<String>),
+    /// Every creature of these names attacks. `at`, name for name: the
+    /// planeswalker or `player A` it attacks, where the line says.
+    Attack { names: Vec<String>, at: Vec<Option<String>> },
     BlockNone,
     /// These blocks, as (attacker, blocker) names, and no others.
     Block(Vec<(String, String)>),
@@ -433,7 +434,6 @@ fn expect(want: bool, rest: &str) -> Result<Expect, String> {
 fn foe(rest: &str) -> Result<Foe, String> {
     let w = words(rest)?;
     let bad = || format!("can't read `foe {}`", rest.trim());
-    let names = |from: usize| -> Vec<String> { w[from..].iter().filter_map(|x| quoted(x.trim_end_matches(','))).map(str::to_string).collect() };
     // `"Name" [at "Target", ... | at player A] [in STEP] [after "Name"]`
     let deed = |targeted: bool| -> Result<DeedLine, String> {
         let name = w.get(1).and_then(|n| quoted(n)).ok_or_else(bad)?.to_string();
@@ -478,7 +478,31 @@ fn foe(rest: &str) -> Result<Foe, String> {
         (Some("as"), Some("played")) if w.len() == 2 => Foe::AsPlayed,
         (Some("attack"), Some("all")) => Foe::AttackAll,
         (Some("attack"), Some("none")) => Foe::AttackNone,
-        (Some("attack"), Some(_)) => Foe::Attack(names(1)),
+        // `foe attack "A" [at "Planeswalker" | at player A], "B" ...`
+        (Some("attack"), Some(_)) => {
+            let (mut names, mut at) = (Vec::new(), Vec::new());
+            let mut i = 1;
+            while let Some(word) = w.get(i) {
+                names.push(quoted(word.trim_end_matches(',')).ok_or_else(bad)?.to_string());
+                i += 1;
+                at.push(if w.get(i).map(String::as_str) == Some("at") {
+                    let first = w.get(i + 1).ok_or_else(bad)?.trim_end_matches(',');
+                    if first == "player" {
+                        i += 3;
+                        Some(format!("player {}", w.get(i - 1).ok_or_else(bad)?.trim_end_matches(',')))
+                    } else {
+                        i += 2;
+                        Some(quoted(first).ok_or_else(bad)?.to_string())
+                    }
+                } else {
+                    None
+                });
+                if w.get(i).map(String::as_str) == Some(",") {
+                    i += 1;
+                }
+            }
+            Foe::Attack { names, at }
+        }
         (Some("block"), Some("none")) => Foe::BlockNone,
         // `foe block "Attacker" with "Blocker"`
         (Some("block"), Some(a)) => {
@@ -758,7 +782,7 @@ pub fn validate(pool: &CardPool, positions: &[Position]) -> Result<(), String> {
         }
         for f in &p.foe {
             match f {
-                Foe::Attack(names) => names.iter().try_for_each(|n| check(n, "foe attack"))?,
+                Foe::Attack { names, at } => names.iter().chain(at.iter().flatten().filter(|t| !t.starts_with("player "))).try_for_each(|n| check(n, "foe attack"))?,
                 Foe::Cast { name, targets, after, .. } | Foe::Activate { name, targets, after, .. } => std::iter::once(name).chain(targets).chain(after).try_for_each(|n| check(n, "foe cast"))?,
                 Foe::Play { name, .. } => check(name, "foe play")?,
                 Foe::Block(pairs) => pairs.iter().flat_map(|(a, b)| [a, b]).try_for_each(|n| check(n, "foe block"))?,
@@ -1038,7 +1062,16 @@ pub fn agreement(p: &Position, o: &Outcome) -> Agreement {
         }
     }
     let plays: Vec<&Act> = o.acts.iter().filter(|a| is_play(a.verb)).collect();
-    let mut out = Agreement { first: plays.first().map(|a| wants.first().is_some_and(|(q, _)| q.matches(a))).unwrap_or(wants.is_empty()), ..Agreement::default() };
+    // The attackers of one declaration, and its blocks, have no order: the
+    // first of them is the first play if any line of the declaration names it.
+    let declared = |v: Verb| matches!(v, Verb::Attack | Verb::Block);
+    let first = match (plays.first(), wants.first()) {
+        (None, _) => wants.is_empty(),
+        (Some(_), None) => false,
+        (Some(a), Some((q, _))) if declared(q.verb) => wants.iter().any(|(x, _)| x.verb == q.verb && x.matches(a)),
+        (Some(a), Some((q, _))) => q.matches(a),
+    };
+    let mut out = Agreement { first, ..Agreement::default() };
     // Each play goes to the first line that names it and still has room.
     let mut room: Vec<u32> = wants.iter().map(|(_, times)| *times).collect();
     for a in plays {
@@ -1065,20 +1098,23 @@ struct Script<'a> {
     foe: &'a [Foe],
     cast: Vec<bool>,
     targets: VecDeque<String>,
+    /// Scripted targets, attackers and blocks that could not be had.
+    missed: Vec<String>,
 }
 
 impl<'a> Script<'a> {
     fn new(foe: &'a [Foe]) -> Script<'a> {
-        Script { foe, cast: vec![false; foe.len()], targets: VecDeque::new() }
+        Script { foe, cast: vec![false; foe.len()], targets: VecDeque::new(), missed: Vec::new() }
     }
 
     fn as_played(&self) -> bool {
         self.foe.iter().any(|f| matches!(f, Foe::AsPlayed))
     }
 
-    /// The scripted casts, lands and activations that never came.
+    /// The scripted casts, lands and activations that never came, and the
+    /// targets, attackers and blocks that were not there to be had.
     fn unfired(&self) -> Vec<String> {
-        self.foe.iter().zip(&self.cast).filter(|(_, done)| !**done).filter_map(|(f, _)| f.deed().map(|d| d.1.to_string())).collect()
+        self.foe.iter().zip(&self.cast).filter(|(_, done)| !**done).filter_map(|(f, _)| f.deed().map(|d| d.1.to_string())).chain(self.missed.iter().cloned()).collect()
     }
 
     fn choose(&mut self, state: &GameState, d: &Decision) -> Option<u32> {
@@ -1092,7 +1128,10 @@ impl<'a> Script<'a> {
                         continue;
                     }
                     let on_stack = |n: &str| state.stack.iter().any(|id| state.name_of(*id) == n);
+                    // A record's play waits for what it was aimed at: a spell
+                    // that answered the seat's creature comes after it.
                     let now = step.is_none_or(|s| s == state.step)
+                        && (!in_order || targets.iter().all(|t| target_there(state, t)))
                         && match after {
                             Some(n) => on_stack(n),
                             None => !in_order || state.stack.is_empty(),
@@ -1118,18 +1157,57 @@ impl<'a> Script<'a> {
             DecisionKind::ChooseTarget { .. } => {
                 let t = self.targets.pop_front()?;
                 let want = engine_target(&t);
-                (0..d.options.len()).find(|i| d.describe_option(*i, state) == want).and_then(index)
+                let found = (0..d.options.len()).find(|i| d.describe_option(*i, state) == want);
+                if found.is_none() {
+                    self.missed.push(format!("target {t}"));
+                }
+                found.and_then(index)
             }
             DecisionKind::DeclareAttackers => {
                 let eligible = Policy::eligible_attackers(d);
+                let as_played = self.as_played();
                 let want: Vec<ObjId> = self.foe.iter().find_map(|f| match f {
                     Foe::AttackAll => Some(eligible.clone()),
                     Foe::AttackNone => Some(Vec::new()),
-                    Foe::Attack(names) if self.as_played() => Some(pick_named(state, &eligible, names)),
-                    Foe::Attack(names) => Some(eligible.iter().copied().filter(|id| names.iter().any(|n| n == state.name_of(*id))).collect()),
+                    Foe::Attack { names, .. } if as_played => Some(pick_named(state, &eligible, names)),
+                    Foe::Attack { names, .. } => Some(eligible.iter().copied().filter(|id| names.iter().any(|n| n == state.name_of(*id))).collect()),
                     _ => None,
                 })?;
+                if as_played && let Some(names) = self.foe.iter().find_map(|f| match f {
+                    Foe::Attack { names, .. } => Some(names),
+                    _ => None,
+                }) && want.len() < names.len()
+                {
+                    self.missed.push("attack".into());
+                }
                 Some(Policy::attack_choice(d, &want))
+            }
+            DecisionKind::ChooseAttackTarget { attacker } => {
+                let (names, at) = self.foe.iter().find_map(|f| match f {
+                    Foe::Attack { names, at } => Some((names, at)),
+                    _ => None,
+                })?;
+                // The attackers of one name take that name's lines in turn.
+                let n = state.name_of(attacker);
+                let before = match &state.flow {
+                    Flow::AttackTargets { chosen, .. } => chosen.iter().filter(|(id, _)| state.name_of(*id) == n).count(),
+                    _ => 0,
+                };
+                let want = names.iter().zip(at).filter(|(x, _)| x.as_str() == n).nth(before).and_then(|(_, t)| t.as_deref());
+                // A line that names no target leaves it to the seat's pilot,
+                // but in a record, where it is the player.
+                if want.is_none() && !self.as_played() {
+                    return None;
+                }
+                let found = (0..d.options.len()).find(|i| match (&d.options[*i], want) {
+                    (Choice::AttackTarget(Target::Player(_)), None) => true,
+                    (Choice::AttackTarget(t), Some(w)) => target_name(state, t) == w,
+                    _ => false,
+                });
+                if found.is_none() {
+                    self.missed.push(format!("attack by {n}"));
+                }
+                found.and_then(index)
             }
             DecisionKind::DeclareBlockers => {
                 let pairs: Vec<&(String, String)> = self
@@ -1148,11 +1226,14 @@ impl<'a> Script<'a> {
                 // whose blocker is still free.
                 let legal = Policy::legal_blocks(d);
                 let mut want: Vec<(ObjId, ObjId)> = Vec::new();
+                let mut missed = Vec::new();
                 for (attacker, blocker) in pairs {
-                    if let Some(pair) = legal.iter().find(|l| state.name_of(l.0) == blocker && state.name_of(l.1) == attacker && !want.iter().any(|w| w.0 == l.0)) {
-                        want.push(*pair);
+                    match legal.iter().find(|l| state.name_of(l.0) == blocker && state.name_of(l.1) == attacker && !want.iter().any(|w| w.0 == l.0)) {
+                        Some(pair) => want.push(*pair),
+                        None => missed.push(format!("block by {blocker}")),
                     }
                 }
+                self.missed.extend(missed);
                 Some(Policy::block_choice(d, &want))
             }
             _ => None,
@@ -1288,6 +1369,24 @@ impl<'a> Guide<'a> {
                     Choice::AttackTarget(t) => Some(target_name(state, t)),
                     _ => None,
                 };
+                // With `only`, each line takes as many attackers of its name
+                // as it says and no more: the next one goes to the next line.
+                if only {
+                    let chosen: &[(ObjId, Target)] = match &state.flow {
+                        Flow::AttackTargets { chosen, .. } => chosen,
+                        _ => &[],
+                    };
+                    for (p, left) in self.left(acts, Verb::Attack) {
+                        let fits = |t: &Target| p.other.as_ref().map_or(matches!(t, Target::Player(_)), |o| target_name(state, t) == *o);
+                        let taken = chosen.iter().filter(|(id, t)| named(p, state.name_of(*id)) && fits(t)).count();
+                        if !named(p, n) || taken >= left {
+                            continue;
+                        }
+                        if let Some(i) = (0..d.options.len()).find(|i| matches!(&d.options[*i], Choice::AttackTarget(t) if fits(t))) {
+                            return index(i);
+                        }
+                    }
+                }
                 let wanted: Vec<&str> = todo.iter().filter(|p| p.verb == Verb::Attack && named(p, n)).filter_map(|p| p.other.as_deref()).collect();
                 if let Some(i) = (0..d.options.len()).find(|i| aimed(*i).is_some_and(|t| wanted.contains(&t.as_str()))) {
                     return index(i);
@@ -1746,7 +1845,7 @@ mod tests {
         assert!(matches!(&p.expects[1].check, Check::Does(Pattern { verb: Verb::Attack, name: None, .. }, 1)) && !p.expects[1].want);
         assert!(matches!(&p.expects[2].check, Check::Before(a, b) if a.verb == Verb::Cast && b.verb == Verb::Play));
         assert!(matches!(&p.expects[3].check, Check::Does(Pattern { verb: Verb::Block, other: Some(o), .. }, 1) if o == "Grizzly Bears"));
-        assert!(matches!(&p.foe[1], Foe::Attack(n) if n.len() == 2));
+        assert!(matches!(&p.foe[1], Foe::Attack { names, at } if names.len() == 2 && at == &[None, None]));
         // A position needs a principle and something to check.
         assert!(parse("position \"p\" {\n  battlefield A: \"Mountain\"\n  want keep\n}\n", Path::new("x.pos")).is_err());
         assert!(parse("position \"p\" {\n  principle tempo\n}\n", Path::new("x.pos")).is_err());
@@ -1762,7 +1861,7 @@ mod tests {
         let text = "position \"rec\" {\n  principle real\n  seat A\n  battlefield A: \"Mountain\", \"Hill Giant\"\n  battlefield B: \"Forest\", 2 \"Grizzly Bears\"\n  hand B: \"Forest\", \"Grizzly Bears\"\n  library B: 5 \"Forest\"\n  start turn 4 B upkeep\n  foe pass\n  foe as played\n  foe play \"Forest\" in precombat_main\n  foe cast \"Grizzly Bears\" in precombat_main\n  foe attack \"Grizzly Bears\"\n  want block \"Grizzly Bears\" with \"Hill Giant\"\n  only\n}\n";
         let p = parse(text, Path::new("x.pos")).expect("parses").remove(0);
         validate(&pool, std::slice::from_ref(&p)).expect("every name is a card");
-        assert!(matches!(p.foe.as_slice(), [Foe::Pass, Foe::AsPlayed, Foe::Play { .. }, Foe::Cast { step: Some(Step::PrecombatMain), .. }, Foe::Attack(_)]));
+        assert!(matches!(p.foe.as_slice(), [Foe::Pass, Foe::AsPlayed, Foe::Play { .. }, Foe::Cast { step: Some(Step::PrecombatMain), .. }, Foe::Attack { .. }]));
         let o = play(&pool, &p, &Seat::Guide, "skilled-fast", 1).expect("plays");
         assert!(broken(&p, &o).is_empty() && o.unfired.is_empty(), "{:?} {:?} {}", broken(&p, &o), o.unfired, told(&o.acts, p.seat));
         let count = |who: usize, name: &str| o.board[who].iter().filter(|n| *n == name).count();
@@ -2115,11 +2214,22 @@ mod tests {
                 assert!(!broken(p, &o).is_empty(), "{name}, seed {seed}, one attacker at a time: {}", told(&o.acts, p.seat));
             }
         }
-        // The attacker that removes it alone still goes at it.
-        let p = all.iter().find(|p| p.name == "the attacker goes at the planeswalker it can kill").expect("position");
-        for pilot in ["skilled", "skilled-noW"] {
-            let o = play(&pool, p, &Seat::Pilot(pilot), "skilled", 1).expect("plays");
-            assert!(broken(p, &o).is_empty(), "{pilot}: {}", told(&o.acts, p.seat));
+        // What the one-at-a-time pilot got right stays right: the attacker
+        // that removes a planeswalker alone goes at it, a small one is not
+        // sent at a second planeswalker the rest won't finish, and an attack
+        // that only wins if nothing blocks still takes the planeswalker.
+        for name in [
+            "the attacker goes at the planeswalker it can kill",
+            "the small attacker is not sent at a planeswalker the rest will not finish",
+            "an attack that a blocker stops from winning still removes the planeswalker",
+        ] {
+            let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+            for pilot in ["skilled", "skilled-fast", "skilled-noW"] {
+                for seed in 1..=3 {
+                    let o = play(&pool, p, &Seat::Pilot(pilot), "skilled", seed).expect("plays");
+                    assert!(broken(p, &o).is_empty(), "{name}, {pilot}, seed {seed}: {:?} {}", broken(p, &o), told(&o.acts, p.seat));
+                }
+            }
         }
     }
 

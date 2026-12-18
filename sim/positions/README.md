@@ -114,7 +114,7 @@ open 2                 the seat has at least 2 untapped lands at the end of the 
 count B "Craw Wurm" <= 0     permanents of that name a player controls
 ```
 
-A line `only` (nothing after it) holds the seat to the plays its `want` lines name: any other cast, land, activation, attacker or blocker, or one more of a named play than its line says (`times`), breaks it. A position with `only` is also counted against its `want` lines play by play ("against the plays that were made" in the output): how often the seat made exactly those plays, how often its first play was the first line's, the share of the named plays it made, and how many others it made.
+A line `only` (nothing after it) holds the seat to the plays its `want` lines name: any other cast, land, activation, attacker or blocker, or one more of a named play than its line says (`times`), breaks it. A position with `only` is also counted against its `want` lines play by play ("against the plays that were made" in the output): how often the seat made exactly those plays, how often its first play was the first line's (any line of the first declaration, where that is an attack or a block: its creatures have no order), the share of the named plays it made, and how many others it made. Lines carry no order past that, so a spell the player cast after combat counts the same cast before it.
 
 ### `foe`
 
@@ -127,25 +127,33 @@ foe cast "Name" [at "Target", "Target" | at player A] [in STEP] [after "Name"]
                                  while an object of that name is on the stack
 foe play "Land" [in STEP]
 foe activate "Name" [at ...] [in STEP] [after "Name"]    never a mana ability
-foe attack all | none | "A", "B"
+foe attack all | none | "A", "B" [at "Planeswalker" | at player A]
 foe block none
 foe block "Attacker" with "Blocker"     these blocks and no others
 foe as played
 ```
 
-`foe as played` says the script is the record of what a player did. The casts, lands and activations then happen in the order of their lines, each at an empty stack unless it says `after`, and a later one waits for the earlier ones (a response with `after` is not waited for: the spell it answered may never be cast). An attacker's name stands for one creature, said twice for two, and not for every creature of that name.
+`foe as played` says the script is the record of what a player did. The casts, lands and activations then happen in the order of their lines, each at an empty stack unless it says `after`, and a later one waits for the earlier ones (a response with `after` is not waited for: the spell it answered may never be cast). Each waits too until what it is aimed at is there. An attacker's name stands for one creature, said twice for two, and not for every creature of that name, and it attacks the player unless its name says `at`. A scripted play, target, attacker or block that could not be had is reported by `--check` and keeps a recorded position from being imported.
 
 ## Recorded games
 
 `hillsim import-positions FILE.jsonl --out DIR [--held A,B] [--tag NAME]` writes positions from a game played on the game table. FILE is what the table's tool writes from a decision log (`phase-decisions --cards card-data.json --positions LOG`, in `engine/phase`): the board at each point of the game where the stack was empty, with every play both players made from there to the end of the turn.
 
 - The first point of a turn gives two positions, one for each player: the turn's player with the plays they made that turn as `want` lines ("real game: own turn"), and the other player with theirs ("real game: their turn", each play with its step). The other seat does what it did (`foe as played`), and `only` closes the list.
-- A later point of a turn where a player began a play gives one for that player ("real game: rest of the turn"), with what happened earlier in the turn on the board (`lands_played`, `sick`, `damaged`).
+- A later point of a turn where a player began a play gives one for that player ("real game: rest of the turn"), with what happened earlier in the turn on the board (`lands_played`, `sick`, `damaged`). A later point with nothing played in the turn yet gives none: the turn's first point asks the same.
 - A first hand kept or sent back gives a mulligan position.
 
 Both hands and both libraries are the real ones, the libraries in their real order, so the seat draws what the player drew. A pilot still sees hidden cards only as a set.
 
-A position is written only if this engine can replay it: every card is known here, its creatures have the power and toughness the table showed, and the guide gets through the turn making exactly the recorded plays while the other seat's script plays out. Those go to `DIR/dev/`, or to `DIR/held/` for the seats named with `--held` (a seat that played a held-out deck: score it, don't read it). The rest go to `DIR/unreplayed/` with the reason, and `DIR/TAG.import.json` counts everything, including the plays one engine offered at a decision and the other did not. What can't be replayed is mostly a card the two engines play differently or a choice the record doesn't carry (the X of a spell, an effect that lasts until end of turn).
+A position is written only if this engine can replay it:
+
+- every card is known here, and every play is one a line can say in full (not a spell with X, one cast another way such as warp, an ability of a card with several, or a play of a kind with no line such as crewing);
+- once set up, the creatures have the power and toughness the table showed, nothing is on the stack and no card or life has moved (this engine runs the start step from its top, so a trigger of that step the table had already resolved would happen again), and this engine offers no play the table had ruled out (a loyalty ability already used that turn);
+- the guide gets through the turn on three seeds making the recorded plays one for one and no other, while every play, target, attacker and block of the other seat's script happens.
+
+Those go to `DIR/dev/`, or to `DIR/held/` for the seats named with `--held` (a seat that played a held-out deck: score it, don't read it). The ones set up and not replayed go to `DIR/unreplayed/` with the reason (`DIR/held-unreplayed/` for a held seat), and `DIR/TAG.import.json` counts everything, including the plays one engine offered at a decision and the other did not.
+
+What the check does not see: a position that starts where the attack is declared starts one step earlier here, so the seat has one more chance to act than the player had; which target an activated ability took; an effect that lasts until end of turn and changes no creature's size. A `dev` position also shows the other seat's cards and plays, as its script. Where that seat played a held-out deck, read the positions for what the seat under test did and not for how the other deck was played.
 
 Recorded games of the team are not committed to this repository: keep the imported files outside it.
 

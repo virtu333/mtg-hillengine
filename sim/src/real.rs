@@ -31,7 +31,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use antikythera_core::card::{CardPool, CounterKind};
+use antikythera_core::card::{AbilityDef, CardPool, CounterKind};
 use antikythera_core::decision::{DecisionKind, StepResult};
 use antikythera_core::ids::PlayerId;
 use serde::{Deserialize, Serialize};
@@ -56,6 +56,37 @@ struct Play {
     step: String,
     #[serde(default)]
     on_stack: Vec<String>,
+    /// Which ability of its source, as the table numbers them.
+    #[serde(default)]
+    #[allow(dead_code)]
+    ability: Option<usize>,
+    #[serde(default)]
+    x: Option<u32>,
+    /// How a spell was cast where not in the usual way.
+    #[serde(default)]
+    variant: Option<String>,
+}
+
+/// Why a play can't be written as a line here, if it can't: a `want` or
+/// `foe` line names a card and its target and nothing else about the play.
+fn unwritable(pool: &CardPool, p: &Play) -> Option<String> {
+    if p.verb == "other" {
+        return Some(format!("a play no line here says ({})", p.card));
+    }
+    if p.x.is_some() {
+        return Some("a spell or ability with X".into());
+    }
+    if let Some(v) = &p.variant {
+        return Some(format!("a spell cast another way ({v})"));
+    }
+    if p.verb == "activate" {
+        let front = p.card.split(" // ").next().unwrap_or(&p.card);
+        let abilities = pool.lookup(front).map_or(0, |r| pool.get(r).abilities.iter().filter(|a| matches!(a, AbilityDef::Activated(a) if !a.is_mana_ability())).count());
+        if abilities > 1 {
+            return Some("an ability of a card with several".into());
+        }
+    }
+    None
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -367,6 +398,9 @@ impl Counted {
 fn wants(pool: &CardPool, plays: &[&Play], their_turn: bool) -> Result<Vec<String>, String> {
     let mut out = Counted::default();
     for p in plays {
+        if let Some(why) = unwritable(pool, p) {
+            return Err(why);
+        }
         let card = quote(&known(pool, &p.card)?);
         // On the other player's turn the step is the play: a spell held
         // for their end step is another play than one cast in their upkeep.
@@ -385,9 +419,10 @@ fn wants(pool: &CardPool, plays: &[&Play], their_turn: bool) -> Result<Vec<Strin
             },
             "play" => out.add(format!("play {card}")),
             "activate" => out.add(format!("activate {card}{when}")),
+            // What it attacked is part of the play: the player is said too.
             "attack" => match p.targets.first() {
-                Some(t) if !t.starts_with("player ") => out.add(format!("attack {card} at {}", target(pool, t)?)),
-                _ => out.add(format!("attack {card}")),
+                Some(t) => out.add(format!("attack {card} at {}", target(pool, t)?)),
+                None => out.add(format!("attack {card}")),
             },
             "block" => {
                 let blocker = p.targets.first().ok_or("a block without a blocker")?;
@@ -405,6 +440,9 @@ fn script(pool: &CardPool, theirs: &[&Play], ours: &[&Play], foe_is_active: bool
     let mut attackers: Vec<String> = Vec::new();
     let mut blocks: Vec<String> = Vec::new();
     for p in theirs {
+        if let Some(why) = unwritable(pool, p) {
+            return Err(why);
+        }
         let card = quote(&known(pool, &p.card)?);
         let after = match p.on_stack.first() {
             Some(top) => format!(" after {}", quote(&known(pool, top)?)),
@@ -414,9 +452,12 @@ fn script(pool: &CardPool, theirs: &[&Play], ours: &[&Play], foe_is_active: bool
             if p.targets.is_empty() {
                 return Ok(String::new());
             }
-            // A script line names players or cards, never both.
+            // A script line names one player or cards, never both.
             if p.targets.iter().any(|t| t.starts_with("player ")) {
-                return Ok(format!(" at {}", p.targets[0]));
+                return match p.targets.as_slice() {
+                    [one] => Ok(format!(" at {one}")),
+                    _ => Err("a play aimed at a player and something else".into()),
+                };
             }
             let names: Vec<String> = p.targets.iter().map(|t| target(pool, t)).collect::<Result<_, _>>()?;
             Ok(format!(" at {}", names.join(", ")))
@@ -425,7 +466,10 @@ fn script(pool: &CardPool, theirs: &[&Play], ours: &[&Play], foe_is_active: bool
             "cast" => out.push(format!("foe cast {card}{} in {}{after}", aimed()?, p.step)),
             "activate" => out.push(format!("foe activate {card}{} in {}{after}", aimed()?, p.step)),
             "play" => out.push(format!("foe play {card} in {}", p.step)),
-            "attack" => attackers.push(card),
+            "attack" => attackers.push(match p.targets.first() {
+                Some(t) => format!("{card} at {}", target(pool, t)?),
+                None => card,
+            }),
             "block" => {
                 let blocker = p.targets.first().ok_or("a block without a blocker")?;
                 blocks.push(format!("foe block {card} with {}", quote(&known(pool, blocker)?)));
@@ -549,7 +593,8 @@ fn stats_differ(g: &Game, engine: &antikythera_core::engine::Engine) -> Vec<Stri
 fn offers_differ(g: &Game, p: &Position, engine: &antikythera_core::engine::Engine) -> Option<Vec<String>> {
     let seat = PlayerId(u8::try_from(seat_index(&g.decision.seat).ok()?).ok()?);
     let StepResult::Decision(d) = engine.current() else { return None };
-    if g.decision.kind != "priority" || d.player != seat || d.kind != DecisionKind::PriorityAction || p.seat != seat {
+    // (The table's list always has a pass in it: an empty one was not exported.)
+    if g.decision.kind != "priority" || d.player != seat || d.kind != DecisionKind::PriorityAction || p.seat != seat || g.legal.is_empty() {
         return None;
     }
     let state = engine.state();
@@ -577,16 +622,40 @@ fn offers_differ(g: &Game, p: &Position, engine: &antikythera_core::engine::Engi
     Some(out)
 }
 
-/// Whether the guide gets through the position making the recorded plays.
+/// Why this engine does not stand where the table stood once it has set the
+/// position up, if it does not. This engine runs the start step from its
+/// top, so a trigger of that step the table had already resolved happens
+/// again, and a start in the draw step draws again.
+fn starts_elsewhere(g: &Game, engine: &antikythera_core::engine::Engine) -> Option<String> {
+    let state = engine.state();
+    let StepResult::Decision(d) = engine.current() else { return Some("the game does not wait for a play at the start".into()) };
+    if d.kind != DecisionKind::PriorityAction || !state.stack.is_empty() {
+        return Some("a trigger of the start step happens again".into());
+    }
+    for (who, side) in [PlayerId(0), PlayerId(1)].into_iter().zip([&g.players.a, &g.players.b]) {
+        let here = state.player(who);
+        if (here.hand.len(), here.library.len(), here.graveyard.len(), here.life) != (side.hand.len(), side.library.len(), side.graveyard.len(), side.life) {
+            return Some("cards or life moved as the start step began".into());
+        }
+    }
+    None
+}
+
+/// Whether the guide gets through the position making the recorded plays,
+/// each of them once and no other, while the other seat's script plays out.
 fn replays(pool: &Arc<CardPool>, p: &Position) -> Result<(), String> {
     for k in 0..REPLAY_SEEDS {
         let o = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| positions::play(pool, p, &Seat::Guide, "pilot", 0x7ea1 + k))).unwrap_or_else(|_| Err("the engine panicked".into()))?;
-        if !o.unfired.is_empty() && o.won.is_none() {
-            return Err(format!("the other seat's {} never happened", o.unfired[0]));
+        if let Some(first) = o.unfired.first() {
+            return Err(format!("the other seat's {first} never happened"));
         }
         let broken = positions::broken(p, &o);
         if let Some(first) = broken.first() {
             return Err(format!("the recorded plays could not all be made: {}", first.split('"').next().unwrap_or(first).trim()));
+        }
+        let a = positions::agreement(p, &o);
+        if a.made != a.wanted || a.extra != 0 {
+            return Err("the recorded plays were not made one for one".into());
         }
     }
     Ok(())
@@ -632,9 +701,9 @@ pub fn import(pool: &Arc<CardPool>, input: &Path, opts: &Options) -> Result<Impo
         let made: Vec<(Kind, usize)> = match (g.decision.kind.as_str(), g.turn_start) {
             ("mulligan", _) => vec![(Kind::Mulligan, decider)],
             (_, true) => vec![(Kind::OwnTurn, active), (Kind::TheirTurn, 1 - active)],
-            // The turn's player before any play of the turn: the turn's
-            // first position asks the same of them.
-            (_, false) if decider == active && g.earlier.is_empty() => {
+            // Before any play of the turn: the turn's first position asks
+            // the same of both players.
+            (_, false) if g.earlier.is_empty() => {
                 *report.skipped.entry("the same decision as the turn's first position".into()).or_default() += 1;
                 continue;
             }
@@ -674,9 +743,17 @@ pub fn import(pool: &Arc<CardPool>, input: &Path, opts: &Options) -> Result<Impo
                 if !stats.is_empty() {
                     why = Some("a creature's power or toughness differs".into());
                 }
+                if why.is_none() {
+                    why = starts_elsewhere(g, &engine);
+                }
                 if let Some(diff) = offers_differ(g, &p, &engine) {
                     report.offers_compared += 1;
                     report.offers_same += usize::from(diff.is_empty());
+                    // A play only this engine offers is one the table had
+                    // ruled out: a loyalty ability already used this turn.
+                    if why.is_none() && diff.iter().any(|d| d.starts_with("only this engine")) {
+                        why = Some("this engine offers a play the table did not".into());
+                    }
                     for d in diff {
                         *report.offers_differ.entry(d).or_default() += 1;
                     }
@@ -686,9 +763,9 @@ pub fn import(pool: &Arc<CardPool>, input: &Path, opts: &Options) -> Result<Impo
                 }
             }
             let to = match (&why, held.contains(&seat)) {
-                (Some(reason), _) => {
+                (Some(reason), is_held) => {
                     *report.unreplayed.entry(reason.clone()).or_default() += 1;
-                    "unreplayed"
+                    if is_held { "held-unreplayed" } else { "unreplayed" }
                 }
                 (None, true) => {
                     *report.held.entry(kind.principle().to_string()).or_default() += 1;
@@ -992,6 +1069,125 @@ mod tests {
         }
         assert_eq!(report.unreplayed.get("a creature's power or toughness differs"), Some(&1), "{report:?}");
         assert_eq!(report.read, lines.len());
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// A play a line can't say in full is not written as the part it can
+    /// say: X, a spell cast another way, a play of a kind with no line.
+    #[test]
+    fn a_play_no_line_says_in_full_is_set_aside() {
+        let a = || side("Forest", json!({ "hand": ["Grizzly Bears"], "battlefield": [{ "card": "Forest", "types": ["land"] }, { "card": "Forest", "types": ["land"] }] }));
+        let b = || side("Forest", json!({}));
+        let cast = |more: Value| json!({ "window": [play("A", "cast", "Grizzly Bears", "precombat_main", more)] });
+        let lines = [
+            exported(1, a(), b(), cast(json!({ "x": 2 }))),
+            exported(2, a(), b(), cast(json!({ "variant": "Warp" }))),
+            exported(3, a(), b(), json!({ "window": [play("A", "other", "CrewVehicle", "precombat_main", json!({}))] })),
+            // The other seat's play too.
+            exported(4, a(), b(), json!({ "window": [play("A", "cast", "Grizzly Bears", "precombat_main", json!({})), play("B", "other", "TurnFaceUp", "end", json!({}))] })),
+        ];
+        let (report, out) = import_lines("unsaid", &lines, &[]);
+        assert!(report.dev.is_empty() && report.unreplayed.is_empty(), "{report:?}");
+        for reason in ["a spell or ability with X", "a spell cast another way (Warp)", "a play no line here says (CrewVehicle)", "a play no line here says (TurnFaceUp)"] {
+            assert_eq!(report.skipped.get(reason), Some(&1), "{reason}: {:?}", report.skipped);
+        }
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// A position is kept only where this engine stands where the table
+    /// stood and the guide makes the recorded plays one for one. Each of
+    /// these passed for a replay before it was looked at this closely.
+    #[test]
+    fn a_position_that_does_not_replay_as_recorded_is_not_kept() {
+        let island = || json!({ "card": "Island", "types": ["land"] });
+        // The same spell twice, the second in response to the first: the
+        // guide's one cast answers to both lines.
+        let twice = exported(
+            5,
+            side("Island", json!({ "landsPlayed": 1, "hand": ["Opt", "Opt"], "battlefield": [island(), island()] })),
+            side("Forest", json!({})),
+            json!({ "window": [play("A", "cast", "Opt", "precombat_main", json!({})), play("A", "cast", "Opt", "precombat_main", json!({ "onStack": ["Opt"] }))] }),
+        );
+        let (report, out) = import_lines("twice", &[twice], &[]);
+        assert!(report.dev.is_empty(), "{report:?}");
+        assert_eq!(report.unreplayed.get("the recorded plays were not made one for one"), Some(&1), "{report:?}");
+        let _ = std::fs::remove_dir_all(&out);
+
+        // The table had ruled a play out (its list of plays has no Opt, as
+        // after a planeswalker's one activation a turn) and this engine
+        // offers it.
+        let ruled_out = exported(
+            6,
+            side("Island", json!({ "landsPlayed": 1, "hand": ["Opt"], "battlefield": [island()] })),
+            side("Forest", json!({})),
+            json!({ "legal": ["pass"] }),
+        );
+        let (report, out) = import_lines("ruled-out", &[ruled_out], &[]);
+        assert!(report.dev.is_empty(), "{report:?}");
+        assert_eq!(report.unreplayed.get("this engine offers a play the table did not"), Some(&1), "{report:?}");
+        let _ = std::fs::remove_dir_all(&out);
+
+        // A turn's first point in the upkeep, after Phyrexian Arena's
+        // trigger had resolved at the table: here it would resolve again.
+        // The held-out seat's copy is set aside apart from the other's.
+        let arena = json!({ "card": "Phyrexian Arena", "types": ["enchantment"] });
+        let upkeep = exported(
+            7,
+            side("Swamp", json!({ "battlefield": [arena] })),
+            side("Forest", json!({})),
+            json!({ "step": "upkeep", "turnStart": true, "earlier": [] }),
+        );
+        let (report, out) = import_lines("again", &[upkeep], &["A".to_string()]);
+        assert!(report.dev.is_empty() && report.held.is_empty(), "{report:?}");
+        assert_eq!(report.unreplayed.get("a trigger of the start step happens again"), Some(&2), "{report:?}");
+        assert!(read(&out, "held-unreplayed").contains("seat A") && !read(&out, "held-unreplayed").contains("seat B"));
+        assert!(read(&out, "unreplayed").contains("seat B") && !read(&out, "unreplayed").contains("seat A"));
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// Two creatures of one name that attacked different things are two
+    /// plays: one at the planeswalker, one at the player, and the replay
+    /// sends them so.
+    #[test]
+    fn same_named_attackers_keep_what_each_attacked() {
+        let bears = || json!({ "card": "Grizzly Bears", "types": ["creature"], "power": 2, "toughness": 2 });
+        let teferi = json!({ "card": "Teferi, Hero of Dominaria", "types": ["planeswalker"], "loyalty": 2, "counters": { "loyalty": 2 } });
+        let window = json!([
+            play("A", "attack", "Grizzly Bears", "declare_attackers", json!({ "targets": ["Teferi, Hero of Dominaria"] })),
+            play("A", "attack", "Grizzly Bears", "declare_attackers", json!({ "targets": ["player B"] })),
+        ]);
+        let line = exported(
+            10,
+            side("Forest", json!({ "battlefield": [bears(), bears()] })),
+            side("Plains", json!({ "battlefield": [teferi] })),
+            json!({ "step": "declare_attackers", "decision": { "seat": "A", "kind": "attack" }, "window": window }),
+        );
+        let (report, out) = import_lines("split", &[line.clone()], &[]);
+        assert_eq!(report.dev.get("real game: rest of the turn"), Some(&1), "{report:?}");
+        let text = read(&out, "dev");
+        for said in ["want attack \"Grizzly Bears\" at \"Teferi, Hero of Dominaria\"", "want attack \"Grizzly Bears\" at player B"] {
+            assert!(text.contains(said), "no `{said}` in\n{text}");
+        }
+        let p = positions::parse(&text, Path::new("TEST.pos")).expect("the position reads").remove(0);
+        let o = positions::play(&pool(), &p, &Seat::Guide, "pilot", 3).expect("the position plays");
+        assert_eq!((o.life[1], o.board[1].iter().filter(|n| *n == "Teferi, Hero of Dominaria").count()), (18, 0));
+        let _ = std::fs::remove_dir_all(&out);
+
+        // Seen from the other seat the same attack is the script: both
+        // Bears attack as they did, whatever that seat's pilot would do.
+        let mut theirs = line;
+        theirs["step"] = "upkeep".into();
+        theirs["turnStart"] = true.into();
+        theirs["earlier"] = json!([]);
+        theirs["decision"] = json!({ "seat": "A", "kind": "priority" });
+        let (report, out) = import_lines("split-theirs", &[theirs], &[]);
+        assert_eq!(report.dev.get("real game: their turn"), Some(&1), "{report:?}");
+        let text = read(&out, "dev");
+        let said = "foe attack \"Grizzly Bears\" at \"Teferi, Hero of Dominaria\", \"Grizzly Bears\" at player B";
+        assert!(text.contains(said), "no `{said}` in\n{text}");
+        let p = positions::parse(&text, Path::new("TEST.pos")).expect("the positions read").into_iter().find(|p| p.name.contains(" B their turn")).expect("seat B's position");
+        let o = positions::play(&pool(), &p, &Seat::Guide, "pilot", 3).expect("the position plays");
+        assert_eq!((o.life[1], o.board[1].iter().filter(|n| *n == "Teferi, Hero of Dominaria").count()), (18, 0));
         let _ = std::fs::remove_dir_all(&out);
     }
 }

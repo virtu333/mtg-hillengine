@@ -97,6 +97,33 @@ position "the large attacker stays on the player when two small ones remove the 
   want life B <= 17
 }
 
+position "the small attacker is not sent at a planeswalker the rest will not finish" {
+  principle combat
+  why The Giant removes Teferi alone. The Crow cannot remove Ashiok without it, so its one damage goes to the player.
+  battlefield A: "Storm Crow", "Hill Giant", 4 "Forest"
+  library A: 20 "Forest", 20 "Grizzly Bears"
+  battlefield B: "Teferi, Hero of Dominaria" with 3 loyalty, "Ashiok, Wicked Manipulator" with 4 loyalty, 3 "Plains", 2 "Island"
+  library B: 20 "Plains", 20 "Island"
+  start turn 11 A precombat_main
+  foe pass
+  want attack "Hill Giant" at "Teferi, Hero of Dominaria"
+  avoid attack "Storm Crow" at "Ashiok, Wicked Manipulator"
+  want count B "Teferi, Hero of Dominaria" <= 0
+}
+
+position "an attack that a blocker stops from winning still removes the planeswalker" {
+  principle combat
+  why Six power against five life wins only if nothing blocks, and the Wall blocks. Teferi at three loyalty is what the attack can take.
+  life B 5
+  battlefield A: "Hill Giant", "Grizzly Bears", "Storm Crow", 4 "Mountain"
+  library A: 20 "Mountain", 20 "Hill Giant"
+  battlefield B: "Teferi, Hero of Dominaria" with 3 loyalty, "Wall of Stone", 3 "Plains", 2 "Island"
+  library B: 20 "Plains", 20 "Island"
+  start turn 11 A precombat_main
+  foe pass
+  want attack at "Teferi, Hero of Dominaria"
+}
+
 position "the attack that wins goes at the player, not the planeswalker" {
   principle combat
   why Three damage ends the game. Teferi does nothing for a player who has lost.
