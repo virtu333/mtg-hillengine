@@ -53,6 +53,21 @@ impl ReconnectManager {
         );
     }
 
+    /// How much of a disconnected seat's grace period is left at `now`. `None`
+    /// when the seat has no disconnect record.
+    pub fn remaining_grace(
+        &self,
+        game_code: &str,
+        player: PlayerId,
+        now: Instant,
+    ) -> Option<Duration> {
+        let key = format!("{}:{}", game_code, player.0);
+        self.disconnected.get(&key).map(|info| {
+            info.grace_period
+                .saturating_sub(now.saturating_duration_since(info.disconnect_time))
+        })
+    }
+
     /// Attempt to reconnect a player using their token.
     /// The player_token is used to look up the game_code externally;
     /// Admission uses server-observed ingress time, not time spent waiting for

@@ -645,6 +645,12 @@ export function GamePage() {
         break;
       case "bootstrapDelivered":
         setPendingTakeback(null);
+        // A rejoin: the server names each seat that is away right after this message, so
+        // what this page believed before is dropped. It may have been away itself when the
+        // other seat came back, and would otherwise keep "left" over a table that is live.
+        setOpponentDisconnected(false);
+        setOpponentGraceSeconds(null);
+        useMultiplayerStore.setState({ disconnectedPlayers: new Set() });
         break;
       case "playerDisconnected":
         // Multiplayer (3+ players): a specific player disconnected

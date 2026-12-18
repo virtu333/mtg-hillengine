@@ -161,6 +161,17 @@ interface ServerHostSocket {
 }
 
 let hostSocket: ServerHostSocket | null = null;
+// The seat this page's own waiting room saved. A browser keeps one saved seat
+// for all its tabs, so a page that gives up hosting clears that seat only
+// while it is still its own room's: by then another tab may hold a seat in a
+// match that is being played.
+let ownHostSession: WsSessionData | null = null;
+
+function clearOwnHostSession(): void {
+  const own = hostSocket?.session ?? ownHostSession;
+  ownHostSession = null;
+  if (own) clearWsSession(own);
+}
 // Stops the keepalive on whichever hosting socket is current. The two
 // store-owned teardowns below have no per-socket closure to read; the socket's
 // own `onclose` uses its closure's stopper instead, so a superseded socket
@@ -2907,7 +2918,7 @@ type MultiplayerSet = (
 type MultiplayerGet = () => MultiplayerState & MultiplayerActions;
 
 function resetServerHostSession(set: MultiplayerSet): void {
-  clearWsSession();
+  clearOwnHostSession();
   set({
     hostGameCode: null,
     hostIsPublic: false,
@@ -2936,6 +2947,7 @@ function savePregameHostSession(
     ...(hostSession ? { hostSession } : {}),
     ...(hostSession ? { hostIsPublic: get().hostIsPublic } : {}),
   };
+  ownHostSession = held.session;
   // Guard only a live record: an expired one is renewed, another room's is kept.
   saveWsSession(held.session, existing ? previous ?? undefined : undefined);
 }
@@ -2987,6 +2999,8 @@ function handleServerHostMessage(
     held.ws.close();
     if (hostSocket && hostSocket !== held) hostSocket.ws.close();
     hostSocket = null;
+    // The seat is the match's from here on, not a waiting room's to give up.
+    ownHostSession = null;
     // This arm performs the handoff itself and never routes through
     // `closeHostWebSocket`, so the keepalive has to be stopped here.
     if (hostPingStop) {
@@ -3470,6 +3484,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
           activeBrokerGameCode = null;
         }
         clearWsSession();
+        ownHostSession = null;
         gameStartedFired = false;
         hostReconnectAttempt = 0;
 
@@ -3538,6 +3553,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
 
         gameStartedFired = false;
         hostReconnectAttempt = 0;
+        ownHostSession = session;
         set({
           hostIsPublic: session.hostIsPublic ?? false,
           hostingStatus: "connecting",
@@ -3568,6 +3584,8 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
 
       cancelHosting: () => {
         p2pHostingAttempt += 1;
+        // Before the socket is let go: it carries the seat this room saved.
+        clearOwnHostSession();
         // A closed host socket leaves the room alive for the reconnect grace.
         if (hostSocket?.ws.readyState === WebSocket.OPEN) {
           stopSeatRemovalRecovery(hostSocket);
@@ -3586,7 +3604,6 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
         }
         gameStartedFired = false;
         hostReconnectAttempt = 0;
-        clearWsSession();
         set({
           hostGameCode: null,
           hostIsPublic: false,

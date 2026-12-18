@@ -3159,6 +3159,20 @@ impl SessionManager {
         info!(game = %game_code, player = ?player, "player disconnected");
     }
 
+    /// How long a seat that is away may still return, for telling a seat that
+    /// comes back who is not at the table. A seat with no disconnect record
+    /// gets the whole grace period.
+    pub fn remaining_grace(
+        &self,
+        game_code: &str,
+        player: PlayerId,
+        now: Instant,
+    ) -> std::time::Duration {
+        self.reconnect
+            .remaining_grace(game_code, player, now)
+            .unwrap_or(self.reconnect.grace_period)
+    }
+
     /// The grace-period half of a reconnect. `GameSession::mark_connected` and
     /// `filter_state_for_player` are the session half.
     pub fn attempt_reconnect(
