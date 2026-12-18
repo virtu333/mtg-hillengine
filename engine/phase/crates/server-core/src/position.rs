@@ -23,13 +23,16 @@ use std::sync::Arc;
 
 use engine::ai_support::legal_actions_for_viewer;
 use engine::database::CardDatabase;
+use engine::game::ability_utils::flatten_targets_in_chain;
 use engine::game::combat::AttackTarget;
 use engine::game::game_object::AttachTarget;
 use engine::types::ability::{ChosenAttribute, TargetRef};
 use engine::types::actions::{GameAction, MulliganChoice};
 use engine::types::card_type::CoreType;
 use engine::types::events::{ActivatedAbilityKind, GameEvent};
-use engine::types::game_state::{ActionResult, GameState, StackEntryKind, WaitingFor};
+use engine::types::game_state::{
+    ActionResult, CastingVariant, GameState, StackEntryKind, WaitingFor,
+};
 use engine::types::identifiers::ObjectId;
 use engine::types::phase::Phase;
 use engine::types::player::PlayerId;
@@ -89,10 +92,13 @@ pub struct Source {
 #[serde(rename_all = "camelCase")]
 pub struct Play {
     pub seat: &'static str,
-    /// `cast`, `play`, `activate`, `attack`, `block`, `keep` or `mulligan`.
+    /// `cast`, `play`, `activate`, `attack`, `block`, `keep` or `mulligan`;
+    /// `other` for a play this export does not describe (crewing, equipping
+    /// by its own action, turning a card face up and the like).
     pub verb: &'static str,
     /// The spell, the land, the source of the ability, the attacker (for a
-    /// block too, whose blocker is the one target). Empty for a hand kept.
+    /// block too, whose blocker is the one target). Empty for a hand kept. For
+    /// `other`, the name of the log's action.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub card: String,
     /// Card names, or `player A` / `player B`.
@@ -104,6 +110,16 @@ pub struct Play {
     pub on_stack: Vec<String>,
     /// The decision that finished the play.
     pub ordinal: usize,
+    /// Which ability of its source, as the log's action numbers it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability: Option<usize>,
+    /// The X of a spell or ability with X in its cost.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub x: Option<u32>,
+    /// How a spell was cast where not in the usual way: the engine's name for
+    /// it (`Warp`, `Adventure`, ...).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -129,7 +145,9 @@ pub struct Permanent {
     pub counters: BTreeMap<String, u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attached_to: Option<AttachedTo>,
-    /// A creature its controller has not controlled since the turn began.
+    /// Its controller has not controlled it since their own latest turn
+    /// began: a creature like this can't attack or pay a tap cost. Said of the
+    /// other player's permanents too, which came on their turn.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub sick: bool,
     #[serde(skip_serializing_if = "is_zero")]
@@ -268,8 +286,10 @@ pub struct Position {
     pub earlier: Vec<Play>,
     /// Plays made from this point to the end of the turn, by either seat.
     pub window: Vec<Play>,
-    /// False when part of the rest of the turn could not be replayed or was
-    /// taken back: `window` then misses plays or holds only the line that stood.
+    /// False when `earlier` and `window` may not be all the turn's plays: a
+    /// decision of the turn could not be replayed, one in the rest of the turn
+    /// was taken back (`window` then holds only the line that stood), a
+    /// player gave up the game before the turn ended, or the log stops in it.
     pub window_complete: bool,
     /// Who won the game, once it ended.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -433,9 +453,9 @@ fn battlefield(state: &GameState, player: PlayerId) -> Vec<Permanent> {
                     }),
                     None => None,
                 },
-                // Only a creature's own attack and {T} abilities ask how long
-                // it has been controlled.
-                sick: is_creature && object.summoning_sick,
+                // Kept for every permanent: a Vehicle or a land that becomes
+                // a creature later in the turn is asked the same.
+                sick: object.summoning_sick,
                 damage: object.damage_marked,
                 token: object.is_token,
                 face_down: object.face_down,
@@ -482,6 +502,7 @@ fn plays_of(
     result: &ActionResult,
     state: &GameState,
     before: &HashMap<ObjectId, String>,
+    activating: &HashMap<ObjectId, usize>,
     step: Phase,
     ordinal: usize,
 ) -> Vec<Play> {
@@ -521,19 +542,30 @@ fn plays_of(
                 ..
             } => {
                 let at = state.stack.iter().position(|e| e.id == *object_id);
-                let targets = at
-                    .and_then(|i| match &state.stack[i].kind {
-                        StackEntryKind::Spell { ability, .. } => ability.as_ref(),
-                        _ => None,
-                    })
+                let spell = at.and_then(|i| match &state.stack[i].kind {
+                    StackEntryKind::Spell {
+                        ability,
+                        casting_variant,
+                        ..
+                    } => Some((ability.as_deref(), *casting_variant)),
+                    _ => None,
+                });
+                let ability = spell.and_then(|(ability, _)| ability);
+                // Every target of the spell, those of its later instructions
+                // too.
+                let targets = ability
                     .map(|ability| {
-                        ability
-                            .targets
+                        flatten_targets_in_chain(ability)
                             .iter()
                             .map(|t| target_name(state, t))
                             .collect()
                     })
                     .unwrap_or_default();
+                let x = state
+                    .objects
+                    .get(object_id)
+                    .and_then(|object| object.cost_x_paid)
+                    .or(ability.and_then(|ability| ability.chosen_x));
                 plays.push(Play {
                     seat: seat(*controller),
                     verb: "cast",
@@ -542,6 +574,12 @@ fn plays_of(
                     step,
                     on_stack: at.map(under).unwrap_or_default(),
                     ordinal,
+                    ability: None,
+                    x,
+                    variant: spell
+                        .map(|(_, variant)| variant)
+                        .filter(|variant| *variant != CastingVariant::Normal)
+                        .map(|variant| format!("{variant:?}")),
                 });
             }
             // A land was played.
@@ -557,6 +595,9 @@ fn plays_of(
                 step,
                 on_stack: Vec::new(),
                 ordinal,
+                ability: None,
+                x: None,
+                variant: None,
             }),
             // An activated ability. A mana ability is part of paying for
             // something else and is no play of its own.
@@ -569,14 +610,13 @@ fn plays_of(
                 let at = state.stack.iter().rposition(|e| {
                     matches!(&e.kind, StackEntryKind::ActivatedAbility { source_id: s, .. } if s == source_id)
                 });
-                let targets = at
-                    .and_then(|i| match &state.stack[i].kind {
-                        StackEntryKind::ActivatedAbility { ability, .. } => Some(ability),
-                        _ => None,
-                    })
+                let ability = at.and_then(|i| match &state.stack[i].kind {
+                    StackEntryKind::ActivatedAbility { ability, .. } => Some(ability.as_ref()),
+                    _ => None,
+                });
+                let targets = ability
                     .map(|ability| {
-                        ability
-                            .targets
+                        flatten_targets_in_chain(ability)
                             .iter()
                             .map(|t| target_name(state, t))
                             .collect()
@@ -590,6 +630,9 @@ fn plays_of(
                     step,
                     on_stack: at.map(under).unwrap_or_default(),
                     ordinal,
+                    ability: activating.get(source_id).copied(),
+                    x: ability.and_then(|ability| ability.chosen_x),
+                    variant: None,
                 });
             }
             // The declared attackers, each with what it attacks.
@@ -613,6 +656,9 @@ fn plays_of(
                         step: step_name(Phase::DeclareAttackers),
                         on_stack: Vec::new(),
                         ordinal,
+                        ability: None,
+                        x: None,
+                        variant: None,
                     });
                 }
             }
@@ -632,6 +678,9 @@ fn plays_of(
                         step: step_name(Phase::DeclareBlockers),
                         on_stack: Vec::new(),
                         ordinal,
+                        ability: None,
+                        x: None,
+                        variant: None,
                     });
                 }
             }
@@ -672,16 +721,57 @@ struct Collector {
     step: Phase,
     /// The objects of the position before the decision being replayed.
     names: HashMap<ObjectId, String>,
+    /// The ability each source was last asked to activate: the event that
+    /// says it was activated comes decisions later and names only the source.
+    activating: HashMap<ObjectId, usize>,
+    /// The action being replayed, where it starts a play of a kind the
+    /// events do not describe.
+    other: Option<String>,
     winners: BTreeMap<u8, Option<u8>>,
 }
 
-/// Whether a recorded action begins a play, as against passing, answering a
-/// prompt in the middle of one, or changing a setting.
-fn begins_play(action: &Value) -> bool {
-    matches!(
-        action["type"].as_str(),
-        Some("CastSpell" | "PlayLand" | "ActivateAbility" | "DeclareAttackers" | "TapLandForMana")
-    )
+/// What a recorded action is to a position when it is taken with priority.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Start {
+    /// Passing, or changing a setting: no play.
+    Nothing,
+    /// The start of a play that `plays_of` reads from the events.
+    Play,
+    /// The start of a play the events here do not describe.
+    Other,
+}
+
+fn start_of(action: &Value) -> Start {
+    match action["type"].as_str() {
+        Some(
+            "PassPriority"
+            | "ReorderHand"
+            | "UntapLandForMana"
+            | "SpendPoolMana"
+            | "UnspendPoolMana"
+            | "SetAutoPass"
+            | "CancelAutoPass"
+            | "SetPhaseStops"
+            | "SetPriorityPassingMode"
+            | "SetPriorityYield"
+            | "SetMayTriggerAutoChoice"
+            | "SetTriggerOrderTemplate"
+            | "SetReplacementAutoChoice"
+            | "UnAction"
+            | "Debug"
+            | "GrantDebugPermission"
+            | "RevokeDebugPermission"
+            | "Concede"
+            | "RespondToShortcut"
+            | "DeclineShortcut",
+        )
+        | None => Start::Nothing,
+        Some(
+            "CastSpell" | "PlayLand" | "ActivateAbility" | "DeclareAttackers" | "TapLandForMana"
+            | "ActivateManaSource",
+        ) => Start::Play,
+        Some(_) => Start::Other,
+    }
 }
 
 impl crate::review::Visitor for Collector {
@@ -705,6 +795,28 @@ impl crate::review::Visitor for Collector {
             }
             _ => None,
         };
+        let action = &act.entry["action"];
+        let with_priority = matches!(state.waiting_for, WaitingFor::Priority { .. });
+        let start =
+            if with_priority || matches!(state.waiting_for, WaitingFor::DeclareAttackers { .. }) {
+                start_of(action)
+            } else {
+                Start::Nothing
+            };
+        if let Ok(GameAction::ActivateAbility {
+            source_id,
+            ability_index,
+            ..
+        }) = serde_json::from_value::<GameAction>(action.clone())
+        {
+            self.activating.insert(source_id, ability_index);
+        }
+        self.other = (with_priority && start == Start::Other)
+            .then(|| action["type"].as_str().unwrap_or_default().to_string());
+        // A player who gives up the game cuts the turn short.
+        if action["type"] == "Concede" {
+            self.breaks.push(self.seen.len() + 1);
+        }
         self.draft = Some(Seen {
             ordinal: act.ordinal,
             line: act.line,
@@ -712,7 +824,7 @@ impl crate::review::Visitor for Collector {
             turn: state.turn_number,
             verified: true,
             board: clean(state).map(|decision| (state.clone(), decision)),
-            begins_play: begins_play(&act.entry["action"]),
+            begins_play: start != Start::Nothing,
             mulligan,
             plays: Vec::new(),
         });
@@ -720,7 +832,32 @@ impl crate::review::Visitor for Collector {
 
     fn applied(&mut self, act: &LogAct, state: &GameState, result: &ActionResult) {
         if let Some(mut seen) = self.draft.take() {
-            seen.plays = plays_of(result, state, &self.names, self.step, act.ordinal);
+            seen.plays = plays_of(
+                result,
+                state,
+                &self.names,
+                &self.activating,
+                self.step,
+                act.ordinal,
+            );
+            // Said even so, so that a reader does not take the turn's plays
+            // for the whole of what was done.
+            if let Some(action) = self.other.take() {
+                if seen.plays.is_empty() {
+                    seen.plays.push(Play {
+                        seat: seat(act.actor),
+                        verb: "other",
+                        card: action,
+                        targets: Vec::new(),
+                        step: step_name(self.step),
+                        on_stack: Vec::new(),
+                        ordinal: act.ordinal,
+                        ability: None,
+                        x: None,
+                        variant: None,
+                    });
+                }
+            }
             self.seen.push(seen);
         }
         if let Some(games) = state.match_games.as_deref() {
@@ -734,6 +871,7 @@ impl crate::review::Visitor for Collector {
 
     fn unverified(&mut self, act: &LogAct, _reason: &'static str) {
         self.draft = None;
+        self.other = None;
         self.seen.push(Seen {
             ordinal: act.ordinal,
             line: act.line,
@@ -765,17 +903,6 @@ impl crate::review::Visitor for Collector {
                 }
             }
         }
-    }
-}
-
-fn mulligans_taken(state: &GameState, player: PlayerId) -> u32 {
-    match &state.waiting_for {
-        WaitingFor::MulliganDecision { pending, .. } => pending
-            .iter()
-            .find(|entry| entry.player == player)
-            .map(|entry| u32::from(entry.mulligan_count))
-            .unwrap_or(0),
-        _ => 0,
     }
 }
 
@@ -829,7 +956,11 @@ pub fn export_positions(
         ..PositionSummary::default()
     };
     let mut positions = Vec::new();
-    // Decisions of one turn of one game lie together in the log.
+    // Hands sent back so far, by game and seat.
+    let mut sent_back: HashMap<(u8, u8), u32> = HashMap::new();
+    // Decisions of one turn of one game lie together in the log, but for a
+    // takeback that goes back into the turn before: that turn then has a
+    // second run.
     let mut from = 0;
     while from < seen.len() {
         let (game, turn) = (seen[from].game, seen[from].turn);
@@ -845,6 +976,11 @@ pub fn export_positions(
                 continue;
             }
             if let Some((state, player, verb)) = &s.mulligan {
+                let taken = |p: PlayerId| sent_back.get(&(game, p.0)).copied().unwrap_or(0);
+                let (taken_a, taken_b) = (taken(PlayerId(0)), taken(PlayerId(1)));
+                if *verb == "mulligan" {
+                    *sent_back.entry((game, player.0)).or_default() += 1;
+                }
                 summary.mulligans += 1;
                 summary.plays += 1;
                 positions.push(Position {
@@ -861,8 +997,8 @@ pub fn export_positions(
                     },
                     turn_start: false,
                     players: Sides {
-                        a: side(state, PlayerId(0), mulligans_taken(state, PlayerId(0))),
-                        b: side(state, PlayerId(1), mulligans_taken(state, PlayerId(1))),
+                        a: side(state, PlayerId(0), taken_a),
+                        b: side(state, PlayerId(1), taken_b),
                     },
                     legal: Vec::new(),
                     earlier: Vec::new(),
@@ -874,6 +1010,9 @@ pub fn export_positions(
                         step: step_name(state.phase),
                         on_stack: Vec::new(),
                         ordinal: s.ordinal,
+                        ability: None,
+                        x: None,
+                        variant: None,
                     }],
                     window_complete: true,
                     winner: winner(game),
@@ -883,23 +1022,44 @@ pub fn export_positions(
             let Some((state, decision)) = &s.board else {
                 continue;
             };
-            let earlier: Vec<Play> = seen[from..at]
-                .iter()
-                .filter(|x| stood(x))
-                .flat_map(|x| x.plays.iter().cloned())
-                .collect();
+            // The turn's decisions before this one, an earlier run included.
+            let before = || {
+                seen[..at]
+                    .iter()
+                    .filter(move |x| x.game == game && x.turn == turn && !undone(x))
+            };
+            let earlier: Vec<Play> = before().flat_map(|x| x.plays.iter().cloned()).collect();
             let first = std::mem::replace(&mut first_clean, false);
             if !first && !s.begins_play {
                 continue;
             }
-            let window: Vec<Play> = seen[at..to]
-                .iter()
+            // The rest of the turn, a later run of it included.
+            let after = || {
+                seen[at..]
+                    .iter()
+                    .filter(move |x| x.game == game && x.turn == turn)
+            };
+            let turn_end = at
+                + seen[at..]
+                    .iter()
+                    .rposition(|x| x.game == game && x.turn == turn)
+                    .map_or(1, |last| last + 1);
+            let window: Vec<Play> = after()
                 .filter(|x| stood(x))
                 .flat_map(|x| x.plays.iter().cloned())
                 .collect();
-            let window_complete = seen[at..to].iter().all(stood)
-                && !collector.breaks.iter().any(|b| *b > at && *b < to);
-            let turn_start = first && earlier.is_empty();
+            // Whole: every decision of the turn is known, those before this
+            // one too, nothing was taken back inside the rest of it, nobody
+            // gave up before its end, and the log did not stop in it.
+            let window_complete = after().all(stood)
+                && before().all(|x| x.verified)
+                && !collector.breaks.iter().any(|b| *b > at && *b <= turn_end)
+                && !(turn_end == seen.len() && end.is_null());
+            // Not where the turn starts if a takeback came back into it.
+            let came_back = seen[..from]
+                .iter()
+                .any(|x| x.game == game && x.turn == turn && !undone(x));
+            let turn_start = first && earlier.is_empty() && !came_back;
             let deciding = if decision.seat == "A" {
                 PlayerId(0)
             } else {

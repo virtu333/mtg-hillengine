@@ -14449,7 +14449,9 @@ mod tests {
         let mut began = 0;
         for positions in turns.values() {
             let first = positions[0];
-            assert!(first.earlier.is_empty() || !first.turn_start);
+            // The turn's first point is where the turn starts, and no other is.
+            assert!(first.turn_start && first.earlier.is_empty());
+            assert!(positions[1..].iter().all(|p| !p.turn_start));
             let whole = |p: &Position| -> Vec<(usize, String)> {
                 p.earlier
                     .iter()
@@ -14535,6 +14537,37 @@ mod tests {
         );
         assert_eq!(export.header["schema"], POSITION_SCHEMA);
 
+        // A log that stops in the middle of a game (no end line) does not pass
+        // its last turn off as whole; the turns before it still are.
+        let stopped: String = text
+            .lines()
+            .filter(|line| !line.contains("\"t\":\"end\""))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let last_act: serde_json::Value = stopped
+            .lines()
+            .rfind(|line| line.contains("\"t\":\"act\""))
+            .map(|line| serde_json::from_str(line).unwrap())
+            .unwrap();
+        let last_turn = (last_act["g"].as_u64(), last_act["turn"].as_u64());
+        let stopped = export_positions(&stopped, &db, None).unwrap();
+        assert_eq!(stopped.positions.len(), export.positions.len());
+        for position in stopped
+            .positions
+            .iter()
+            .filter(|p| p.decision.kind != "mulligan")
+        {
+            let in_last = (
+                Some(u64::from(position.game)),
+                Some(u64::from(position.turn)),
+            ) == last_turn;
+            assert_eq!(
+                position.window_complete, !in_last,
+                "ordinal {}",
+                position.source.ordinal
+            );
+        }
+
         // The seam with the simulator: the first turns, as the tool writes them.
         let lines: Vec<serde_json::Value> = std::iter::once(export.header.clone())
             .chain(export.positions.iter().filter(|p| p.turn <= 8).map(|p| {
@@ -14585,6 +14618,9 @@ mod tests {
             step: "precombat_main",
             on_stack: vec!["Giant Growth".into()],
             ordinal: 1,
+            ability: Some(0),
+            x: Some(1),
+            variant: Some("Warp".into()),
         };
         let permanent = crate::position::Permanent {
             card: "Grizzly Bears".into(),
