@@ -15,10 +15,12 @@ use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
+use crate::game::visibility::{identity_projection_for_viewer, IdentityProjection};
 use crate::types::action_rejection::{ActionRejection, ActionRejectionCode};
 use crate::types::actions::GameAction;
 use crate::types::events::GameEvent;
 use crate::types::game_state::{ActionResult, GameState, WaitingFor};
+use crate::types::identifiers::ObjectId;
 use crate::types::player::PlayerId;
 
 /// How many prior authoritative snapshots a ledger retains for takeback
@@ -163,12 +165,88 @@ struct TakebackPoint {
     actor: PlayerId,
     at: u64,
     state: GameState,
+    /// The seats that have privately seen hidden cards since (see [`HiddenCardWatch`]).
+    seen_since: BTreeSet<PlayerId>,
 }
 
 #[derive(Debug, Clone)]
 struct TurnPoint {
     at: u64,
     state: GameState,
+    /// The seats that have privately seen hidden cards since (see [`HiddenCardWatch`]).
+    seen_since: BTreeSet<PlayerId>,
+}
+
+/// mtg-hillengine fork: notices when a seat privately sees a card that was
+/// hidden from it.
+///
+/// A rollback puts hidden cards back where they were, but a player cannot unsee
+/// them: a search, draw, scry or look leaves the player knowing cards, and often
+/// their order, in a library that is rolled back unshuffled. So each retained
+/// point is marked for every seat that, after it, sees a card it could not see
+/// in the state before, while some other seat still can't see that card; and a
+/// takeback to a marked point is refused to that seat (see
+/// [`TakebackLedger::request`]). A card the whole table sees (cast, put onto the
+/// battlefield face up, revealed to everyone) is not counted: the approvers saw
+/// it too and can weigh it when they vote.
+///
+/// The comparison is between consecutive observed states, not against each
+/// point's own state, so a card in view at a point (a search's library) that
+/// is hidden again (shuffled) and then seen again (drawn) still counts.
+#[derive(Debug, Clone, Default)]
+struct HiddenCardWatch {
+    /// CR 400.2: the cards each seat could not see in the last observed state.
+    hidden: BTreeMap<PlayerId, HashSet<ObjectId>>,
+}
+
+impl HiddenCardWatch {
+    /// Takes `state` as the last observed state, without counting anything.
+    fn reset(&mut self, state: &GameState) {
+        self.hidden = hidden_by_seat(state);
+    }
+
+    /// Observes `state` and returns the seats that privately see in it a card
+    /// they could not see in the previous observed state.
+    fn observe(&mut self, state: &GameState) -> BTreeSet<PlayerId> {
+        let now = hidden_by_seat(state);
+        let seen = now
+            .iter()
+            .filter(|(seat, hidden_now)| {
+                self.hidden.get(seat).is_some_and(|hidden_before| {
+                    hidden_before.iter().any(|id| {
+                        state.objects.contains_key(id)
+                            && !hidden_now.contains(id)
+                            && now
+                                .iter()
+                                .any(|(other, hidden)| other != *seat && hidden.contains(id))
+                    })
+                })
+            })
+            .map(|(seat, _)| *seat)
+            .collect();
+        self.hidden = now;
+        seen
+    }
+}
+
+/// CR 400.2 + CR 406.3 + CR 708.5: for each seat, the cards whose identity it
+/// cannot see in `state`, by the same projection that builds each seat's view
+/// of the game.
+fn hidden_by_seat(state: &GameState) -> BTreeMap<PlayerId, HashSet<ObjectId>> {
+    state
+        .players
+        .iter()
+        .map(|player| {
+            let hidden = identity_projection_for_viewer(state, player.id)
+                .into_iter()
+                .filter_map(|(id, projection)| match projection {
+                    IdentityProjection::Hidden | IdentityProjection::FaceDownRedacted => Some(id),
+                    IdentityProjection::FaceDownRevealed => None,
+                })
+                .collect();
+            (player.id, hidden)
+        })
+        .collect()
 }
 
 /// The takeback authority for one game session: rollback history, the open
@@ -185,6 +263,8 @@ pub struct TakebackLedger {
     clock: u64,
     /// Each seat's earliest no-op concession, at the clock it was observed.
     noop_concessions: BTreeMap<PlayerId, u64>,
+    /// Which seats have privately seen hidden cards, transition by transition.
+    hidden_cards: HiddenCardWatch,
 }
 
 impl TakebackLedger {
@@ -197,6 +277,7 @@ impl TakebackLedger {
             game_number,
             clock: 0,
             noop_concessions: BTreeMap::new(),
+            hidden_cards: HiddenCardWatch::default(),
         }
     }
 
@@ -314,7 +395,28 @@ impl TakebackLedger {
             debug_assert!(self.pending.is_none());
             self.retire();
         }
+        self.observe_knowledge(post_state);
         self.record_turn_point(events, post_state);
+    }
+
+    /// Marks every retained point for each seat that privately sees, in `state`,
+    /// a card it could not see in the previous observed state.
+    fn observe_knowledge(&mut self, state: &GameState) {
+        if self.history.is_empty() && self.turn_history.as_ref().is_none_or(VecDeque::is_empty) {
+            // Nothing to mark; keep the watch current for the next point.
+            self.hidden_cards.reset(state);
+            return;
+        }
+        let seen = self.hidden_cards.observe(state);
+        if seen.is_empty() {
+            return;
+        }
+        for point in &mut self.history {
+            point.seen_since.extend(seen.iter().copied());
+        }
+        for point in self.turn_history.iter_mut().flatten() {
+            point.seen_since.extend(seen.iter().copied());
+        }
     }
 
     /// Records `state` as a turn-boundary rewind point iff the transition that
@@ -360,6 +462,7 @@ impl TakebackLedger {
         ring.push_back(TurnPoint {
             at: self.clock,
             state: state.clone(),
+            seen_since: BTreeSet::new(),
         });
     }
 
@@ -370,6 +473,10 @@ impl TakebackLedger {
         if self.pending.is_some() {
             return;
         }
+        if self.hidden_cards.hidden.is_empty() {
+            // No transition observed yet: the point's own state is the last one seen.
+            self.hidden_cards.reset(&pre_state);
+        }
         if self.history.len() >= MAX_TAKEBACK_HISTORY {
             self.history.pop_front();
         }
@@ -377,6 +484,7 @@ impl TakebackLedger {
             actor,
             at: self.clock,
             state: pre_state,
+            seen_since: BTreeSet::new(),
         });
     }
 
@@ -439,7 +547,7 @@ impl TakebackLedger {
         if !is_human_seat(state, player, ai_seats) {
             return Err("Only human players may request a takeback".to_string());
         }
-        let (target_state, target_at, history_truncate_len) = match target {
+        let (target_state, target_at, history_truncate_len, seen_since) = match target {
             RewindTarget::LastAction => {
                 let index = self
                     .history
@@ -449,7 +557,12 @@ impl TakebackLedger {
                         "There is no previous action of yours to take back".to_string()
                     })?;
                 let point = &self.history[index];
-                (point.state.clone(), point.at, index)
+                (
+                    point.state.clone(),
+                    point.at,
+                    index,
+                    point.seen_since.contains(&player),
+                )
             }
             RewindTarget::TurnStart { turn_number } => {
                 // Refuse explicitly rather than letting an always-empty ring
@@ -470,17 +583,33 @@ impl TakebackLedger {
                 let history_truncate_len = self
                     .history
                     .partition_point(|entry| entry.state.turn_number < turn_number);
-                (point.state.clone(), point.at, history_truncate_len)
+                (
+                    point.state.clone(),
+                    point.at,
+                    history_truncate_len,
+                    point.seen_since.contains(&player),
+                )
             }
         };
 
-        self.pending = Some(PendingTakeback {
+        let pending = PendingTakeback {
             requested_by: player,
             target_state,
             target_at,
             approvals: HashSet::from([player]),
             history_truncate_len,
-        });
+        };
+        // mtg-hillengine fork: a player can't ask the table to go back past hidden
+        // cards they have privately seen since (see `HiddenCardWatch`). With nobody to
+        // ask, as against an AI, there is no one to be unfair to, and the solo
+        // undo keeps working.
+        if seen_since && !self.voters(&pending, state, ai_seats).is_empty() {
+            return Err(
+                "You've seen hidden cards since then (a search, draw or look), so it can't be taken back"
+                    .to_string(),
+            );
+        }
+        self.pending = Some(pending);
         Ok(self
             .try_resolve(state, ai_seats)
             .unwrap_or(TakebackOutcome::Pending))
@@ -612,6 +741,9 @@ impl TakebackLedger {
         if let Some(ring) = self.turn_history.as_mut() {
             ring.retain(|point| point.state.turn_number <= restored_turn);
         }
+        // The restored board is the new last observed state. What it shows was in
+        // view when the table first reached it, so it marks nothing by itself.
+        self.hidden_cards.reset(state);
         Some(TakebackOutcome::Resolved(TakebackResolution::Approved))
     }
 
@@ -967,6 +1099,151 @@ mod tests {
         }];
         table.ledger.observe_transition(&events, &table.state);
         assert_eq!(table.ledger.turn_history_len(), 1);
+    }
+
+    const DEMONIC_TUTOR: &str =
+        "Search your library for a card, put that card into your hand, then shuffle.";
+
+    /// A duel at precombat main: P0 holds Demonic Tutor with two Swamps and a
+    /// three-card library; P1 holds Lightning Bolt with a Mountain. `ai` names
+    /// the AI seats. P0 casts the Tutor and both pass, so P0 is searching.
+    /// Returns the table at the search and the cards in P0's library.
+    fn tutor_search(ai: &[PlayerId]) -> (Table, Vec<ObjectId>, ObjectId) {
+        let mut scenario = GameScenario::new_n_player(2, 23);
+        scenario.at_phase(Phase::PreCombatMain);
+        scenario.add_basic_land(P0, ManaColor::Black);
+        scenario.add_basic_land(P0, ManaColor::Black);
+        scenario.add_basic_land(P1, ManaColor::Red);
+        scenario.with_library_top(P0, &["Alpha", "Beta", "Gamma"]);
+        let tutor = scenario
+            .add_spell_to_hand_from_oracle(P0, "Demonic Tutor", false, DEMONIC_TUTOR)
+            .with_mana_cost(ManaCost::Cost {
+                shards: vec![ManaCostShard::Black],
+                generic: 1,
+            })
+            .id();
+        let bolt = add_bolt(&mut scenario, P1);
+        let runner = scenario.build();
+        let library = runner.state().players[0].library.iter().copied().collect();
+        let mut table = Table::new(runner.state().clone(), ai);
+        table.cast(P0, tutor, 0, None);
+        table.pass(P0);
+        table.pass(P1);
+        assert!(
+            matches!(table.state.waiting_for, WaitingFor::SearchChoice { player, .. } if player == P0),
+            "{:?}",
+            table.state.waiting_for
+        );
+        (table, library, bolt)
+    }
+
+    fn pick(table: &mut Table, card: ObjectId) {
+        table.act(P0, GameAction::SelectCards { cards: vec![card] });
+    }
+
+    /// A takeback back into the search is allowed: the cards P0 sees there were
+    /// already in view at that point. One further back, before the search, is
+    /// refused, because P0 has seen the library since.
+    #[test]
+    fn a_takeback_past_cards_the_asker_has_seen_since_is_refused() {
+        let (mut table, library, _) = tutor_search(&[]);
+        let at_search = table.state.clone();
+        pick(&mut table, library[1]);
+        assert_eq!(table.state.players[0].hand.len(), 1);
+
+        assert_eq!(table.request(P0), Ok(TakebackOutcome::Pending));
+        assert_eq!(table.respond(P1, true), Ok(APPROVED));
+        assert_eq!(table.state.waiting_for, at_search.waiting_for);
+
+        let refusal = table.request(P0).expect_err("past the search is refused");
+        assert!(refusal.contains("seen hidden cards"), "{refusal}");
+        assert!(!table.ledger.is_pending());
+        assert_eq!(table.state.waiting_for, at_search.waiting_for);
+
+        // The search still goes on from where it was.
+        pick(&mut table, library[2]);
+        assert!(table.state.players[0].hand.contains(&library[2]));
+    }
+
+    /// A card that became public is no one's private knowledge: after P0's
+    /// pass, P1 casts Lightning Bolt from hand, and P0 may still take back the
+    /// pass.
+    #[test]
+    fn a_card_the_whole_table_saw_does_not_block_a_takeback() {
+        let (mut table, library, bolt) = tutor_search(&[]);
+        pick(&mut table, library[0]);
+        table.pass(P0);
+        table.cast(P1, bolt, 0, Some(TargetRef::Player(P0)));
+        assert_eq!(table.state.stack.len(), 1);
+
+        assert_eq!(table.request(P0), Ok(TakebackOutcome::Pending));
+        assert_eq!(table.respond(P1, true), Ok(APPROVED));
+        assert!(table.state.stack.is_empty());
+        assert!(table.state.players[1].hand.contains(&bolt));
+    }
+
+    /// P0 casts a one-mana sorcery with `oracle` and both pass, so it resolves.
+    /// P0's library holds two cards; P1's hand holds one. Returns the table and
+    /// P1's card.
+    fn resolve_sorcery(oracle: &str) -> (Table, ObjectId) {
+        let mut scenario = GameScenario::new_n_player(2, 29);
+        scenario.at_phase(Phase::PreCombatMain);
+        scenario.add_basic_land(P0, ManaColor::Black);
+        scenario.with_library_top(P0, &["Alpha", "Beta"]);
+        let secret = scenario.add_card_to_hand(P1, "Secret");
+        let spell = scenario
+            .add_spell_to_hand_from_oracle(P0, "Probe", false, oracle)
+            .with_mana_cost(ManaCost::Cost {
+                shards: vec![ManaCostShard::Black],
+                generic: 0,
+            })
+            .id();
+        let runner = scenario.build();
+        let mut table = Table::new(runner.state().clone(), &[]);
+        let target = Some(TargetRef::Player(P1));
+        table.cast(P0, spell, 0, target);
+        table.pass(P0);
+        table.pass(P1);
+        assert!(table.state.stack.is_empty());
+        (table, secret)
+    }
+
+    /// A draw shows P0 a card P1 can't see: taking back the pass before it is
+    /// refused.
+    #[test]
+    fn a_takeback_past_the_askers_draw_is_refused() {
+        let (mut table, _) = resolve_sorcery("Draw a card.");
+        assert_eq!(table.state.players[0].hand.len(), 1);
+        let refusal = table.request(P0).expect_err("past the draw is refused");
+        assert!(refusal.contains("seen hidden cards"), "{refusal}");
+    }
+
+    /// A hand revealed to the whole table is no one's private knowledge: P0
+    /// sees P1's card, and so does P1, so P0 may still take back the pass.
+    #[test]
+    fn a_card_revealed_to_everyone_does_not_block_a_takeback() {
+        let (mut table, secret) = resolve_sorcery("Target player reveals their hand.");
+        let hidden = hidden_by_seat(&table.state);
+        assert!(
+            !hidden[&P0].contains(&secret),
+            "the reveal left P1's card known to P0"
+        );
+        assert_eq!(table.request(P0), Ok(TakebackOutcome::Pending));
+        assert_eq!(table.respond(P1, true), Ok(APPROVED));
+    }
+
+    /// Against an AI there is no one to ask and no one to be unfair to: the
+    /// same takeback past the search is granted.
+    #[test]
+    fn a_takeback_with_nobody_to_ask_is_not_refused_for_seen_cards() {
+        let (mut table, library, _) = tutor_search(&[P1]);
+        pick(&mut table, library[1]);
+        assert_eq!(table.request(P0), Ok(APPROVED));
+        assert_eq!(table.request(P0), Ok(APPROVED));
+        assert!(matches!(
+            table.state.waiting_for,
+            WaitingFor::Priority { player } if player == P0
+        ));
     }
 
     /// L1. Current branch: P2, out of the game, is not asked; P1's approval
