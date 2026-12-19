@@ -558,6 +558,8 @@ pub struct Imported {
     pub offers_compared: usize,
     pub offers_same: usize,
     pub offers_differ: BTreeMap<String, usize>,
+    /// For each such play, the first position it was seen in.
+    pub offers_seen_in: BTreeMap<String, String>,
 }
 
 /// Why the board this engine built is not the table's, if it is not.
@@ -746,15 +748,20 @@ pub fn import(pool: &Arc<CardPool>, input: &Path, opts: &Options) -> Result<Impo
                 if why.is_none() {
                     why = starts_elsewhere(g, &engine);
                 }
-                if let Some(diff) = offers_differ(g, &p, &engine) {
+                // Offers are compared only where this engine stands where
+                // the table stood: a board with an effect this engine does
+                // not have, or a trigger on the stack, offers other plays
+                // for that reason alone.
+                if let Some(diff) = offers_differ(g, &p, &engine).filter(|_| why.is_none()) {
                     report.offers_compared += 1;
                     report.offers_same += usize::from(diff.is_empty());
                     // A play only this engine offers is one the table had
                     // ruled out: a loyalty ability already used this turn.
-                    if why.is_none() && diff.iter().any(|d| d.starts_with("only this engine")) {
+                    if diff.iter().any(|d| d.starts_with("only this engine")) {
                         why = Some("this engine offers a play the table did not".into());
                     }
                     for d in diff {
+                        report.offers_seen_in.entry(d.clone()).or_insert_with(|| name.clone());
                         *report.offers_differ.entry(d).or_default() += 1;
                     }
                 }
@@ -823,7 +830,7 @@ pub fn print(r: &Imported) {
     let mut rows: Vec<(&String, &usize)> = r.offers_differ.iter().collect();
     rows.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
     for (k, n) in rows.into_iter().take(20) {
-        println!("    {n:>4}  {k}");
+        println!("    {n:>4}  {k} (first: {})", r.offers_seen_in.get(k).map_or("", String::as_str));
     }
 }
 
@@ -1142,6 +1149,42 @@ mod tests {
         assert_eq!(report.unreplayed.get("a trigger of the start step happens again"), Some(&2), "{report:?}");
         assert!(read(&out, "held-unreplayed").contains("seat A") && !read(&out, "held-unreplayed").contains("seat B"));
         assert!(read(&out, "unreplayed").contains("seat B") && !read(&out, "unreplayed").contains("seat A"));
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// Offered plays are compared only where the board is the table's: a
+    /// board with an effect this engine does not carry offers other plays
+    /// for that reason, so it is filed under the board's reason and adds
+    /// nothing to the list of plays the engines disagree on.
+    #[test]
+    fn offered_plays_are_compared_only_on_a_board_that_matches() {
+        let line = |ordinal: usize, size: i32| {
+            exported(
+                ordinal,
+                side(
+                    "Island",
+                    json!({ "landsPlayed": 1, "hand": ["Opt"], "battlefield": [
+                        { "card": "Island", "types": ["land"] },
+                        { "card": "Grizzly Bears", "types": ["creature"], "power": size, "toughness": size },
+                    ] }),
+                ),
+                side("Forest", json!({})),
+                json!({ "legal": ["pass"] }),
+            )
+        };
+        // The table's Bears are a 5/5 by an effect a board does not carry.
+        let (report, out) = import_lines("offers-off", &[line(5, 5)], &[]);
+        assert_eq!(report.unreplayed.get("a creature's power or toughness differs"), Some(&1), "{report:?}");
+        assert_eq!(report.offers_compared, 0, "{report:?}");
+        assert!(report.offers_differ.is_empty(), "{report:?}");
+        let _ = std::fs::remove_dir_all(&out);
+
+        // The same board at the card's own size: compared, and the play
+        // only this engine offers names the position it was seen in.
+        let (report, out) = import_lines("offers-on", &[line(6, 2)], &[]);
+        assert_eq!(report.offers_compared, 1, "{report:?}");
+        assert_eq!(report.offers_differ.get("only this engine offers cast Opt"), Some(&1), "{report:?}");
+        assert!(report.offers_seen_in.get("only this engine offers cast Opt").is_some_and(|n| n.ends_with("#6")), "{report:?}");
         let _ = std::fs::remove_dir_all(&out);
     }
 
