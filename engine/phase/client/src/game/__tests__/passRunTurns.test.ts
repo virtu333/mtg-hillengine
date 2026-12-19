@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { GameState, Phase } from "../../adapter/types.ts";
-import { passRunCovers, usePassRun } from "../passRun.ts";
+import { followPassRun, passRunCovers, usePassRun } from "../passRun.ts";
 
 /**
  * "Pass all" (held pass on an empty stack): it keeps passing across turn
@@ -111,5 +111,18 @@ describe("a held pass across turns", () => {
     const run = usePassRun.getState().run!;
     expect(passRunCovers(run, stateAt(windows[PHASES.indexOf("End")]), ME, false)).toBe(true);
     expect(passRunCovers(run, stateAt(windows[PHASES.length]), ME, false)).toBe(false);
+  });
+
+  it("started under their attack, it passes that attack and stops at a second one with the same attackers", () => {
+    const at = (phase: Phase, attackers: number[]): GameState => ({
+      ...stateAt({ turn: 2, active: THEM, phase, theirSpell: false }),
+      combat: { attackers: attackers.map((object_id) => ({ object_id })) },
+    }) as unknown as GameState;
+    usePassRun.getState().start("turn", at("DeclareAttackers", [7]));
+    expect(followPassRun(at("CombatDamage", [7]), ME, false)).toBe(true);
+    // Between the two combats nobody attacks.
+    expect(followPassRun(at("EndCombat", []), ME, false)).toBe(true);
+    expect(followPassRun(at("DeclareAttackers", [7]), ME, false)).toBe(false);
+    expect(usePassRun.getState().run).toBeNull();
   });
 });

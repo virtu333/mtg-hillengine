@@ -134,8 +134,10 @@ test.describe("the game log after leaving and coming back", () => {
       const [pyretic] = await create(t, "Pyretic Ritual", host.player, "Hand");
       await expect(guest.page.locator(".tt-event")).toBeVisible();
       const stopsBefore = stopsSent(guest);
+      const castOf = () => host.legal.find((a) => a.type === "CastSpell" && (a.data as { object_id: number }).object_id === pyretic);
+      await host.until("Ana may cast the ritual", () => castOf() !== undefined);
       const before = host.revision;
-      const cast = host.legal.find((a) => a.type === "CastSpell" && (a.data as { object_id: number }).object_id === pyretic)!;
+      const cast = castOf()!;
       await leaveAndResume(guest.page);
       // Ben's stops reach the server first: Ana's cast is made against the revision before them.
       await benSettled(t, stopsBefore);

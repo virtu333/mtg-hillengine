@@ -88,11 +88,12 @@ fn main() -> ExitCode {
         }
         match export_decisions(reader, &db, options, &mut out) {
             Ok(summary) => eprintln!(
-                "{}: {} decisions, {} snapshots, {} not replayable",
+                "{}: {} decisions, {} snapshots, {} not replayable, {} unreadable lines",
                 path.display(),
                 summary.decisions,
                 summary.snapshots,
-                summary.desynced
+                summary.desynced,
+                summary.unreadable
             ),
             Err(error) => {
                 eprintln!("{}: {error}", path.display());

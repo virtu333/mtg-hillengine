@@ -177,10 +177,22 @@ interface Unfinished {
   against: string;
 }
 
-/** The saved game this browser can still rejoin, if any. A finished bot game doesn't count. */
+/** The teammate game this browser still holds a seat in, if it remembers that game's page. */
+function heldTeammateGame(): Unfinished | null {
+  const session = loadWsSession();
+  if (!session || session.terminalOnly) return null;
+  const owner = gameIdForCode(session.gameCode);
+  return owner ? { meta: { id: owner, mode: "online", difficulty: "" }, against: "Against a teammate" } : null;
+}
+
+/**
+ * The saved game this browser can still rejoin, if any. A finished bot game doesn't count.
+ * A seat in a teammate game comes first: a bot or goldfish game started on the side moves the
+ * "last game" pointer but leaves that seat held, and a teammate is waiting at that table.
+ */
 export async function findUnfinishedGame(): Promise<Unfinished | null> {
   const meta = loadActiveGame();
-  if (!meta) return null;
+  if (!meta) return heldTeammateGame();
   if (meta.mode === "online") {
     const session = loadWsSession();
     if (!session || session.terminalOnly) return null;
@@ -189,6 +201,8 @@ export async function findUnfinishedGame(): Promise<Unfinished | null> {
     const owner = gameIdForCode(session.gameCode);
     return owner ? { meta: { ...meta, id: owner }, against: "Against a teammate" } : null;
   }
+  const held = heldTeammateGame();
+  if (held) return held;
   if (meta.mode !== "ai" || meta.nativeSession) return null;
   const saved = await loadGame(meta.id).catch(() => null);
   if (!saved) return null;
