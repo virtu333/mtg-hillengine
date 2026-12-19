@@ -1799,8 +1799,9 @@ impl Policy {
     /// together where neither would alone, a large one stays on the player
     /// where two small ones are enough, and nothing is sent at a planeswalker
     /// the rest of the attack won't finish. All of them go at the player when
-    /// that is lethal and the defender has no creature to block with. Past
-    /// that, who can block is not asked, as it was not for one attacker.
+    /// the attackers no untapped creature of the defender can block are
+    /// lethal on their own. Past that, who can block is not asked, as it was
+    /// not for one attacker.
     fn attack_target(&self, state: &GameState, d: &Decision, attacker: ObjId) -> ChoiceId {
         let power = |id: ObjId| state.characteristics(id).map_or(0, |c| c.power().max(0));
         let loyalty = |pw: ObjId| i32::try_from(state.objects.get(pw).map_or(0, |o| o.counters(CounterKind::Loyalty))).unwrap_or(i32::MAX);
@@ -1843,14 +1844,27 @@ impl Policy {
             }
             free.retain(|(id, _)| !set.contains(id));
         }
-        // The whole attack on the player ends the game and nothing can
-        // block it: no planeswalker is worth more than that.
+        // The attackers none of the defender's untapped creatures can
+        // block end the game on their own: no planeswalker is worth more
+        // than that. (A ground creature does not stop fliers.)
         let lethal = !self.lone_attackers
             && d.options.iter().any(|c| match c {
                 Choice::AttackTarget(Target::Player(p)) => {
-                    let all: i32 = chosen.iter().map(|(id, _)| power(*id)).chain(rest.iter().map(|id| power(*id))).sum::<i32>() + power(attacker);
-                    let blocker = state.permanents_of(*p).any(|id| !state.objects[id].tapped && state.characteristics(id).is_some_and(|c| c.is_creature()));
-                    all >= state.player(*p).life && !blocker
+                    let blockers: Vec<Characteristics> = state
+                        .permanents_of(*p)
+                        .filter(|id| !state.objects[*id].tapped)
+                        .filter_map(|id| state.characteristics(id))
+                        .filter(|c| c.is_creature())
+                        .collect();
+                    let unblockable: i32 = chosen
+                        .iter()
+                        .map(|(id, _)| *id)
+                        .chain(rest.iter().copied())
+                        .chain(std::iter::once(attacker))
+                        .filter(|id| state.characteristics(*id).is_some_and(|a| blockers.iter().all(|b| evades(&a, b))))
+                        .map(power)
+                        .sum();
+                    unblockable >= state.player(*p).life
                 }
                 _ => false,
             });
