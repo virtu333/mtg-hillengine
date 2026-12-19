@@ -230,7 +230,7 @@ export class ProtocolSeat {
       const left = deadline - Date.now();
       if (this.closedBy) throw new Error(`${this.name}: ${this.closedBy} while waiting for ${what}`);
       if (left <= 0) {
-        throw new Error(`${this.name}: timed out waiting for ${what}; waiting_for=${JSON.stringify(this.state?.waiting_for)} rejected=${JSON.stringify(this.rejected.slice(-3))} seen=${this.seen.slice(-12).join(",")}`);
+        throw new Error(`${this.name}: timed out waiting for ${what}; waiting_for=${JSON.stringify(this.state?.waiting_for)} at=${this.where()} rejected=${JSON.stringify(this.rejected.slice(-3))} seen=${this.seen.slice(-12).join(",")}`);
       }
       await new Promise<void>((r) => {
         const t = setTimeout(r, Math.min(left, 250));
@@ -307,22 +307,25 @@ export class ProtocolSeat {
   }
 
   /**
-   * A sandbox setup step. The other seat's table can send a setting of its own
-   * (its stops) at any moment, which moves the revision under this one: a step
-   * refused as late did nothing, so it is made again against the new revision.
+   * A sandbox debug action (test setup), sent without an expected revision:
+   * setup means "do this now", so it must not be refused as made against an
+   * older state when the browser seat's own update moved the game just before
+   * ("The game moved on ..."), which left the setup step undone.
    */
   async debug(action: GameAction): Promise<void> {
-    for (let attempt = 0; ; attempt++) {
-      const rejections = this.rejected.length;
-      try {
-        await this.play({ type: "Debug", data: action });
-        return;
-      } catch (error) {
-        const refusal = JSON.stringify(this.rejected.slice(rejections));
-        if (attempt >= 3 || !refusal.includes("The game moved on")) throw error;
-        await new Promise((r) => setTimeout(r, 100));
-      }
-    }
+    const before = this.revision;
+    const rejections = this.rejected.length;
+    const noOps = this.noOps;
+    this.act({ type: "Debug", data: action }, null);
+    await this.until(`the result of ${JSON.stringify(action)}`, () => this.revision > before || this.rejected.length > rejections || this.noOps > noOps);
+    if (this.rejected.length > rejections) throw new Error(`${this.name}: ${JSON.stringify(action)} refused: ${JSON.stringify(this.rejected.at(-1))}`);
+  }
+
+  /** Where the game is, for a timeout's message: turn, step, whose turn, the stack. */
+  where(): string {
+    const g = this.state;
+    if (!g) return "no state";
+    return `turn ${g.turn_number} ${g.phase} active=${g.active_player} stack=${g.stack.length}`;
   }
 
   /** Whose answer the game is waiting for, if one player's. */
