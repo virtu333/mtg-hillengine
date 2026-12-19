@@ -71,12 +71,7 @@ pub(crate) struct Act {
 }
 
 pub(crate) enum Line {
-    /// A snapshot, and the server's state revision when it was taken (absent
-    /// in old logs).
-    Snap {
-        state: Value,
-        rev: Option<u64>,
-    },
+    Snap(Value),
     Act(Act),
     Takeback(Value),
     /// A match concession, by the seat that conceded (absent in old logs).
@@ -108,10 +103,7 @@ pub(crate) fn read_lines(text: &str) -> Result<Vec<Line>, String> {
         };
         readable += 1;
         match entry["t"].as_str() {
-            Some("snap") => out.push(Line::Snap {
-                state: entry["state"].clone(),
-                rev: entry["rev"].as_u64(),
-            }),
+            Some("snap") => out.push(Line::Snap(entry["state"].clone())),
             Some("act") => {
                 out.push(Line::Act(Act {
                     ordinal,
@@ -159,9 +151,8 @@ pub(crate) trait Visitor {
     fn applied(&mut self, _act: &Act, _state: &GameState, _result: &ActionResult) {}
     /// Replay could not reach or reproduce this action.
     fn unverified(&mut self, _act: &Act, _reason: &'static str) {}
-    /// Play went on that the log does not hold: a line did not read (the
-    /// server stopped while writing it, and what it knew of plays under way
-    /// went with it), or a snapshot shows a position replay did not reach.
+    /// A line of the log did not read: the server stopped while writing it,
+    /// and what it knew of plays under way went with it.
     fn lost(&mut self) {}
     fn takeback(&mut self, _marker: &Value) {}
     /// Replay reached a match concession; `state` is the position before it.
@@ -179,33 +170,9 @@ pub(crate) fn replay(
     visitor: &mut impl Visitor,
 ) -> Result<(), String> {
     let mut state: Option<GameState> = None;
-    // The server's state revision replay stands at, while it is known: the
-    // last snapshot's, plus the steps replayed since.
-    let mut revision: Option<u64> = None;
     for line in lines {
         match line {
-            Line::Snap {
-                state: snapshot,
-                rev,
-            } => {
-                let restored = restore_snapshot(snapshot.clone(), db)?;
-                // A snapshot that is not where replay stood: the game moved
-                // without a recorded action (one applied but never written).
-                // The server snapshots when its revision moved past the last
-                // recorded action, or after a restart (which does not keep
-                // the revision); only a different position is a lost play.
-                if let Some(current) = state.as_ref() {
-                    let same_revision =
-                        matches!((revision, rev), (Some(at), Some(rev)) if at == *rev);
-                    if !same_revision
-                        && decision_record::snapshot_line(current, "")["state"] != *snapshot
-                    {
-                        visitor.lost();
-                    }
-                }
-                state = Some(restored);
-                revision = *rev;
-            }
+            Line::Snap(snapshot) => state = Some(restore_snapshot(snapshot.clone(), db)?),
             Line::Lost => {
                 visitor.lost();
                 state = None;
@@ -265,7 +232,6 @@ pub(crate) fn replay(
                         if act.entry["revs"].as_u64() == Some(replayed_steps)
                             && act.entry["fp"].as_str() == Some(fingerprint(current).as_str()) =>
                     {
-                        revision = revision.map(|r| r.wrapping_add(replayed_steps));
                         visitor.applied(act, current, &result);
                     }
                     _ => {
