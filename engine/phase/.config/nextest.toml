@@ -28,3 +28,11 @@ slow-timeout = { period = "60s", terminate-after = 4 }
 [[profile.ci.overrides]]
 filter = "test(/^mandatory_loop_draws::a_coin_flip_no_player_can_stop_is_a_draw_on_seed_(9|12)$/)"
 threads-required = "num-test-threads"
+
+# Fork: the blind-review test replays a recorded game once for every position it
+# checks. That is close to four minutes on a CI runner when the other session
+# tests run beside it, so the 240s guard cut it off in some runs. It is long,
+# not hung: it gets ten minutes.
+[[profile.ci.overrides]]
+filter = "test(=session::tests::review_positions_come_from_one_seat_and_survive_a_bad_segment)"
+slow-timeout = { period = "60s", terminate-after = 10 }
