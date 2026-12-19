@@ -14497,6 +14497,338 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
 
+    /// Positions for the simulator, end to end from a recorded game: every
+    /// position accounts for all sixty cards of both players, the plays
+    /// attached to it are the turn's plays split at that point, a play a
+    /// player began there was one this engine offered, and the export says
+    /// which lists met but not who played them. The first turns are written
+    /// to `fixtures/seam/positions/`, which the simulator's importer reads in
+    /// its own tests (`sim/src/real.rs`): run with `UPDATE_SEAM=1` after a
+    /// deliberate change of the format.
+    #[test]
+    fn a_recorded_game_exports_positions_for_the_simulator() {
+        use crate::position::{export_positions, Position, POSITION_SCHEMA};
+        use std::collections::BTreeMap;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        // The end line as the server writes it: each seat's player and list.
+        let text: String = recorded_game_for_review(&db, usize::MAX)
+            .lines()
+            .map(|line| {
+                if !line.contains("\"t\":\"end\"") {
+                    return format!("{line}\n");
+                }
+                let mut entry: serde_json::Value = serde_json::from_str(line).unwrap();
+                entry["seats"] = serde_json::json!([
+                    { "player": "Dana", "deck": { "main": [{ "name": "Forest", "qty": 12 }] } },
+                    { "player": "Robin", "deck": { "main": [{ "name": "Mountain", "qty": 12 }] } },
+                ]);
+                format!("{entry}\n")
+            })
+            .collect();
+        let export = export_positions(&text, &db, Some("REC-R")).unwrap();
+        let acts = text.lines().filter(|l| l.contains("\"t\":\"act\"")).count();
+        assert_eq!(export.summary.decisions, acts);
+        assert_eq!(export.summary.unverified, 0, "a clean log replays whole");
+        assert_eq!(export.summary.positions, export.positions.len());
+        assert!(export.summary.turn_starts >= 4, "{:?}", export.summary);
+        assert!(export.summary.mulligans >= 2, "{:?}", export.summary);
+
+        let boards: Vec<&Position> = export
+            .positions
+            .iter()
+            .filter(|p| p.decision.kind != "mulligan")
+            .collect();
+        for position in &export.positions {
+            assert_eq!(position.schema, POSITION_SCHEMA);
+            for side in [&position.players.a, &position.players.b] {
+                // The stack is empty at a clean point, so every card a player
+                // owns is in one of these places (these lists make no tokens
+                // and take control of nothing).
+                let cards = side.battlefield.len()
+                    + side.hand.len()
+                    + side.graveyard.len()
+                    + side.exile.len()
+                    + side.library.len();
+                assert_eq!(cards, 60, "ordinal {}", position.source.ordinal);
+                assert!(side.battlefield.iter().all(|p| !p.card.is_empty()));
+            }
+        }
+
+        // One turn's positions tell one story: what came before a point and
+        // what comes after it are the same plays, split at the point.
+        let mut turns: BTreeMap<(u8, u32), Vec<&Position>> = BTreeMap::new();
+        for position in &boards {
+            turns
+                .entry((position.game, position.turn))
+                .or_default()
+                .push(position);
+        }
+        let mut began = 0;
+        for positions in turns.values() {
+            let first = positions[0];
+            // The turn's first point is where the turn starts, and no other is.
+            assert!(first.turn_start && first.earlier.is_empty());
+            assert!(positions[1..].iter().all(|p| !p.turn_start));
+            let whole = |p: &Position| -> Vec<(usize, String)> {
+                p.earlier
+                    .iter()
+                    .chain(&p.window)
+                    .map(|play| {
+                        (
+                            play.ordinal,
+                            format!("{} {} {}", play.seat, play.verb, play.card),
+                        )
+                    })
+                    .collect()
+            };
+            for position in positions {
+                assert!(position.window_complete);
+                assert_eq!(
+                    whole(position),
+                    whole(first),
+                    "ordinal {}",
+                    position.source.ordinal
+                );
+                assert!(position
+                    .earlier
+                    .iter()
+                    .all(|play| play.ordinal < position.source.ordinal));
+                assert!(position
+                    .window
+                    .iter()
+                    .all(|play| play.ordinal >= position.source.ordinal));
+                let side = if position.active == "A" {
+                    &position.players.a
+                } else {
+                    &position.players.b
+                };
+                let lands = position
+                    .earlier
+                    .iter()
+                    .filter(|play| play.verb == "play" && play.seat == position.active)
+                    .count();
+                assert_eq!(side.lands_played as usize, lands);
+                // The play the deciding player made at this very decision was
+                // on offer here, and its card was where the board says.
+                let Some(play) = position.window.iter().find(|play| {
+                    play.ordinal == position.source.ordinal && play.seat == position.decision.seat
+                }) else {
+                    continue;
+                };
+                let mine = if play.seat == "A" {
+                    &position.players.a
+                } else {
+                    &position.players.b
+                };
+                match play.verb {
+                    "play" => {
+                        assert!(position.legal.contains(&format!("land:{}", play.card)));
+                        assert!(mine.hand.contains(&play.card));
+                        began += 1;
+                    }
+                    "attack" => {
+                        // (A creature that came this turn may be the
+                        // attacker: Raging Goblin has haste.)
+                        let attacker = mine
+                            .battlefield
+                            .iter()
+                            .find(|p| p.card == play.card && !p.tapped);
+                        assert!(attacker.is_some(), "ordinal {}", position.source.ordinal);
+                        began += 1;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert!(began >= 4, "plays checked against their boards: {began}");
+
+        // Who sat where stays with the log.
+        let header = export.header.to_string();
+        assert!(
+            !header.contains("Dana") && !header.contains("Robin"),
+            "{header}"
+        );
+        assert_eq!(
+            export.header["seats"][1]["deck"]["main"][0]["name"],
+            "Mountain"
+        );
+        assert_eq!(export.header["schema"], POSITION_SCHEMA);
+
+        // A log that stops in the middle of a game (no end line) does not pass
+        // its last turn off as whole; the turns before it still are.
+        let stopped: String = text
+            .lines()
+            .filter(|line| !line.contains("\"t\":\"end\""))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let last_act: serde_json::Value = stopped
+            .lines()
+            .rfind(|line| line.contains("\"t\":\"act\""))
+            .map(|line| serde_json::from_str(line).unwrap())
+            .unwrap();
+        let last_turn = (last_act["g"].as_u64(), last_act["turn"].as_u64());
+        let stopped = export_positions(&stopped, &db, None).unwrap();
+        assert_eq!(stopped.positions.len(), export.positions.len());
+        for position in stopped
+            .positions
+            .iter()
+            .filter(|p| p.decision.kind != "mulligan")
+        {
+            let in_last = (
+                Some(u64::from(position.game)),
+                Some(u64::from(position.turn)),
+            ) == last_turn;
+            assert_eq!(
+                position.window_complete, !in_last,
+                "ordinal {}",
+                position.source.ordinal
+            );
+        }
+
+        // The seam with the simulator: the first turns, as the tool writes them.
+        let lines: Vec<serde_json::Value> = std::iter::once(export.header.clone())
+            .chain(export.positions.iter().filter(|p| p.turn <= 8).map(|p| {
+                let mut value = serde_json::to_value(p).unwrap();
+                value["t"] = "position".into();
+                value
+            }))
+            .collect();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../fixtures/seam/positions/recorded-game.jsonl");
+        if std::env::var_os("UPDATE_SEAM").is_some() {
+            let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, body).unwrap();
+        }
+        // Games differ run to run, so the fixture is held to its shape: every
+        // key of its position lines, at every depth, is one a position with
+        // every field filled in carries. A field renamed or removed here
+        // leaves the fixture with a key this no longer writes.
+        fn keys(value: &serde_json::Value, at: &str, out: &mut std::collections::BTreeSet<String>) {
+            match value {
+                serde_json::Value::Object(map) => {
+                    for (key, inner) in map {
+                        // Counter kinds are data, not shape.
+                        let name = if at.ends_with("counters") {
+                            "*"
+                        } else {
+                            key.as_str()
+                        };
+                        let path = format!("{at}.{name}");
+                        out.insert(path.clone());
+                        keys(inner, &path, out);
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for item in items {
+                        keys(item, at, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let play = crate::position::Play {
+            seat: "A",
+            verb: "cast",
+            card: "Shock".into(),
+            targets: vec!["player B".into()],
+            step: "precombat_main",
+            on_stack: vec!["Giant Growth".into()],
+            ordinal: 1,
+            ability: Some(0),
+            x: Some(1),
+            variant: Some("Warp".into()),
+        };
+        let permanent = crate::position::Permanent {
+            card: "Grizzly Bears".into(),
+            tapped: true,
+            counters: BTreeMap::from([("+1/+1".to_string(), 1)]),
+            attached_to: Some(crate::position::AttachedTo {
+                seat: "A",
+                index: Some(0),
+                card: "Grizzly Bears".into(),
+            }),
+            sick: true,
+            damage: 1,
+            token: true,
+            face_down: true,
+            transformed: true,
+            owner: Some("B"),
+            chosen: vec![crate::position::Chosen {
+                kind: "color",
+                value: "red".into(),
+            }],
+            types: vec!["creature".into()],
+            power: Some(2),
+            toughness: Some(2),
+            loyalty: Some(1),
+        };
+        let side = crate::position::Side {
+            life: 20,
+            poison: 1,
+            energy: 1,
+            lands_played: 1,
+            mulligans: 1,
+            battlefield: vec![permanent],
+            hand: vec!["Shock".into()],
+            graveyard: vec!["Shock".into()],
+            exile: vec!["Shock".into()],
+            library: vec!["Shock".into()],
+            knows_of_other_hand: vec!["Shock".into()],
+        };
+        let mut every_field = serde_json::to_value(Position {
+            schema: POSITION_SCHEMA,
+            projection: "full",
+            source: crate::position::Source {
+                kind: "phase-log",
+                record_id: Some("REC-R".into()),
+                ordinal: 1,
+                line: 3,
+                build: serde_json::Value::Null,
+            },
+            game: 1,
+            turn: 1,
+            active: "A",
+            step: "precombat_main",
+            decision: crate::position::DecisionPoint {
+                seat: "A",
+                kind: "priority",
+            },
+            turn_start: true,
+            players: crate::position::Sides {
+                a: side.clone(),
+                b: side,
+            },
+            legal: vec!["pass".into()],
+            earlier: vec![play.clone()],
+            window: vec![play],
+            window_complete: true,
+            winner: Some("A"),
+        })
+        .unwrap();
+        every_field["t"] = "position".into();
+        let mut known = std::collections::BTreeSet::new();
+        keys(&every_field, "", &mut known);
+        let fixture: Vec<serde_json::Value> = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{}: {e} (UPDATE_SEAM=1 writes it)", path.display()))
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(fixture[0]["schema"], POSITION_SCHEMA);
+        for (written, line) in [("this game", &lines), ("the fixture", &fixture)] {
+            let mut has = std::collections::BTreeSet::new();
+            for position in line.iter().filter(|l| l["t"] == "position") {
+                keys(position, "", &mut has);
+            }
+            let unknown: Vec<&String> = has.iter().filter(|k| !known.contains(*k)).collect();
+            assert!(
+                unknown.is_empty(),
+                "{written} has keys a position does not: {unknown:?}"
+            );
+        }
+    }
+
     /// A real card put straight onto the battlefield, as if it entered last
     /// turn (the way `GameScenarioDbExt::add_real_card` places one).
     fn put_onto_battlefield(
