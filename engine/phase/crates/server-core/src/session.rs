@@ -7185,11 +7185,13 @@ mod tests {
         // The severest consequence, asserted directly: a turn number that
         // belonged to the FINISHED game must no longer be resolvable at all.
         let mut session = mgr.try_session(&code).unwrap();
+        // Game 2 rests at its opening hands, where no takeback is taken at
+        // all (mtg-hillengine fork); in play it would be "no longer available".
         let refusal = session
             .request_takeback(PlayerId(0), RewindTarget::TurnStart { turn_number: 2 })
             .expect_err("game 1's turn 2 must not be reachable from game 2");
         assert!(
-            refusal.contains("no longer available"),
+            refusal.contains("no longer available") || refusal.contains("only for plays during"),
             "unexpected refusal: {refusal}"
         );
         assert_eq!(
@@ -7391,7 +7393,12 @@ mod tests {
     #[test]
     fn repeated_walk_back_still_requires_unanimity_at_each_step() {
         let (mgr, code, token0, token1) = padded_game(HostingMode::Shared);
-        for _ in 0..4 {
+        // Three passes inside the first turn (which has no draw), so the
+        // starter's two passes have no card drawn since them: a takeback past
+        // a draw of the asker's own is refused (mtg-hillengine fork).
+        let starter = mgr.try_session(&code).unwrap().state.active_player;
+        let other = PlayerId(1 - starter.0);
+        for _ in 0..3 {
             let token = priority_token(&mgr, &code, &token0, &token1);
             mgr.try_session(&code)
                 .unwrap()
@@ -7401,25 +7408,25 @@ mod tests {
 
         let mut session = mgr.try_session(&code).unwrap();
         assert_eq!(
-            session.request_takeback(PlayerId(0), RewindTarget::LastAction),
+            session.request_takeback(starter, RewindTarget::LastAction),
             Ok(TakebackOutcome::Pending),
             "two humans: the first step is a vote"
         );
         assert_eq!(
-            session.respond_takeback(PlayerId(1), true),
+            session.respond_takeback(other, true),
             Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
         );
 
         // Immediately again — `truncate` left ancestors reachable, but that must
         // NOT make the second step unilateral.
         assert_eq!(
-            session.request_takeback(PlayerId(0), RewindTarget::LastAction),
+            session.request_takeback(starter, RewindTarget::LastAction),
             Ok(TakebackOutcome::Pending),
             "the second step is still a vote, not an auto-approval"
         );
         let state_before = session.state.clone();
         assert_eq!(
-            session.respond_takeback(PlayerId(1), false),
+            session.respond_takeback(other, false),
             Ok(TakebackOutcome::Resolved(TakebackResolution::Declined))
         );
         assert_eq!(
@@ -12909,15 +12916,9 @@ mod tests {
                 active_player: starter,
             }]
         );
-        let history: Vec<_> = session.takeback.history().collect();
-        assert_eq!(history.len(), 1, "the answer is one takeback point");
-        let (actor, point) = history[0];
-        assert_eq!(actor, chooser);
-        assert!(matches!(
-            point.waiting_for,
-            WaitingFor::ChooseStartingPlayer { .. }
-        ));
-        assert_eq!(point.turn_number, 0);
+        // Choosing who plays first is not a play a takeback reaches back
+        // into (mtg-hillengine fork): it leaves no takeback point.
+        assert_eq!(session.takeback.history().len(), 0);
     }
 
     fn install_ai_seat(
