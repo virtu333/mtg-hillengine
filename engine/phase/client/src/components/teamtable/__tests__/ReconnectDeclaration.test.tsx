@@ -53,16 +53,30 @@ describe("reconnecting in the middle of a declaration", () => {
     expect(result.current.prompt?.button.text).toBe("Attack with 2");
   });
 
-  it("keeps finished blocks but drops a blocker still waiting for its attacker", () => {
+  // The same prompt sent again is also what the opponent changing a stop looks
+  // like, in the middle of a pick (review 2026-12-18, RC-01): nothing is dropped.
+  it("keeps finished blocks and a picked-up blocker when the same prompt comes again", () => {
     receive(blockers());
     const { result } = renderHook(() => useTableCombat());
     act(() => useUiStore.getState().assignBlocker(3, 9));
     act(() => useUiStore.getState().setPendingBlocker(3));
 
     act(() => receive(blockers()));
-    expect(useUiStore.getState().pendingBlocker).toBeNull();
+    expect(useUiStore.getState().pendingBlocker).toBe(3);
     expect(useUiStore.getState().blockerAssignments.get(3)?.has(9)).toBe(true);
+    // The blocker is still in hand, so the button still offers to put it down.
+    expect(result.current.prompt?.button.text).toBe("Cancel");
+    act(() => useUiStore.getState().setPendingBlocker(null));
     expect(result.current.prompt?.button.text).toBe("Block");
+  });
+
+  it("drops a picked-up blocker when the blockers prompt that comes back is a different one", () => {
+    receive(blockers());
+    renderHook(() => useTableCombat());
+    act(() => useUiStore.getState().setPendingBlocker(3));
+
+    act(() => receive({ type: "DeclareBlockers", data: { player: 0, valid_blocker_ids: [3, 4], valid_block_targets: { 3: [9], 4: [9] } } } as unknown as WaitingFor));
+    expect(useUiStore.getState().pendingBlocker).toBeNull();
   });
 
   it("clears the picks when the declaration was already sent before the drop", () => {

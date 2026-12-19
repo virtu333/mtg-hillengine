@@ -13522,6 +13522,9 @@ pub(super) struct EventModifiers {
 pub(super) struct EnterReplacementModifiers {
     pub enter_tapped: Option<bool>,
     pub counters: Vec<(CounterType, u32)>,
+    /// CR 722.3a: the entrant "enters prepared". A designation it has as it
+    /// enters, like its tap state; `None` when no acquired ability states it.
+    pub prepared: Option<crate::game::game_object::PreparedState>,
 }
 
 impl EventModifiers {
@@ -13839,9 +13842,61 @@ pub(super) fn current_self_enter_replacement_modifiers(
             }
             result.counters.extend(modifiers.etb_counters);
         }
+        // CR 707.5 + CR 722.3a: a copied "enters prepared" takes effect as the
+        // copy enters, with its copied tap state and counters.
+        if replacement_states_enters_prepared(replacement) {
+            result.prepared = Some(crate::game::game_object::PreparedState);
+        }
     }
 
     result
+}
+
+/// CR 722.3a: whether a mandatory self-entry replacement states that the
+/// permanent enters prepared ("This creature enters prepared"): its work,
+/// past any tap-state or counter modifiers, is the entrant's own designation.
+fn replacement_states_enters_prepared(replacement: &ReplacementDefinition) -> bool {
+    !replacement_mode_is_optional(&replacement.mode)
+        && EventModifiers::first_non_modifier_ability(replacement.execute.as_deref()).is_some_and(
+            |work| {
+                matches!(
+                    &*work.effect,
+                    Effect::BecomePrepared {
+                        target: TargetFilter::SelfRef,
+                        scope: EffectScope::Single,
+                    }
+                )
+            },
+        )
+}
+
+/// CR 707.5 + CR 722.3a: whether `entrant`, a token that has just entered the
+/// battlefield, entered prepared: the permanent as it exists there (CR 614.12)
+/// has its own "enters prepared" ability. A token's copied values are installed
+/// outside the entry pipeline, where that ability's designation could not be
+/// given to an object not yet on the battlefield.
+pub(crate) fn entrant_enters_prepared(state: &mut GameState, entrant: ObjectId) -> bool {
+    // Cheap gate: nearly no token carries the ability, and the board is not free.
+    // CR 614.6 + CR 722.3a: a token whose entry was replaced by a move to
+    // another zone never entered, and only a permanent can be prepared.
+    let states_it = state.objects.get(&entrant).is_some_and(|object| {
+        object.zone == Zone::Battlefield
+            && object
+                .replacement_definitions
+                .iter_all()
+                .any(replacement_states_enters_prepared)
+    });
+    if !states_it {
+        return false;
+    }
+    // CR 613.1 + CR 614.12: the gate read the token's own values; whether it
+    // still has the ability is read with the continuous effects on the
+    // battlefield applied to it (an effect that removes all abilities).
+    super::layers::mark_layers_entered(state, entrant);
+    super::layers::flush_layers(state);
+    current_self_enter_replacement_modifiers(&copy_entry_board(state, entrant), entrant)
+        .prepared
+        .is_some()
 }
 
 /// CR 607.2d + CR 614.1c: a persisted entry choice may carry its linked

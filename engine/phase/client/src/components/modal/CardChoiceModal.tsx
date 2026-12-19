@@ -10,6 +10,7 @@ import { TriggerContextLabel } from "../stack/TriggerContextLabel.tsx";
 import { formatStackAbilityKind } from "../../utils/formatStackAbilityKind.ts";
 import { objectImageProps } from "../../services/cardImageLookup.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { useContentKey } from "../../hooks/useContentKey.ts";
 import { useGameDispatch } from "../../hooks/useGameDispatch.ts";
 import { useInspectHoverProps } from "../../hooks/useInspectHoverProps.ts";
 import { useIsCompactHeight } from "../../hooks/useIsCompactHeight.ts";
@@ -694,10 +695,13 @@ function SearchModal({ data }: { data: SearchChoice["data"] }) {
     : selectedOrder.length === data.count;
   const subtitle = searchChoiceSubtitle(data, t);
 
+  // By content: the same search sent again (the opponent changed a stop)
+  // keeps the picks made so far.
+  const dataKey = useContentKey(data);
   useEffect(() => {
     setSelectedOrder([]);
     setQuery("");
-  }, [data, setQuery]);
+  }, [dataKey, setQuery]);
 
   const toggleSelect = useCallback(
     (id: ObjectId) => {
@@ -836,9 +840,11 @@ function SearchPartitionModal({
     `cardChoice.searchPartition.zones.${data.rest_destination}`,
   );
 
+  // By content: the same prompt sent again keeps the picks made so far.
+  const dataKey = useContentKey(data);
   useEffect(() => {
     setSelectedSet(new Set());
-  }, [data]);
+  }, [dataKey]);
 
   const toggleSelect = useCallback(
     (id: ObjectId) => {
@@ -2281,9 +2287,11 @@ function RemoveCounterDistributionCostModal({
   const hoverProps = useInspectHoverProps();
   const [amounts, setAmounts] = useState<Record<string, number>>({});
 
+  // By content: the same prompt sent again keeps the amounts set so far.
+  const dataKey = useContentKey(data);
   useEffect(() => {
     setAmounts({});
-  }, [data]);
+  }, [dataKey]);
 
   if (data.kind.type !== "RemoveCounter") return null;
   if (!objects) return null;

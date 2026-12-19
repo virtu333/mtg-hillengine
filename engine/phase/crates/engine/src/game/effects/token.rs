@@ -3914,8 +3914,28 @@ pub(crate) fn push_committed_token_entry_events(
             name,
             source_id,
         });
+        give_entered_token_its_designation(state, object_id, events);
     }
     record
+}
+
+/// CR 707.5 + CR 722.3a + CR 722.3c: a token created as a copy of a permanent
+/// whose text says it "enters prepared" enters prepared, with its own linked
+/// prepare-spell copy (CR 722.2b: the prepare spell is a copiable value). A
+/// token's entry abilities are applied before it is on the battlefield, where
+/// the designation cannot be given yet (CR 722.3a names a permanent), so the
+/// single entry-event authority gives it, once the token is the permanent that
+/// entered; every creation route then agrees. Nothing happens for a token
+/// without the ability, or one that does not have it as it exists on the
+/// battlefield (CR 614.12).
+fn give_entered_token_its_designation(
+    state: &mut GameState,
+    token_id: ObjectId,
+    events: &mut Vec<GameEvent>,
+) {
+    if crate::game::replacement::entrant_enters_prepared(state, token_id) {
+        super::prepare::prepare_object(state, token_id, events);
+    }
 }
 
 /// CR 111.1: Publish a just-created token into `state.last_created_token_ids`, the THIRD

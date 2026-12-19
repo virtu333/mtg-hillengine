@@ -57,6 +57,20 @@ pub fn set_card_data_sha256(sha256: String) {
     let _ = CARD_DATA_SHA256.set(sha256);
 }
 
+/// Whether the file's last byte is a newline (an empty or unreadable file counts as ending one).
+fn ends_with_newline(path: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return true;
+    };
+    let mut last = [0u8; 1];
+    match file.seek(SeekFrom::End(-1)) {
+        Ok(_) => file.read_exact(&mut last).is_err() || last[0] == b'\n',
+        // Seeking before the start: the file is empty.
+        Err(_) => true,
+    }
+}
+
 /// Milliseconds since the Unix epoch: the clock think times are measured on.
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
@@ -116,12 +130,17 @@ impl DecisionLog {
         if !files.contains_key(game_code) {
             let path = Self::live_path(dir, game_code);
             let fresh = !path.exists();
+            // A file left by a server that was stopped mid-write ends without
+            // a newline: start on a new line, so only the cut-off line is lost.
+            let cut_off = !fresh && !ends_with_newline(&path);
             let Ok(file) = OpenOptions::new().create(true).append(true).open(&path) else {
                 return;
             };
             let mut writer = BufWriter::new(file);
             if fresh {
                 let _ = writeln!(writer, "{}", start());
+            } else if cut_off {
+                let _ = writeln!(writer);
             }
             files.insert(game_code.to_string(), writer);
         }
@@ -318,6 +337,9 @@ pub struct ExportSummary {
     pub snapshots: usize,
     /// Actions skipped because replay disagreed with the recording.
     pub desynced: usize,
+    /// Lines that did not read (the server was stopped while writing one).
+    /// Rows resume at the next snapshot.
+    pub unreadable: usize,
 }
 
 /// Replay a decision log and write one JSON row per recorded decision to `out`.
@@ -341,12 +363,19 @@ pub fn export_decisions(
     let mut index = 0usize;
 
     for (line_no, line) in input.lines().enumerate() {
-        let line = line.map_err(|e| e.to_string())?;
-        if line.trim().is_empty() {
+        // A line cut off mid-write (possibly mid-character) is lost, and the
+        // position with it until the next snapshot. The rest of the log is good.
+        let entry: Option<Value> = match line {
+            Ok(line) if line.trim().is_empty() => continue,
+            Ok(line) => serde_json::from_str(&line).ok(),
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => None,
+            Err(e) => return Err(e.to_string()),
+        };
+        let Some(entry) = entry else {
+            summary.unreadable += 1;
+            state = None;
             continue;
-        }
-        let entry: Value = serde_json::from_str(&line)
-            .map_err(|e| format!("line {}: not JSON: {e}", line_no + 1))?;
+        };
         match entry["t"].as_str() {
             Some("start") => header = entry,
             Some("snap") => {
@@ -594,5 +623,38 @@ mod tests {
             "a reused code gets its own header"
         );
         assert!(log.close_unfinished("NOPE", "abandoned").is_none());
+    }
+
+    /// A server stopped while writing a line leaves the live file ending
+    /// mid-line. The next server to write to it (the game came back from the
+    /// database) starts on a new line, so only the cut-off line is lost.
+    #[test]
+    fn a_log_left_cut_off_mid_line_is_continued_on_a_new_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ABCD.jsonl");
+        std::fs::write(&path, "{\"t\":\"start\"}\n{\"t\":\"act\",\"act").unwrap();
+        let log = DecisionLog::new(dir.path().to_path_buf()).unwrap();
+        log.write("ABCD", &json!({ "t": "snap" }), || json!({ "t": "start" }));
+        log.write("ABCD", &json!({ "t": "act" }), || json!({ "t": "start" }));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(
+            lines,
+            [
+                "{\"t\":\"start\"}",
+                "{\"t\":\"act\",\"act",
+                "{\"t\":\"snap\"}",
+                "{\"t\":\"act\"}"
+            ]
+        );
+
+        // A file that ends cleanly gets no blank line.
+        let clean = dir.path().join("EFGH.jsonl");
+        std::fs::write(&clean, "{\"t\":\"start\"}\n").unwrap();
+        log.write("EFGH", &json!({ "t": "act" }), || json!({ "t": "start" }));
+        assert_eq!(
+            std::fs::read_to_string(&clean).unwrap(),
+            "{\"t\":\"start\"}\n{\"t\":\"act\"}\n"
+        );
     }
 }

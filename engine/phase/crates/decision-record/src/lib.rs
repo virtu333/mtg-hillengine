@@ -17,11 +17,17 @@
 //!   state moved since the last recorded action without being recorded.
 //! - `{"t":"act", ...}` one accepted action: who, what, the game/turn/phase,
 //!   think time (`ms`), how many engine revisions it advanced (`revs`) and a
-//!   public fingerprint of the result (`fp`), which replay checks.
+//!   public fingerprint of the result (`fp`), which replay checks. `ms` runs
+//!   from when the game began waiting on the actor, less any time the host
+//!   held the answer back. It is absent when that moment is not known (the
+//!   first action after a snapshot) and on an action from a seat the game was
+//!   not waiting on (a setting changed during the other player's turn).
 //! - markers: `takeback`, `concede`; `end` when the match is over;
 //!   `unfinished` when a log is closed without a result.
 
 pub mod record;
+
+use std::collections::BTreeMap;
 
 use engine::types::actions::GameAction;
 use engine::types::game_state::{GameState, PersistedGameState};
@@ -125,8 +131,14 @@ pub fn start_line(state: &GameState, info: &LogInfo, ts: &str) -> Value {
 pub struct Cursor {
     /// Engine `state_revision` after the last recorded action.
     last_revision: Option<u64>,
-    /// When (ms, caller's clock) the state last changed as far as this log knows.
-    last_change_ms: Option<u64>,
+    /// When (ms, caller's clock) each seat the game is waiting on was asked
+    /// what it is being asked now, as far as this log knows. Per seat: when
+    /// both players answer at once (keeping a hand, sideboarding), the second
+    /// answer's time runs from when both were asked, not from the first answer.
+    asked_ms: BTreeMap<u8, u64>,
+    /// How long the host itself kept the next answer back before applying it
+    /// (ms). Taken off that answer's think time.
+    held_ms: u64,
 }
 
 impl Cursor {
@@ -135,12 +147,23 @@ impl Cursor {
     pub fn invalidate(&mut self) {
         self.last_revision = None;
     }
+
+    /// The host kept the answer it is about to apply back for `ms` (the game
+    /// server's pass hold). The player had answered that long before the
+    /// action reaches [`begin`], so it is not think time.
+    pub fn answer_was_held(&mut self, ms: u64) {
+        self.held_ms = ms;
+    }
 }
 
 /// What [`begin`] captures before an action is applied.
 #[derive(Debug, Clone)]
 pub struct Pending {
-    think_ms: Option<u64>,
+    /// When each waiting seat was asked, and when this answer came in.
+    asked_ms: BTreeMap<u8, u64>,
+    answered_ms: u64,
+    /// The seats the game was waiting on before the action.
+    waiting: Vec<u8>,
     revision_before: u64,
     game_number: u8,
     turn: u32,
@@ -182,10 +205,12 @@ pub fn begin(
         // Written once per position, even if this action is then rejected.
         cursor.last_revision = Some(state.state_revision);
         // We don't know when an unrecorded change happened; don't guess.
-        cursor.last_change_ms = None;
+        cursor.asked_ms.clear();
     }
     let pending = Pending {
-        think_ms: cursor.last_change_ms.map(|at| now_ms.saturating_sub(at)),
+        asked_ms: cursor.asked_ms.clone(),
+        answered_ms: now_ms.saturating_sub(std::mem::take(&mut cursor.held_ms)),
+        waiting: waiting_seats(state),
         revision_before: state.state_revision,
         game_number: state.game_number,
         turn: state.turn_number,
@@ -193,6 +218,16 @@ pub fn begin(
         in_priority_window: engine::game::engine::priority_window_holder(state).is_some(),
     };
     (pending, snapshot)
+}
+
+/// The seats the game is waiting on (both, when both answer at once).
+fn waiting_seats(state: &GameState) -> Vec<u8> {
+    state
+        .waiting_for
+        .acting_players()
+        .into_iter()
+        .map(|player| player.0)
+        .collect()
 }
 
 /// One accepted action.
@@ -229,14 +264,26 @@ pub fn record(
         "revs": state_after.state_revision.wrapping_sub(pending.revision_before),
         "fp": fingerprint(state_after),
     });
-    if let Some(ms) = pending.think_ms {
-        line["ms"] = json!(ms);
+    if let Some(asked) = pending.asked_ms.get(&actor.0) {
+        line["ms"] = json!(pending.answered_ms.saturating_sub(*asked));
     }
     if kind != RecordedActionKind::Submitted {
         line["kind"] = serde_json::to_value(kind).unwrap_or(Value::Null);
     }
     cursor.last_revision = Some(state_after.state_revision);
-    cursor.last_change_ms = Some(now_ms);
+    // The actor is asked afresh if the game still waits on them. A seat that
+    // was already being asked and still is keeps its time; if that time is not
+    // known (the log picked the game up mid-question: a restart, a takeback),
+    // it stays unknown and that seat's answer carries no `ms`.
+    let waiting = waiting_seats(state_after);
+    cursor
+        .asked_ms
+        .retain(|seat, _| *seat != actor.0 && waiting.contains(seat));
+    for seat in waiting {
+        if seat == actor.0 || !pending.waiting.contains(&seat) {
+            cursor.asked_ms.entry(seat).or_insert(now_ms);
+        }
+    }
     line
 }
 
