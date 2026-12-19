@@ -574,18 +574,40 @@ describe("mulligan note saves", () => {
     expect(puts.map((p) => p.body).at(-1)).toEqual({ key: "ABCD-3", game: 1, note: "Should have kept.", noteBase: [""] });
   });
 
-  it("takes no typing until the saved note is read, and reads again after a failure", async () => {
+  it("keeps what is typed before the saved note is read, after the saved note", async () => {
+    // The box takes focus as it opens: a player who types at once loses nothing to the read.
+    held = [];
+    server = { ...server, note: "Saved earlier." };
+    await open();
+    expect(box()).not.toHaveAttribute("readonly");
+    fireEvent.change(box(), { target: { value: "Seven Islands." } });
+    expect(box()).toHaveValue("Seven Islands.");
+    held.splice(0).forEach((go) => go());
+    await settle(1000);
+    expect(box()).toHaveValue("Saved earlier.\n\nSeven Islands.");
+    expect(puts.map((p) => p.body)).toEqual([
+      { key: "ABCD-3", game: 1, note: "Saved earlier.\n\nSeven Islands.", noteBase: ["Saved earlier."] },
+    ]);
+    puts[0].answer();
+    await settle();
+    expect(server.note).toBe("Saved earlier.\n\nSeven Islands.");
+  });
+
+  it("when the read fails, a save of what was typed keeps the saved note too, and the read is tried again", async () => {
     readFails = 1;
     server = { ...server, note: "Saved earlier." };
     await open();
-    expect(box()).toHaveAttribute("readonly");
-    fireEvent.change(box(), { target: { value: "typed over" } });
-    await settle(1000);
-    expect(puts).toEqual([]);
+    await type("typed early");
+    // Written from no note: the workspace holds one, so it answers with it and both are kept.
+    expect(puts.map((p) => p.body)).toEqual([{ key: "ABCD-3", game: 1, note: "typed early", noteBase: [""] }]);
+    puts[0].answer();
+    await settle();
+    expect(box()).toHaveValue("Saved earlier.\n\ntyped early");
+    puts[1].answer();
     await settle(3000);
     expect(reads).toBe(2);
-    expect(box()).toHaveValue("Saved earlier.");
-    expect(box()).not.toHaveAttribute("readonly");
+    expect(server.note).toBe("Saved earlier.\n\ntyped early");
+    expect(box()).toHaveValue("Saved earlier.\n\ntyped early");
   });
 
   it("says a failed save failed, and tries it again", async () => {
