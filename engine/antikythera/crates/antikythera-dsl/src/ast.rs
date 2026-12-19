@@ -2859,6 +2859,16 @@ impl OfChosen {
 }
 
 impl Filter {
+    /// Whose it is, on every alternative: "you control an Island or a
+    /// Swamp" asks for your Island or your Swamp (as `ObjFilter::who`).
+    pub fn set_who(&mut self, who: Option<Who>) {
+        let mut side = Some(self);
+        while let Some(f) = side {
+            f.who = who;
+            side = f.or.as_deref_mut();
+        }
+    }
+
     pub fn this() -> Self {
         Filter {
             relation: Relation::This,

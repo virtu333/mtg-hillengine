@@ -1267,8 +1267,7 @@ impl Compiler<'_> {
                     if card.alt_cost.is_some() {
                         return self.err("offering and an alternative cost of the card's own");
                     }
-                    let mut quality = self.filter(f);
-                    quality.who = Some(Who::You);
+                    let quality = self.filter(f).who(Who::You);
                     b = b.offering(quality);
                 }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {
@@ -1567,8 +1566,7 @@ impl Compiler<'_> {
                     self.rampage = u8::try_from(counts.len() - 1).ok();
                 }
                 Ability::Affinity(f) => {
-                    let mut f = self.filter(f);
-                    f.who = Some(antikythera_core::card::Who::You);
+                    let f = self.filter(f).who(antikythera_core::card::Who::You);
                     counts.push(antikythera_core::card::CountExpr::Permanents(f));
                     let i = u8::try_from(counts.len() - 1).expect("few counts");
                     b = b.self_cost(antikythera_core::card::SelfCost {
@@ -2096,8 +2094,7 @@ impl Compiler<'_> {
                 continue;
             }
             if let Ability::Mechanic(Mechanic::Champion(f)) = a {
-                let mut filter = self.filter(f);
-                filter.who = Some(Who::You);
+                let mut filter = self.filter(f).who(Who::You);
                 filter.relation = antikythera_core::card::Relation::Other;
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
@@ -4087,8 +4084,7 @@ impl Compiler<'_> {
             StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
             StaticCond::FirstSpellThisGame => StaticCondition::FirstSpellThisGame,
             StaticCond::DifferentlyNamedAtLeast(f, n) => {
-                let mut f = self.filter(f);
-                f.who = Some(antikythera_core::card::Who::You);
+                let f = self.filter(f).who(antikythera_core::card::Who::You);
                 StaticCondition::CountAtLeast(
                     Box::new(antikythera_core::card::CountExpr::DifferentlyNamed(f)),
                     *n,
@@ -11174,11 +11170,8 @@ impl Compiler<'_> {
                 // "you attack with one or more Faeries": your Faeries (the
                 // engine reads whose from the filter).
                 filter: {
-                    let mut f = self.filter(filter);
-                    if f.who.is_none() {
-                        f.who = Some(Who::You);
-                    }
-                    f
+                    let f = self.filter(filter);
+                    if f.who.is_none() { f.who(Who::You) } else { f }
                 },
                 player: *player,
                 min: *min,
@@ -13976,7 +13969,7 @@ impl Compiler<'_> {
             // controller controls can't be sacrificed (CR 701.21a).
             Ability::YouCantSacrifice(f) => {
                 let mut filter = f.clone();
-                filter.who = Some(antikythera_core::card::Who::You);
+                filter.set_who(Some(antikythera_core::card::Who::You));
                 self.ability(&Ability::Static {
                     filter,
                     mods: vec![Mod::AddAbility(Box::new(Ability::CantBeSacrificed {

@@ -882,7 +882,7 @@ impl Decompiler<'_> {
     fn static_cond(&self, c: &StaticCondition) -> StaticCond {
         let unowned = |f: &ObjFilter| {
             let mut f = self.filter(f);
-            f.who = None;
+            f.set_who(None);
             f
         };
         match c {

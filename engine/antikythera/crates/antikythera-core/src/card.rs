@@ -2437,9 +2437,14 @@ impl ObjFilter {
         }
     }
 
+    /// Controlled by `w`, on every alternative: "if you control an Island
+    /// or a Swamp" asks for your Island or your Swamp, never an
+    /// opponent's (hillsim fork patch: only the first alternative was
+    /// bound, so a Verge made its second color off the opponent's land).
     #[must_use]
     pub fn who(mut self, w: Who) -> Self {
         self.who = Some(w);
+        self.or = self.or.map(|alt| Box::new(alt.who(w)));
         self
     }
 
@@ -20222,6 +20227,24 @@ impl CardPool {
 
     pub fn lookup(&self, name: &str) -> Option<CardRef> {
         self.by_name.get(name).copied()
+    }
+
+    /// Every key that finds a token definition named `name`, in order:
+    /// the name itself and each definition's own key ("Illusion" and
+    /// "1/1 blue Illusion creature"), for a caller that has a token's
+    /// name and must tell the definitions that share it apart.
+    pub fn token_keys(&self, name: &str) -> Vec<&str> {
+        let mut keys: Vec<&str> = self
+            .by_name
+            .iter()
+            .filter(|(_, r)| {
+                let d = self.get(**r);
+                d.token && d.name == name
+            })
+            .map(|(k, _)| k.as_str())
+            .collect();
+        keys.sort_unstable();
+        keys
     }
 
     /// Link a definition to its other faces after both are in the pool (a

@@ -11,7 +11,7 @@ use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepR
 use antikythera_core::engine::{Engine, PlayerSetup, Setup, SetupPermanent};
 use antikythera_core::event::Event;
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameResult, GameState, ObjKind, Target, Zone};
+use antikythera_core::state::{Chosen, GameResult, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
 use crate::ast::{
@@ -186,6 +186,7 @@ impl Runner {
             p.poison = sc.setup.poison[i];
             p.energy = sc.setup.energy[i];
             p.speed = sc.setup.speed[i];
+            p.lands_played = sc.setup.lands_played[i];
         }
         for z in &sc.setup.zones {
             let ps = &mut players[z.player.index()];
@@ -203,11 +204,33 @@ impl Runner {
                                 };
                                 counters.push((k, *n));
                             }
+                            let chosen = match &card.chosen {
+                                None => Chosen::None,
+                                Some(what) => {
+                                    let lower = what.to_lowercase();
+                                    let sub = pool
+                                        .subtype_lookup(what)
+                                        .or_else(|| pool.subtype_lookup(&capitalize(&lower)));
+                                    match (color_by_name(&lower), sub) {
+                                        (Some(c), _) => Chosen::Color(c),
+                                        (None, Some(s)) => Chosen::Subtype(s),
+                                        (None, None) => {
+                                            return fail(
+                                                z.line,
+                                                format!("`chosen {what}` is neither a color nor a type"),
+                                            );
+                                        }
+                                    }
+                                }
+                            };
                             ps.battlefield.push(SetupPermanent {
                                 def,
                                 tapped: card.tapped,
                                 attached_to: card.attached_to.clone(),
                                 counters,
+                                sick: card.sick,
+                                damage: card.damage,
+                                chosen,
                             });
                         }
                         Zone::Hand => ps.hand.push(def),

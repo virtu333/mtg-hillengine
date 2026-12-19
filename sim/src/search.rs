@@ -79,6 +79,9 @@ pub struct Config {
     /// With `nest`: the pilot's own later decisions in a lookahead are
     /// played by a pilot that looks ahead too.
     pub nest_me: bool,
+    /// Attackers are not sent at a planeswalker together
+    /// (`Policy::lone_attackers`): the pilot of before 2026-12-18.
+    pub lone_attackers: bool,
 }
 
 pub const SKIP_ATTACKS: u8 = 1;
@@ -125,7 +128,7 @@ pub enum Cards {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, cards: Cards::Shipped, turns: 1, skip: 0, nest: 0, nest_all: false, nest_me: false }
+        Config { search: true, samples: 4, max_options: 5, cap: 220, budget: 1500, scoring: Scoring::Fitted, cards: Cards::Shipped, turns: 1, skip: 0, nest: 0, nest_all: false, nest_me: false, lone_attackers: false }
     }
 }
 
@@ -299,6 +302,7 @@ impl Skilled {
     pub fn new(seed: u64, cfg: Config) -> Self {
         let mut policy = Policy::new();
         policy.no_role = cfg.skip & SKIP_ROLE != 0;
+        policy.lone_attackers = cfg.lone_attackers;
         Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
     }
 
@@ -309,6 +313,7 @@ impl Skilled {
         let mut p = Policy::fresh(hold_turn);
         p.cards = self.policy.cards;
         p.no_role = self.policy.no_role;
+        p.lone_attackers = self.policy.lone_attackers;
         p.roles = self.policy.roles;
         p
     }

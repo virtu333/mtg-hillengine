@@ -124,3 +124,43 @@ scenario "Giant Cindermaw: players can't gain life" {
   run_to turn 1 postcombat_main
   assert life A 10
 }
+
+scenario "A Verge counts only your own lands: the opponent's Mountain makes no blue" {
+  battlefield A: "Riverpyre Verge", 2 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wind Drake"
+}
+
+scenario "A Verge counts only your own lands: the opponent's Island makes no blue" {
+  battlefield A: "Riverpyre Verge", 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Wind Drake"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wind Drake"
+}
+
+scenario "A check land counts only your own lands: the opponent's Plains" {
+  battlefield A: "Island"
+  battlefield B: "Plains"
+  hand A: "Clifftop Retreat"
+  start turn 1 A precombat_main
+  turn 1 A: play "Clifftop Retreat"
+  run_to turn 1 postcombat_main
+  assert tapped "Clifftop Retreat"
+}
+
+scenario "A check land counts only your own lands: the opponent's Mountain" {
+  battlefield A: "Island"
+  battlefield B: "Mountain"
+  hand A: "Clifftop Retreat"
+  start turn 1 A precombat_main
+  turn 1 A: play "Clifftop Retreat"
+  run_to turn 1 postcombat_main
+  assert tapped "Clifftop Retreat"
+}
