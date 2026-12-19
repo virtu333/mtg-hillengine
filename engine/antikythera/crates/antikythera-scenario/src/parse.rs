@@ -314,7 +314,7 @@ impl Line {
         Ok(TargetRef::Object(self.obj_ref()?))
     }
 
-    /// `[N] "name" [tapped] [on "name"] [with N +1/+1]`.
+    /// `[N] "name" [tapped] [sick] [damaged N] [chosen X] [on "name"] [with N +1/+1]`.
     fn card_spec(&mut self) -> Result<CardSpec, ParseError> {
         let count = if matches!(self.peek(), Some(Tok::Num(_))) {
             self.count()?
@@ -327,6 +327,28 @@ impl Line {
             true
         } else {
             false
+        };
+        let sick = if self.peek_ident("sick") {
+            self.pos += 1;
+            true
+        } else {
+            false
+        };
+        let damage = if self.peek_ident("damaged") {
+            self.pos += 1;
+            self.unsigned()?
+        } else {
+            0
+        };
+        let chosen = if self.peek_ident("chosen") {
+            self.pos += 1;
+            Some(if matches!(self.peek(), Some(Tok::Str(_))) {
+                self.string()?
+            } else {
+                self.ident()?
+            })
+        } else {
+            None
         };
         let attached_to = if self.peek_ident("on") {
             self.pos += 1;
@@ -354,6 +376,9 @@ impl Line {
             tapped,
             attached_to,
             counters,
+            sick,
+            damage,
+            chosen,
         })
     }
 }
@@ -444,6 +469,12 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             line.colon()?;
             sc.setup.energy[p.index()] =
                 u32::try_from(line.number()?).or_else(|_| line.fail("energy out of range"))?;
+        }
+        "lands_played" => {
+            let p = line.player()?;
+            line.colon()?;
+            sc.setup.lands_played[p.index()] = u32::try_from(line.number()?)
+                .or_else(|_| line.fail("lands_played out of range"))?;
         }
         "battlefield" | "hand" | "graveyard" | "library" | "exile" => {
             let zone = zone_by_name(&head).expect("matched zone name");

@@ -1309,7 +1309,7 @@ fn in_board_order(
 /// A priority action as a play. Copies of one card are the same play, and so
 /// are the same ability of permanents sharing a name. Kinds other than cast,
 /// land, activate and pass are left out: the reviewer describes those in text.
-fn priority_play(action: &GameAction, view: &GameState) -> Option<PlayOption> {
+pub(crate) fn priority_play(action: &GameAction, view: &GameState) -> Option<PlayOption> {
     match action {
         GameAction::PassPriority => Some(PlayOption {
             key: "pass".into(),

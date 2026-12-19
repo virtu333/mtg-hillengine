@@ -12,6 +12,7 @@ mod eval;
 mod policy;
 mod positions;
 mod profile;
+mod real;
 mod role;
 mod search;
 mod train;
@@ -249,6 +250,23 @@ enum Cmd {
         out: Option<PathBuf>,
         #[arg(long)]
         threads: Option<usize>,
+    },
+    /// Turn the positions the game table exports from a recorded game
+    /// (`phase-decisions --positions`) into test positions
+    /// (`positions/README.md`, "Recorded games").
+    ImportPositions {
+        /// The exported positions (JSON lines).
+        input: PathBuf,
+        /// Where the `.pos` files go: `dev/`, `held/` and `unreplayed/`.
+        #[arg(long)]
+        out: PathBuf,
+        /// Seats (A, B) that played a held-out deck: their positions go
+        /// to `held/`.
+        #[arg(long, value_delimiter = ',')]
+        held: Vec<String>,
+        /// Name the positions after this instead of the record's id.
+        #[arg(long)]
+        tag: Option<String>,
     },
     /// Print every distinct card of the decks with its rules text (a
     /// diagnostic).
@@ -521,6 +539,12 @@ fn real_main() -> Result<(), String> {
             if check && report.always != report.positions {
                 return Err("the guide could not make the wanted play in every position".into());
             }
+            return Ok(());
+        }
+        Cmd::ImportPositions { input, out, held, tag } => {
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            let report = real::import(&pool, &input, &real::Options { out: &out, held: &held, tag: tag.as_deref() })?;
+            real::print(&report);
             return Ok(());
         }
         Cmd::Cards { decks } => {
