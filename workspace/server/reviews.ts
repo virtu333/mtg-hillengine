@@ -21,7 +21,7 @@ import {
 } from '../shared/review.ts';
 import { fillReviewQueues, type QueueOptions } from './reviewQueue.ts';
 import { AuthError } from './auth.ts';
-import { canWatchReplay } from './replays.ts';
+import { canWatchReplay, deletedPhaseMatchOf } from './replays.ts';
 import type { Store } from './store.ts';
 
 export interface PhaseReviewOptions {
@@ -122,13 +122,18 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // Logs are replayed on the Phase server, so they are Phase logs; another engine's match can
   // share the record id.
   const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
+  /**
+   * The match the record is filed as, or was before it was deleted: who played it and who may
+   * see it don't change when the match is deleted.
+   */
+  const filedAs = (recordId: string) => matchOf(recordId) ?? deletedPhaseMatchOf(store, recordId);
   /** The player who sent a game against the bot (it has no Match; its log row names them). */
   const botLogOwner = (recordId: string) =>
     store.all<{ recordId: string; engine?: string; player?: string; bot?: string }>('decisionLogs')
       .find((l) => (l.engine ?? 'phase-rs') === 'phase-rs' && l.recordId === recordId && l.bot)?.player;
   /** The one test of who played a recorded game, for the queue and for counting blind answers. */
   const playedIn = (recordId: string, name: string) => {
-    const m = matchOf(recordId);
+    const m = filedAs(recordId);
     return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer) || samePlayer(name, botLogOwner(recordId));
   };
 
@@ -228,7 +233,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
    * whole game, and every position picked from it shows a hand.
    */
   const maySee = (c: Context, recordId: string) => {
-    const m = matchOf(recordId);
+    const m = filedAs(recordId);
     return !m || canWatchReplay(m, playerOf(c), isLegacy(c));
   };
   const mustSee = (c: Context, recordId: string) => {
@@ -358,7 +363,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   // ---------- the daily queue ----------
   const queue = phase?.queue;
-  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, playedIn, options: queue, afterFill: fileSplits });
+  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, filedAs, playedIn, options: queue, afterFill: fileSplits });
   /** Fill today's queues now (admins). The server also does it on a timer. */
   app.post('/api/review/queue/fill', async (c) => {
     if (!isAdmin(c)) throw fail(403, 'Admins only.');

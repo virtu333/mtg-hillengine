@@ -43,7 +43,15 @@ function browser(app: App, host = 'ws.test') {
     let json: any; try { json = JSON.parse(text); } catch { json = text; }
     return { status: res.status, json };
   };
-  return { req };
+  /** A request with this browser's cookies and a body of any kind (a slow stream). */
+  const raw = (method: string, p: string, body: BodyInit) => app.request(`http://${host}${p}`, {
+    method,
+    headers: { host, 'content-type': 'application/json', cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') },
+    body,
+    // @ts-expect-error Node's fetch needs this for a stream body.
+    duplex: 'half',
+  });
+  return { req, raw };
 }
 
 async function signup(app: App, name: string) {
@@ -246,5 +254,86 @@ describe('HA-03: a teammate cannot change who played a filed match', () => {
     expect((await withTeamPassword(app, '/api/ingest/match', record('PRIV-1-aa', ['Kim', 'Ana']))).status).toBe(200);
     expect(store.get<Match>('matches', id)).toMatchObject({ aPlayer: 'Sam', bPlayer: 'Ana' });
     expect((await kim.req('GET', '/api/auth/replay?record=PRIV-1-aa&view=both')).status).toBe(403);
+  });
+});
+
+/**
+ * Outside review of PR 198 (2026-12-19): a "players only" match's Review positions, decision
+ * index and queue must stay the players' after the match is deleted, and a record sent again
+ * must not reopen it. Changing who may watch must not write over an edit made meanwhile.
+ */
+describe('a deleted players-only match stays the players\'', () => {
+  async function pickedThenDeleted() {
+    const { app, store } = workspace();
+    const dave = await signup(app, 'Dave'); // admin
+    const sam = await signup(app, 'Sam');
+    await signup(app, 'Ana');
+    const kim = await signup(app, 'Kim');
+    expect((await withTeamPassword(app, '/api/ingest/match', record('PRIV-2-bb', ['Sam', 'Ana']))).status).toBe(201);
+    expect((await withTeamPassword(app, '/api/ingest/decisions?recordId=PRIV-2-bb', '{"t":"start"}\n', true)).status).toBe(201);
+    const m = store.all<Match>('matches').find((x) => x.engine?.recordId === 'PRIV-2-bb')!;
+    expect((await sam.req('PUT', `/api/matches/${m.id}/replay-access`, { access: 'players' })).status).toBe(200);
+    // Sam picks his own decision for Review: the position shows his hand.
+    const picked = await sam.req('POST', '/api/reviews', { recordId: 'PRIV-2-bb', ordinal: 0, line: 3 });
+    expect(picked.status).toBe(201);
+    expect(JSON.stringify(picked.json)).toContain('Negate');
+    expect((await kim.req('GET', `/api/reviews/${picked.json.id}`)).status).toBe(403);
+    expect((await sam.req('DELETE', `/api/matches/${m.id}`)).status).toBe(200);
+    return { app, store, dave, sam, kim, reviewId: picked.json.id as string };
+  }
+
+  it('a teammate still cannot read its Review position, its decisions or find it in the lists', async () => {
+    const { dave, sam, kim, reviewId } = await pickedThenDeleted();
+    const one = await kim.req('GET', `/api/reviews/${reviewId}`);
+    expect(one.status).toBe(403);
+    expect(JSON.stringify(one.json)).not.toContain('Negate');
+    expect(JSON.stringify((await kim.req('GET', '/api/reviews')).json)).not.toContain(reviewId);
+    expect((await kim.req('GET', '/api/review/logs/PRIV-2-bb')).status).toBe(403);
+    expect(JSON.stringify((await kim.req('GET', '/api/review/logs')).json)).not.toContain('PRIV-2-bb');
+    expect((await kim.req('POST', '/api/reviews', { recordId: 'PRIV-2-bb', ordinal: 0, line: 3 })).status).toBe(403);
+    // The daily queue hands none of it out either.
+    expect((await dave.req('POST', '/api/review/queue/fill')).status).toBe(200);
+    const mine = (await kim.req('GET', '/api/reviews')).json as { id: string }[];
+    const seen = await Promise.all(mine.map((r) => kim.req('GET', `/api/reviews/${r.id}`)));
+    expect(JSON.stringify(seen.map((r) => r.json))).not.toContain('Negate');
+    // Its players and admins still can.
+    expect((await sam.req('GET', `/api/reviews/${reviewId}`)).status).toBe(200);
+    expect((await dave.req('GET', `/api/reviews/${reviewId}`)).status).toBe(200);
+  });
+
+  it('the record sent again files a match that is still players only', async () => {
+    const { app, store, kim } = await pickedThenDeleted();
+    expect((await withTeamPassword(app, '/api/ingest/match', record('PRIV-2-bb', ['Sam', 'Ana']))).status).toBe(201);
+    expect(store.all<Match>('matches').find((x) => x.engine?.recordId === 'PRIV-2-bb')?.replayAccess).toBe('players');
+    expect((await kim.req('GET', '/api/auth/replay?record=PRIV-2-bb&view=both')).status).toBe(403);
+    expect((await kim.req('GET', '/api/review/logs/PRIV-2-bb')).status).toBe(403);
+  });
+});
+
+describe('changing who may watch keeps an edit made while it was sent', () => {
+  it('a note saved while the access change\'s body is still arriving is not written over', async () => {
+    const { app, store } = workspace();
+    await signup(app, 'Dave'); // admin
+    const sam = await signup(app, 'Sam');
+    expect((await withTeamPassword(app, '/api/ingest/match', record('RACE-1-cc', ['Sam', 'Ana']))).status).toBe(201);
+    const id = store.all<Match>('matches').find((x) => x.engine?.recordId === 'RACE-1-cc')!.id;
+
+    // The access change's body arrives slowly; the note edit lands in between.
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    const body = new ReadableStream<Uint8Array>({
+      async pull(ctl) {
+        await held;
+        ctl.enqueue(new TextEncoder().encode(JSON.stringify({ access: 'players' })));
+        ctl.close();
+      },
+    });
+    const access = sam.raw('PUT', `/api/matches/${id}/replay-access`, body);
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await sam.req('PATCH', `/api/matches/${id}`, { notes: 'They sided in Negate.' })).status).toBe(200);
+    release();
+    expect((await access).status).toBe(200);
+
+    expect(store.get<Match>('matches', id)).toMatchObject({ notes: 'They sided in Negate.', replayAccess: 'players' });
   });
 });
