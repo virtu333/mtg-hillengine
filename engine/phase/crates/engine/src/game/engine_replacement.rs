@@ -6029,6 +6029,11 @@ fn finish_copy_target_choice_entry_counters(
                 obj.tapped = tapped;
             }
         }
+        // CR 707.5 + CR 722.3a + CR 722.3c: a copied "enters prepared" gives the
+        // entrant the designation, and its linked prepare-spell copy, as it enters.
+        if modifiers.prepared.is_some() {
+            effects::prepare::prepare_object(state, source_id, events);
+        }
         modifiers.counters
     };
     let (counters, completion_witness) = match entry_counters {
