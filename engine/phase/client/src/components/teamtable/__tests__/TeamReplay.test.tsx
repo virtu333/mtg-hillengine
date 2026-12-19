@@ -258,6 +258,9 @@ describe("replay viewer", () => {
     // Back to both hands, on Sam's cast: Ana's view has no such step, so it opens on the step before.
     fireEvent.click(screen.getByRole("button", { name: "Both hands" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Both hands" }).getAttribute("aria-pressed")).toBe("true"));
+    // The first render that shows the new view is already on the kept step:
+    // a click right after it starts from there, not from a step moved later.
+    expect(current()).toContain("Shock deals 2 damage to Ana");
     fireEvent.click(screen.getByText("Sam casts Shock targeting Ana"));
     fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
