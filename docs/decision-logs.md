@@ -73,6 +73,12 @@ A board says most of such a point and not all of it. Effects that last until end
 
 This is the full projection: both hands and both libraries. Treat a positions file like the raw log. The header keeps the two lists and the results, and leaves out who played them.
 
+## Bot against bot
+
+`phase-bot-games --cards card-data.json --a DECK.txt --b DECK.txt --out DIR [--games N] [--seed S] [--bot LABEL]` plays the bot against itself and writes each game to `DIR/A--B-sSEED.jsonl` in this format, with both seats marked as bots, so `phase-decisions` reads it like a recorded game. A deck file has one `N Card Name` line per card and a `sideboard` line where the sideboard starts. LABEL is a bot setting as the game client writes it (default `Medium+read=standard`). Game N of a run uses seed S+N; deck A takes seat 0 on an even seed and seat 1 on an odd one, and a seed plays the same game again. One JSON line per game (winner, turns, decisions) goes to standard output. From a checkout: `cargo run -p phase-server --bin phase-bot-games -- ...`; it is not in the server image.
+
+What these games showed about the bot as a stand-in for recorded team games is in `sim/results/2026-12-19-bot-games.md` (it is not one: it wins less with the spell decks than the simulator's pilot does).
+
 ## Teammates know
 
 Set `PHASE_RECORDING_NOTICE` on `phase-web` (for example "Games here are recorded for team training data.") and the multiplayer lobby shows that line.
