@@ -1,0 +1,16 @@
+scenario "You attack with a Goblin or an Orc: the opponent's Orc is not yours" {
+  battlefield A: "Battle Brawler"
+  battlefield B: "Mordor Trebuchet"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Battle Brawler"
+  run_to turn 1 declare_blockers
+  assert battlefield B count 1
+}
+
+scenario "You attack with a Goblin or an Orc: your own Orc makes the Boulder" {
+  battlefield A: "Battle Brawler", "Mordor Trebuchet"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Battle Brawler"
+  run_to turn 1 declare_blockers
+  assert battlefield A count 3
+}

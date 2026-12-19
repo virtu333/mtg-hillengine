@@ -7109,7 +7109,8 @@ export type RewindTarget =
 export interface TakebackCapability {
   readonly supportsTakeback: true;
   sendRequestTakeback(): void;
-  sendRespondTakeback(approve: boolean): void;
+  /** `request` names the request answered, where the transport numbers them. */
+  sendRespondTakeback(approve: boolean, request?: number): void;
   sendCancelTakeback(): void;
 }
 
@@ -7144,8 +7145,16 @@ export function supportsTurnRewind(
 
 /** The takeback events every takeback-capable adapter emits. */
 export type TakebackEvent =
-  | { type: "takebackRequested"; requester: PlayerId; requesterName: string; voters: PlayerId[] }
-  | { type: "takebackResolved"; resolution: TakebackResolution; resolvedBy: PlayerId | null }
+  | {
+    type: "takebackRequested"; requester: PlayerId; requesterName: string; voters: PlayerId[];
+    /** mtg-hillengine fork: the request's number, which an answer names (server games). */
+    request?: number;
+  }
+  | {
+    type: "takebackResolved"; resolution: TakebackResolution; resolvedBy: PlayerId | null;
+    /** mtg-hillengine fork: on approval, the state the takeback restored (server games). */
+    restored?: GameState;
+  }
   /** The authority refused a fire-and-forget request (a takeback request among them). */
   | { type: "requestRejected"; reason: string };
 

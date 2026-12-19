@@ -10519,7 +10519,7 @@ impl P {
                 1
             };
             let mut filter = self.filter()?;
-            filter.who = Some(Who::Opponents);
+            filter.set_who(Some(Who::Opponents));
             filter.your_opponents = true;
             return Ok(StaticCond::OnBattlefield { filter, at_least });
         }

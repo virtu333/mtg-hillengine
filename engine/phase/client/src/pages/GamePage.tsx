@@ -255,8 +255,14 @@ import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode, START_PATH } from "../config/teamMode.ts";
 import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
+import { SeatElsewhere } from "../components/teamtable/SeatElsewhere.tsx";
+import { seatTabKey, useSeatTabs, waitingTabKey } from "../components/teamtable/seatTabs.ts";
+import { gameCodeOf } from "../components/teamtable/gameAddress.ts";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
+import { stopPassingForTakeback } from "../components/teamtable/takeback.ts";
+import { holdRestoredWindow, noteTakebackVote, resetTakebackVote } from "../game/takebackVote.ts";
+import { useBotGameLog } from "../components/teamtable/botGameLog.ts";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
 import { decklistsFromQuery } from "../config/decklists.ts";
 
@@ -322,6 +328,8 @@ export function GamePage() {
   const { t } = useTranslation(["game", "multiplayer"]);
   const navigate = useNavigate();
   const { id: gameId } = useParams<{ id: string }>();
+  // mtg-hillengine: record games against the bot for training data.
+  useBotGameLog(gameId);
   const [searchParams] = useSearchParams();
   const location = useLocation();
   // `useBroker` is threaded through React Router's location state from
@@ -479,21 +487,33 @@ export function GamePage() {
   );
   // GH #1507: "request takeback" — the table-wide pending request, if any.
   const [pendingTakeback, setPendingTakeback] = useState<
-    { requester: number; requesterName: string; voters: number[] } | null
+    { requester: number; requesterName: string; voters: number[]; request?: number } | null
   >(null);
+  // mtg-hillengine fork: the table sends no automatic pass while a vote is
+  // open at the table, from the request to its result. Not tied to the
+  // dialog: a voter who has answered still waits for the others.
+  useEffect(() => () => resetTakebackVote(), []);
 
   const handleTakebackEvent = useCallback((event: TakebackEvent) => {
     switch (event.type) {
       case "takebackRequested":
+        // mtg-hillengine fork: no held pass outlives a takeback question.
+        stopPassingForTakeback();
+        noteTakebackVote(true);
         setPendingTakeback({
           requester: event.requester,
           requesterName: event.requesterName,
           voters: event.voters,
+          request: event.request,
         });
         break;
       case "takebackResolved": {
         setPendingTakeback(null);
+        noteTakebackVote(false);
         if (event.resolution === "approved") {
+          stopPassingForTakeback();
+          // mtg-hillengine fork: the window given back waits for its player.
+          holdRestoredWindow(event.restored);
           useGameStore.setState((s) => ({ rewindCount: s.rewindCount + 1 }));
         }
         const toastKey = TAKEBACK_RESOLUTION_TOAST_KEYS[event.resolution];
@@ -514,10 +534,22 @@ export function GamePage() {
     }
   }, [t]);
 
+  // mtg-hillengine fork: a seat is live in one tab of this browser (seatTabs.ts).
+  const { elsewhere: seatElsewhere, announce: announceSeat } = useSeatTabs(gameId);
+
   const handleWsEvent = useCallback((event: WsAdapterEvent) => {
     switch (event.type) {
+      case "playerIdentity":
+        // Sent at the start and after every reconnect: this tab has the seat now.
+        // The code is this page's own game; the saved seat may by now be another game's.
+        if (mode === "online" && isTeamMode() && gameId) {
+          announceSeat(seatTabKey(gameCodeOf(gameId) ?? gameId, event.playerId));
+        }
+        break;
       case "gameCreated":
         setHostGameCode(event.gameCode);
+        // Also the answer to a waiting host's reconnect: this tab is the one that waits.
+        if (mode === "online" && isTeamMode()) announceSeat(waitingTabKey(event.gameCode));
         break;
       case "waitingForOpponent":
         setWaitingForOpponent(true);
@@ -638,6 +670,14 @@ export function GamePage() {
         break;
       case "bootstrapDelivered":
         setPendingTakeback(null);
+        noteTakebackVote(false);
+        // A rejoin: the server names each seat that is away right after this message, so
+        // what this page believed before is dropped. It may have been away itself when the
+        // other seat came back, and would otherwise keep "left" over a table that is live.
+        setOpponentDisconnected(false);
+        setOpponentGraceSeconds(null);
+        useMultiplayerStore.setState({ disconnectedPlayers: new Set() });
+        useMultiplayerStore.getState().clearPlayerToasts();
         break;
       case "playerDisconnected":
         // Multiplayer (3+ players): a specific player disconnected
@@ -713,7 +753,7 @@ export function GamePage() {
         });
         break;
     }
-  }, [gameId, navigate, joinCode, serverParam, isOnlineMode, t, handleTakebackEvent, markGameOver, isGameOver]);
+  }, [gameId, navigate, joinCode, serverParam, isOnlineMode, mode, announceSeat, t, handleTakebackEvent, markGameOver, isGameOver]);
 
   const handleP2PEvent = useCallback((event: P2PAdapterEvent) => {
     switch (event.type) {
@@ -724,6 +764,7 @@ export function GamePage() {
         break;
       case "bootstrapDelivered":
         setPendingTakeback(null);
+        noteTakebackVote(false);
         break;
       case "roomCreated": {
         setHostGameCode(event.roomCode);
@@ -933,6 +974,9 @@ export function GamePage() {
   const routesP2PEvents = mode === "p2p-host" || mode === "p2p-join" || mode === "draft-match";
 
   if (!gameId) return null;
+  // The table and its connection are taken down, so this tab cannot act on or
+  // quietly take back a seat that is live in another tab.
+  if (seatElsewhere) return <SeatElsewhere />;
 
   return (
     <GameProvider
@@ -1030,7 +1074,7 @@ interface GamePageContentProps {
   timerRemaining: Record<number, number>;
   gameStartedAt: number | null;
   terminalReason: string | null;
-  pendingTakeback: { requester: number; requesterName: string; voters: number[] } | null;
+  pendingTakeback: { requester: number; requesterName: string; voters: number[]; request?: number } | null;
   onCloseTakebackDialog: () => void;
   // 3-4p P2P additions
   disconnectChoice: { playerId: number; gracePeriodMs: number } | null;
@@ -1454,14 +1498,20 @@ function GamePageContent({
     }
   }, [adapter]);
 
+  // The open request's number: the answer names it, so an answer to a
+  // request that has since closed can't answer a newer one.
+  const pendingRequest = pendingTakeback?.request;
   const handleRespondTakeback = useCallback(
     (approve: boolean) => {
       if (supportsTakeback(adapter)) {
-        adapter.sendRespondTakeback(approve);
+        // Before the vote goes: the restored position arrives ahead of the
+        // notice that the takeback was approved.
+        if (approve) stopPassingForTakeback();
+        adapter.sendRespondTakeback(approve, pendingRequest);
       }
       onCloseTakebackDialog();
     },
-    [adapter, onCloseTakebackDialog],
+    [adapter, onCloseTakebackDialog, pendingRequest],
   );
 
   const handleCancelTakeback = useCallback(() => {
@@ -2940,6 +2990,7 @@ function GamePageContent({
               && (pendingTakeback.requester === playerId || pendingTakeback.voters.includes(playerId))}
             requesterName={pendingTakeback?.requesterName ?? ""}
             isOwnRequest={pendingTakeback?.requester === playerId}
+            request={pendingTakeback?.request}
             onApprove={() => handleRespondTakeback(true)}
             onDecline={() => handleRespondTakeback(false)}
             onCancel={handleCancelTakeback}

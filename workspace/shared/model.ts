@@ -315,6 +315,8 @@ export interface GameNote {
   /** The writer's own loss reason for a game they lost. See LOSS_REASONS. */
   lossReason?: string;
   matchId?: Id;
+  /** The reason this note last put on its game ('' for none): a reason is filed once per change. */
+  reasonFiled?: string;
   createdAt: string;
   updatedAt: string;
 }

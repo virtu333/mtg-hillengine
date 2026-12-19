@@ -21,6 +21,7 @@ import {
 } from '../shared/review.ts';
 import { fillReviewQueues, type QueueOptions } from './reviewQueue.ts';
 import { AuthError } from './auth.ts';
+import { canWatchReplay, deletedPhaseMatchOf } from './replays.ts';
 import type { Store } from './store.ts';
 
 export interface PhaseReviewOptions {
@@ -121,10 +122,19 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // Logs are replayed on the Phase server, so they are Phase logs; another engine's match can
   // share the record id.
   const matchOf = (recordId: string) => store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
+  /**
+   * The match the record is filed as, or was before it was deleted: who played it and who may
+   * see it don't change when the match is deleted.
+   */
+  const filedAs = (recordId: string) => matchOf(recordId) ?? deletedPhaseMatchOf(store, recordId);
+  /** The player who sent a game against the bot (it has no Match; its log row names them). */
+  const botLogOwner = (recordId: string) =>
+    store.all<{ recordId: string; engine?: string; player?: string; bot?: string }>('decisionLogs')
+      .find((l) => (l.engine ?? 'phase-rs') === 'phase-rs' && l.recordId === recordId && l.bot)?.player;
   /** The one test of who played a recorded game, for the queue and for counting blind answers. */
   const playedIn = (recordId: string, name: string) => {
-    const m = matchOf(recordId);
-    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer);
+    const m = filedAs(recordId);
+    return samePlayer(name, m?.aPlayer) || samePlayer(name, m?.bPlayer) || samePlayer(name, botLogOwner(recordId));
   };
 
   /** Card data for every name the person may see, for images. */
@@ -218,9 +228,21 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   };
   const fileSplits = () => { for (const r of store.all<Review>('reviews')) if (r.prompt.choices && !r.splitQuestionId) fileSplit(r.id); };
 
-  const mustReview = (id: string) => {
+  /**
+   * A match its players kept to themselves is theirs in Review too: the decision list is the
+   * whole game, and every position picked from it shows a hand.
+   */
+  const maySee = (c: Context, recordId: string) => {
+    const m = filedAs(recordId);
+    return !m || canWatchReplay(m, playerOf(c), isLegacy(c));
+  };
+  const mustSee = (c: Context, recordId: string) => {
+    if (!maySee(c, recordId)) throw fail(403, 'The players kept this match to themselves.');
+  };
+  const mustReview = (id: string, c?: Context) => {
     const r = store.get<Review>('reviews', id);
     if (!r) throw fail(404, 'Review not found.');
+    if (c) mustSee(c, r.recordId);
     return r;
   };
   const body = async (c: Context): Promise<any> => {
@@ -236,10 +258,12 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   // ---------- picking a decision (curator) ----------
   /** Recorded matches that have a decision log. */
   app.get('/api/review/logs', (c) => {
-    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
+    const logs = store.all<{ recordId: string; engine?: string; receivedAt: string; player?: string; bot?: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs' && maySee(c, l.recordId));
     const out = logs.map((l) => {
       const m = matchOf(l.recordId);
-      return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players: [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'], games: m?.games.length ?? 0 };
+      // A game against the bot has no match: its log names the player.
+      const players = l.bot ? [l.player ?? 'Seat 1', 'Bot'] : [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'];
+      return { recordId: l.recordId, receivedAt: l.receivedAt, matchId: m?.id, players, games: m?.games.length ?? 0 };
     });
     return c.json(out.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)));
   });
@@ -247,6 +271,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   /** Every decision in one log. Whoever looks at this sees how the game went. */
   app.get('/api/review/logs/:recordId', async (c) => {
     const recordId = c.req.param('recordId');
+    mustSee(c, recordId);
     const index = await indexOf(recordId);
     const m = matchOf(recordId);
     return c.json({ recordId, players: [m?.aPlayer ?? 'Seat 1', m?.bPlayer ?? 'Seat 2'], decisions: index.decisions });
@@ -255,6 +280,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   app.post('/api/reviews', async (c) => {
     const b = await body(c);
     const recordId = text(b.recordId, 'recordId', true);
+    mustSee(c, recordId);
     if (!Number.isInteger(b.ordinal) || b.ordinal < 0) throw fail(400, 'ordinal must be a whole number.');
     if (b.line !== undefined && (!Number.isInteger(b.line) || b.line < 1)) throw fail(400, 'line must be a whole number.');
     const assignedTo: string[] = Array.isArray(b.assignedTo) ? b.assignedTo.filter((x: unknown) => typeof x === 'string') : [];
@@ -264,11 +290,11 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   });
 
   // ---------- answering (reviewer) ----------
-  app.get('/api/reviews', (c) => c.json(store.all<Review>('reviews').map((r) => summary(r, c)).reverse()));
-  app.get('/api/reviews/:id', (c) => c.json(view(mustReview(c.req.param('id')), c)));
+  app.get('/api/reviews', (c) => c.json(store.all<Review>('reviews').filter((r) => maySee(c, r.recordId)).map((r) => summary(r, c)).reverse()));
+  app.get('/api/reviews/:id', (c) => c.json(view(mustReview(c.req.param('id'), c), c)));
 
   app.post('/api/reviews/:id/answer', async (c) => {
-    const r = mustReview(c.req.param('id'));
+    const r = mustReview(c.req.param('id'), c);
     const me = mustPlayer(c);
     if (r.createdBy === me.id) throw fail(400, 'You picked this decision, so you already know the answer.');
     const b = await body(c);
@@ -292,7 +318,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   /** See the play without answering. Recorded, so it doesn't count as a blind answer later. */
   app.post('/api/reviews/:id/skip', (c) => {
-    const r = mustReview(c.req.param('id'));
+    const r = mustReview(c.req.param('id'), c);
     const me = mustPlayer(c);
     const id = `${r.id}:${me.id}`;
     if (!store.get('reviewAnswers', id)) store.put<ReviewAnswer>('reviewAnswers', { id, reviewId: r.id, playerId: me.id, revisions: [], seenAt: now() });
@@ -302,7 +328,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   /** What happened after the play, and the result. Only after the play itself was shown. */
   app.post('/api/reviews/:id/rest', (c) => {
-    const r = mustReview(c.req.param('id'));
+    const r = mustReview(c.req.param('id'), c);
     const me = playerOf(c);
     const a = answerOf(r.id, me?.id);
     if (a && !a.restAt) store.put<ReviewAnswer>('reviewAnswers', { ...a, restAt: now() });
@@ -312,7 +338,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   // ---------- resolving (captain) ----------
   app.post('/api/reviews/:id/resolve', async (c) => {
-    const r = mustReview(c.req.param('id'));
+    const r = mustReview(c.req.param('id'), c);
     if (!isAdmin(c)) throw fail(403, 'Admins only.');
     const b = await body(c);
     if (b.outcome === null) { delete r.resolution; store.put('reviews', r); return c.json(view(r, c)); }
@@ -325,7 +351,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   });
 
   app.delete('/api/reviews/:id', (c) => {
-    const r = mustReview(c.req.param('id'));
+    const r = mustReview(c.req.param('id'), c);
     const me = playerOf(c);
     if (!isAdmin(c) && !(me && r.createdBy === me.id)) throw fail(403, 'Only whoever picked it or an admin can remove it.');
     store.transaction(() => {
@@ -337,7 +363,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
 
   // ---------- the daily queue ----------
   const queue = phase?.queue;
-  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, playedIn, options: queue, afterFill: fileSplits });
+  const fill = () => fillReviewQueues({ store, indexOf, createReview, logPath: ctx.logPath, matchOf, filedAs, playedIn, options: queue, afterFill: fileSplits });
   /** Fill today's queues now (admins). The server also does it on a timer. */
   app.post('/api/review/queue/fill', async (c) => {
     if (!isAdmin(c)) throw fail(403, 'Admins only.');

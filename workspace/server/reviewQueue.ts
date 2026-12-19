@@ -105,6 +105,8 @@ interface FillCtx {
   afterFill?: () => void;
   logPath: (recordId: string) => string | undefined;
   matchOf: (recordId: string) => Match | undefined;
+  /** The match, or the one it was before it was deleted. */
+  filedAs: (recordId: string) => Match | undefined;
   /** Whether this player played in the recorded game: they saw the hidden cards, so never blind. */
   playedIn: (recordId: string, name: string) => boolean;
   options?: QueueOptions;
@@ -134,13 +136,16 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
   const out: FillResult = { scanned: 0, created: 0, assigned: 0 };
   if (perDay <= 0) return out;
 
+  /** The players kept this match to themselves ("players only"): none of it goes to teammates. */
+  const kept = (recordId: string) => ctx.filedAs(recordId)?.replayAccess === 'players';
   // Rank each finished match's log once.
   const logs = store.all<{ recordId: string; engine?: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
   for (const { recordId } of logs) {
     const prior = store.get<Scan>('reviewScans', recordId);
     if (prior && !(prior.error && (prior.fails ?? 0) < MAX_FAILS)) continue;
     const match = ctx.matchOf(recordId);
-    if (!match?.complete || !ctx.logPath(recordId)) continue;
+    // A match its players kept to themselves is not ranked now; it is if they open it later.
+    if (!match?.complete || kept(recordId) || !ctx.logPath(recordId)) continue;
     try {
       const { decisions } = await ctx.indexOf(recordId);
       store.put<Scan>('reviewScans', { id: recordId, at: new Date().toISOString(), candidates: rankDecisions(decisions, match) });
@@ -160,7 +165,7 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
   const pool = store.all<Scan>('reviewScans')
     .flatMap((s) => s.candidates.map((c) => ({ recordId: s.id, ...c })))
     // A spot made once is never made again, even after its review is removed.
-    .filter((c) => !c.used && !used.has(`${c.recordId}:${c.ordinal}`))
+    .filter((c) => !c.used && !used.has(`${c.recordId}:${c.ordinal}`) && !kept(c.recordId))
     .sort((a, b) => b.score - a.score);
   const answered = (reviewId: string, playerId: string) => !!store.get<ReviewAnswer>('reviewAnswers', `${reviewId}:${playerId}`);
   const played = (recordId: string, p: Player) => ctx.playedIn(recordId, p.name);
@@ -176,7 +181,7 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
       // First, spots others already have, so answers pile up where they can be compared.
       const open = auto()
         // A split already filed is public, so nobody new is asked to answer it blind.
-        .filter((r) => !r.resolution && !r.splitQuestionId && !r.assignedTo.includes(p.id) && r.assignedTo.length < maxAsked && r.createdBy !== p.id && !answered(r.id, p.id) && !played(r.recordId, p))
+        .filter((r) => !kept(r.recordId) && !r.resolution && !r.splitQuestionId && !r.assignedTo.includes(p.id) && r.assignedTo.length < maxAsked && r.createdBy !== p.id && !answered(r.id, p.id) && !played(r.recordId, p))
         .sort((a, b) => Number(blindAnswers(a) >= AGREEMENT.minAnswers) - Number(blindAnswers(b) >= AGREEMENT.minAnswers) || (b.auto.score ?? 0) - (a.auto.score ?? 0))[0];
       if (open) {
         store.put<Review>('reviews', { ...open, assignedTo: [...open.assignedTo, p.id], auto: { ...open.auto, assigned: { ...open.auto.assigned, [p.id]: today } } });

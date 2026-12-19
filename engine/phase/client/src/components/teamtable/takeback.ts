@@ -1,4 +1,5 @@
 import { usePassRun } from "../../game/passRun.ts";
+import { getCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { canUndo, hasUndoableHistory, useGameStore } from "../../stores/gameStore.ts";
 import { cancelPassPress, isOutsidePlay } from "./passPress.ts";
 import { useTableStore } from "./tableStore.ts";
@@ -20,7 +21,8 @@ export function takebackLabel(offer: Pick<TakebackOffer, "kind">): string {
 /**
  * The takeback the table offers now, or null: the same answer for the button
  * and for Z. None outside the turns of a game (who plays first, the opening
- * hand, sideboarding). A request (teammate game) is offered the rest of the
+ * hand, sideboarding), and none while the player's own play is under way
+ * (Cancel takes that back). A request (teammate game) is offered the rest of the
  * game, since only the server knows what it can take back and answers a
  * request it can't serve. An undo (game on this device) is offered while the
  * game holds a play to rewind (`hasUndoableHistory`); `ready` says whether
@@ -28,6 +30,10 @@ export function takebackLabel(offer: Pick<TakebackOffer, "kind">): string {
  */
 function offerNow(store: GameStoreState, offer: TakebackOffer | null): { offer: TakebackOffer; ready: boolean } | null {
   if (!offer || isOutsidePlay(store.waitingFor)) return null;
+  // The player's own play under way (targets, costs, paying) is left with
+  // Cancel. The opponent may be shown nothing of it yet, so a request would
+  // announce it.
+  if (store.gameState?.has_pending_cast && getCanActForWaitingState()) return null;
   if (offer.kind === "ask") return { offer, ready: true };
   if (!hasUndoableHistory(store)) return null;
   return { offer, ready: canUndo(store) };
@@ -43,9 +49,21 @@ type GameStoreState = ReturnType<typeof useGameStore.getState>;
 export function pressTakeback(): void {
   const now = offerNow(useGameStore.getState(), useTableStore.getState().takeback);
   if (!now?.ready) return;
+  stopPassingForTakeback();
+  now.offer.run();
+}
+
+/**
+ * Ends a pending held press and a pass run on this client. A takeback puts
+ * back an earlier position, and a run armed for the board before it must not
+ * pass a window on the restored one. Both seats call it: the asker on asking,
+ * the other seat when the request arrives and when it approves (the server
+ * sends the restored position before it says the takeback was approved, so
+ * clearing on that notice alone would be too late).
+ */
+export function stopPassingForTakeback(): void {
   cancelPassPress();
   usePassRun.getState().cancel();
-  now.offer.run();
 }
 
 /**

@@ -123,7 +123,8 @@ fn prompt_answer(mut answers: Vec<GameAction>) -> Option<GameAction> {
 ///   tapped is a change: it could attack or block this turn (CR 508.1a,
 ///   CR 509.1a).
 /// - The AI's library (a draw, a scry), and its hand only on an opponent's
-///   turn: on its own turn a new card could be played this turn.
+///   turn: on its own turn a new card could be played this turn. Even then, a
+///   drawn card the AI knew and could cast at instant speed is a change.
 /// - New creature tokens of the AI's that can't act before the opponent's end
 ///   step: no haste (CR 302.6, CR 702.10) and no activated ability other than a
 ///   mana ability.
@@ -176,6 +177,9 @@ pub(crate) fn changes_this_turn(
             expected.cards_drawn_this_turn = now.cards_drawn_this_turn;
             expected.cards_drawn_this_step = now.cards_drawn_this_step;
             if !own_turn {
+                if drew_known_instant_speed_card(before, after, was, now, ai_player) {
+                    return true;
+                }
                 expected.hand = now.hand.clone();
             }
         }
@@ -228,6 +232,36 @@ fn waiting_creature_token(object: &GameObject, ai_player: PlayerId) -> bool {
         && object.abilities.iter().all(|ability| {
             ability.kind != AbilityKind::Activated || mana_abilities::is_mana_ability(ability)
         })
+}
+
+/// Whether a card that came into the AI's hand from its library was one the
+/// AI already knew there (CR 401.2: the library's order is hidden, but a card
+/// it looked at or that a static lets it see is known, CR 701.20e), and can be
+/// cast at instant speed: an instant (CR 304.1) or a card with flash
+/// (CR 702.8a). Drawing it on the opponent's turn lets the AI cast it this
+/// turn. An unknown card's identity is not read.
+fn drew_known_instant_speed_card(
+    before: &GameState,
+    after: &GameState,
+    was: &engine::types::player::Player,
+    now: &engine::types::player::Player,
+    ai_player: PlayerId,
+) -> bool {
+    let mut drawn = now
+        .hand
+        .iter()
+        .filter(|id| !was.hand.contains(id) && was.library.contains(id))
+        .peekable();
+    if drawn.peek().is_none() {
+        return false;
+    }
+    let hidden = engine::game::visibility::library_ids_hidden_from(before, ai_player);
+    drawn.filter(|id| !hidden.contains(id)).any(|id| {
+        after.objects.get(id).is_some_and(|obj| {
+            obj.card_types.core_types.contains(&CoreType::Instant)
+                || engine::game::keywords::has_flash(obj)
+        })
+    })
 }
 
 #[cfg(test)]
@@ -310,5 +344,54 @@ mod tests {
         ] {
             assert!(changes(oracle, active, Phase::PreCombatMain), "{oracle}");
         }
+    }
+
+    /// A draw on the opponent's upkeep, with an instant or a sorcery on top
+    /// of the AI's library that the AI knows or doesn't, and reports whether
+    /// it changes this turn.
+    fn draw_onto(is_instant: bool, known: bool) -> bool {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::Upkeep);
+        let source = scenario
+            .add_artifact_from_oracle(P0, "Source", "{2}, {T}: Draw a card.")
+            .id();
+        for _ in 0..3 {
+            scenario.add_basic_land(P0, ManaColor::Green);
+        }
+        for _ in 0..4 {
+            scenario.add_land_to_library_top(P0, "Forest");
+            scenario.add_land_to_library_top(P1, "Forest");
+        }
+        scenario.add_spell_to_library_top(P0, "Top Spell", is_instant);
+        let mut runner = scenario.build();
+        let state = runner.state_mut();
+        state.turn_number = 5;
+        state.active_player = P1;
+        state.priority_player = P0;
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        state.players[P0.0 as usize].can_look_at_top_of_library = known;
+        let action = GameAction::ActivateAbility {
+            source_id: source,
+            ability_index: 0,
+            payment_mode: CastPaymentMode::Auto,
+        };
+        let preview = play_out(state, &action).expect("the activation plays out");
+        changes_this_turn(state, &preview, P0)
+    }
+
+    /// CR 401.2 + CR 701.20e: drawing an instant the AI knows is on top lets
+    /// it cast that instant this turn, so the draw is a change. A card it
+    /// doesn't know, or a known sorcery, is not.
+    #[test]
+    fn drawing_a_known_instant_on_the_opponents_turn_is_a_change() {
+        assert!(draw_onto(true, true), "known instant");
+        assert!(
+            !draw_onto(true, false),
+            "unknown card: its identity isn't read"
+        );
+        assert!(
+            !draw_onto(false, true),
+            "known sorcery: not castable this turn"
+        );
     }
 }

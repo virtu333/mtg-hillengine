@@ -15,7 +15,7 @@ use thiserror::Error;
 
 use crate::database::{CardDatabase, ComboTable};
 use crate::types::actions::GameAction;
-use crate::types::game_state::{GameState, PriorityPassingMode, WaitingFor};
+use crate::types::game_state::{ActionResult, GameState, PriorityPassingMode, WaitingFor};
 use crate::types::player::PlayerId;
 use crate::types::replay::{
     RecordedAction, RecordedActionKind, ReplayHeader, ReplayLog,
@@ -30,10 +30,33 @@ use super::deck_loading::{
 use super::engine::{
     apply, apply_interaction, apply_verified_ai_priority_pass, pre_owned_pass_reads_differently,
     priority_window_holder, resolve_all_ready_access, resolve_all_ready_prefix, start_game,
-    start_game_winner_plays_first, start_game_with_starting_player, ResolveAllReadyAccess,
+    start_game_winner_plays_first, start_game_with_starting_player, EngineError,
+    ResolveAllReadyAccess,
 };
 use super::match_flow::game_on_board;
 use super::{priority, turn_control};
+
+/// Re-apply one recorded action through the reducer path it was recorded on.
+/// The single authority for replaying a [`RecordedActionKind`]: replay logs,
+/// and the mtg-hillengine decision logs (server-core `decision_log`), which
+/// record the same kinds.
+pub fn apply_recorded_action(
+    state: &mut GameState,
+    actor: PlayerId,
+    kind: RecordedActionKind,
+    action: GameAction,
+) -> Result<ActionResult, EngineError> {
+    match kind {
+        RecordedActionKind::Submitted => apply(state, actor, action),
+        RecordedActionKind::OwnedPriorityPass { semantic_owner } => {
+            apply_interaction(state, actor, semantic_owner, action)
+        }
+        RecordedActionKind::VerifiedAiPriorityPass { semantic_owner } => {
+            let contract = crate::ai_support::AiDecisionContract::issue(state, semantic_owner);
+            apply_verified_ai_priority_pass(state, actor, &contract, action)
+        }
+    }
+}
 
 /// Checkpoints are cached every `CHECKPOINT_INTERVAL` actions, bounding cache
 /// size to roughly `len / CHECKPOINT_INTERVAL` snapshots while keeping any
@@ -377,27 +400,12 @@ impl ReplayPlayer {
                 .combat
                 .as_ref()
                 .is_some_and(|combat| combat.first_strike_done);
-            let applied = match recorded.kind {
-                RecordedActionKind::Submitted => {
-                    apply(&mut state, recorded.actor, recorded.action.clone())
-                }
-                RecordedActionKind::OwnedPriorityPass { semantic_owner } => apply_interaction(
-                    &mut state,
-                    recorded.actor,
-                    semantic_owner,
-                    recorded.action.clone(),
-                ),
-                RecordedActionKind::VerifiedAiPriorityPass { semantic_owner } => {
-                    let contract =
-                        crate::ai_support::AiDecisionContract::issue(&state, semantic_owner);
-                    apply_verified_ai_priority_pass(
-                        &mut state,
-                        recorded.actor,
-                        &contract,
-                        recorded.action.clone(),
-                    )
-                }
-            };
+            let applied = apply_recorded_action(
+                &mut state,
+                recorded.actor,
+                recorded.kind,
+                recorded.action.clone(),
+            );
             applied.map_err(|e| ReplayError::Desync {
                 index: recorded.seq,
                 message: e.to_string(),

@@ -159,15 +159,21 @@ export { expect };
 
 /** Both seats keep their opening hands (the browser seat by clicking Keep). */
 /**
- * Ben keeps in the browser and the host waits for the revision that has it.
- * The host can't see the keep itself (the server hides another seat's opening
- * from a seat still deciding), only that the game moved.
+ * Ben keeps in the browser, and this waits until the server has his keep. The
+ * host can't see it (the server hides another seat's opening from a seat still
+ * deciding), and its revision also moves for other reasons, so the proof is
+ * Ben's own view: his opening shows him waiting, or the opening is over.
+ * (The host's own keep after it is never stale: a simultaneous answer only
+ * needs the host's own decision unchanged.)
  */
 export async function guestKeeps(t: Table): Promise<void> {
-  const before = t.host.revision;
-  await t.guest.page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
-  // Answer against a revision that already has Ben's keep, as a real client would.
-  await t.host.until("Ben's keep", () => t.host.state?.waiting_for.type !== "MulliganDecision" || t.host.revision > before);
+  const page = t.guest.page;
+  const dialog = page.getByRole("dialog", { name: "Opening hand" });
+  await dialog.getByRole("button", { name: "Keep" }).click();
+  const waiting = page.getByText(/^Waiting for /);
+  await expect
+    .poll(async () => (await waiting.first().isVisible()) || !(await dialog.isVisible()), { message: "Ben's keep" })
+    .toBe(true);
 }
 
 export async function keepBoth(t: Table): Promise<void> {
@@ -203,11 +209,16 @@ export async function setPhase(t: Table, phase: string, active: number): Promise
 /** Sandbox: put `count` copies of a card into a zone, without entry effects unless `etb`. */
 export async function create(t: Table, name: string, owner: number, zone: "Hand" | "Battlefield" | "Library" | "Graveyard", count = 1, etb = false): Promise<number[]> {
   const before = new Set(t.host.objectsNamed(name).map((o) => o.id));
+  // Where the host sees the card, wait for it: the revision the debug action
+  // waits on can move for another update just before this one lands. A library
+  // is hidden from its owner too, so a card put there is never seen.
+  const seen = zone === "Battlefield" || zone === "Graveyard" || (zone === "Hand" && owner === t.host.player);
   for (let i = 0; i < count; i++) {
     await t.host.debug({
       type: "CreateCard",
       data: { card_name: name, owner, zone, count: 1, attach_to: null, run_etb: etb, nonlegendary: false, creation_kind: "Card" },
     });
+    if (seen) await t.host.until(`${name} created`, () => t.host.objectsNamed(name).filter((o) => !before.has(o.id)).length > i);
   }
   // Hidden zones of the browser seat are not in the host's view; the ids come back only where the host can see them.
   return t.host.objectsNamed(name).filter((o) => !before.has(o.id)).map((o) => o.id);

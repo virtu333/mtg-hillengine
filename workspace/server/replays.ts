@@ -25,7 +25,7 @@ import type { Store } from './store.ts';
 export const REPLAY_VIEWS = ['both', '0', '1'] as const;
 export type ReplayView = (typeof REPLAY_VIEWS)[number];
 /** Bumped when the Phase server's replay payload changes shape, so old cached replays are not served. */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 /**
  * A computed replay is kept this long. The Phase server's output can change
  * (a new build, a hidden-card fix) while the log stays the same, and nothing
@@ -52,6 +52,16 @@ const sameName = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b
 /** The Phase match with this record id. */
 export const phaseMatchOf = (store: Store, recordId: string) =>
   store.all<Match>('matches').find((m) => m.engine?.name === 'phase-rs' && m.engine.recordId === recordId);
+
+/**
+ * The Phase match this record was filed as before it was deleted (the deletion's log entry keeps
+ * it), for who may see what is left of it: deleting a match does not open it to the team.
+ */
+export const deletedPhaseMatchOf = (store: Store, recordId: string): Match | undefined =>
+  store.all<{ at: string; match?: Match }>('log')
+    .filter((l) => l.match?.engine?.name === 'phase-rs' && l.match.engine.recordId === recordId)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .at(-1)?.match;
 
 /** Whether this viewer may watch the match's replay. */
 export function canWatchReplay(m: Match, viewer: { name?: string; admin?: boolean } | undefined, open: boolean): boolean {

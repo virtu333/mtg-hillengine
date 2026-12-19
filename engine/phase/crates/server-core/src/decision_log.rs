@@ -16,7 +16,13 @@
 //!   the position (`ms`), and how many engine state revisions it advanced
 //!   (`revs`), which replay checks to catch a desync.
 //! - `{"t":"takeback"}`, `{"t":"concede"}` markers, and `{"t":"end"}` when the
-//!   match finishes and the file is closed.
+//!   match finishes and the file is closed (`{"t":"unfinished"}` when it is set
+//!   aside without a result).
+//!
+//! The line format lives in the `decision-record` crate, shared with the
+//! browser engine, which records games against the bot in the same format; the
+//! header (`{"t":"start"}`) says where a log was written and who decided each
+//! seat. This module is the server's file sink and the exporter.
 //!
 //! Snapshots hold hidden information (both hands, library order). That is what
 //! makes exact replay possible; [`export_decisions`] turns a file into one row
@@ -26,11 +32,11 @@ use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::sync::{Arc, Mutex, OnceLock};
 
+use decision_record::{Accepted, Decider, Host, LogInfo};
 use engine::database::CardDatabase;
-use engine::game::engine::{apply, apply_interaction, priority_window_holder};
+use engine::game::replay::apply_recorded_action;
 use engine::game::{rehydrate_game_from_card_db_with_finalization, CardDbRehydrationFinalization};
 use engine::types::actions::GameAction;
 use engine::types::game_state::{GameState, PersistedGameState, PersistedRestoreFinalization};
@@ -40,8 +46,52 @@ use serde_json::{json, Value};
 
 use crate::game_log::format_timestamp;
 
-/// Format of the lines this module writes. Bump on an incompatible change.
-pub const DECISION_LOG_VERSION: u32 = 1;
+pub use decision_record::{fingerprint, Cursor as DecisionCursor, DECISION_LOG_VERSION};
+
+/// SHA-256 of the card data this server plays with, for the log header.
+static CARD_DATA_SHA256: OnceLock<String> = OnceLock::new();
+
+/// Name the card data this server loaded (lowercase hex SHA-256). Set once at
+/// startup; later calls are ignored.
+pub fn set_card_data_sha256(sha256: String) {
+    let _ = CARD_DATA_SHA256.set(sha256);
+}
+
+/// Whether the file's last byte is a newline (an empty or unreadable file counts as ending one).
+fn ends_with_newline(path: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return true;
+    };
+    let mut last = [0u8; 1];
+    match file.seek(SeekFrom::End(-1)) {
+        Ok(_) => file.read_exact(&mut last).is_err() || last[0] == b'\n',
+        // Seeking before the start: the file is empty.
+        Err(_) => true,
+    }
+}
+
+/// Milliseconds since the Unix epoch: the clock think times are measured on.
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+/// The header of a server game's log: every seat is a person (the server
+/// records no game with an AI seat, see `GameSession::records_decisions`).
+fn start_line(game_code: &str, state: &GameState) -> Value {
+    let info = LogInfo {
+        game: game_code.to_string(),
+        // The image that played the game (`PHASE_BUILD`, the git commit in
+        // team images): replay with the same engine and card data.
+        build: std::env::var("PHASE_BUILD").ok(),
+        host: Host::Server,
+        seats: vec![Decider::Human; state.players.len()],
+        card_data_sha256: CARD_DATA_SHA256.get().cloned(),
+    };
+    decision_record::start_line(state, &info, &format_timestamp())
+}
 
 /// Shared sink: one append-only file per live game.
 #[derive(Default)]
@@ -72,29 +122,25 @@ impl DecisionLog {
         dir.join(format!("{}.jsonl", safe_name(game_code)))
     }
 
-    /// Append one line. Errors are swallowed: logging never blocks a game.
-    pub fn write(&self, game_code: &str, line: &Value) {
+    /// Append one line, after the header `start` builds when the file is new.
+    /// Errors are swallowed: logging never blocks a game.
+    pub fn write(&self, game_code: &str, line: &Value, start: impl FnOnce() -> Value) {
         let Some(dir) = &self.dir else { return };
         let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
         if !files.contains_key(game_code) {
             let path = Self::live_path(dir, game_code);
             let fresh = !path.exists();
+            // A file left by a server that was stopped mid-write ends without
+            // a newline: start on a new line, so only the cut-off line is lost.
+            let cut_off = !fresh && !ends_with_newline(&path);
             let Ok(file) = OpenOptions::new().create(true).append(true).open(&path) else {
                 return;
             };
             let mut writer = BufWriter::new(file);
             if fresh {
-                let header = json!({
-                    "t": "start",
-                    "v": DECISION_LOG_VERSION,
-                    "engine": { "name": "phase-rs", "version": env!("CARGO_PKG_VERSION") },
-                    // The image that played the game (`PHASE_BUILD`, the git commit
-                    // in team images): replay with the same engine and card data.
-                    "build": std::env::var("PHASE_BUILD").ok(),
-                    "game": game_code,
-                    "ts": format_timestamp(),
-                });
-                let _ = writeln!(writer, "{header}");
+                let _ = writeln!(writer, "{}", start());
+            } else if cut_off {
+                let _ = writeln!(writer);
             }
             files.insert(game_code.to_string(), writer);
         }
@@ -113,7 +159,8 @@ impl DecisionLog {
         if !live.exists() {
             return None;
         }
-        self.write(game_code, &end);
+        // The file exists, so no header is written.
+        self.write(game_code, &end, || Value::Null);
         self.files
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -128,17 +175,28 @@ impl DecisionLog {
     /// Close a game's log that will never get a match record (abandoned, or
     /// the game left this server): drop its handle and set the file aside as
     /// `{game_code}-{unix seconds}.unfinished.jsonl`, so a later game with the
-    /// same code starts a file of its own. Kept on disk, never uploaded.
-    pub fn close_unfinished(&self, game_code: &str) -> Option<PathBuf> {
+    /// same code starts a file of its own. Its last line says so
+    /// (`{"t":"unfinished"}`). Kept on disk, never uploaded.
+    pub fn close_unfinished(&self, game_code: &str, reason: &str) -> Option<PathBuf> {
         let dir = self.dir.as_ref()?;
+        let live = Self::live_path(dir, game_code);
+        if !live.exists() {
+            self.files
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(game_code);
+            return None;
+        }
+        // The file exists, so no header is written.
+        self.write(
+            game_code,
+            &decision_record::unfinished_line(reason, &format_timestamp()),
+            || Value::Null,
+        );
         self.files
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .remove(game_code);
-        let live = Self::live_path(dir, game_code);
-        if !live.exists() {
-            return None;
-        }
         let secs = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
@@ -161,26 +219,8 @@ pub fn safe_name(id: &str) -> String {
         .collect()
 }
 
-/// Per-session bookkeeping. Not persisted: after a restart the first action
-/// finds no cursor and writes a snapshot.
-#[derive(Debug, Default, Clone)]
-pub struct DecisionCursor {
-    /// Engine `state_revision` after the last recorded action.
-    last_revision: Option<u64>,
-    /// When the state last changed as far as this log knows.
-    last_change: Option<Instant>,
-}
-
 /// What [`begin`] captures before an action is applied.
-#[derive(Debug, Clone)]
-pub struct PendingDecision {
-    think_ms: Option<u128>,
-    revision_before: u64,
-    game_number: u8,
-    turn: u32,
-    phase: Value,
-    in_priority_window: bool,
-}
+pub type PendingDecision = decision_record::Pending;
 
 /// Before applying a human action: write a snapshot if the state moved since
 /// the last recorded action, and capture the decision's context.
@@ -190,25 +230,11 @@ pub fn begin(
     game_code: &str,
     state: &GameState,
 ) -> PendingDecision {
-    let now = Instant::now();
-    if cursor.last_revision != Some(state.state_revision) {
-        log.write(game_code, &snapshot_line(state));
-        // Written once per position, even if this action is then rejected.
-        cursor.last_revision = Some(state.state_revision);
-        // We don't know when an unrecorded change happened; don't guess.
-        cursor.last_change = None;
+    let (pending, snapshot) = decision_record::begin(cursor, state, now_ms(), &format_timestamp());
+    if let Some(snapshot) = snapshot {
+        log.write(game_code, &snapshot, || start_line(game_code, state));
     }
-    let think_ms = cursor
-        .last_change
-        .map(|at| now.duration_since(at).as_millis());
-    PendingDecision {
-        think_ms,
-        revision_before: state.state_revision,
-        game_number: state.game_number,
-        turn: state.turn_number,
-        phase: serde_json::to_value(state.phase).unwrap_or(Value::Null),
-        in_priority_window: priority_window_holder(state).is_some(),
-    }
+    pending
 }
 
 /// One accepted action, ready to append.
@@ -236,84 +262,38 @@ pub fn record(
         semantic_owner,
         state_after,
     } = decision;
-    // Same rule as the engine's replay recorder (engine-wasm
-    // `record_owned_action`): only a pass inside a priority window answered
-    // through an interaction is an owned pass.
-    let kind = match semantic_owner {
-        Some(owner) if pending.in_priority_window && *action == GameAction::PassPriority => {
-            RecordedActionKind::OwnedPriorityPass {
-                semantic_owner: owner,
-            }
-        }
-        _ => RecordedActionKind::Submitted,
-    };
-    let mut line = json!({
-        "t": "act",
-        "ts": format_timestamp(),
-        "actor": actor.0,
-        "g": pending.game_number,
-        "turn": pending.turn,
-        "phase": pending.phase,
-        "action": action,
-        // How far the engine's revision moved; replay must move it the same.
-        "revs": state_after.state_revision.wrapping_sub(pending.revision_before),
-        "fp": fingerprint(state_after),
-    });
-    if let Some(ms) = pending.think_ms {
-        line["ms"] = json!(ms as u64);
-    }
-    if kind != RecordedActionKind::Submitted {
-        line["kind"] = serde_json::to_value(kind).unwrap_or(Value::Null);
-    }
-    log.write(game_code, &line);
-    cursor.last_revision = Some(state_after.state_revision);
-    cursor.last_change = Some(Instant::now());
+    let kind = pending.interaction_kind(semantic_owner, action);
+    let line = decision_record::record(
+        cursor,
+        pending,
+        Accepted {
+            actor,
+            action,
+            kind,
+            state_after,
+        },
+        now_ms(),
+        &format_timestamp(),
+    );
+    log.write(game_code, &line, || start_line(game_code, state_after));
 }
 
 /// A marker line (`takeback`, `concede`). The next action will snapshot,
 /// because these change the state outside the recorded action stream.
-pub fn mark(log: &DecisionLog, cursor: &mut DecisionCursor, game_code: &str, mut line: Value) {
-    line["ts"] = json!(format_timestamp());
-    log.write(game_code, &line);
-    cursor.last_revision = None;
+pub fn mark(
+    log: &DecisionLog,
+    cursor: &mut DecisionCursor,
+    game_code: &str,
+    state: &GameState,
+    line: Value,
+) {
+    let line = decision_record::mark(cursor, line, &format_timestamp());
+    log.write(game_code, &line, || start_line(game_code, state));
 }
 
-/// A short public summary of a position (game, turn, step, life, zone sizes),
-/// recorded live and recomputed on replay to catch a replay that went
-/// somewhere else.
-pub(crate) fn fingerprint(state: &GameState) -> String {
-    let mut fp = format!(
-        "{}/{}/{:?}/{}/{}/{}",
-        state.game_number,
-        state.turn_number,
-        state.phase,
-        state.battlefield.len(),
-        state.stack.len(),
-        state.exile.len()
-    );
-    for player in &state.players {
-        fp.push_str(&format!(
-            "|{},{},{},{}",
-            player.life,
-            player.hand.len(),
-            player.library.len(),
-            player.graveyard.len()
-        ));
-    }
-    fp
-}
-
+#[cfg(test)]
 pub(crate) fn snapshot_line(state: &GameState) -> Value {
-    let mut copy = state.clone();
-    // `rng` itself is not serialized; its position is. Capture it so replay
-    // draws the same cards and shuffles the same way.
-    copy.capture_rng_word_pos();
-    json!({
-        "t": "snap",
-        "ts": format_timestamp(),
-        "rev": state.state_revision,
-        "state": PersistedGameState::capture(copy),
-    })
+    decision_record::snapshot_line(state, &format_timestamp())
 }
 
 // ---------------------------------------------------------------------------
@@ -357,6 +337,9 @@ pub struct ExportSummary {
     pub snapshots: usize,
     /// Actions skipped because replay disagreed with the recording.
     pub desynced: usize,
+    /// Lines that did not read (the server was stopped while writing one).
+    /// Rows resume at the next snapshot.
+    pub unreadable: usize,
 }
 
 /// Replay a decision log and write one JSON row per recorded decision to `out`.
@@ -380,12 +363,19 @@ pub fn export_decisions(
     let mut index = 0usize;
 
     for (line_no, line) in input.lines().enumerate() {
-        let line = line.map_err(|e| e.to_string())?;
-        if line.trim().is_empty() {
+        // A line cut off mid-write (possibly mid-character) is lost, and the
+        // position with it until the next snapshot. The rest of the log is good.
+        let entry: Option<Value> = match line {
+            Ok(line) if line.trim().is_empty() => continue,
+            Ok(line) => serde_json::from_str(&line).ok(),
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => None,
+            Err(e) => return Err(e.to_string()),
+        };
+        let Some(entry) = entry else {
+            summary.unreadable += 1;
+            state = None;
             continue;
-        }
-        let entry: Value = serde_json::from_str(&line)
-            .map_err(|e| format!("line {}: not JSON: {e}", line_no + 1))?;
+        };
         match entry["t"].as_str() {
             Some("start") => header = entry,
             Some("snap") => {
@@ -401,6 +391,7 @@ pub fn export_decisions(
                 let Some(current) = state.as_mut() else {
                     // No snapshot since the last unrecorded change: can't replay.
                     summary.desynced += 1;
+                    rows.push(dropped_row(&entry));
                     continue;
                 };
                 let actor = PlayerId(entry["actor"].as_u64().unwrap_or(0) as u8);
@@ -417,6 +408,10 @@ pub fn export_decisions(
                     "game": header["game"],
                     "i": index,
                     "actor": actor.0,
+                    // Who made this decision: a person, or the bot (logs of
+                    // games against the bot, and logs from before the header
+                    // named deciders, which were all people).
+                    "by": decider_of(&header, actor),
                     "g": entry["g"],
                     "turn": entry["turn"],
                     "phase": entry["phase"],
@@ -450,16 +445,7 @@ pub fn export_decisions(
 
                 let game_before = current.game_number;
                 let revision_before = current.state_revision;
-                let applied = match kind {
-                    RecordedActionKind::OwnedPriorityPass { semantic_owner } => {
-                        apply_interaction(current, actor, semantic_owner, action)
-                            .map(|_| ())
-                            .map_err(|e| e.to_string())
-                    }
-                    _ => apply(current, actor, action)
-                        .map(|_| ())
-                        .map_err(|e| e.to_string()),
-                };
+                let applied = apply_recorded_action(current, actor, kind, action);
                 let recorded_steps = entry["revs"].as_u64();
                 let replayed_steps = current.state_revision.wrapping_sub(revision_before);
                 let in_step = applied.is_ok()
@@ -470,6 +456,7 @@ pub fn export_decisions(
                     // replaying until the next snapshot rather than emit wrong views.
                     summary.desynced += 1;
                     state = None;
+                    rows.push(dropped_row(&entry));
                     continue;
                 }
                 index += 1;
@@ -498,26 +485,69 @@ pub fn export_decisions(
         }
     }
     // Whatever is left belongs to a game with no recorded result.
-    for row in rows.drain(..) {
+    for row in rows.drain(..).filter(|row| !is_dropped(row)) {
         writeln!(out, "{row}").map_err(|e| e.to_string())?;
     }
     Ok(summary)
 }
 
-/// Flag the rows a takeback undid. To a turn's start: every row of the game in
-/// progress from that turn on. Otherwise (the default, and the only kind a
-/// shared server offers): the requester's last action that changed the game,
-/// and everything after it.
+/// `human` or `bot` for a seat, from the log header. Version 1 headers named
+/// no deciders; those logs only came from games between people.
+fn decider_of(header: &Value, seat: PlayerId) -> Value {
+    header["seats"][seat.0 as usize]
+        .get("decider")
+        .cloned()
+        .unwrap_or_else(|| json!("human"))
+}
+
+/// A recorded action that could not be replayed. It is held among the rows
+/// (and never written out) so a takeback marker that counts the recorded
+/// actions it undid (`undone`) counts the same rows the server did.
+fn dropped_row(entry: &Value) -> Value {
+    json!({ "g": entry["g"], "turn": entry["turn"], "dropped": true })
+}
+
+fn is_dropped(row: &Value) -> bool {
+    row["dropped"] == true
+}
+
+/// Flag the rows a takeback undid. An undo in a game against the bot names how
+/// many recorded actions it took back (`undone`): the last that many rows not
+/// already taken back. To a turn's start: every row of the game in progress
+/// from that turn on. Otherwise (the default, and the only kind a shared
+/// server offers): the requester's last action that changed the game, and
+/// everything after it.
 pub(crate) fn mark_taken_back(rows: &mut [Value], marker: &Value) {
     let Some(current_game) = rows.last().map(|r| r["g"].clone()) else {
         return;
     };
-    let from = if let Some(turn) = marker["toTurn"].as_u64() {
+    let from = if let Some(undone) = marker["undone"].as_u64() {
+        // An undo in a game against the bot says how many recorded actions
+        // it took back: the last `undone` rows not already taken back.
+        if undone == 0 {
+            return;
+        }
+        let mut left = undone;
+        Some(
+            rows.iter()
+                .rposition(|r| {
+                    if r["takenBack"] == true {
+                        return false;
+                    }
+                    left -= 1;
+                    left == 0
+                })
+                .unwrap_or(0),
+        )
+    } else if let Some(turn) = marker["toTurn"].as_u64() {
         rows.iter()
             .position(|r| r["g"] == current_game && r["turn"].as_u64() >= Some(turn))
     } else if let Some(requester) = marker["requester"].as_u64() {
+        // A row an earlier takeback already undid is not the requester's
+        // last action: a second takeback in a row reaches the one before it.
         rows.iter().rposition(|r| {
             r["actor"].as_u64() == Some(requester)
+                && r["takenBack"] != true
                 && !serde_json::from_value::<GameAction>(r["action"].clone())
                     .is_ok_and(|a| a.is_actor_scoped_preference())
         })
@@ -541,7 +571,7 @@ fn flush_rows(
         .drain(..)
         .partition(|r| r["g"].as_u64() == Some(game_number as u64));
     *rows = rest;
-    for mut row in done {
+    for mut row in done.into_iter().filter(|row| !is_dropped(row)) {
         row["winner"] = json!(winner.map(|w| w.0));
         if let Some(w) = winner {
             row["won"] = json!(row["actor"].as_u64() == Some(w.0 as u64));
@@ -587,22 +617,92 @@ mod tests {
         assert_eq!(flagged, [false, false, false, true, true]);
     }
 
+    /// Two takebacks in a row by the same seat: the second undoes the play
+    /// before the first one's, whether the marker counts the rows or names
+    /// only the requester (an older log, or a server restarted in between).
     #[test]
-    fn an_unfinished_log_is_set_aside_and_the_code_starts_fresh() {
+    fn a_second_takeback_in_a_row_flags_the_play_before_the_first() {
+        let rows = || {
+            vec![
+                row(0, 3, GameAction::PassPriority),
+                row(1, 3, GameAction::PassPriority),
+                row(1, 3, GameAction::PassPriority),
+            ]
+        };
+        for (first, second) in [
+            (
+                json!({ "t": "takeback", "requester": 1, "undone": 1 }),
+                json!({ "t": "takeback", "requester": 1, "undone": 1 }),
+            ),
+            (
+                json!({ "t": "takeback", "requester": 1 }),
+                json!({ "t": "takeback", "requester": 1 }),
+            ),
+        ] {
+            let mut rows = rows();
+            mark_taken_back(&mut rows, &first);
+            let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
+            assert_eq!(flagged, [false, false, true], "{first}");
+            mark_taken_back(&mut rows, &second);
+            let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
+            assert_eq!(flagged, [false, true, true], "{second}");
+        }
+    }
+
+    #[test]
+    fn an_unfinished_log_is_set_aside_flagged_and_the_code_starts_fresh() {
         let dir = tempfile::tempdir().unwrap();
         let log = DecisionLog::new(dir.path().to_path_buf()).unwrap();
-        log.write("ABCD", &json!({ "t": "act" }));
+        let start = || json!({ "t": "start" });
+        log.write("ABCD", &json!({ "t": "act" }), start);
         let aside = log
-            .close_unfinished("ABCD")
+            .close_unfinished("ABCD", "abandoned")
             .expect("the live file is set aside");
         assert!(aside.to_string_lossy().ends_with(".unfinished.jsonl"));
+        let closed = std::fs::read_to_string(&aside).unwrap();
+        let last: Value = serde_json::from_str(closed.lines().last().unwrap()).unwrap();
+        assert_eq!(last["t"], "unfinished", "the file says it has no result");
+        assert_eq!(last["reason"], "abandoned");
         assert!(log.files.lock().unwrap().is_empty());
-        log.write("ABCD", &json!({ "t": "act" }));
+        log.write("ABCD", &json!({ "t": "act" }), start);
         let fresh = std::fs::read_to_string(dir.path().join("ABCD.jsonl")).unwrap();
         assert!(
             fresh.lines().next().unwrap().contains("\"t\":\"start\""),
             "a reused code gets its own header"
         );
-        assert!(log.close_unfinished("NOPE").is_none());
+        assert!(log.close_unfinished("NOPE", "abandoned").is_none());
+    }
+
+    /// A server stopped while writing a line leaves the live file ending
+    /// mid-line. The next server to write to it (the game came back from the
+    /// database) starts on a new line, so only the cut-off line is lost.
+    #[test]
+    fn a_log_left_cut_off_mid_line_is_continued_on_a_new_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ABCD.jsonl");
+        std::fs::write(&path, "{\"t\":\"start\"}\n{\"t\":\"act\",\"act").unwrap();
+        let log = DecisionLog::new(dir.path().to_path_buf()).unwrap();
+        log.write("ABCD", &json!({ "t": "snap" }), || json!({ "t": "start" }));
+        log.write("ABCD", &json!({ "t": "act" }), || json!({ "t": "start" }));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(
+            lines,
+            [
+                "{\"t\":\"start\"}",
+                "{\"t\":\"act\",\"act",
+                "{\"t\":\"snap\"}",
+                "{\"t\":\"act\"}"
+            ]
+        );
+
+        // A file that ends cleanly gets no blank line.
+        let clean = dir.path().join("EFGH.jsonl");
+        std::fs::write(&clean, "{\"t\":\"start\"}\n").unwrap();
+        log.write("EFGH", &json!({ "t": "act" }), || json!({ "t": "start" }));
+        assert_eq!(
+            std::fs::read_to_string(&clean).unwrap(),
+            "{\"t\":\"start\"}\n{\"t\":\"act\"}\n"
+        );
     }
 }

@@ -570,6 +570,10 @@ pub struct GameSession {
     /// The play another seat must not see yet, for the hidden casting hold
     /// (`cast_hold`). Runtime only, like `pass_window`.
     pub cast_hold: crate::cast_hold::CastHold,
+    /// mtg-hillengine fork: what an approved takeback undid, for the decision
+    /// log, and the takeback points of a hidden play (`takeback`). Runtime
+    /// only, like `cast_hold`.
+    pub takeback_marks: crate::takeback::TakebackMarks,
     /// The latest revisions that changed only players' own preferences, for
     /// the stale-action guard (`preference_tail`). Runtime only, like
     /// `simultaneous`.
@@ -1863,6 +1867,7 @@ impl GameSession {
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
             cast_hold: crate::cast_hold::CastHold::default(),
+            takeback_marks: crate::takeback::TakebackMarks::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             // Least-privilege placeholder. `hosting` is a property of THIS
             // process, not of the persisted blob, and is re-stamped by
@@ -2029,6 +2034,7 @@ impl GameSession {
         action: &GameAction,
         semantic_owner: Option<PlayerId>,
     ) {
+        self.takeback_marks.row_recorded();
         decision_log::record(
             &self.decisions,
             &mut self.decision_cursor,
@@ -2059,11 +2065,20 @@ impl GameSession {
         }
         if let Some(crate::takeback::RewindTarget::TurnStart { turn_number }) = target {
             line["toTurn"] = serde_json::json!(turn_number);
+        } else if let Some(undone) = self
+            .takeback
+            .restored_at()
+            .and_then(|at| self.takeback_marks.rows_undone_back_to(at))
+        {
+            // mtg-hillengine fork: exactly the rows this takeback undid, so a
+            // second takeback in a row doesn't find the first one's row again.
+            line["undone"] = serde_json::json!(undone);
         }
         decision_log::mark(
             &self.decisions,
             &mut self.decision_cursor,
             &self.game_code,
+            &self.state,
             line,
         );
     }
@@ -2214,6 +2229,8 @@ impl GameSession {
             .pending_vote(&self.state, &self.ai_seat_list())
             .map(|vote| vote.requester);
         let capture = TakebackLedger::capture(&self.state, Some(&action));
+        let clock_before = self.takeback.clock();
+        self.takeback_marks.note_point(clock_before);
 
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
@@ -2221,6 +2238,7 @@ impl GameSession {
         let cast_before = self
             .cast_hold
             .before_action(&self.state, player, Some(&action));
+        let held_before = self.cast_hold.is_holding();
 
         // Apply action. `player` is the PlayerId authenticated from the
         // WebSocket session (resolved from the join token) — never from the
@@ -2301,6 +2319,7 @@ impl GameSession {
                 rolled_back: takeback == Some(TakebackResolution::Approved),
             },
         );
+        self.settle_hidden_play_points(clock_before, held_before);
 
         // Computed after the takeback bookkeeping: an approved rollback
         // returns the restored state with its own decision inputs.
@@ -2391,12 +2410,15 @@ impl GameSession {
         // `submit_interaction` returns, so the capture always snapshots and
         // the ledger applies the preference rule afterwards.
         let capture = TakebackLedger::capture(&self.state, None);
+        let clock_before = self.takeback.clock();
+        self.takeback_marks.note_point(clock_before);
         let pending_decision = self.begin_decision();
 
         // Set player names for log resolution.
         self.state.log_player_names = self.display_names.clone();
 
         let cast_before = self.cast_hold.before_action(&self.state, player, None);
+        let held_before = self.cast_hold.is_holding();
         let applied = submit_interaction_with_rejection(&mut self.state, player, submission)
             .map_err(SessionActionError::Rejected)?;
 
@@ -2437,6 +2459,7 @@ impl GameSession {
                 rolled_back: false,
             },
         );
+        self.settle_hidden_play_points(clock_before, held_before);
 
         let (new_legal_actions, spell_costs, by_object) = engine_legal_actions_full(&self.state);
         let auto_pass = auto_pass_recommended(&self.state, &new_legal_actions);
@@ -2493,6 +2516,7 @@ impl GameSession {
                 &self.decisions,
                 &mut self.decision_cursor,
                 &self.game_code,
+                &self.state,
                 serde_json::json!({ "t": "concede", "actor": player.0 }),
             );
         }
@@ -3016,6 +3040,7 @@ impl SessionManager {
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
             cast_hold: crate::cast_hold::CastHold::default(),
+            takeback_marks: crate::takeback::TakebackMarks::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             player_count,
             ai_seats: HashSet::new(),
@@ -3157,6 +3182,20 @@ impl SessionManager {
         info!(game = %game_code, player = ?player, "player disconnected");
     }
 
+    /// How long a seat that is away may still return, for telling a seat that
+    /// comes back who is not at the table. A seat with no disconnect record
+    /// gets the whole grace period.
+    pub fn remaining_grace(
+        &self,
+        game_code: &str,
+        player: PlayerId,
+        now: Instant,
+    ) -> std::time::Duration {
+        self.reconnect
+            .remaining_grace(game_code, player, now)
+            .unwrap_or(self.reconnect.grace_period)
+    }
+
     /// The grace-period half of a reconnect. `GameSession::mark_connected` and
     /// `filter_state_for_player` are the session half.
     pub fn attempt_reconnect(
@@ -3226,7 +3265,7 @@ impl SessionManager {
         self.token_to_game.retain(|_, code| code != game_code);
         self.reconnect.remove_game(game_code);
         self.game_log.close(game_code);
-        self.decisions.close_unfinished(game_code);
+        self.decisions.close_unfinished(game_code, "game removed");
         true
     }
 
@@ -5509,13 +5548,46 @@ mod tests {
         assert!(session.cast_hold.board_for(&next, P1).is_none());
     }
 
+    /// While the caster's play is hidden from the other seat, the caster
+    /// can't ask for a takeback: asking would show the other seat a play it
+    /// has not been shown (Cancel is the way out). Once the play is withdrawn
+    /// none of its steps is left to take back.
     #[test]
-    fn a_takeback_into_the_middle_of_a_cast_keeps_it_hidden() {
+    fn a_hidden_play_is_neither_announced_nor_left_to_take_back() {
         let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
         let mut session = mgr.try_session(&code).unwrap();
         cast_manually(&mut session, &token0, spell);
-        let (_, view) = tap_forest(&mut session, &token0, forests[0]);
-        let base = held_base(&view);
+        tap_forest(&mut session, &token0, forests[0]);
+
+        let refusal = session
+            .request_takeback(P0, RewindTarget::LastAction)
+            .expect_err("no takeback while the play is hidden");
+        assert!(refusal.contains("Finish or cancel"), "{refusal}");
+        assert!(session.takeback.pending_request().is_none());
+
+        let (_, view) = act_seen(&mut session, &token0, GameAction::CancelCast);
+        assert!(matches!(
+            view.as_deref(),
+            Some(CastView::Withdrawn { caster: P0 })
+        ));
+        assert_eq!(
+            session.request_takeback(P0, RewindTarget::LastAction),
+            Err("There is no previous action of yours to take back".to_string())
+        );
+    }
+
+    /// Once the play is on the stack, a takeback goes back to before the whole
+    /// play, not into the middle of paying for it, where the other seat would
+    /// be asked about steps it never saw.
+    #[test]
+    fn a_takeback_after_a_hidden_play_goes_back_before_the_whole_play() {
+        let (mgr, code, token0, _token1, forests, spell) = hidden_cast_session(true);
+        let mut session = mgr.try_session(&code).unwrap();
+        cast_manually(&mut session, &token0, spell);
+        tap_forest(&mut session, &token0, forests[0]);
+        let (_, view) = act_seen(&mut session, &token0, GameAction::PassPriority);
+        assert!(matches!(view.as_deref(), Some(CastView::Released { .. })));
+        assert_eq!(session.state.objects[&spell].zone, Zone::Stack);
 
         assert_eq!(
             session.request_takeback(P0, RewindTarget::LastAction),
@@ -5525,16 +5597,65 @@ mod tests {
             session.respond_takeback(P1, true),
             Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
         );
-        assert!(
-            matches!(session.state.waiting_for, WaitingFor::ManaPayment { .. }),
-            "reach guard: the takeback undid the tap, not the cast"
+        assert_eq!(
+            session.state.waiting_for,
+            WaitingFor::Priority { player: P0 }
         );
-        let view = session.cast_hold.take_transition();
-        assert!(Arc::ptr_eq(&held_base(&view), &base));
-        assert!(std::ptr::eq(
-            session.cast_hold.board_for(&session.state, P1).unwrap(),
-            base.as_ref()
-        ));
+        assert_eq!(session.state.objects[&spell].zone, Zone::Hand);
+        assert!(forests
+            .iter()
+            .all(|forest| !session.state.objects[forest].tapped));
+        assert!(session.cast_hold.board_for(&session.state, P1).is_none());
+    }
+
+    /// An answer names the request it answers: one sent to a request that
+    /// has since closed doesn't answer the next one.
+    #[test]
+    fn an_answer_to_a_closed_request_does_not_answer_the_next() {
+        let (mgr, code, token0, token1) = setup_two_player_game();
+        let mut session = mgr.try_session(&code).unwrap();
+        let WaitingFor::Priority { player: asker } = session.state.waiting_for else {
+            panic!("expected priority, got {:?}", session.state.waiting_for);
+        };
+        let (token, voter) = if asker == P0 {
+            (token0, P1)
+        } else {
+            (token1, P0)
+        };
+        session
+            .handle_action(&token, GameAction::PassPriority)
+            .expect("the asker passes");
+
+        assert_eq!(
+            session.request_takeback(asker, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        let first = session
+            .takeback
+            .pending_request()
+            .expect("a request is open");
+        session
+            .cancel_takeback(asker)
+            .expect("the asker withdraws it");
+        assert_eq!(
+            session.request_takeback(asker, RewindTarget::LastAction),
+            Ok(TakebackOutcome::Pending)
+        );
+        let second = session
+            .takeback
+            .pending_request()
+            .expect("a new request is open");
+        assert_ne!(first, second);
+
+        let stale = session
+            .respond_takeback_to(voter, true, Some(first))
+            .expect_err("the old answer is refused");
+        assert!(stale.contains("no longer open"), "{stale}");
+        assert_eq!(session.takeback.pending_request(), Some(second));
+        assert_eq!(
+            session.respond_takeback_to(voter, true, Some(second)),
+            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
+        );
     }
 
     #[test]
@@ -6351,7 +6472,12 @@ mod tests {
 
         let mut session = mgr.try_session(&code).unwrap();
         // Force a known checkpoint to take back to, since the AI may have
-        // already acted past mulligans by the time the game starts.
+        // already acted past mulligans by the time the game starts. A
+        // takeback point is a priority window of the game, never the opening
+        // hands (mtg-hillengine fork).
+        session.state.waiting_for = WaitingFor::Priority {
+            player: PlayerId(0),
+        };
         session.push_takeback_snapshot(PlayerId(0));
         let outcome = session
             .request_takeback(PlayerId(0), RewindTarget::LastAction)
@@ -6477,8 +6603,9 @@ mod tests {
 
         // Retroactively mark seat 2 as AI-controlled (server-side bookkeeping
         // only — the engine state itself has no notion of AI seats), and
-        // hand it a known legal action: an undecided mulligan. This is
-        // exactly the kind of action `run_ai` would otherwise resolve.
+        // hand it a known legal action: priority to pass. This is exactly
+        // the kind of action `run_ai` would otherwise take. (Not a mulligan:
+        // no takeback is asked for over the opening hands.)
         let ai_pid = PlayerId(2);
         let mut session = mgr.try_session(&code).unwrap();
         session.ai_seats.insert(ai_pid);
@@ -6486,16 +6613,7 @@ mod tests {
             ai_pid,
             phase_ai::config::create_config_for_players(AiDifficulty::Easy, Platform::Native, 3),
         );
-        session.state.waiting_for = WaitingFor::MulliganDecision {
-            pending: vec![engine::types::game_state::MulliganDecisionEntry {
-                free_reveals_taken: 0,
-                player: ai_pid,
-                mulligan_count: 0,
-                phase: engine::types::game_state::MulliganDecisionPhase::Declare,
-            }],
-            free_first_mulligan: true,
-            declared: Vec::new(),
-        };
+        session.state.waiting_for = WaitingFor::Priority { player: ai_pid };
 
         // Player 0 requests a takeback; with two human seats (0 and 1) it
         // stays Pending until player 1 also approves.
@@ -7081,11 +7199,13 @@ mod tests {
         // The severest consequence, asserted directly: a turn number that
         // belonged to the FINISHED game must no longer be resolvable at all.
         let mut session = mgr.try_session(&code).unwrap();
+        // Game 2 rests at its opening hands, where no takeback is taken at
+        // all (mtg-hillengine fork); in play it would be "no longer available".
         let refusal = session
             .request_takeback(PlayerId(0), RewindTarget::TurnStart { turn_number: 2 })
             .expect_err("game 1's turn 2 must not be reachable from game 2");
         assert!(
-            refusal.contains("no longer available"),
+            refusal.contains("no longer available") || refusal.contains("only for plays during"),
             "unexpected refusal: {refusal}"
         );
         assert_eq!(
@@ -7287,7 +7407,12 @@ mod tests {
     #[test]
     fn repeated_walk_back_still_requires_unanimity_at_each_step() {
         let (mgr, code, token0, token1) = padded_game(HostingMode::Shared);
-        for _ in 0..4 {
+        // Three passes inside the first turn (which has no draw), so the
+        // starter's two passes have no card drawn since them: a takeback past
+        // a draw of the asker's own is refused (mtg-hillengine fork).
+        let starter = mgr.try_session(&code).unwrap().state.active_player;
+        let other = PlayerId(1 - starter.0);
+        for _ in 0..3 {
             let token = priority_token(&mgr, &code, &token0, &token1);
             mgr.try_session(&code)
                 .unwrap()
@@ -7297,25 +7422,25 @@ mod tests {
 
         let mut session = mgr.try_session(&code).unwrap();
         assert_eq!(
-            session.request_takeback(PlayerId(0), RewindTarget::LastAction),
+            session.request_takeback(starter, RewindTarget::LastAction),
             Ok(TakebackOutcome::Pending),
             "two humans: the first step is a vote"
         );
         assert_eq!(
-            session.respond_takeback(PlayerId(1), true),
+            session.respond_takeback(other, true),
             Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
         );
 
         // Immediately again — `truncate` left ancestors reachable, but that must
         // NOT make the second step unilateral.
         assert_eq!(
-            session.request_takeback(PlayerId(0), RewindTarget::LastAction),
+            session.request_takeback(starter, RewindTarget::LastAction),
             Ok(TakebackOutcome::Pending),
             "the second step is still a vote, not an auto-approval"
         );
         let state_before = session.state.clone();
         assert_eq!(
-            session.respond_takeback(PlayerId(1), false),
+            session.respond_takeback(other, false),
             Ok(TakebackOutcome::Resolved(TakebackResolution::Declined))
         );
         assert_eq!(
@@ -9116,6 +9241,7 @@ mod tests {
             pass_window: crate::pass_hold::PassWindow::default(),
             simultaneous: crate::simultaneous::DecisionHistory::default(),
             cast_hold: crate::cast_hold::CastHold::default(),
+            takeback_marks: crate::takeback::TakebackMarks::default(),
             preference_tail: crate::preference_tail::PreferenceTail::default(),
             full_runtime: None,
             state_revision: 0,
@@ -12804,15 +12930,9 @@ mod tests {
                 active_player: starter,
             }]
         );
-        let history: Vec<_> = session.takeback.history().collect();
-        assert_eq!(history.len(), 1, "the answer is one takeback point");
-        let (actor, point) = history[0];
-        assert_eq!(actor, chooser);
-        assert!(matches!(
-            point.waiting_for,
-            WaitingFor::ChooseStartingPlayer { .. }
-        ));
-        assert_eq!(point.turn_number, 0);
+        // Choosing who plays first is not a play a takeback reaches back
+        // into (mtg-hillengine fork): it leaves no takeback point.
+        assert_eq!(session.takeback.history().len(), 0);
     }
 
     fn install_ai_seat(
@@ -14377,6 +14497,338 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
 
+    /// Positions for the simulator, end to end from a recorded game: every
+    /// position accounts for all sixty cards of both players, the plays
+    /// attached to it are the turn's plays split at that point, a play a
+    /// player began there was one this engine offered, and the export says
+    /// which lists met but not who played them. The first turns are written
+    /// to `fixtures/seam/positions/`, which the simulator's importer reads in
+    /// its own tests (`sim/src/real.rs`): run with `UPDATE_SEAM=1` after a
+    /// deliberate change of the format.
+    #[test]
+    fn a_recorded_game_exports_positions_for_the_simulator() {
+        use crate::position::{export_positions, Position, POSITION_SCHEMA};
+        use std::collections::BTreeMap;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        // The end line as the server writes it: each seat's player and list.
+        let text: String = recorded_game_for_review(&db, usize::MAX)
+            .lines()
+            .map(|line| {
+                if !line.contains("\"t\":\"end\"") {
+                    return format!("{line}\n");
+                }
+                let mut entry: serde_json::Value = serde_json::from_str(line).unwrap();
+                entry["seats"] = serde_json::json!([
+                    { "player": "Dana", "deck": { "main": [{ "name": "Forest", "qty": 12 }] } },
+                    { "player": "Robin", "deck": { "main": [{ "name": "Mountain", "qty": 12 }] } },
+                ]);
+                format!("{entry}\n")
+            })
+            .collect();
+        let export = export_positions(&text, &db, Some("REC-R")).unwrap();
+        let acts = text.lines().filter(|l| l.contains("\"t\":\"act\"")).count();
+        assert_eq!(export.summary.decisions, acts);
+        assert_eq!(export.summary.unverified, 0, "a clean log replays whole");
+        assert_eq!(export.summary.positions, export.positions.len());
+        assert!(export.summary.turn_starts >= 4, "{:?}", export.summary);
+        assert!(export.summary.mulligans >= 2, "{:?}", export.summary);
+
+        let boards: Vec<&Position> = export
+            .positions
+            .iter()
+            .filter(|p| p.decision.kind != "mulligan")
+            .collect();
+        for position in &export.positions {
+            assert_eq!(position.schema, POSITION_SCHEMA);
+            for side in [&position.players.a, &position.players.b] {
+                // The stack is empty at a clean point, so every card a player
+                // owns is in one of these places (these lists make no tokens
+                // and take control of nothing).
+                let cards = side.battlefield.len()
+                    + side.hand.len()
+                    + side.graveyard.len()
+                    + side.exile.len()
+                    + side.library.len();
+                assert_eq!(cards, 60, "ordinal {}", position.source.ordinal);
+                assert!(side.battlefield.iter().all(|p| !p.card.is_empty()));
+            }
+        }
+
+        // One turn's positions tell one story: what came before a point and
+        // what comes after it are the same plays, split at the point.
+        let mut turns: BTreeMap<(u8, u32), Vec<&Position>> = BTreeMap::new();
+        for position in &boards {
+            turns
+                .entry((position.game, position.turn))
+                .or_default()
+                .push(position);
+        }
+        let mut began = 0;
+        for positions in turns.values() {
+            let first = positions[0];
+            // The turn's first point is where the turn starts, and no other is.
+            assert!(first.turn_start && first.earlier.is_empty());
+            assert!(positions[1..].iter().all(|p| !p.turn_start));
+            let whole = |p: &Position| -> Vec<(usize, String)> {
+                p.earlier
+                    .iter()
+                    .chain(&p.window)
+                    .map(|play| {
+                        (
+                            play.ordinal,
+                            format!("{} {} {}", play.seat, play.verb, play.card),
+                        )
+                    })
+                    .collect()
+            };
+            for position in positions {
+                assert!(position.window_complete);
+                assert_eq!(
+                    whole(position),
+                    whole(first),
+                    "ordinal {}",
+                    position.source.ordinal
+                );
+                assert!(position
+                    .earlier
+                    .iter()
+                    .all(|play| play.ordinal < position.source.ordinal));
+                assert!(position
+                    .window
+                    .iter()
+                    .all(|play| play.ordinal >= position.source.ordinal));
+                let side = if position.active == "A" {
+                    &position.players.a
+                } else {
+                    &position.players.b
+                };
+                let lands = position
+                    .earlier
+                    .iter()
+                    .filter(|play| play.verb == "play" && play.seat == position.active)
+                    .count();
+                assert_eq!(side.lands_played as usize, lands);
+                // The play the deciding player made at this very decision was
+                // on offer here, and its card was where the board says.
+                let Some(play) = position.window.iter().find(|play| {
+                    play.ordinal == position.source.ordinal && play.seat == position.decision.seat
+                }) else {
+                    continue;
+                };
+                let mine = if play.seat == "A" {
+                    &position.players.a
+                } else {
+                    &position.players.b
+                };
+                match play.verb {
+                    "play" => {
+                        assert!(position.legal.contains(&format!("land:{}", play.card)));
+                        assert!(mine.hand.contains(&play.card));
+                        began += 1;
+                    }
+                    "attack" => {
+                        // (A creature that came this turn may be the
+                        // attacker: Raging Goblin has haste.)
+                        let attacker = mine
+                            .battlefield
+                            .iter()
+                            .find(|p| p.card == play.card && !p.tapped);
+                        assert!(attacker.is_some(), "ordinal {}", position.source.ordinal);
+                        began += 1;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert!(began >= 4, "plays checked against their boards: {began}");
+
+        // Who sat where stays with the log.
+        let header = export.header.to_string();
+        assert!(
+            !header.contains("Dana") && !header.contains("Robin"),
+            "{header}"
+        );
+        assert_eq!(
+            export.header["seats"][1]["deck"]["main"][0]["name"],
+            "Mountain"
+        );
+        assert_eq!(export.header["schema"], POSITION_SCHEMA);
+
+        // A log that stops in the middle of a game (no end line) does not pass
+        // its last turn off as whole; the turns before it still are.
+        let stopped: String = text
+            .lines()
+            .filter(|line| !line.contains("\"t\":\"end\""))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let last_act: serde_json::Value = stopped
+            .lines()
+            .rfind(|line| line.contains("\"t\":\"act\""))
+            .map(|line| serde_json::from_str(line).unwrap())
+            .unwrap();
+        let last_turn = (last_act["g"].as_u64(), last_act["turn"].as_u64());
+        let stopped = export_positions(&stopped, &db, None).unwrap();
+        assert_eq!(stopped.positions.len(), export.positions.len());
+        for position in stopped
+            .positions
+            .iter()
+            .filter(|p| p.decision.kind != "mulligan")
+        {
+            let in_last = (
+                Some(u64::from(position.game)),
+                Some(u64::from(position.turn)),
+            ) == last_turn;
+            assert_eq!(
+                position.window_complete, !in_last,
+                "ordinal {}",
+                position.source.ordinal
+            );
+        }
+
+        // The seam with the simulator: the first turns, as the tool writes them.
+        let lines: Vec<serde_json::Value> = std::iter::once(export.header.clone())
+            .chain(export.positions.iter().filter(|p| p.turn <= 8).map(|p| {
+                let mut value = serde_json::to_value(p).unwrap();
+                value["t"] = "position".into();
+                value
+            }))
+            .collect();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../fixtures/seam/positions/recorded-game.jsonl");
+        if std::env::var_os("UPDATE_SEAM").is_some() {
+            let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, body).unwrap();
+        }
+        // Games differ run to run, so the fixture is held to its shape: every
+        // key of its position lines, at every depth, is one a position with
+        // every field filled in carries. A field renamed or removed here
+        // leaves the fixture with a key this no longer writes.
+        fn keys(value: &serde_json::Value, at: &str, out: &mut std::collections::BTreeSet<String>) {
+            match value {
+                serde_json::Value::Object(map) => {
+                    for (key, inner) in map {
+                        // Counter kinds are data, not shape.
+                        let name = if at.ends_with("counters") {
+                            "*"
+                        } else {
+                            key.as_str()
+                        };
+                        let path = format!("{at}.{name}");
+                        out.insert(path.clone());
+                        keys(inner, &path, out);
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for item in items {
+                        keys(item, at, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let play = crate::position::Play {
+            seat: "A",
+            verb: "cast",
+            card: "Shock".into(),
+            targets: vec!["player B".into()],
+            step: "precombat_main",
+            on_stack: vec!["Giant Growth".into()],
+            ordinal: 1,
+            ability: Some(0),
+            x: Some(1),
+            variant: Some("Warp".into()),
+        };
+        let permanent = crate::position::Permanent {
+            card: "Grizzly Bears".into(),
+            tapped: true,
+            counters: BTreeMap::from([("+1/+1".to_string(), 1)]),
+            attached_to: Some(crate::position::AttachedTo {
+                seat: "A",
+                index: Some(0),
+                card: "Grizzly Bears".into(),
+            }),
+            sick: true,
+            damage: 1,
+            token: true,
+            face_down: true,
+            transformed: true,
+            owner: Some("B"),
+            chosen: vec![crate::position::Chosen {
+                kind: "color",
+                value: "red".into(),
+            }],
+            types: vec!["creature".into()],
+            power: Some(2),
+            toughness: Some(2),
+            loyalty: Some(1),
+        };
+        let side = crate::position::Side {
+            life: 20,
+            poison: 1,
+            energy: 1,
+            lands_played: 1,
+            mulligans: 1,
+            battlefield: vec![permanent],
+            hand: vec!["Shock".into()],
+            graveyard: vec!["Shock".into()],
+            exile: vec!["Shock".into()],
+            library: vec!["Shock".into()],
+            knows_of_other_hand: vec!["Shock".into()],
+        };
+        let mut every_field = serde_json::to_value(Position {
+            schema: POSITION_SCHEMA,
+            projection: "full",
+            source: crate::position::Source {
+                kind: "phase-log",
+                record_id: Some("REC-R".into()),
+                ordinal: 1,
+                line: 3,
+                build: serde_json::Value::Null,
+            },
+            game: 1,
+            turn: 1,
+            active: "A",
+            step: "precombat_main",
+            decision: crate::position::DecisionPoint {
+                seat: "A",
+                kind: "priority",
+            },
+            turn_start: true,
+            players: crate::position::Sides {
+                a: side.clone(),
+                b: side,
+            },
+            legal: vec!["pass".into()],
+            earlier: vec![play.clone()],
+            window: vec![play],
+            window_complete: true,
+            winner: Some("A"),
+        })
+        .unwrap();
+        every_field["t"] = "position".into();
+        let mut known = std::collections::BTreeSet::new();
+        keys(&every_field, "", &mut known);
+        let fixture: Vec<serde_json::Value> = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{}: {e} (UPDATE_SEAM=1 writes it)", path.display()))
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(fixture[0]["schema"], POSITION_SCHEMA);
+        for (written, line) in [("this game", &lines), ("the fixture", &fixture)] {
+            let mut has = std::collections::BTreeSet::new();
+            for position in line.iter().filter(|l| l["t"] == "position") {
+                keys(position, "", &mut has);
+            }
+            let unknown: Vec<&String> = has.iter().filter(|k| !known.contains(*k)).collect();
+            assert!(
+                unknown.is_empty(),
+                "{written} has keys a position does not: {unknown:?}"
+            );
+        }
+    }
+
     /// A real card put straight onto the battlefield, as if it entered last
     /// turn (the way `GameScenarioDbExt::add_real_card` places one).
     fn put_onto_battlefield(
@@ -14766,6 +15218,175 @@ mod tests {
         assert!(matched > 8, "plays matched: {matched}");
     }
 
+    /// Both players are asked to keep at once (SD-03). When the log does not
+    /// know when they were asked (a restarted server picks the game up at the
+    /// question), neither keep is given a think time: the second player's is
+    /// not counted from the first player's answer. The next question, asked
+    /// in the log's sight, is timed again.
+    #[test]
+    fn a_keep_asked_before_the_log_looked_carries_no_think_time() {
+        use crate::decision_log::{DecisionCursor, DecisionLog};
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let data = crate::starter_decks::DeckData {
+            main_deck: std::iter::repeat_n("Forest".to_string(), 60).collect(),
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        let code = seat_room_in(&mut mgr, &db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.start_game(&db).unwrap();
+        let tokens = session.player_tokens.clone();
+        // Whatever is asked first (who plays first), up to the opening hands.
+        for _ in 0..4 {
+            if session.state.waiting_for.variant_name() == "MulliganDecision" {
+                break;
+            }
+            let actor = acting_players(&session.state)[0];
+            let (legal, _, _) = legal_actions_for_viewer(&session.state, actor);
+            session
+                .handle_action(&tokens[usize::from(actor.0)], legal[0].clone())
+                .unwrap();
+        }
+        let asked = acting_players(&session.state);
+        assert_eq!(asked.len(), 2, "{:?}", session.state.waiting_for);
+
+        // A restarted server: the log knows nothing of when they were asked.
+        session.decision_cursor = DecisionCursor::default();
+        for seat in &asked {
+            session
+                .handle_action(
+                    &tokens[usize::from(seat.0)],
+                    GameAction::MulliganDecision {
+                        choice: engine::types::actions::MulliganChoice::Keep,
+                    },
+                )
+                .unwrap();
+        }
+        // The first turn's first question is asked after the keeps.
+        let actor = acting_players(&session.state)[0];
+        session
+            .handle_action(&tokens[usize::from(actor.0)], GameAction::PassPriority)
+            .unwrap();
+
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-K",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        let acts: Vec<serde_json::Value> = std::fs::read_to_string(path)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .filter(|line| line["t"] == "act")
+            .collect();
+        let timed = |kind: &str| -> Vec<bool> {
+            acts.iter()
+                .filter(|act| act["action"]["type"] == kind)
+                .map(|act| act.get("ms").is_some())
+                .collect()
+        };
+        assert_eq!(timed("MulliganDecision"), [false, false], "{acts:#?}");
+        assert_eq!(timed("PassPriority"), [true], "{acts:#?}");
+    }
+
+    /// A server stopped while writing a line leaves it cut off (SD-10). The
+    /// log is still read: the cut-off action is lost, and Review and the
+    /// export pick up again at the snapshot the restarted server wrote.
+    #[test]
+    fn a_cut_off_line_costs_one_action_not_the_log() {
+        use crate::decision_log::{export_decisions, ExportOptions};
+        use crate::review::index_log;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let full = recorded_game_for_review(&db, 30);
+        let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
+        let snap_at = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+            .nth(1)
+            .map(|(i, _)| i)
+            .expect("a mid-game snapshot");
+        // Any prefix of a log is a log: a stretch of play after the snapshot.
+        lines.truncate(snap_at + 41);
+        let acts = lines.iter().filter(|l| l.contains("\"t\":\"act\"")).count();
+        // The server stopped while writing an action a few before the next
+        // snapshot (in a real log the snapshot follows at once; the actions
+        // in between here have no position to replay from).
+        let cut = snap_at - 4;
+        assert!(lines[cut].contains("\"t\":\"act\""), "{}", lines[cut]);
+        let stranded = lines[cut + 1..snap_at]
+            .iter()
+            .filter(|l| l.contains("\"t\":\"act\""))
+            .count();
+        assert!(stranded > 0);
+        let mut half = lines[cut].len() / 2;
+        while !lines[cut].is_char_boundary(half) {
+            half -= 1;
+        }
+        lines[cut].truncate(half);
+        let text = lines.join("\n");
+
+        let index = index_log(&text, &db).expect("the log still reads");
+        assert_eq!(index.decisions.len(), acts - 1);
+        let unverified: Vec<usize> = index
+            .decisions
+            .iter()
+            .filter(|d| !d.verified)
+            .map(|d| d.line)
+            .collect();
+        assert_eq!(
+            unverified,
+            (cut + 2..=snap_at)
+                .filter(|line| lines[line - 1].contains("\"t\":\"act\""))
+                .collect::<Vec<_>>(),
+            "only the actions between the cut and the snapshot are lost"
+        );
+
+        let mut out = Vec::new();
+        let summary = export_decisions(
+            std::io::BufReader::new(text.as_bytes()),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut out,
+        )
+        .expect("the log still exports");
+        assert_eq!(summary.unreadable, 1, "{summary:?}");
+        assert_eq!(summary.desynced, stranded, "{summary:?}");
+        assert_eq!(summary.decisions, acts - 1 - stranded);
+
+        // Cut off in the middle of a character, as bytes on disk are.
+        let mut bytes = lines[..cut].join("\n").into_bytes();
+        bytes.extend_from_slice(b"\n{\"t\":\"act\",\"name\":\"L\xc3\n");
+        bytes.extend_from_slice(lines[snap_at..].join("\n").as_bytes());
+        let summary = export_decisions(
+            std::io::BufReader::new(&bytes[..]),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut Vec::new(),
+        )
+        .expect("a line that is not text is skipped too");
+        assert_eq!(summary.unreadable, 1, "{summary:?}");
+        assert_eq!(summary.decisions, acts - 1 - stranded);
+
+        // Nothing readable at all is not a decision log.
+        assert!(index_log("not a log\n{\"t\":", &db).is_err());
+    }
+
     /// Blind review end to end: every recorded decision is indexed by its
     /// place in the file, a position shows only its seat's information, and a
     /// replay failure makes positions unavailable only until the next snapshot.
@@ -15067,8 +15688,7 @@ mod tests {
     }
 
     /// A recorded best-of-three under fixed stops (team games): seat 0 starts
-    /// casting Grizzly Bears, taps a Forest, has the tap taken back, taps the
-    /// other Forest and backs out, then casts it for
+    /// casting Grizzly Bears, taps a Forest and backs out, then casts it for
     /// real; both seats pass so it resolves, and seat 1 concedes the match.
     fn recorded_hidden_casts(db: &Arc<CardDatabase>) -> (String, usize) {
         use crate::decision_log::DecisionLog;
@@ -15126,21 +15746,12 @@ mod tests {
         act(&mut session, 0, cast.clone());
         let first_tap = tap(&session, forests[0]);
         act(&mut session, 0, first_tap);
-        // The tap is taken back: the position is still in the middle of the cast.
+        // No takeback while the cast is hidden from P2 (mtg-hillengine fork):
+        // backing out is the way to undo it.
         assert_eq!(
             session.request_takeback(P0, RewindTarget::LastAction),
-            Ok(TakebackOutcome::Pending)
+            Err("Finish or cancel the play first".to_string())
         );
-        assert_eq!(
-            session.respond_takeback(P1, true),
-            Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
-        );
-        assert!(matches!(
-            session.state.waiting_for,
-            WaitingFor::ManaPayment { .. }
-        ));
-        let retap = tap(&session, forests[1]);
-        act(&mut session, 0, retap);
         act(&mut session, 0, GameAction::CancelCast);
         assert_eq!(session.state.objects[&bears].zone, Zone::Hand);
         act(&mut session, 0, cast);
@@ -15243,10 +15854,9 @@ mod tests {
                 .expect("the cast is made");
             assert!(on_stack(&boards[cast_step]));
             if seat == 1 && hands == ReplayHands::Seat {
-                // Cast, tap, tap again after the takeback, back out, cast
-                // again and tap: none of it is shown, nor the takeback's
-                // position in the middle of the cast.
-                assert_eq!(act_steps, acts - 6);
+                // Cast, tap, back out, cast again and tap: none of it is
+                // shown.
+                assert_eq!(act_steps, acts - 5);
                 for (step, board) in sent.steps.iter().zip(&boards).take(cast_step) {
                     assert!(!step.label.contains("Grizzly Bears"), "{}", step.label);
                     assert_eq!(tapped_forests(board), 0, "{}", step.label);
@@ -15276,6 +15886,154 @@ mod tests {
                     .any(|s| !s.quiet && s.label == "P1 tap land for mana"));
             }
         }
+    }
+
+    /// V0.9 review: P1 starts a manual cast, taps a Forest and concedes the
+    /// match before paying. P2's seat view never saw the cast under way, so
+    /// the concession's final board is the one from before it, conceded.
+    #[test]
+    fn a_match_conceded_mid_cast_shows_the_other_seat_no_part_of_the_cast() {
+        use crate::decision_log::DecisionLog;
+        use crate::replay_view::{patch, replay_frames, ReplayHands, ReplayView};
+        use engine::types::match_config::MatchType;
+        use serde_json::Value;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let mut main_deck = Vec::new();
+        for (name, count) in [("Forest", 30), ("Grizzly Bears", 30)] {
+            main_deck.extend(std::iter::repeat_n(name.to_string(), count));
+        }
+        let data = crate::starter_decks::DeckData {
+            main_deck,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        mgr.fixed_stops = true;
+        let code = seat_room_in(&mut mgr, &db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.state.match_config.match_type = MatchType::Bo3;
+        session.start_game(&db).unwrap();
+        let tokens = session.player_tokens.clone();
+
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let forest = scenario.add_real_card(P0, "Forest", Zone::Battlefield, &db);
+        scenario.add_real_card(P0, "Forest", Zone::Battlefield, &db);
+        let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Hand, &db);
+        let mut state = scenario.build().state().clone();
+        state.format_config.fixed_stops = true;
+        state.match_config.match_type = MatchType::Bo3;
+        session.state = state;
+
+        let card_id = session.state.objects[&bears].card_id;
+        session
+            .handle_action(
+                &tokens[0],
+                GameAction::CastSpell {
+                    object_id: bears,
+                    card_id,
+                    targets: Vec::new(),
+                    payment_mode: CastPaymentMode::Manual,
+                },
+            )
+            .expect("the cast starts");
+        let selection =
+            engine::game::mana_sources::activatable_mana_source_selections(&session.state, P0)
+                .into_iter()
+                .find(|selection| selection.source.object_id == forest)
+                .expect("the Forest offers its mana");
+        session
+            .handle_action(&tokens[0], GameAction::TapLandForMana { selection })
+            .expect("the Forest taps");
+        assert!(matches!(
+            session.state.waiting_for,
+            WaitingFor::ManaPayment { .. }
+        ));
+        session
+            .handle_match_concede(&tokens[0])
+            .expect("the match concession applies");
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-C",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        let text = std::fs::read_to_string(path).unwrap();
+
+        let last_board = |seat: u8| {
+            let view = ReplayView {
+                seat: PlayerId(seat),
+                hands: ReplayHands::Seat,
+            };
+            let sent = replay_frames(&text, &db, view).unwrap();
+            assert_eq!(sent.steps.last().unwrap().label, "P1 concedes the match");
+            let mut board = Value::Null;
+            for frame in &sent.frames {
+                if let Some(ops) = frame.as_array() {
+                    patch(&mut board, ops);
+                }
+            }
+            board
+        };
+        let tapped = |board: &Value| {
+            board["objects"]
+                .as_object()
+                .unwrap()
+                .values()
+                .any(|o| o["name"] == "Forest" && o["tapped"] == true)
+        };
+        let on_stack = |board: &Value| !board["stack"].as_array().unwrap().is_empty();
+
+        // The caster's own view ends on the board they left: the Forest tapped.
+        let theirs = last_board(0);
+        assert_eq!(theirs["match_phase"], "Completed");
+        assert!(tapped(&theirs) || on_stack(&theirs));
+        // The other seat's view: the match is over, and no part of the cast shows.
+        let mine = last_board(1);
+        assert_eq!(mine["match_phase"], "Completed");
+        assert!(!tapped(&mine), "the other seat sees the tapped Forest");
+        assert!(!on_stack(&mine), "the other seat sees the cast");
+
+        // Steps of the cast that replay can't reproduce are shown to the other
+        // seat, but without naming the actions: the cast that began the play
+        // and every step after it until replay is back on track.
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        let line_of = |needle: &str| {
+            1 + lines
+                .iter()
+                .position(|l| !l.contains("\"t\":\"snap\"") && l.contains(needle))
+                .expect("the action was recorded")
+        };
+        let (cast_line, tap_line) = (line_of("CastSpell"), line_of("TapLandForMana"));
+        assert!(lines[cast_line - 1].contains("\"fp\":\""));
+        lines[cast_line - 1] = lines[cast_line - 1].replacen("\"fp\":\"", "\"fp\":\"x", 1);
+        let tampered = lines.join("\n");
+        let labels = |seat: u8| {
+            let view = ReplayView {
+                seat: PlayerId(seat),
+                hands: ReplayHands::Seat,
+            };
+            let steps = replay_frames(&tampered, &db, view).unwrap().steps;
+            [cast_line, tap_line].map(|line| {
+                let step = steps
+                    .iter()
+                    .find(|s| s.line == Some(line))
+                    .expect("the unverified step is shown");
+                assert!(!step.verified);
+                step.label.clone()
+            })
+        };
+        assert_eq!(labels(1), ["P1 acts", "P1 acts"]);
+        assert!(
+            labels(0).iter().all(|l| l != "P1 acts"),
+            "the caster's own view names them"
+        );
     }
 
     /// Information symmetry: rewrite the log's mid-game snapshot so seat 0's

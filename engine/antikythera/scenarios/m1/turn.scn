@@ -151,3 +151,84 @@ scenario "an explicit library is drawn from the top" {
   assert hand B contains "Grizzly Bears"
   assert library B count 1
 }
+
+# Setup of a point inside a turn: what has already happened this turn.
+
+scenario "a sick creature cannot attack; one controlled since the turn began can" {
+  battlefield A: "Grizzly Bears" sick, "Hill Giant"
+  start turn 3 A precombat_main
+  illegal turn 3 A: attack "Grizzly Bears"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "a sick creature attacks on its controller's next turn" {
+  battlefield A: "Grizzly Bears" sick
+  start turn 3 A precombat_main
+  turn 5 A: attack "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life B 18
+}
+
+scenario "a sick creature can still block" {
+  battlefield A: "Grizzly Bears" sick
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "a land already played this turn leaves no land drop" {
+  battlefield A: "Forest"
+  hand A: "Forest"
+  lands_played A: 1
+  start turn 3 A precombat_main
+  illegal turn 3 A: play "Forest"
+  turn 5 A: play "Forest"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "damage already marked counts toward lethal damage" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant" damaged 1
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "damage already marked wears off at cleanup" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant" damaged 1
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 3 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "a land set up with a chosen basic land type makes that type's mana" {
+  battlefield A: "Multiversal Passage" chosen Island
+  hand A: "Opt"
+  library A: "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Opt"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Opt"
+}
+
+scenario "the same land set up with nothing chosen makes no mana" {
+  battlefield A: "Multiversal Passage"
+  hand A: "Opt"
+  library A: "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Opt"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Opt"
+}

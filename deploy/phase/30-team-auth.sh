@@ -85,6 +85,8 @@ location @cw_signin {
 }
 location /api/auth/ {
   auth_request off;
+  # Decision logs of games against the bot are posted here (gzipped, usually well under 1 MB).
+  client_max_body_size 64m;
   set \$cw_ws "$workspace";
   proxy_pass \$cw_ws;
   proxy_set_header Host \$http_host;

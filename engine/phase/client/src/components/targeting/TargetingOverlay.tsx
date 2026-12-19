@@ -4,6 +4,7 @@ import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
+import { useContentKey } from "../../hooks/useContentKey.ts";
 import { useCanActForWaitingState, usePlayerId } from "../../hooks/usePlayerId.ts";
 import { getSeatColor } from "../../hooks/useSeatColor.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
@@ -492,12 +493,16 @@ export function TargetingOverlay({
   const handleConfirmBoardChoice = useCallback(() => {
     if (!boardChoice) return;
     dispatch(buildBoardChoiceAction(boardChoice, selectedBoardChoiceIds));
-  }, [boardChoice, dispatch, selectedBoardChoiceIds]);
+    // The next prompt can read the same as this one (two copies of a
+    // trigger); it starts with nothing picked.
+    clearSelectedCards();
+  }, [boardChoice, clearSelectedCards, dispatch, selectedBoardChoiceIds]);
 
   const handleSkipBoardChoice = useCallback(() => {
     if (!boardChoice?.skipAction) return;
     dispatch(boardChoice.skipAction);
-  }, [boardChoice, dispatch]);
+    clearSelectedCards();
+  }, [boardChoice, clearSelectedCards, dispatch]);
 
   const handleCancelBoardChoice = useCallback(() => {
     if (!boardChoice?.cancelAction) return;
@@ -506,6 +511,9 @@ export function TargetingOverlay({
 
   const titleId = useId();
 
+  // By the prompt's content: the same prompt sent again (the opponent changed
+  // a stop) keeps the cards picked so far.
+  const promptContent = useContentKey(waitingFor);
   useEffect(() => {
     if (!isBoardChoice) {
       clearSelectedCards();
@@ -513,7 +521,7 @@ export function TargetingOverlay({
     }
     clearSelectedCards();
     return () => clearSelectedCards();
-  }, [clearSelectedCards, isBoardChoice, waitingFor]);
+  }, [clearSelectedCards, isBoardChoice, promptContent]);
 
   if (!showOverlay) return null;
 

@@ -2645,20 +2645,70 @@ fn notify_full_seat_disconnect(
         .full_runtime
         .as_ref()
         .map(|runtime| runtime.key.clone());
-    let remaining = grace.saturating_sub(disconnected_at.elapsed());
-    let grace_seconds = remaining
-        .as_secs()
-        .saturating_add(u64::from(remaining.subsec_nanos() != 0))
-        .min(u64::from(u32::MAX)) as u32;
     let message = ServerMessage::OpponentDisconnected {
         full_key,
-        grace_seconds,
+        grace_seconds: whole_grace_seconds(grace.saturating_sub(disconnected_at.elapsed())),
         player: Some(player_id),
     };
     for sender in others {
         let _ = sender.send(message.clone());
     }
     let _ = last.send(message);
+}
+
+/// The seconds a client is told a seat may still return in, rounded up.
+fn whole_grace_seconds(remaining: std::time::Duration) -> u32 {
+    remaining
+        .as_secs()
+        .saturating_add(u64::from(remaining.subsec_nanos() != 0))
+        .min(u64::from(u32::MAX)) as u32
+}
+
+/// What a seat that comes back to a started game is told about the seats that
+/// are away (mtg-hillengine fork). Presence is otherwise announced only as it
+/// changes, to the sockets connected at that moment, and the rejoin bootstrap
+/// carries none: a seat that was itself away when the other seat left would
+/// sit at a table that looks live, waiting for someone who is not there.
+/// Called with the game's session guard held, after the bootstrap is queued.
+async fn away_seat_notices(
+    state: &SharedState,
+    session: &GameSession,
+    returning: PlayerId,
+) -> Vec<ServerMessage> {
+    let away = session
+        .connected
+        .iter()
+        .enumerate()
+        .map(|(seat, connected)| (PlayerId(seat as u8), *connected))
+        .filter(|(seat, connected)| {
+            // A seat that is out of the game is not expected back.
+            !connected
+                && *seat != returning
+                && !session.ai_seats.contains(seat)
+                && !session.state.eliminated_players.contains(seat)
+        })
+        .map(|(seat, _)| seat)
+        .collect::<Vec<_>>();
+    if away.is_empty() {
+        return Vec::new();
+    }
+    let full_key = session
+        .full_runtime
+        .as_ref()
+        .map(|runtime| runtime.key.clone());
+    let now = Instant::now();
+    let registry = state.lock().await;
+    away.into_iter()
+        .map(|seat| ServerMessage::OpponentDisconnected {
+            full_key: full_key.clone(),
+            grace_seconds: whole_grace_seconds(registry.remaining_grace(
+                &session.game_code,
+                seat,
+                now,
+            )),
+            player: Some(seat),
+        })
+        .collect()
 }
 
 /// A pregame seat's return, called with the game's session guard held. Seat 0's
@@ -3385,6 +3435,10 @@ async fn serve() {
         None => (None, None),
     };
     let card_data_source = select_card_data_source(data_path, dev_fixture);
+    let card_data_export = match &card_data_source {
+        CardDataSource::Export(path) => Some(path.clone()),
+        CardDataSource::DevFixture(_) => None,
+    };
     let card_db = match card_data_source {
         // The payload goes unread: the authority builds the path from the data
         // directory and the file name, exactly as this arm's payload was built.
@@ -3407,6 +3461,14 @@ async fn serve() {
         }
     };
     info!(cards = card_db.card_count(), "card database loaded");
+    // Decision logs name the card data their games were played with, so a
+    // replay can check it has the same.
+    if let Some(path) = card_data_export {
+        match data_bootstrap::file_sha256(&path) {
+            Ok(sha256) => server_core::decision_log::set_card_data_sha256(sha256),
+            Err(error) => warn!(%error, "could not hash the card data for decision logs"),
+        }
+    }
     let db: SharedDb = Arc::new(card_db);
     let combo_table_path = data_path.join("combo-table.json");
     let combo_table = if combo_table_path.is_file() {
@@ -12107,7 +12169,12 @@ async fn handle_full_game_submission(
                     ));
                 }
             }
-            let HandledAction { result, takeback } = match submission {
+            // The pass hold above is the server's wait, not the player's: the
+            // decision log takes it off this answer's think time.
+            session
+                .decision_cursor
+                .answer_was_held(hold.as_millis() as u64);
+            let handled = match submission {
                 GameSubmission::Action(action) => session.handle_action_with_card_db_outcome(
                     &player_token,
                     action,
@@ -12119,7 +12186,10 @@ async fn handle_full_game_submission(
                         result,
                         takeback: None,
                     }),
-            }?;
+            };
+            // An answer refused before it was logged leaves nothing for the next one.
+            session.decision_cursor.answer_was_held(0);
+            let HandledAction { result, takeback } = handled?;
             if is_zero_count_debug_create {
                 return Ok(None);
             }
@@ -13929,6 +13999,13 @@ async fn handle_client_message(
                                         // Bootstrap and any in-flight vote must precede every
                                         // update routed through the newly installed sender.
                                         let _ = tx.send(game_started_msg);
+                                        // Who is away follows the bootstrap: the page clears
+                                        // what it believed about presence when it rejoins.
+                                        for notice in
+                                            away_seat_notices(state, &session, player).await
+                                        {
+                                            let _ = tx.send(notice);
+                                        }
                                         if let Some(prompt) = pending_takeback_msg {
                                             let _ = tx.send(prompt);
                                         }
@@ -15182,7 +15259,7 @@ async fn handle_client_message(
             drop(guard);
         }
 
-        ClientMessage::RespondTakeback { approve } => {
+        ClientMessage::RespondTakeback { approve, request } => {
             let (game_code, player_id) = match (&identity.game_code, identity.player_id) {
                 (Some(c), Some(p)) => (c.clone(), p),
                 _ => {
@@ -15214,7 +15291,7 @@ async fn handle_client_message(
             let (guard, (outcome, player_count, approved_snapshot)) = context
                 .game_executor
                 .with_session(guard, move |session| {
-                    let outcome = session.respond_takeback(player_id, approve);
+                    let outcome = session.respond_takeback_to(player_id, approve, request);
                     let snapshot = matches!(
                         outcome,
                         Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
@@ -29342,7 +29419,10 @@ mod mode_gate_tests {
                 request_id: DraftRequestId::try_from(24).unwrap(),
             },
             ClientMessage::RequestTakeback(None),
-            ClientMessage::RespondTakeback { approve: true },
+            ClientMessage::RespondTakeback {
+                approve: true,
+                request: None,
+            },
             ClientMessage::CancelTakeback,
         ];
         for msg in disabled {
@@ -29490,7 +29570,10 @@ mod mode_gate_tests {
                 request_id: DraftRequestId::try_from(32).unwrap(),
             },
             ClientMessage::RequestTakeback(None),
-            ClientMessage::RespondTakeback { approve: true },
+            ClientMessage::RespondTakeback {
+                approve: true,
+                request: None,
+            },
             ClientMessage::CancelTakeback,
         ];
         for m in msgs {

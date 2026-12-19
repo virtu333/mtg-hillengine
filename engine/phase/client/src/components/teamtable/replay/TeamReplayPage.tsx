@@ -20,6 +20,7 @@ import {
   turnsOf,
   withNames,
   type ReplayResponse,
+  type ReplayStep,
   type ReplayViewName,
   type StepPlace,
 } from "./replayData.ts";
@@ -45,6 +46,24 @@ async function fetchReplay(recordId: string, view: ReplayViewName, fetchImpl: ty
     return { status: res.status, error: error ?? `The replay did not load (${res.status}).` };
   }
   return { status: res.status, data: body as ReplayResponse };
+}
+
+/**
+ * The step a loaded view opens on: a new view on the step that was showing; a
+ * first load on the decision asked for (or at the start), on a step the
+ * controls stop on. A link opens on exactly the decision it names; a pass that
+ * changed nothing is folded away, so passes are shown then.
+ */
+function openingStep(
+  steps: readonly ReplayStep[],
+  kept: { place: StepPlace } | { ordinal: number } | null,
+): { index: number; showPasses: boolean } {
+  if (kept && "place" in kept) return { index: indexOfPlace(steps, kept.place), showPasses: false };
+  if (kept && "ordinal" in kept) {
+    const at = stepOfOrdinal(steps, kept.ordinal);
+    return { index: at, showPasses: !!steps[at]?.quiet };
+  }
+  return { index: stopsOf(steps, false)[0] ?? 0, showPasses: false };
 }
 
 /** Fill the shared game store, read only, the way Phase's own replay page does. */
@@ -112,7 +131,13 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
         if (!live) return;
         setLoading(false);
         if (got.data) {
+          // The view and the step it opens on change in one render: a render
+          // with the new view's steps and the old view's index would show (and
+          // let a click start from) a step that was never picked.
+          const open = openingStep(got.data.replay.steps, keep.current);
           setData(got.data);
+          setIndex(open.index);
+          if (open.showPasses) setShowPasses(true);
           setError(null);
         } else {
           setError(got.error ?? "The replay did not load.");
@@ -137,24 +162,6 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   const turns = useMemo(() => turnsOf(steps), [steps]);
   const names = useMemo<[string, string]>(() => data?.meta.players ?? ["Player 1", "Player 2"], [data]);
 
-  // A new view opens on the step that was showing; a first load opens on the
-  // decision asked for (or at the start), on a step the controls stop on.
-  useEffect(() => {
-    if (!data) return;
-    const all = data.replay.steps;
-    const kept = keep.current;
-    const s = stopsOf(all, false);
-    if (kept && "place" in kept) setIndex(indexOfPlace(all, kept.place));
-    else if (kept && "ordinal" in kept) {
-      // A link opens on exactly the decision it names; a pass that changed
-      // nothing is folded away, so passes are shown.
-      const at = stepOfOrdinal(all, kept.ordinal);
-      if (all[at]?.quiet) setShowPasses(true);
-      setIndex(at);
-    }
-    else setIndex(s[0] ?? 0);
-  }, [data]);
-
   useEffect(() => {
     if (!data) return;
     enterSpectate(names);
@@ -168,9 +175,6 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
   }, [data, board]);
 
   const step = steps[index];
-  useEffect(() => {
-    if (data && data.replay.steps[index]) keep.current = { place: placeOf(data.replay.steps, index) };
-  }, [data, index]);
 
   const go = useCallback((to: number) => {
     setIndex(Math.max(0, Math.min(to, steps.length - 1)));
@@ -219,6 +223,9 @@ export function TeamReplayPage({ fetchImpl = fetch }: { fetchImpl?: typeof fetch
 
   const pickView = (v: ReplayViewName) => {
     setPlaying(false);
+    // The place is read when the view is picked, from the steps and step on
+    // screen: read later, a new view's steps could meet the old view's step.
+    if (data && data.replay.steps[index]) keep.current = { place: placeOf(data.replay.steps, index) };
     setWant(v);
   };
   // The address follows the view on screen.

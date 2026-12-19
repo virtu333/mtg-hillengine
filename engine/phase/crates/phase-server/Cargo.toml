@@ -12,10 +12,15 @@ path = "src/main.rs"
 name = "phase-decisions"
 path = "src/bin/phase_decisions.rs"
 
+[[bin]]
+name = "phase-bot-games"
+path = "src/bin/phase_bot_games.rs"
+
 [dependencies]
 parking_lot = "0.12"
 server-core = { path = "../server-core" }
 lobby-broker = { path = "../lobby-broker" }
+decision-record = { path = "../decision-record" }
 engine = { path = "../engine", package = "phase-engine" }
 phase-ai = { path = "../phase-ai" }
 seat-reducer = { path = "../seat-reducer" }

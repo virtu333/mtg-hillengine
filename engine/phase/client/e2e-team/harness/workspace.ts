@@ -34,7 +34,10 @@ export class FakeWorkspace {
       // A stuck request: never answered (the page's own time limit ends it).
       if (this.hangOpeningHands.has(body.game)) return;
       const forKey = this.handRows.get(body.key) ?? new Map<number, Record<string, unknown>>();
-      const row = { mulligans: 0, seen: [], bottom: [], note: "", later: false, dismissed: false, filed: false, ...forKey.get(body.game), ...body };
+      // The real workspace refuses a note written from a note it no longer holds (noteBase); a
+      // single table here never makes one, so the stand-in only drops the field.
+      const { noteBase: _base, ...fields } = body as typeof body & { noteBase?: unknown };
+      const row = { mulligans: 0, seen: [], bottom: [], note: "", later: false, dismissed: false, filed: false, ...forKey.get(body.game), ...fields };
       forKey.set(body.game, row);
       this.handRows.set(body.key, forKey);
       return route.fulfill({ json: row }).catch(() => undefined);

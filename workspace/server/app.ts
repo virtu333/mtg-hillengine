@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { createGunzip, gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cardMatchers, findMentions } from '../shared/mentions.ts';
@@ -21,7 +22,7 @@ import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts'
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
-import { canWatchReplay, mountReplays, REPLAY_ACCESS } from './replays.ts';
+import { canWatchReplay, deletedPhaseMatchOf, mountReplays, REPLAY_ACCESS } from './replays.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
 import { mountHands } from './hands.ts';
 import { mountNotes, mountNotesKeys } from './notes.ts';
@@ -58,6 +59,42 @@ async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<a
 const MODES: SessionMode[] = ['exploration', 'counted', 'controlled', 'rehearsal', 'ladder', 'tournament'];
 const MAX_AUDIO = 25 * 1024 * 1024;
 const MAX_DECISION_LOG = 64 * 1024 * 1024;
+/** Largest bot-game log text the workspace will decompress to read its header and end line. */
+const MAX_BOT_LOG_TEXT = 256 * 1024 * 1024;
+/** How much of a bot-game log's start and end is kept while it streams through, to find its first and last lines. */
+const BOT_LOG_EDGE = 4 * 1024 * 1024;
+
+/**
+ * The first and last lines of a log, read without holding it all: gzip is decompressed as a stream
+ * (so a big log never blocks the server), keeping only its start and its tail.
+ */
+async function logEnds(sent: Buffer, gzipped: boolean): Promise<{ first: string; last: string }> {
+  const edges = (head: Buffer, tail: Buffer) => {
+    const first = head.toString('utf8').split('\n').find((l) => l.trim()) ?? '';
+    const last = tail.toString('utf8').split('\n').filter((l) => l.trim()).at(-1) ?? '';
+    return { first, last };
+  };
+  if (!gzipped) return edges(sent.subarray(0, BOT_LOG_EDGE), sent.subarray(-BOT_LOG_EDGE));
+  return new Promise((resolve, reject) => {
+    const gunzip = createGunzip();
+    let head = Buffer.alloc(0);
+    let tail = Buffer.alloc(0);
+    let total = 0;
+    gunzip.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_BOT_LOG_TEXT) {
+        gunzip.destroy(new Error('too large'));
+        return;
+      }
+      if (head.length < BOT_LOG_EDGE) head = Buffer.concat([head, chunk.subarray(0, BOT_LOG_EDGE - head.length)]);
+      tail = Buffer.concat([tail, chunk]);
+      if (tail.length > 2 * BOT_LOG_EDGE) tail = tail.subarray(-BOT_LOG_EDGE);
+    });
+    gunzip.on('error', reject);
+    gunzip.on('end', () => resolve(edges(head, tail.subarray(-BOT_LOG_EDGE))));
+    gunzip.end(sent);
+  });
+}
 
 export function deckHash(lists: DeckLists) {
   return createHash('sha256').update(canonicalDeck(lists)).digest('hex');
@@ -901,10 +938,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json(saved, 201);
   });
   app.patch('/api/matches/:id', async (c) => {
-    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
-    mustChangeMatch(c, m);
-    m.format ??= formatOfMatch(m);
+    mustChangeMatch(c, mustGet<Match>('matches', c.req.param('id'), 'Match'));
+    // The body first, then the match: two edits that overlap must not each write back their own copy.
     const b = await readJson(c);
+    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    m.format ??= formatOfMatch(m);
     // An older match whose decks disagree has no format. Notes, results and exclusions can still be
     // edited; changing a deck or the session settles it in our deck's format.
     const unsettled = !m.format;
@@ -1080,8 +1118,26 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * `engine` names the engine whose match record has the same recordId (older logs: phase-rs).
    * `file` is the log's file name in decisionsDir (older logs: `<recordId>.jsonl.gz`).
    */
-  type DecisionLog = { id: string; recordId: string; engine?: string; file?: string; bytes: number; receivedAt: string };
+  /**
+   * `player` and `bot` mark a game against the bot, recorded in the player's browser: who played
+   * it, and the bot's settings. Those logs have no match record.
+   */
+  type DecisionLog = { id: string; recordId: string; engine?: string; file?: string; bytes: number; receivedAt: string; player?: string; bot?: string };
   const PHASE_ENGINE = 'phase-rs';
+  /**
+   * Who is sending a match record or a decision log. Records are filed by the game server and by
+   * scripts, never from a signed-in browser: a player could otherwise file a made-up result for a
+   * game still being played, which releases the table hands and notes held for it. Phase's own
+   * records need the game server's key once it has one apart from the team password
+   * (PHASE_SERVER_TOKEN); until then the team password stands in for it.
+   */
+  const recordSource = (c: Context): 'game-server' | 'script' => {
+    if (!authRequired() || c.get('legacy') || c.get('gameServer')) return 'game-server';
+    const p = c.get('player');
+    if (p?.admin) return 'game-server';
+    if (p) throw new HttpError(403, 'Results are filed by the game server, not from a signed-in browser.');
+    return auth?.gameServerToken ? 'script' : 'game-server';
+  };
   const ENGINE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
   // Phase record ids are game code, generation and seed joined by dashes; anything else is refused
   // rather than rewritten, so two ids can never share a file.
@@ -1119,11 +1175,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
   }
   app.post('/api/ingest/decisions', async (c) => {
+    const from = recordSource(c);
     if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
     const recordId = c.req.query('recordId') ?? '';
     if (!RECORD_ID.test(recordId)) throw bad('recordId is required: letters, digits, - and _ only.');
-    const engine = c.req.query('engine') ?? 'phase-rs';
+    const engine = c.req.query('engine') ?? PHASE_ENGINE;
     if (!ENGINE_NAME.test(engine)) throw bad('engine must be letters, digits, ., - and _ only.');
+    if (engine === PHASE_ENGINE && from !== 'game-server') throw new HttpError(403, 'Phase decision logs come from the game server.');
     if (Number(c.req.header('content-length') ?? 0) > MAX_DECISION_LOG) throw new HttpError(413, 'That log is too large.');
     const buf = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
     // gzip magic number: the log must arrive compressed.
@@ -1135,6 +1193,53 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put<DecisionLog>('decisionLogs', log);
     return c.json({ recordId, engine, bytes: buf.length }, existing ? 200 : 201);
   });
+  // Games against the bot run in the player's browser, where Phase's engine records them in the
+  // same format and sends the log here when the match ends. A bot game is no team match: no match
+  // record is filed, and the log is kept with who played it and the bot's settings.
+  app.post('/api/auth/bot-games', async (c) => {
+    const p = c.get('player');
+    if (!p) return c.json({ error: 'Sign in required.' }, 401);
+    if (!decisionsDir) throw new HttpError(503, 'Decision logs are not set up on this server.');
+    if (Number(c.req.header('content-length') ?? 0) > MAX_DECISION_LOG) throw new HttpError(413, 'That log is too large.');
+    const sent = await readLimited(c.req.raw, MAX_DECISION_LOG, 'That log is too large.');
+    const gzipped = sent.length >= 2 && sent[0] === 0x1f && sent[1] === 0x8b;
+    let ends: { first: string; last: string };
+    try {
+      ends = await logEnds(sent, gzipped);
+    } catch {
+      throw bad('The log does not decompress, or is too large.');
+    }
+    const bot = botGameOf(ends);
+    // The log is filed for the player who played it, and only that player may send it.
+    if (bot.player !== p.name) throw new HttpError(403, 'That log is another player\'s game.');
+    const existing = findDecisionLog(PHASE_ENGINE, bot.recordId);
+    if (existing && existing.player !== p.name) throw new HttpError(409, 'Another log has that id.');
+    const buf = gzipped ? sent : gzipSync(sent);
+    const log: DecisionLog = { id: existing?.id ?? decisionLogId(PHASE_ENGINE, bot.recordId), recordId: bot.recordId, engine: PHASE_ENGINE, file: existing?.file ?? decisionFile(PHASE_ENGINE, bot.recordId), bytes: buf.length, receivedAt: now(), player: p.name, bot: bot.settings };
+    writeFileAtomic(decisionLogPath(log), buf);
+    store.put<DecisionLog>('decisionLogs', log);
+    return c.json({ recordId: log.recordId, bytes: buf.length }, existing ? 200 : 201);
+  });
+  /**
+   * What a bot-game log says about itself: its header must say it was recorded in the browser with
+   * one person and one bot, and it must end with the match's result (an `end` line with its id).
+   */
+  function botGameOf({ first, last }: { first: string; last: string }): { recordId: string; settings: string; player: unknown } {
+    const parse = (line: string) => { try { return line ? JSON.parse(line) : undefined; } catch { return undefined; } };
+    const start = parse(first);
+    const end = parse(last);
+    if (start?.t !== 'start' || start.host !== 'browser' || !Array.isArray(start.seats) || start.seats.length !== 2) throw bad('That is not a log of a game against the bot.');
+    const deciders = start.seats.map((s: { decider?: unknown }) => s?.decider);
+    const botSeat = start.seats.find((s: { decider?: unknown }) => s?.decider === 'bot');
+    const humanSeat = deciders.indexOf('human');
+    if (!deciders.includes('human') || !botSeat || typeof botSeat.settings !== 'string') throw bad('That is not a log of a game against the bot.');
+    if (end?.t !== 'end' || typeof end.recordId !== 'string' || !RECORD_ID.test(end.recordId)) throw bad('Send the log once the match is over.');
+    // Kept apart from team matches' ids: a browser names its games itself, so its ids could repeat one.
+    const recordId = `bot-${end.recordId}`;
+    if (!RECORD_ID.test(recordId)) throw bad('Send the log once the match is over.');
+    const player = Array.isArray(end.seats) ? end.seats[humanSeat]?.player : undefined;
+    return { recordId, settings: botSeat.settings.slice(0, 80), player };
+  }
   // Raw logs hold both hands and every result, so they stay with admins and scripts
   // (blind review serves positions through server/reviews.ts instead).
   const { isAdmin } = mountReviews(app, {
@@ -1157,10 +1262,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return `${auth.gameUrl.replace(/\/$/, '')}/replay/team/${encodeURIComponent(recordId)}`;
   };
   app.put('/api/matches/:id/replay-access', async (c) => {
-    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
-    if (!canSetReplayAccess(c, m)) throw new HttpError(403, 'Only the players in this match or an admin can change who may watch its replay.');
+    const mustSet = (m: Match) => {
+      if (!canSetReplayAccess(c, m)) throw new HttpError(403, 'Only the players in this match or an admin can change who may watch its replay.');
+    };
+    mustSet(mustGet<Match>('matches', c.req.param('id'), 'Match'));
+    // The body first, then the match: an edit that lands while the body is read must not be
+    // written over with the copy read before it.
     const b = await readJson(c);
     if (!REPLAY_ACCESS.includes(b.access)) throw bad('access is team or players.');
+    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustSet(m);
     const next: Match = { ...m, replayAccess: b.access };
     store.put('matches', next);
     return c.json({ access: next.replayAccess });
@@ -1219,6 +1330,9 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         log: `/api/decisions/${encodeURIComponent(log.recordId)}/log${engine === PHASE_ENGINE ? '' : `?engine=${encodeURIComponent(engine)}`}`,
         bytes: log.bytes,
         receivedAt: log.receivedAt,
+        // A game against the bot: who played it and the bot's settings (the log's header names the
+        // decider of each seat too).
+        ...(log.bot ? { bot: { player: log.player, settings: log.bot } } : {}),
         match: m ? {
           id: m.id, format: m.format, date: s?.date ?? m.createdAt.slice(0, 10), session: s?.title, mode: matchMode(m, sessions),
           seats: [{ player: m.aPlayer, ...deckOf(m.aVersionId) }, { player: m.bPlayer, ...deckOf(m.bVersionId) }],
@@ -1316,8 +1430,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * changed that matchup since; `branches` replaces the whole guide.
    */
   app.patch('/api/guides/:id', async (c) => {
-    const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
+    // The body first: nothing may wait between reading the guide and writing it back, or two
+    // saves that overlap each write their own copy and one matchup's change is lost.
     const b = await readJson(c);
+    const g = mustGet<Guide>('guides', c.req.param('id'), 'Guide');
     const by = c.get('player')?.name as string | undefined;
     if (g.frozen && b.frozen !== false) throw new HttpError(409, 'This guide is frozen. Make a copy to change it.');
     const changed = (current: GuideBranch | undefined) => {
@@ -1592,13 +1708,21 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   // ---------- notes from the game table ----------
   // The engine's match key: the record id without the seed ("ABCD-3-9f2c" -> "ABCD-3").
   const matchKey = (recordId: string) => recordId.slice(0, Math.max(0, recordId.lastIndexOf('-')));
+  /**
+   * The filed Phase match a game table's key belongs to. Only the game server files Phase matches,
+   * so a record made up under another engine's name never collects a table's notes or hands.
+   */
+  const tableMatch = (key: string) => store.all<Match>('matches')
+    .find((x) => x.source === 'engine' && x.engine?.name === PHASE_ENGINE && !!x.engine.recordId && matchKey(x.engine.recordId) === key);
   /** Copy the table notes for this match into its games: one line per player, and the loser's reason. */
   function applyGameNotes(m: Match) {
     const rid = m.engine?.recordId;
-    if (!rid) return;
+    if (!rid || m.engine?.name !== PHASE_ENGINE) return;
     const key = matchKey(rid);
     for (const n of store.all<GameNote>('gameNotes')) {
-      if (n.key !== key || (n.matchId && n.matchId !== m.id)) continue;
+      // A note still tied to a match that was deleted belongs to the match filed in its place.
+      const tied = n.matchId && n.matchId !== m.id && store.get<Match>('matches', n.matchId);
+      if (n.key !== key || tied) continue;
       const g = m.games.find((x) => x.number === n.game);
       // Only the two players' own notes are filed.
       const side = n.player.toLowerCase() === m.aPlayer?.toLowerCase() ? 'a' : n.player.toLowerCase() === m.bPlayer?.toLowerCase() ? 'b' : undefined;
@@ -1608,8 +1732,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const text = n.note.replace(/\s+/g, ' ').trim();
       if (text) lines.push(prefix + text);
       g.note = lines.join('\n') || undefined;
-      if (n.lossReason && g.winner !== side && g.winner !== 'draw') g.lossReason = n.lossReason;
-      if (!n.matchId) store.put('gameNotes', { ...n, matchId: m.id });
+      // The writer's reason goes on the game once per change of the note. After that the game's
+      // reason is the team's to correct, and saving another note doesn't put this one back.
+      const moved = n.matchId !== m.id;
+      const filed = moved ? undefined : n.reasonFiled ?? n.lossReason;
+      const files = !!n.lossReason && filed !== n.lossReason && g.winner !== side && g.winner !== 'draw';
+      if (files) g.lossReason = n.lossReason;
+      if (moved || files || n.reasonFiled === undefined) store.put('gameNotes', { ...n, matchId: m.id, reasonFiled: files ? n.lossReason : filed ?? '' });
     }
   }
   app.get('/api/auth/game-notes', (c) => {
@@ -1639,9 +1768,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         lossReason: hasReason ? b.lossReason || undefined : existing?.lossReason,
         matchId: existing?.matchId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
       };
+      // A reason the player changed is filed again; one left as it was is not (see applyGameNotes).
+      const sameReason = !!existing && n.lossReason === existing.lossReason;
+      if (sameReason && existing.reasonFiled !== undefined) n.reasonFiled = existing.reasonFiled;
+      else if (!sameReason && existing?.matchId) n.reasonFiled = '';
       store.put('gameNotes', n);
       // The match is already in when the note is written after the last game.
-      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === b.key);
+      const m = tableMatch(b.key);
       if (m) {
         // A reason the player took back comes off the game, unless someone has since set another.
         const g = m.games.find((x) => x.number === b.game);
@@ -1714,9 +1847,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
 
   // ---------- engine ingest ----------
   app.post('/api/ingest/match', async (c) => {
+    const from = recordSource(c);
     const rec = (await readJson(c)) as GameRecord;
     const problems = validateGameRecord(rec);
     if (problems.length) return c.json({ error: 'Invalid game record.', problems }, 400);
+    if (rec.engine.name === PHASE_ENGINE && from !== 'game-server') throw new HttpError(403, 'Phase match records come from the game server.');
     needCards();
     const result = store.transaction(() => ingest(rec));
     return c.json(result, result.created ? 201 : 200);
@@ -1763,7 +1898,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
    * The registered version a seat played, looked up among decks of the match's format only:
    * the same 75 can be registered in two formats, and each format keeps its own results.
    */
-  function versionForSeat(seat: GameRecord['seats'][number], engine: string, format: string, nameForNew?: string, filedAs?: string): DeckVersion {
+  function versionForSeat(seat: GameRecord['seats'][number], engine: string, format: string, nameForNew?: string, filedAs?: string, picked: string[] = []): DeckVersion {
     if (seat.deckVersionId) {
       const v = mustGet<DeckVersion>('versions', seat.deckVersionId, 'Version');
       const vf = formatOfVersion(v.id);
@@ -1777,6 +1912,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // even if another deck with this list was registered since.
     const kept = filedAs ? store.get<DeckVersion>('versions', filedAs) : undefined;
     if (kept && kept.hash === hash && formatOfVersion(kept.id) === format) return kept;
+    // The version the player picked to play, when it is this list.
+    for (const id of picked) {
+      const v = store.get<DeckVersion>('versions', id);
+      if (v && v.hash === hash && formatOfVersion(v.id) === format) return v;
+    }
     // The newest version with this list: after Make main, games go to the new main version, not the variant it came from.
     const inFormat = new Set(store.all<Deck>('decks').filter((d) => d.format === format).map((d) => d.id));
     const hit = store.all<DeckVersion>('versions').filter((v) => v.hash === hash && inFormat.has(v.deckId)).at(-1);
@@ -1834,6 +1974,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return { intent: { mode: g.mode, questionId: g.questionId }, matches };
   }
 
+  /**
+   * Who may watch a filed match's replay, kept when its record is sent again. A record sent
+   * again after its match was deleted takes the choice the deleted match had, so "players only"
+   * doesn't fall back to the team.
+   */
+  function replayAccessOf(existing: Match | undefined, engine: string, recordId: string): Pick<Match, 'replayAccess'> {
+    const was = existing ?? (engine === PHASE_ENGINE ? deletedPhaseMatchOf(store, recordId) : undefined);
+    return was?.replayAccess ? { replayAccess: was.replayAccess } : {};
+  }
+
   function ingest(rec: GameRecord) {
     const existing = store.all<Match>('matches').find((m) => m.engine?.name === rec.engine.name && m.engine?.recordId === rec.recordId);
     // The engine says which format the game was played in. Engines that predate the field only played Standard.
@@ -1846,15 +1996,28 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const s = store.get<Session>('sessions', existing.sessionId);
       return { created: false, matchId: existing.id, sessionId: existing.sessionId, counts: !!s && existing.complete && matchMode(existing, new Map([[s.id, s]])) !== 'exploration', stale: true };
     }
-    const a = versionForSeat(rec.seats[0], rec.engine.name, format, undefined, existing?.aVersionId);
-    const b = versionForSeat(rec.seats[1], rec.engine.name, format, undefined, existing?.bVersionId);
+    // A record sent again is the same match. Who played it stays as filed (or as the team corrected
+    // it): the names decide who may open and change its replay.
+    const players = [existing?.aPlayer || rec.seats[0].player, existing?.bPlayer || rec.seats[1].player];
+    // The lobby game this match was played in, if it is that game's first match and its host played.
+    const found = lobbyGameFor(rec);
+    const lobbyGame = found && (!found.filedRecordId || found.filedRecordId === rec.recordId) && rec.seats.some((s) => sameName(s.player, found.host)) ? found : undefined;
+    // The versions each seat picked on the Play sheet: when the same list is registered more than
+    // once (a teammate's copy, a variant started from it), the match belongs to the one picked.
+    const picked = (seat: number): string[] => {
+      if (!lobbyGame) return [];
+      const who = rec.seats[seat].player;
+      if (sameName(who, lobbyGame.host)) return lobbyGame.versionId ? [lobbyGame.versionId] : [];
+      const tried = (lobbyGame.claims ?? []).filter((x) => sameName(x.player, who) && !x.left).map((x) => x.versionId);
+      if (!tried.length && lobbyGame.joinerVersionId && sameName(who, lobbyGame.joiner)) tried.push(lobbyGame.joinerVersionId);
+      return tried.filter((id): id is string => !!id).reverse();
+    };
+    const a = versionForSeat(rec.seats[0], rec.engine.name, format, undefined, existing?.aVersionId, picked(0));
+    const b = versionForSeat(rec.seats[1], rec.engine.name, format, undefined, existing?.bVersionId, picked(1));
     let sessionId = rec.sessionId;
     if (sessionId && !store.get('sessions', sessionId)) throw bad('Unknown sessionId.');
     if (sessionId) checkSessionFormat(sessionId, format);
     let pickTag: string | undefined;
-    // The lobby game this match was played in, if it is that game's first match and its host played.
-    const found = lobbyGameFor(rec);
-    const lobbyGame = found && (!found.filedRecordId || found.filedRecordId === rec.recordId) && rec.seats.some((s) => sameName(s.player, found.host)) ? found : undefined;
     // The engine doesn't say when the match began; the lobby game does.
     const startedAt = rec.startedAt ?? lobbyGame?.startedAt ?? now();
     if (!sessionId && !existing) {
@@ -1868,17 +2031,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       else if (q) sessionId = questionSession(q, date, format).id;
     }
     if (!sessionId) sessionId = existing?.sessionId ?? engineSession(startedAt.slice(0, 10), format).id;
-    for (const s of rec.seats) {
-      if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === s.player.toLowerCase())) store.put('players', { id: store.newId(), name: s.player, createdAt: now() });
+    for (const name of players) {
+      if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === name.toLowerCase())) store.put('players', { id: store.newId(), name, createdAt: now() });
     }
     const games = rec.games.map((g, i) => ({ number: g.number ?? i + 1, aOnPlay: g.onPlay === 0, winner: g.winner === null ? 'draw' : g.winner === 0 ? 'a' : 'b', turns: g.turns, seed: g.seed } as Match['games'][number]));
     const downgrade: SessionMode | undefined = rec.usedManualMode || rec.downgradeTo === 'exploration' ? 'exploration' : undefined;
     const m: Match = {
-      id: existing?.id ?? store.newId(), sessionId, format, aVersionId: a.id, bVersionId: b.id, aPlayer: rec.seats[0].player, bPlayer: rec.seats[1].player,
+      id: existing?.id ?? store.newId(), sessionId, format, aVersionId: a.id, bVersionId: b.id, aPlayer: players[0], bPlayer: players[1],
       games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
       complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
       ...((rec.assist ?? existing?.assist) ? { assist: rec.assist ?? existing?.assist } : {}),
-      ...(existing?.replayAccess ? { replayAccess: existing.replayAccess } : {}),
+      ...(replayAccessOf(existing, rec.engine.name, rec.recordId)),
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? [...(rec.usedManualMode ? ['manual-mode'] : []), ...(pickTag ? [pickTag] : []), ...(rec.format ? [] : ['format-not-reported'])], createdAt: existing?.createdAt ?? now(),
     };
@@ -1892,7 +2055,13 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       });
       m.lossReasons = existing.lossReasons;
     }
-    m.bDeckId = b.deckId;
+    // The opponent's side stays as the match has it: the team may have named another archetype
+    // (which leaves no version) or pointed it at another version since it was filed.
+    const keptDeck = existing?.bDeckId && store.get('decks', existing.bDeckId) && (!existing.bVersionId || store.get('versions', existing.bVersionId));
+    if (existing && keptDeck) {
+      m.bVersionId = existing.bVersionId;
+      m.bDeckId = existing.bDeckId;
+    } else m.bDeckId = b.deckId;
     applyGameNotes(m);
     if (lobbyGame) store.put('openGames', { ...lobbyGame, status: lobbyGame.status === 'open' ? 'started' : lobbyGame.status, filedAt: lobbyGame.filedAt ?? now(), filedRecordId: rec.recordId });
     store.put('matches', m);

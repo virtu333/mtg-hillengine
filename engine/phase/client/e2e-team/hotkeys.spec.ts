@@ -91,7 +91,11 @@ async function bensTurn(t: Table): Promise<number> {
   const [ritual] = await create(t, "Desperate Ritual", host.player, "Hand");
   await setPhase(t, "PreCombatMain", t.me);
   await host.until("Ben's priority", () => host.waitingSeat() === t.me);
-  await expect(t.guest.page.locator("[data-main-button]")).toBeEnabled();
+  // The settle wait counts from when the browser shows Ben's main phase. The
+  // main button is enabled before that too (waiting on Ana in her upkeep), so
+  // waiting for it alone can start the count early, and on a slow runner the
+  // press then lands inside the settle and is ignored.
+  await expect(mainButton(t.guest.page, "To combat")).toBeEnabled();
   await t.guest.page.waitForTimeout(SETTLE);
   return ritual;
 }

@@ -9,12 +9,14 @@ const STATUS_TEXT: Record<NoteStatus, string> = {
   "": "",
   saving: "Saving…",
   saved: "Saved to the workshop",
+  merged: "Changed somewhere else too. Both texts kept and saved.",
+  toolong: "Changed somewhere else too. Both texts together are over 2,000 characters: shorten the note to save it.",
   failed: "Couldn't save. Trying again.",
   refused: "Couldn't save this note.",
   signin: "Sign in to the workshop to save.",
 };
 const statusText = (s: NoteStatus) => STATUS_TEXT[s];
-const bad = (s: NoteStatus) => s === "failed" || s === "refused" || s === "signin";
+const bad = (s: NoteStatus) => s === "failed" || s === "refused" || s === "signin" || s === "toolong";
 const READ_TEXT: Record<ReadState, string> = {
   loading: "Loading…",
   failed: "Couldn't load your saved note. Trying again.",
@@ -72,8 +74,6 @@ function NoteBox({ matchKey, game, autoFocus = false, onTyping }: {
           maxLength={2000}
           value={note}
           autoFocus={autoFocus}
-          // Until the saved note is read, typing could replace it unseen.
-          readOnly={!readOk}
           placeholder={readOk ? "Why you'd keep or mulligan this" : READ_TEXT[readState]}
           onChange={(e) => write(e.target.value)}
           onFocus={() => onTyping?.(true)}
@@ -93,7 +93,7 @@ function NoteBox({ matchKey, game, autoFocus = false, onTyping }: {
  * later (the hand is marked on the deck's Hands tab), or dismiss the prompt for this game.
  */
 export function MulliganNotes({ matchKey, game }: { matchKey: string; game: number }) {
-  const { row, note, write, status, mark, readOk } = useMulliganNote(matchKey, game);
+  const { row, note, write, status, mark } = useMulliganNote(matchKey, game);
   const [writing, setWriting] = useState(false);
   if (game > MAX_FILED_GAME || !row || row.dismissed || (!row.seen.length && !row.note)) return null;
 
@@ -149,8 +149,6 @@ export function MulliganNotes({ matchKey, game }: { matchKey: string; game: numb
             value={note}
             autoFocus={writing}
             id={`tt-mull-note-${game}`}
-            // A save's answer can show the row before the read lands: until then, no typing.
-            readOnly={!readOk}
             placeholder="Why you kept or mulliganed, what you'd do next time"
             onChange={(e) => write(e.target.value)}
           />
