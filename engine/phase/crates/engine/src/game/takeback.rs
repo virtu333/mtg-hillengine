@@ -580,7 +580,7 @@ impl TakebackLedger {
                     point.state.clone(),
                     point.at,
                     index,
-                    point.seen_since.contains(&player),
+                    point.seen_since.clone(),
                 )
             }
             RewindTarget::TurnStart { turn_number } => {
@@ -606,7 +606,7 @@ impl TakebackLedger {
                     point.state.clone(),
                     point.at,
                     history_truncate_len,
-                    point.seen_since.contains(&player),
+                    point.seen_since.clone(),
                 )
             }
         };
@@ -619,15 +619,25 @@ impl TakebackLedger {
             history_truncate_len,
             id: self.requests + 1,
         };
-        // mtg-hillengine fork: a player can't ask the table to go back past hidden
-        // cards they have privately seen since (see `HiddenCardWatch`). With nobody to
-        // ask, as against an AI, there is no one to be unfair to, and the solo
-        // undo keeps working.
-        if seen_since && !self.voters(&pending, state, ai_seats).is_empty() {
-            return Err(
-                "You've seen hidden cards since then (a search, draw or look), so it can't be taken back"
-                    .to_string(),
-            );
+        // mtg-hillengine fork: nobody can be asked to go back past hidden cards one
+        // of them has privately seen since (see `HiddenCardWatch`): not the asker,
+        // who would keep what they saw, and not a voter, who would keep it too
+        // and could approve for that reason. With nobody to ask, as against an
+        // AI, there is no one to be unfair to, and the solo undo keeps working.
+        let voters = self.voters(&pending, state, ai_seats);
+        if !voters.is_empty() {
+            if seen_since.contains(&player) {
+                return Err(
+                    "You've seen hidden cards since then (a search, draw or look), so it can't be taken back"
+                        .to_string(),
+                );
+            }
+            if !voters.is_disjoint(&seen_since) {
+                return Err(
+                    "Another player has seen hidden cards since then (a search, draw or look), so it can't be taken back"
+                        .to_string(),
+                );
+            }
         }
         self.requests = pending.id;
         self.pending = Some(pending);
@@ -1255,6 +1265,7 @@ mod tests {
         scenario.at_phase(Phase::PreCombatMain);
         scenario.add_basic_land(P0, ManaColor::Black);
         scenario.with_library_top(P0, &["Alpha", "Beta"]);
+        scenario.with_library_top(P1, &["Delta", "Epsilon"]);
         let secret = scenario.add_card_to_hand(P1, "Secret");
         let spell = scenario
             .add_spell_to_hand_from_oracle(P0, "Probe", false, oracle)
@@ -1281,6 +1292,30 @@ mod tests {
         assert_eq!(table.state.players[0].hand.len(), 1);
         let refusal = table.request(P0).expect_err("past the draw is refused");
         assert!(refusal.contains("seen hidden cards"), "{refusal}");
+    }
+
+    /// TB-08: a voter who has privately seen a card since can't be asked
+    /// either. P0's sorcery makes P1 draw, so P0's pass before it can't be
+    /// taken back, and P1 is not asked; once P0 passes after the draw, that
+    /// pass can be.
+    #[test]
+    fn a_takeback_past_a_card_the_voter_has_seen_since_is_refused() {
+        let (mut table, _) = resolve_sorcery("Target player draws a card.");
+        assert_eq!(table.state.players[1].hand.len(), 2);
+        let refusal = table.request(P0).expect_err("past P1's draw is refused");
+        assert!(
+            refusal.starts_with("Another player has seen hidden cards"),
+            "{refusal}"
+        );
+        assert!(!table.ledger.is_pending());
+
+        table.pass(P0);
+        assert_eq!(table.request(P0), Ok(TakebackOutcome::Pending));
+        assert_eq!(table.respond(P1, true), Ok(APPROVED));
+        assert!(matches!(
+            table.state.waiting_for,
+            WaitingFor::Priority { player } if player == P0
+        ));
     }
 
     /// A hand revealed to the whole table is no one's private knowledge: P0
