@@ -7451,14 +7451,28 @@ mod tests {
 
     /// **R8.** Turn rewind is a mechanism, not a privilege: on a sidecar with
     /// two human seats it still requires unanimity, and a decline changes
-    /// nothing — including the ring.
+    /// nothing — including the ring. The target is the turn just reached:
+    /// a turn before it lies behind a player's private draw, and that is
+    /// refused to both humans (TB-08).
     #[test]
     fn turn_rewind_requires_unanimity_at_a_multi_human_table() {
         let (mut mgr, code, token0, token1) = single_user_game();
+        let turn_one_back = advance_one_turn(&mut mgr, &code, &token0, &token1);
         let turn_two = advance_one_turn(&mut mgr, &code, &token0, &token1);
-        advance_one_turn(&mut mgr, &code, &token0, &token1);
 
         let mut session = mgr.try_session(&code).unwrap();
+        for player in [PlayerId(0), PlayerId(1)] {
+            let refusal = session
+                .request_takeback(
+                    player,
+                    RewindTarget::TurnStart {
+                        turn_number: turn_one_back,
+                    },
+                )
+                .expect_err("a turn behind a private draw is refused");
+            assert!(refusal.contains("seen hidden cards"), "{refusal}");
+            assert!(!session.takeback.is_pending());
+        }
         let turn_before = session.state.turn_number;
         let objects_before = session.state.objects.len();
         let options_before = session.rewind_options();

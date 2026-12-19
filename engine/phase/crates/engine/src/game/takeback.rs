@@ -188,8 +188,8 @@ struct TurnPoint {
 /// their order, in a library that is rolled back unshuffled. So each retained
 /// point is marked for every seat that, after it, sees a card it could not see
 /// in the state before, while some other seat still can't see that card; and a
-/// takeback to a marked point is refused to that seat (see
-/// [`TakebackLedger::request`]). A card the whole table sees (cast, put onto the
+/// takeback to a marked point is refused when that seat would ask for it or be
+/// asked to approve it (see [`TakebackLedger::request`]). A card the whole table sees (cast, put onto the
 /// battlefield face up, revealed to everyone) is not counted: the approvers saw
 /// it too and can weigh it when they vote.
 ///
