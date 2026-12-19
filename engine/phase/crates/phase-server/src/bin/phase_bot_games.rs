@@ -9,8 +9,8 @@
 //! a `sideboard` line starts the sideboard, which a single game does not use.
 //! LABEL is a bot setting as the game client writes it (default
 //! `Medium+read=standard`, the team table's strongest bot: it does not see
-//! hidden cards). Deck A sits in seat 0 in even games and in seat 1 in odd
-//! ones.
+//! hidden cards). Deck A sits in seat 0 when the game's seed is even and in
+//! seat 1 when it is odd, so a seed names one game whatever run it is part of.
 //!
 //! Each game is written to `DIR/A--B-sSEED.jsonl` in the format of
 //! `server_core::decision_log`, with both seats marked as bots, so
@@ -61,14 +61,26 @@ fn read_deck(path: &Path) -> Result<DeckData, String> {
         std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let mut deck = DeckData::default();
     let mut sideboard = false;
+    let mut gap = false;
     for (number, line) in text.lines().enumerate() {
+        let blank = line.trim().is_empty();
         let line = line.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
+            gap |= blank && !deck.main_deck.is_empty();
             continue;
         }
         if line.eq_ignore_ascii_case("sideboard") {
             sideboard = true;
             continue;
+        }
+        // A list that parts its sideboard with a blank line alone would be
+        // read as one deck of 75.
+        if gap && !sideboard {
+            return Err(format!(
+                "{}: line {} follows a blank line: write `sideboard` where the sideboard starts",
+                path.display(),
+                number + 1
+            ));
         }
         let entry = line
             .split_once(' ')
@@ -240,6 +252,18 @@ fn main() -> ExitCode {
     let (Some(cards), [Some(deck_a), Some(deck_b)], Some(out)) = (cards, decks, out) else {
         return usage();
     };
+    // An unknown difficulty would play as Medium under the name typed.
+    let difficulty = bot.split('+').next().unwrap_or(&bot).trim();
+    if !phase_ai::config::ACCEPTED_DIFFICULTY_LABELS
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(difficulty))
+    {
+        eprintln!(
+            "--bot {bot}: the difficulty is one of {}",
+            phase_ai::config::ACCEPTED_DIFFICULTY_LABELS.join(", ")
+        );
+        return ExitCode::from(2);
+    }
     let db = match CardDatabase::from_export(&cards) {
         Ok(db) => Arc::new(db),
         Err(error) => {
@@ -267,8 +291,9 @@ fn main() -> ExitCode {
     let stdout = std::io::stdout();
     for index in 0..games {
         let game_seed = seed + index;
-        // Deck A's seat: 0 in even games, 1 in odd ones.
-        let a_seat = (index % 2) as usize;
+        // Deck A's seat follows the game's seed, so a seed alone names a
+        // game: seat 0 on an even seed, seat 1 on an odd one.
+        let a_seat = (game_seed % 2) as usize;
         let b_seat = 1 - a_seat;
         let mut seats = [&payloads[0], &payloads[1]];
         let mut names = [labels[0].as_str(), labels[1].as_str()];
@@ -403,6 +428,10 @@ mod tests {
         );
         assert_eq!(deck.sideboard, ["Shock", "Shock", "Shock"]);
         std::fs::write(&path, "Grizzly Bears\n").unwrap();
+        assert!(read_deck(&path).is_err());
+        // A sideboard parted by a blank line alone is not taken for more
+        // of the deck.
+        std::fs::write(&path, "2 Grizzly Bears\n\n3 Shock\n").unwrap();
         assert!(read_deck(&path).is_err());
     }
 }

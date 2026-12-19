@@ -11170,11 +11170,8 @@ impl Compiler<'_> {
                 // "you attack with one or more Faeries": your Faeries (the
                 // engine reads whose from the filter).
                 filter: {
-                    let mut f = self.filter(filter);
-                    if f.who.is_none() {
-                        f.who = Some(Who::You);
-                    }
-                    f
+                    let f = self.filter(filter);
+                    if f.who.is_none() { f.who(Who::You) } else { f }
                 },
                 player: *player,
                 min: *min,
@@ -13972,7 +13969,7 @@ impl Compiler<'_> {
             // controller controls can't be sacrificed (CR 701.21a).
             Ability::YouCantSacrifice(f) => {
                 let mut filter = f.clone();
-                filter.who = Some(antikythera_core::card::Who::You);
+                filter.set_who(Some(antikythera_core::card::Who::You));
                 self.ability(&Ability::Static {
                     filter,
                     mods: vec![Mod::AddAbility(Box::new(Ability::CantBeSacrificed {
