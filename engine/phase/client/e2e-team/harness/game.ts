@@ -188,11 +188,15 @@ export async function setPhase(t: Table, phase: string, active: number): Promise
 /** Sandbox: put `count` copies of a card into a zone, without entry effects unless `etb`. */
 export async function create(t: Table, name: string, owner: number, zone: "Hand" | "Battlefield" | "Library" | "Graveyard", count = 1, etb = false): Promise<number[]> {
   const before = new Set(t.host.objectsNamed(name).map((o) => o.id));
+  // Where the host sees the card, wait for it: the revision the debug action
+  // waits on can move for another update just before this one lands.
+  const seen = owner === t.host.player || zone === "Battlefield" || zone === "Graveyard";
   for (let i = 0; i < count; i++) {
     await t.host.debug({
       type: "CreateCard",
       data: { card_name: name, owner, zone, count: 1, attach_to: null, run_etb: etb, nonlegendary: false, creation_kind: "Card" },
     });
+    if (seen) await t.host.until(`${name} created`, () => t.host.objectsNamed(name).filter((o) => !before.has(o.id)).length > i);
   }
   // Hidden zones of the browser seat are not in the host's view; the ids come back only where the host can see them.
   return t.host.objectsNamed(name).filter((o) => !before.has(o.id)).map((o) => o.id);
