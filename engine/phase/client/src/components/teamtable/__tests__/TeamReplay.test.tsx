@@ -251,21 +251,29 @@ describe("replay viewer", () => {
     open("", fetchImpl);
     await screen.findByText("Game 1 begins");
     fireEvent.click(screen.getByText("Shock deals 2 damage to Ana"));
+    // Every board put on the table while the view changes is the kept step's
+    // (turn 1, Ana at 18): never, for a render, the new view's board at the
+    // old view's index.
+    const shown: string[] = [];
+    const stop = useGameStore.subscribe((st) => {
+      const g = st.gameState;
+      if (g) shown.push(`turn ${g.turn_number}, Ana ${g.players[1]?.life}`);
+    });
     fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
     expect(current()).toContain("Shock deals 2 damage to Ana");
     expect(life(1)).toBe(18);
-    // Back to both hands, on Sam's cast: Ana's view has no such step, so it opens on the step before.
+    // Back to both hands.
     fireEvent.click(screen.getByRole("button", { name: "Both hands" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Both hands" }).getAttribute("aria-pressed")).toBe("true"));
-    // The first render that shows the new view is already on the kept step:
-    // a click right after it starts from there, not from a step moved later.
     expect(current()).toContain("Shock deals 2 damage to Ana");
+    stop();
+    expect(new Set(shown)).toEqual(new Set(["turn 1, Ana 18"]));
+    // On Sam's cast: Ana's view has no such step, so it opens on the step before.
     fireEvent.click(screen.getByText("Sam casts Shock targeting Ana"));
     fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
-    // The view is already loaded, so the button can show pressed a render before the place moves.
-    await waitFor(() => expect(current()).toContain("Game 1 begins"));
+    expect(current()).toContain("Game 1 begins");
   });
 
   it("stays on the view that is showing when another view fails to load", async () => {
