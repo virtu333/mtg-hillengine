@@ -258,6 +258,7 @@ import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { stopPassingForTakeback } from "../components/teamtable/takeback.ts";
+import { holdRestoredWindow, noteTakebackVote, resetTakebackVote } from "../game/takebackVote.ts";
 import { useBotGameLog } from "../components/teamtable/botGameLog.ts";
 import { assistFromQuery, useAssist } from "../config/assist.ts";
 import { decklistsFromQuery } from "../config/decklists.ts";
@@ -483,24 +484,33 @@ export function GamePage() {
   );
   // GH #1507: "request takeback" — the table-wide pending request, if any.
   const [pendingTakeback, setPendingTakeback] = useState<
-    { requester: number; requesterName: string; voters: number[] } | null
+    { requester: number; requesterName: string; voters: number[]; request?: number } | null
   >(null);
+  // mtg-hillengine fork: the table sends no automatic pass while a vote is
+  // open at the table, from the request to its result. Not tied to the
+  // dialog: a voter who has answered still waits for the others.
+  useEffect(() => () => resetTakebackVote(), []);
 
   const handleTakebackEvent = useCallback((event: TakebackEvent) => {
     switch (event.type) {
       case "takebackRequested":
         // mtg-hillengine fork: no held pass outlives a takeback question.
         stopPassingForTakeback();
+        noteTakebackVote(true);
         setPendingTakeback({
           requester: event.requester,
           requesterName: event.requesterName,
           voters: event.voters,
+          request: event.request,
         });
         break;
       case "takebackResolved": {
         setPendingTakeback(null);
+        noteTakebackVote(false);
         if (event.resolution === "approved") {
           stopPassingForTakeback();
+          // mtg-hillengine fork: the window given back waits for its player.
+          holdRestoredWindow(event.restored);
           useGameStore.setState((s) => ({ rewindCount: s.rewindCount + 1 }));
         }
         const toastKey = TAKEBACK_RESOLUTION_TOAST_KEYS[event.resolution];
@@ -645,6 +655,7 @@ export function GamePage() {
         break;
       case "bootstrapDelivered":
         setPendingTakeback(null);
+        noteTakebackVote(false);
         break;
       case "playerDisconnected":
         // Multiplayer (3+ players): a specific player disconnected
@@ -731,6 +742,7 @@ export function GamePage() {
         break;
       case "bootstrapDelivered":
         setPendingTakeback(null);
+        noteTakebackVote(false);
         break;
       case "roomCreated": {
         setHostGameCode(event.roomCode);
@@ -1037,7 +1049,7 @@ interface GamePageContentProps {
   timerRemaining: Record<number, number>;
   gameStartedAt: number | null;
   terminalReason: string | null;
-  pendingTakeback: { requester: number; requesterName: string; voters: number[] } | null;
+  pendingTakeback: { requester: number; requesterName: string; voters: number[]; request?: number } | null;
   onCloseTakebackDialog: () => void;
   // 3-4p P2P additions
   disconnectChoice: { playerId: number; gracePeriodMs: number } | null;
@@ -1461,17 +1473,20 @@ function GamePageContent({
     }
   }, [adapter]);
 
+  // The open request's number: the answer names it, so an answer to a
+  // request that has since closed can't answer a newer one.
+  const pendingRequest = pendingTakeback?.request;
   const handleRespondTakeback = useCallback(
     (approve: boolean) => {
       if (supportsTakeback(adapter)) {
         // Before the vote goes: the restored position arrives ahead of the
         // notice that the takeback was approved.
         if (approve) stopPassingForTakeback();
-        adapter.sendRespondTakeback(approve);
+        adapter.sendRespondTakeback(approve, pendingRequest);
       }
       onCloseTakebackDialog();
     },
-    [adapter, onCloseTakebackDialog],
+    [adapter, onCloseTakebackDialog, pendingRequest],
   );
 
   const handleCancelTakeback = useCallback(() => {
@@ -2950,6 +2965,7 @@ function GamePageContent({
               && (pendingTakeback.requester === playerId || pendingTakeback.voters.includes(playerId))}
             requesterName={pendingTakeback?.requesterName ?? ""}
             isOwnRequest={pendingTakeback?.requester === playerId}
+            request={pendingTakeback?.request}
             onApprove={() => handleRespondTakeback(true)}
             onDecline={() => handleRespondTakeback(false)}
             onCancel={handleCancelTakeback}

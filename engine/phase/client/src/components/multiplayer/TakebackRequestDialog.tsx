@@ -1,7 +1,8 @@
-import { useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { PROMPT_SETTLE_MS } from "../teamtable/promptClick.ts";
 import { FocusScope } from "../ui/FocusScope";
 
 interface TakebackRequestDialogProps {
@@ -12,6 +13,9 @@ interface TakebackRequestDialogProps {
    * "waiting for approval" message with a cancel option instead of the
    * approve/decline choice. */
   isOwnRequest: boolean;
+  /** The open request's number: a new request restarts the settle wait even
+   * when the dialog stays open across it. */
+  request?: number;
   onApprove: () => void;
   onDecline: () => void;
   onCancel: () => void;
@@ -25,12 +29,16 @@ interface TakebackRequestDialogProps {
  * Focus moves in and stays in the dialog while it is open. It starts on the
  * choice that leaves the game as it is (Cancel for the requester, Decline for
  * everyone else), which Escape and a backdrop click also pick, so a stray key
- * never rewinds a turn.
+ * never rewinds a turn. Like every new prompt on the table, the dialog
+ * ignores clicks and keys for PROMPT_SETTLE_MS after it opens, and the second
+ * click of a double-click: a click or key already on its way when the request
+ * arrives must not answer a request nobody has read.
  */
 export function TakebackRequestDialog({
   isOpen,
   requesterName,
   isOwnRequest,
+  request,
   onApprove,
   onDecline,
   onCancel,
@@ -40,7 +48,19 @@ export function TakebackRequestDialog({
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const keepGameRef = useRef<HTMLButtonElement>(null);
-  const keepGame = isOwnRequest ? onCancel : onDecline;
+  const openedAt = useRef(Number.POSITIVE_INFINITY);
+  useLayoutEffect(() => {
+    openedAt.current = isOpen ? performance.now() : Number.POSITIVE_INFINITY;
+  }, [isOpen, request]);
+  /** Runs `answer` only for a deliberate input on a dialog that has settled. */
+  const settled =
+    (answer: () => void) =>
+    (event?: { detail?: number }): void => {
+      if ((event?.detail ?? 0) > 1) return;
+      if (performance.now() - openedAt.current < PROMPT_SETTLE_MS) return;
+      answer();
+    };
+  const keepGame = settled(isOwnRequest ? onCancel : onDecline);
   const title = isOwnRequest
     ? t("takebackDialog.ownTitle")
     : t("takebackDialog.requestedTitle", { name: requesterName });
@@ -50,7 +70,7 @@ export function TakebackRequestDialog({
       containerRef={dialogRef}
       ownerRef={overlayRef}
       initialFocusRef={keepGameRef}
-      onEscape={keepGame}
+      onEscape={() => keepGame()}
     >
       {({ onKeyDown }) => (
         <AnimatePresence>
@@ -90,7 +110,7 @@ export function TakebackRequestDialog({
                     <div className="flex justify-center gap-3">
                       <button
                         ref={keepGameRef}
-                        onClick={onCancel}
+                        onClick={settled(onCancel)}
                         className="rounded-lg bg-gray-700 px-5 py-2 text-sm font-semibold text-gray-200 transition hover:bg-gray-600"
                       >
                         {t("takebackDialog.cancel")}
@@ -108,13 +128,13 @@ export function TakebackRequestDialog({
                     <div className="flex justify-center gap-3">
                       <button
                         ref={keepGameRef}
-                        onClick={onDecline}
+                        onClick={settled(onDecline)}
                         className="rounded-lg bg-gray-700 px-5 py-2 text-sm font-semibold text-gray-200 transition hover:bg-gray-600"
                       >
                         {t("takebackDialog.decline")}
                       </button>
                       <button
-                        onClick={onApprove}
+                        onClick={settled(onApprove)}
                         className="rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
                       >
                         {t("takebackDialog.approve")}

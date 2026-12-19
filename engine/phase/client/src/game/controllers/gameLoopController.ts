@@ -12,6 +12,7 @@ import { endPassRun, followPassRun, usePassRun } from "../passRun.ts";
 import { dispatchAction } from "../dispatch";
 import { createAIController, type AISeatBinding } from "./aiController";
 import { createStaleStateWatchdog } from "../staleStateWatchdog";
+import { takebackVoteOpen, restoredWindowHeld, useTakebackVote } from "../takebackVote.ts";
 import type { OpponentController } from "./types";
 
 const AUTO_PASS_BEAT_MS = 200;
@@ -69,6 +70,7 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
   let unsubscribe: (() => void) | null = null;
   let unsubscribeHold: (() => void) | null = null;
   let unsubscribeRun: (() => void) | null = null;
+  let unsubscribeVote: (() => void) | null = null;
   // The empty attack declaration a held pass answered: one answer per prompt.
   let answeredEmptyAttack: unknown = null;
   // The engine's current pass offer this controller has scheduled or tried.
@@ -107,6 +109,9 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     ) {
       return null;
     }
+    // mtg-hillengine fork: none while a takeback vote is open (the server
+    // refuses every action then).
+    if (takebackVoteOpen()) return null;
     const fullControl = holdsFullControl(usePreferencesStore.getState());
     const actor = getPlayerId();
     // mtg-hillengine fork: a held pass ("keep passing until they act") passes
@@ -114,6 +119,9 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     // mode, as long as this client may send the pass at all.
     const running = followPassRun(gameState, actor, false)
       && shouldAutoPass(gameState, waitingFor, false, true);
+    // mtg-hillengine fork: the window an approved takeback gave back waits
+    // for its player, unless the player starts a pass run there.
+    if (restoredWindowHeld(gameState) && !running) return null;
     if (!running && !shouldAutoPass(gameState, waitingFor, fullControl, store.autoPassRecommended)) {
       return null;
     }
@@ -258,6 +266,13 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     unsubscribeHold = useUiStore.subscribe((next, prev) => {
       if (isCardGestureHeld(next) !== isCardGestureHeld(prev)) onWaitingForChanged();
     });
+    // A takeback vote opening or closing, or a window held for its player,
+    // re-runs the check (a hold that ends is already part of the check).
+    unsubscribeVote = useTakebackVote.subscribe((next, prev) => {
+      if (next.open !== prev.open || (next.heldWindow !== prev.heldWindow && next.heldWindow !== null)) {
+        onWaitingForChanged();
+      }
+    });
     // Starting a held pass re-runs the check: the window on screen is passed.
     unsubscribeRun = usePassRun.subscribe((next, prev) => {
       if (next.run !== prev.run) onWaitingForChanged();
@@ -301,6 +316,11 @@ export function createGameLoopController(config: GameLoopConfig): GameLoopContro
     if (unsubscribeRun) {
       unsubscribeRun();
       unsubscribeRun = null;
+    }
+
+    if (unsubscribeVote) {
+      unsubscribeVote();
+      unsubscribeVote = null;
     }
 
     if (opponentController) {

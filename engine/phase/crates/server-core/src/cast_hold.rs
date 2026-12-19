@@ -366,6 +366,24 @@ impl CastHold {
         }
     }
 
+    /// What the latest human transition shows the others, without taking it.
+    pub fn peek_transition(&self) -> Option<&CastView> {
+        self.transition.as_deref()
+    }
+
+    /// Whether a play is held at all.
+    pub fn is_holding(&self) -> bool {
+        self.held.is_some()
+    }
+
+    /// Whether `player`'s own play is under way in `state` and hidden from
+    /// the others (mtg-hillengine fork).
+    pub fn holds_play_of(&self, state: &GameState, player: PlayerId) -> bool {
+        self.held
+            .as_ref()
+            .is_some_and(|held| held.caster == player && held.ended.is_none() && held.holds(state))
+    }
+
     /// What the latest human transition shows the others, once.
     pub fn take_transition(&mut self) -> Option<Arc<CastView>> {
         self.transition.take()

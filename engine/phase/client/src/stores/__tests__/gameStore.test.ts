@@ -458,10 +458,8 @@ describe("gameStore", () => {
     await act(() => useGameStore.getState().initGame("test-id", adapter));
     adapter.getState.mockResolvedValue(state2);
 
-    // PlayLand is NOT in UNDOABLE_ACTIONS
-    await act(() =>
-      useGameStore.getState().dispatch({ type: "PlayLand", data: { object_id: 10, card_id: 1 } }),
-    );
+    // A die roll reveals a random result: NOT in UNDOABLE_ACTIONS
+    await act(() => useGameStore.getState().dispatch({ type: "RollPlanarDie" }));
 
     expect(useGameStore.getState().stateHistory).toHaveLength(0);
     expect(exportPersistenceState).not.toHaveBeenCalled();

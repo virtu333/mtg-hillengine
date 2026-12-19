@@ -362,6 +362,7 @@ pub fn export_decisions(
                 let Some(current) = state.as_mut() else {
                     // No snapshot since the last unrecorded change: can't replay.
                     summary.desynced += 1;
+                    rows.push(dropped_row(&entry));
                     continue;
                 };
                 let actor = PlayerId(entry["actor"].as_u64().unwrap_or(0) as u8);
@@ -426,6 +427,7 @@ pub fn export_decisions(
                     // replaying until the next snapshot rather than emit wrong views.
                     summary.desynced += 1;
                     state = None;
+                    rows.push(dropped_row(&entry));
                     continue;
                 }
                 index += 1;
@@ -454,7 +456,7 @@ pub fn export_decisions(
         }
     }
     // Whatever is left belongs to a game with no recorded result.
-    for row in rows.drain(..) {
+    for row in rows.drain(..).filter(|row| !is_dropped(row)) {
         writeln!(out, "{row}").map_err(|e| e.to_string())?;
     }
     Ok(summary)
@@ -467,6 +469,17 @@ fn decider_of(header: &Value, seat: PlayerId) -> Value {
         .get("decider")
         .cloned()
         .unwrap_or_else(|| json!("human"))
+}
+
+/// A recorded action that could not be replayed. It is held among the rows
+/// (and never written out) so a takeback marker that counts the recorded
+/// actions it undid (`undone`) counts the same rows the server did.
+fn dropped_row(entry: &Value) -> Value {
+    json!({ "g": entry["g"], "turn": entry["turn"], "dropped": true })
+}
+
+fn is_dropped(row: &Value) -> bool {
+    row["dropped"] == true
 }
 
 /// Flag the rows a takeback undid. An undo in a game against the bot names how
@@ -501,8 +514,11 @@ pub(crate) fn mark_taken_back(rows: &mut [Value], marker: &Value) {
         rows.iter()
             .position(|r| r["g"] == current_game && r["turn"].as_u64() >= Some(turn))
     } else if let Some(requester) = marker["requester"].as_u64() {
+        // A row an earlier takeback already undid is not the requester's
+        // last action: a second takeback in a row reaches the one before it.
         rows.iter().rposition(|r| {
             r["actor"].as_u64() == Some(requester)
+                && r["takenBack"] != true
                 && !serde_json::from_value::<GameAction>(r["action"].clone())
                     .is_ok_and(|a| a.is_actor_scoped_preference())
         })
@@ -526,7 +542,7 @@ fn flush_rows(
         .drain(..)
         .partition(|r| r["g"].as_u64() == Some(game_number as u64));
     *rows = rest;
-    for mut row in done {
+    for mut row in done.into_iter().filter(|row| !is_dropped(row)) {
         row["winner"] = json!(winner.map(|w| w.0));
         if let Some(w) = winner {
             row["won"] = json!(row["actor"].as_u64() == Some(w.0 as u64));
@@ -570,6 +586,38 @@ mod tests {
         );
         let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
         assert_eq!(flagged, [false, false, false, true, true]);
+    }
+
+    /// Two takebacks in a row by the same seat: the second undoes the play
+    /// before the first one's, whether the marker counts the rows or names
+    /// only the requester (an older log, or a server restarted in between).
+    #[test]
+    fn a_second_takeback_in_a_row_flags_the_play_before_the_first() {
+        let rows = || {
+            vec![
+                row(0, 3, GameAction::PassPriority),
+                row(1, 3, GameAction::PassPriority),
+                row(1, 3, GameAction::PassPriority),
+            ]
+        };
+        for (first, second) in [
+            (
+                json!({ "t": "takeback", "requester": 1, "undone": 1 }),
+                json!({ "t": "takeback", "requester": 1, "undone": 1 }),
+            ),
+            (
+                json!({ "t": "takeback", "requester": 1 }),
+                json!({ "t": "takeback", "requester": 1 }),
+            ),
+        ] {
+            let mut rows = rows();
+            mark_taken_back(&mut rows, &first);
+            let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
+            assert_eq!(flagged, [false, false, true], "{first}");
+            mark_taken_back(&mut rows, &second);
+            let flagged: Vec<bool> = rows.iter().map(|r| r["takenBack"] == true).collect();
+            assert_eq!(flagged, [false, true, true], "{second}");
+        }
     }
 
     #[test]

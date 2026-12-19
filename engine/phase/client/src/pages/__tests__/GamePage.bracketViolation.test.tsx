@@ -24,6 +24,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { MotionGlobalConfig } from "framer-motion";
 
 import { GamePage } from "../GamePage";
+import { PROMPT_SETTLE_MS } from "../../components/teamtable/promptClick.ts";
 import { isTeamTableEnabled, setTeamTableChoice } from "../../config/teamTable";
 import type { FormatConfig, TakebackEvent, TakebackResolution } from "../../adapter/types";
 import type { WsAdapterEvent } from "../../adapter/ws-adapter";
@@ -1965,10 +1966,13 @@ describe("GamePage — takeback on P2P seats", () => {
 
     act(() => capturedOnP2PEvent?.({ type: "takebackRequested", requester: 1, requesterName: "guest-one", voters: [0] }));
     expect(screen.getByText("guest-one requests a takeback")).toBeInTheDocument();
+    // The dialog ignores input for a moment after it opens (a click already
+    // on its way must not answer it).
+    await act(() => new Promise((resolve) => setTimeout(resolve, PROMPT_SETTLE_MS + 20)));
     await userEvent.setup().click(screen.getByRole("button", { name: button }));
 
     expect(respond).toHaveBeenCalledOnce();
-    expect(respond).toHaveBeenCalledWith(approve);
+    expect(respond).toHaveBeenCalledWith(approve, undefined);
   });
 
   it("lets a P2P host cancel its own request", async () => {
@@ -1977,6 +1981,7 @@ describe("GamePage — takeback on P2P seats", () => {
     act(() => capturedOnP2PEvent?.({ type: "takebackRequested", requester: 0, requesterName: "host", voters: [1] }));
     expect(screen.getByText("Takeback requested")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    await act(() => new Promise((resolve) => setTimeout(resolve, PROMPT_SETTLE_MS + 20)));
     await userEvent.setup().click(screen.getByRole("button", { name: "Cancel request" }));
 
     expect(cancel).toHaveBeenCalledOnce();

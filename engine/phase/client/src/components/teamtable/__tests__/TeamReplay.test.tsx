@@ -271,6 +271,7 @@ describe("replay viewer", () => {
     expect(new Set(shown)).toEqual(new Set(["turn 1, Ana 18"]));
     // On Sam's cast: Ana's view has no such step, so it opens on the step before.
     fireEvent.click(screen.getByText("Sam casts Shock targeting Ana"));
+    await waitFor(() => expect(current()).toContain("Sam casts Shock targeting Ana"));
     fireEvent.click(screen.getByRole("button", { name: "Ana's view" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ana's view" }).getAttribute("aria-pressed")).toBe("true"));
     expect(current()).toContain("Game 1 begins");
