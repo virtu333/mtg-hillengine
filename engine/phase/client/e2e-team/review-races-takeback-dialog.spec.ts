@@ -43,7 +43,7 @@ async function watchForTheDialog(page: Page): Promise<void> {
   await page.evaluate(() => {
     const race = { shownAt: null as number | null, presses: [] as number[] };
     (window as unknown as { __takeback: typeof race }).__takeback = race;
-    const showing = () => [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent?.trim() === "Approve");
+    const showing = () => Array.from(document.querySelectorAll('[role="dialog"] button')).some((b) => b.textContent?.trim() === "Approve");
     if (showing()) throw new Error("the request dialog is already on screen");
     const observer = new MutationObserver(() => {
       if (race.shownAt === null && showing()) {
