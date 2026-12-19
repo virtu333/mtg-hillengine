@@ -12,8 +12,11 @@
 
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::game::scenario_db::GameScenarioDbExt;
-use engine::game::visibility::{filter_state_for_unseated_viewer, filter_state_for_viewer};
+use engine::game::visibility::{
+    filter_events_for_viewer, filter_state_for_unseated_viewer, filter_state_for_viewer,
+};
 use engine::types::actions::GameAction;
+use engine::types::events::GameEvent;
 use engine::types::game_state::{CastPaymentMode, GameState, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::phase::Phase;
@@ -135,5 +138,94 @@ fn a_spell_cast_after_a_cancel_does_not_count_the_cancel_for_viewers() {
         assert_eq!(seen.objects[&board.sheriff].zone, Zone::Stack, "{who}");
         assert_eq!(announcements_carried(&seen), 0, "{who}: spell numbers");
         assert_eq!(seen.next_spell_announcement, 0, "{who}: allocator");
+    }
+}
+
+/// Every spell-announcement number in a serialized state or event list: an
+/// object's or a departed spell's `spell_announcement`, and a `BecomesTarget`
+/// event's `targeter` when it names a spell.
+fn announcement_numbers(wire: &serde_json::Value, found: &mut Vec<u64>) {
+    match wire {
+        serde_json::Value::Object(map) => {
+            for (key, value) in map {
+                match key.as_str() {
+                    "spell_announcement" => found.extend(value.as_u64()),
+                    "targeter" if value["type"] == "Spell" => found.extend(value["data"].as_u64()),
+                    _ => announcement_numbers(value, found),
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                announcement_numbers(item, found);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn numbers_in(value: &impl serde::Serialize) -> Vec<u64> {
+    let mut found = Vec::new();
+    announcement_numbers(
+        &serde_json::to_value(value).expect("it serializes"),
+        &mut found,
+    );
+    found
+}
+
+/// The number also travels on the event that says what the spell targets,
+/// and stays on the record of the spell once it has left the stack. Neither
+/// reaches a viewer, on the stack or after it resolves.
+#[test]
+fn the_cancel_is_not_counted_on_target_events_or_after_the_spell_resolves() {
+    let mut board = board();
+    start_cast(&mut board.runner, board.sheriff);
+    board
+        .runner
+        .act(GameAction::CancelCast)
+        .expect("backing out of the cast is legal");
+    start_cast(&mut board.runner, board.sheriff);
+    let targeted = board
+        .runner
+        .act(GameAction::ChooseTarget {
+            target: Some(TargetRef::Object(board.elves)),
+        })
+        .expect("the Elves are a legal target");
+
+    // Reach-guard: the engine's own events name the spell as announcement 2.
+    assert_eq!(numbers_in(&targeted.events), [2]);
+    let state = board.runner.state();
+    for viewer in [P0, P1] {
+        let events = filter_events_for_viewer(&targeted.events, state, viewer);
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, GameEvent::BecomesTarget { .. })),
+            "{viewer:?} is still told what the spell targets"
+        );
+        assert_eq!(numbers_in(&events), [] as [u64; 0], "{viewer:?}: events");
+    }
+
+    for moment in ["on the stack", "resolved"] {
+        let state = board.runner.state();
+        // Reach-guard: the authoritative state carries the number somewhere.
+        assert!(
+            numbers_in(state).contains(&2),
+            "{moment}: the engine keeps the spell's number"
+        );
+        for (who, seen) in [
+            ("the opponent", filter_state_for_viewer(state, P1)),
+            ("the caster", filter_state_for_viewer(state, P0)),
+            ("a spectator", filter_state_for_unseated_viewer(state)),
+        ] {
+            assert_eq!(numbers_in(&seen), [] as [u64; 0], "{who}, {moment}");
+        }
+        if moment == "on the stack" {
+            board.runner.advance_until_stack_empty();
+            assert_eq!(
+                board.runner.state().objects[&board.sheriff].zone,
+                Zone::Graveyard
+            );
+        }
     }
 }

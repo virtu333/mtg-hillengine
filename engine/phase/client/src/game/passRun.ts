@@ -138,9 +138,14 @@ export function passRunCoversNow(state: GameState, me: PlayerId): boolean {
 export function followPassRun(state: GameState, me: PlayerId, decisionIsMine: boolean): boolean {
   const { run } = usePassRun.getState();
   if (!run) return false;
-  if (passRunCovers(run, state, me, decisionIsMine)) return true;
-  usePassRun.setState({ run: null });
-  return false;
+  if (!passRunCovers(run, state, me, decisionIsMine)) {
+    usePassRun.setState({ run: null });
+    return false;
+  }
+  // The attack the run began under is over once nobody attacks: a second
+  // combat this turn is a new attack, even with the same attackers.
+  if (run.attack !== "" && attackKey(state) === "") usePassRun.setState({ run: { ...run, attack: "" } });
+  return true;
 }
 
 export function endPassRun(): void {

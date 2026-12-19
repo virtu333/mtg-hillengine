@@ -651,6 +651,7 @@ export function GamePage() {
         setOpponentDisconnected(false);
         setOpponentGraceSeconds(null);
         useMultiplayerStore.setState({ disconnectedPlayers: new Set() });
+        useMultiplayerStore.getState().clearPlayerToasts();
         break;
       case "playerDisconnected":
         // Multiplayer (3+ players): a specific player disconnected

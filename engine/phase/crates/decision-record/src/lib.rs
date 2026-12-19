@@ -17,7 +17,11 @@
 //!   state moved since the last recorded action without being recorded.
 //! - `{"t":"act", ...}` one accepted action: who, what, the game/turn/phase,
 //!   think time (`ms`), how many engine revisions it advanced (`revs`) and a
-//!   public fingerprint of the result (`fp`), which replay checks.
+//!   public fingerprint of the result (`fp`), which replay checks. `ms` runs
+//!   from when the game began waiting on the actor, less any time the host
+//!   held the answer back. It is absent when that moment is not known (the
+//!   first action after a snapshot) and on an action from a seat the game was
+//!   not waiting on (a setting changed during the other player's turn).
 //! - markers: `takeback`, `concede`; `end` when the match is over;
 //!   `unfinished` when a log is closed without a result.
 
@@ -158,6 +162,8 @@ pub struct Pending {
     /// When each waiting seat was asked, and when this answer came in.
     asked_ms: BTreeMap<u8, u64>,
     answered_ms: u64,
+    /// The seats the game was waiting on before the action.
+    waiting: Vec<u8>,
     revision_before: u64,
     game_number: u8,
     turn: u32,
@@ -204,6 +210,7 @@ pub fn begin(
     let pending = Pending {
         asked_ms: cursor.asked_ms.clone(),
         answered_ms: now_ms.saturating_sub(std::mem::take(&mut cursor.held_ms)),
+        waiting: waiting_seats(state),
         revision_before: state.state_revision,
         game_number: state.game_number,
         turn: state.turn_number,
@@ -211,6 +218,16 @@ pub fn begin(
         in_priority_window: engine::game::engine::priority_window_holder(state).is_some(),
     };
     (pending, snapshot)
+}
+
+/// The seats the game is waiting on (both, when both answer at once).
+fn waiting_seats(state: &GameState) -> Vec<u8> {
+    state
+        .waiting_for
+        .acting_players()
+        .into_iter()
+        .map(|player| player.0)
+        .collect()
 }
 
 /// One accepted action.
@@ -255,18 +272,17 @@ pub fn record(
     }
     cursor.last_revision = Some(state_after.state_revision);
     // The actor is asked afresh if the game still waits on them. A seat that
-    // was already being asked and still is keeps its time.
-    let waiting: Vec<u8> = state_after
-        .waiting_for
-        .acting_players()
-        .into_iter()
-        .map(|player| player.0)
-        .collect();
+    // was already being asked and still is keeps its time; if that time is not
+    // known (the log picked the game up mid-question: a restart, a takeback),
+    // it stays unknown and that seat's answer carries no `ms`.
+    let waiting = waiting_seats(state_after);
     cursor
         .asked_ms
         .retain(|seat, _| *seat != actor.0 && waiting.contains(seat));
     for seat in waiting {
-        cursor.asked_ms.entry(seat).or_insert(now_ms);
+        if seat == actor.0 || !pending.waiting.contains(&seat) {
+            cursor.asked_ms.entry(seat).or_insert(now_ms);
+        }
     }
     line
 }

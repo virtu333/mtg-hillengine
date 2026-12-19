@@ -501,7 +501,8 @@ export function TargetingOverlay({
   const handleSkipBoardChoice = useCallback(() => {
     if (!boardChoice?.skipAction) return;
     dispatch(boardChoice.skipAction);
-  }, [boardChoice, dispatch]);
+    clearSelectedCards();
+  }, [boardChoice, clearSelectedCards, dispatch]);
 
   const handleCancelBoardChoice = useCallback(() => {
     if (!boardChoice?.cancelAction) return;

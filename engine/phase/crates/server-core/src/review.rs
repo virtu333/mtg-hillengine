@@ -151,6 +151,9 @@ pub(crate) trait Visitor {
     fn applied(&mut self, _act: &Act, _state: &GameState, _result: &ActionResult) {}
     /// Replay could not reach or reproduce this action.
     fn unverified(&mut self, _act: &Act, _reason: &'static str) {}
+    /// A line of the log did not read: the server stopped while writing it,
+    /// and what it knew of plays under way went with it.
+    fn lost(&mut self) {}
     fn takeback(&mut self, _marker: &Value) {}
     /// Replay reached a match concession; `state` is the position before it.
     fn before_concede(&mut self, _state: &GameState) {}
@@ -170,7 +173,10 @@ pub(crate) fn replay(
     for line in lines {
         match line {
             Line::Snap(snapshot) => state = Some(restore_snapshot(snapshot.clone(), db)?),
-            Line::Lost => state = None,
+            Line::Lost => {
+                visitor.lost();
+                state = None;
+            }
             Line::Takeback(marker) => {
                 visitor.takeback(marker);
                 state = None;
@@ -693,8 +699,9 @@ struct PositionVisitor {
     played: Vec<(usize, HistoryLine)>,
     playing: bool,
     played_count: usize,
-    /// The play so far is only a stand-in line ("You: cast spell"): the
-    /// action logged nothing yet. The play's first real line replaces it.
+    /// The play opens with a stand-in line ("You: cast spell"): the reviewed
+    /// action logged nothing yet. Its Pay press brings the line that names
+    /// the spell, which replaces the stand-in. A cast backed out of keeps it.
     played_stand_in: bool,
     /// The seat is paying for a spell or ability by hand: its next pass is
     /// the Pay press, which is part of the play and not a pass.
@@ -769,7 +776,8 @@ impl Visitor for PositionVisitor {
                     // Pay, pressed for a spell paid by hand, reaches the
                     // server as a pass. It finishes the play (the "casts"
                     // line comes with it); it does not pass priority.
-                    let is_pass = act.entry["action"]["type"] == "PassPriority" && !self.paying;
+                    let pay = act.entry["action"]["type"] == "PassPriority" && self.paying;
+                    let is_pass = act.entry["action"]["type"] == "PassPriority" && !pay;
                     if act.ordinal == self.target || !is_pass {
                         self.played_count += 1;
                         let mut lines = lines;
@@ -779,11 +787,21 @@ impl Visitor for PositionVisitor {
                             lines.push(HistoryLine {
                                 turn: act.turn,
                                 phase: act.phase.clone(),
-                                text: own_action_label(&act.entry["action"]),
+                                text: if pay {
+                                    "You pay".to_string()
+                                } else {
+                                    own_action_label(&act.entry["action"])
+                                },
                             });
-                            self.played_stand_in = !is_pass;
-                        } else if !lines.is_empty() && std::mem::take(&mut self.played_stand_in) {
-                            self.played.clear();
+                            // "You: cast spell" stands for the play until Pay names it.
+                            self.played_stand_in = !is_pass && !pay;
+                        } else if act.entry["action"]["type"] == "CancelCast" {
+                            // Backed out of: the stand-in is all there is to say.
+                            self.played_stand_in = false;
+                        } else if pay && !lines.is_empty() && self.played_stand_in {
+                            // The stand-in is the play's first line: the play now has its own.
+                            self.played.remove(0);
+                            self.played_stand_in = false;
                         }
                         self.played
                             .extend(lines.into_iter().map(|l| (act.ordinal, l)));
@@ -820,6 +838,11 @@ impl Visitor for PositionVisitor {
         }
         self.hold.reset();
         self.before_view = None;
+    }
+
+    fn lost(&mut self) {
+        // As live: the restarted server held nothing.
+        self.hold.reset();
     }
 
     fn takeback(&mut self, _marker: &Value) {

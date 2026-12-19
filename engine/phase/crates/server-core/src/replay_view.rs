@@ -568,6 +568,12 @@ impl Visitor for FrameVisitor {
         self.push(step, None);
     }
 
+    fn lost(&mut self) {
+        // As live: the restarted server held nothing.
+        self.hold.reset();
+        self.shown_revision = None;
+    }
+
     fn takeback(&mut self, _marker: &Value) {
         self.hold.takeback();
         self.shown_revision = None;

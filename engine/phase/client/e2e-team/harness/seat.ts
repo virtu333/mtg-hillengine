@@ -306,8 +306,23 @@ export class ProtocolSeat {
     if (this.rejected.length > rejections) throw new Error(`${this.name}: ${JSON.stringify(action)} refused: ${JSON.stringify(this.rejected.at(-1))}`);
   }
 
+  /**
+   * A sandbox setup step. The other seat's table can send a setting of its own
+   * (its stops) at any moment, which moves the revision under this one: a step
+   * refused as late did nothing, so it is made again against the new revision.
+   */
   async debug(action: GameAction): Promise<void> {
-    await this.play({ type: "Debug", data: action });
+    for (let attempt = 0; ; attempt++) {
+      const rejections = this.rejected.length;
+      try {
+        await this.play({ type: "Debug", data: action });
+        return;
+      } catch (error) {
+        const refusal = JSON.stringify(this.rejected.slice(rejections));
+        if (attempt >= 3 || !refusal.includes("The game moved on")) throw error;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
   }
 
   /** Whose answer the game is waiting for, if one player's. */

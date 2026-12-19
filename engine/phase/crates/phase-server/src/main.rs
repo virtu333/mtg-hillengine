@@ -2673,7 +2673,11 @@ async fn away_seat_notices(
         .enumerate()
         .map(|(seat, connected)| (PlayerId(seat as u8), *connected))
         .filter(|(seat, connected)| {
-            !connected && *seat != returning && !session.ai_seats.contains(seat)
+            // A seat that is out of the game is not expected back.
+            !connected
+                && *seat != returning
+                && !session.ai_seats.contains(seat)
+                && !session.state.eliminated_players.contains(seat)
         })
         .map(|(seat, _)| seat)
         .collect::<Vec<_>>();

@@ -7,7 +7,7 @@ use crate::types::ability_visit::{
 };
 use crate::types::action_rejection::ActionRejection;
 use crate::types::display_only::DisplayOnly;
-use crate::types::events::{GameEvent, LibrarySearchCardFaceView, LibrarySearchCardView};
+use crate::types::events::{GameEvent, LibrarySearchCardFaceView, LibrarySearchCardView, Targeter};
 use crate::types::game_state::{
     CastOfferKind, DigSecondKeepPrompt, DistributionScope, GameState, LibraryKnowledgeStamp,
     OutsideGamePickStep, PayCostKind, StackEntryKind, WaitingFor, ZoneChangeRecord,
@@ -2110,12 +2110,33 @@ fn filter_state_for_scope(state: &GameState, viewer: Option<PlayerId>) -> GameSt
     // count every announcement, undone ones included, so a viewer could read
     // both the withdrawn play and how many there have been. They are rules
     // execution authority: the AI reads the ledger from the authoritative
-    // state, and no viewer consumer reads either.
+    // state, and no viewer consumer reads either. An identity is carried by
+    // the spell's object, by the record of a spell that left the stack, and by
+    // the `BecomesTarget` events of triggers still to resolve: all three go.
     filtered.cancelled_casts.clear();
     filtered.next_spell_announcement = 0;
     for (_, object) in filtered.objects.iter_mut() {
         object.spell_announcement = None;
     }
+    // Only the records that carry one, so the map stays shared when none does.
+    let departed_announced: Vec<ObjectId> = filtered
+        .departed_stack_spells
+        .iter()
+        .filter(|(_, incarnations)| {
+            incarnations
+                .values()
+                .any(|departed| departed.object.spell_announcement.is_some())
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    for id in departed_announced {
+        if let Some(incarnations) = filtered.departed_stack_spells.get_mut(&id) {
+            for (_, departed) in incarnations.iter_mut() {
+                departed.object.spell_announcement = None;
+            }
+        }
+    }
+    filtered.for_each_trigger_event_carrier_mut(&mut withhold_spell_targeter);
     // Delayed-trigger allocation and firing receipts are server authority.
     // Server transport serializes this filtered state directly, so clear every
     // root carrier here as well as in the dedicated WASM client projection.
@@ -4881,9 +4902,25 @@ pub fn filter_events_for_viewer(
             }
             redact_face_down_zone_change_event(&mut event, state, viewer, spectator);
             redact_spell_cast_event(&mut event, state, Some(viewer));
+            withhold_spell_targeter(&mut event);
             event
         })
         .collect()
+}
+
+/// CR 601.2a: a spell's announcement identity counts every announcement made
+/// this game, those undone by a withdrawn cast included (CR 733.1), so it is
+/// not sent to viewers (see `filter_state_for_scope`). A `BecomesTarget` event
+/// names the targeting spell by it; viewers get the event without that name.
+/// The source object and its controller stay: they are what a client shows.
+fn withhold_spell_targeter(event: &mut GameEvent) {
+    if let GameEvent::BecomesTarget {
+        targeter: targeter @ Some(Targeter::Spell(_)),
+        ..
+    } = event
+    {
+        *targeter = None;
+    }
 }
 
 fn event_visible_to_viewer(

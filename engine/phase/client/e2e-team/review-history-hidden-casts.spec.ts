@@ -106,6 +106,9 @@ async function recordGame(): Promise<Recorded> {
     await b.until("Ben's priority again", () => b.state?.waiting_for.type === "Priority" && b.mine());
 
     // Ana's turn: she passes priority once. That pass is the decision put to reviewers.
+    // Her seat first hears that the game moved (the cancel reaches it as a new revision): an
+    // action sent against the older one is refused as stale.
+    await a.until("Ana's seat to catch up", () => a.revision === b.revision);
     await a.debug({ type: "SetPhase", data: { phase: "PreCombatMain", active_player: a.player } });
     await a.until("Ana's priority", () => a.mine() && a.state?.waiting_for.type === "Priority");
     await a.play({ type: "PassPriority" });

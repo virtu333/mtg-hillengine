@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { isTeamMode, START_PATH } from "../config/teamMode";
@@ -36,7 +36,12 @@ export function useHostingSession(): void {
   const resumeServerHosting = useMultiplayerStore((s) => s.resumeServerHosting);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const mayResume = !isTeamMode() || isSavedWaitingRoom(pathname, search);
+  // Decided in an effect, not while rendering: reading the saved session drops
+  // one that has expired, which is a store update.
+  const [mayResume, setMayResume] = useState(false);
+  useEffect(() => {
+    setMayResume(!isTeamMode() || isSavedWaitingRoom(pathname, search));
+  }, [pathname, search]);
 
   useEffect(() => {
     if (effectiveOffline || !mayResume) return;
