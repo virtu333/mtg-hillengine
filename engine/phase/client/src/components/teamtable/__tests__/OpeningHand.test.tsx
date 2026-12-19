@@ -796,6 +796,35 @@ describe("mulligan note saves", () => {
     expect(box()).toHaveValue("Mull against control unless on the draw");
   });
 
+  // Fresh review of that fix: a newer note learned from a Later save's answer (no read) must
+  // also be what typing is written from, or the merge repeats the other tab's words.
+  it("a reopened box that shows a note learned from a Later save writes from it", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n)], note: "Keep" };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    await type("");
+    puts[0].answer();
+    await settle();
+    expect(server.note).toBe("");
+    // Another tab writes a note; this page learns it only from its Later save's answer.
+    server = { ...server, note: "Keep vs control" };
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    await settle();
+    puts[1].answer();
+    await settle();
+    cleanup();
+    held = [];
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    expect(box()).toHaveValue("Keep vs control");
+    await type("Keep vs control, mull vs aggro");
+    puts.at(-1)!.answer();
+    await settle();
+    held.forEach((go) => go());
+    await settle();
+    expect(server.note).toBe("Keep vs control, mull vs aggro");
+  });
+
   it("keeps both texts when they don't share a start, and writes the next typing from the merged note", async () => {
     server = { ...server, note: "Keep on the draw" };
     await open();

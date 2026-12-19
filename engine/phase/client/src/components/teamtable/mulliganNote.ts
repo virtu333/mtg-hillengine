@@ -382,16 +382,19 @@ function openingStatus(o: Outbox | undefined): NoteStatus {
 }
 
 /**
- * What a newly opened box shows: this page's note while it is unsent, or when its save was
- * confirmed no earlier than the newest row this page has seen; else that row's note. (A newer
- * read, of a note changed in another tab, is what typing is now written from.)
+ * What a newly opened box shows: this page's note while it is unsent, out, or no older than the
+ * newest row this page has seen; else that row's note (changed in another tab), which typing in
+ * the box is then written from.
  */
-function openingNote(id: string): string {
-  const w = outboxes.get(id)?.fields.note;
+function noteForNewBox(id: string): string {
+  const o = outboxes.get(id);
+  const w = o?.fields.note;
   const k = known.get(id);
   const mine = typeof w?.value === "string" ? w.value : undefined;
-  if (mine !== undefined && w && (w.version > w.saved || !k || w.savedAt >= k.at)) return mine;
-  return k?.row?.note ?? mine ?? "";
+  if (mine === undefined || !o || !w) return k?.row?.note ?? mine ?? "";
+  if (w.version > w.saved || o.inFlight > 0 || !k?.row || w.savedAt >= k.at) return mine;
+  settle(o, k.row.note);
+  return k.row.note;
 }
 
 /**
@@ -406,7 +409,7 @@ export function useMulliganNote(key: string, game: number) {
   const rowAt = useRef(known.get(id)?.at ?? 0);
   const [readState, setReadState] = useState<ReadState>(() => (known.has(id) ? "ok" : "loading"));
   const read = useRef(known.has(id));
-  const [note, setNote] = useState(() => openingNote(id));
+  const [note, setNote] = useState(() => noteForNewBox(id));
   const [status, setStatus] = useState<NoteStatus>(() => openingStatus(outboxes.get(id)));
 
   // Read what the workspace holds for this game, trying again while it fails.
