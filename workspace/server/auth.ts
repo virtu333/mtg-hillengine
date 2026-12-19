@@ -28,6 +28,11 @@ declare module 'hono' {
      * results (POST /api/ingest/*), nothing else: no edits, no admin routes.
      */
     service?: boolean;
+    /**
+     * The game server's own key (PHASE_SERVER_TOKEN), when one is set apart from the team password.
+     * Phase match records and decision logs then come only with it.
+     */
+    gameServer?: boolean;
   }
 }
 
@@ -54,6 +59,11 @@ export interface AuthOptions {
   spectateKey?: string;
   /** A bearer token with admin rights, for scripts that export or administer (ADMIN_TOKEN). Off when unset. */
   adminToken?: string;
+  /**
+   * The game server's own bearer key (PHASE_SERVER_TOKEN), when it is not the team password. It may
+   * do what the team password may (read, send results), and it alone files Phase matches and logs.
+   */
+  gameServerToken?: string;
 }
 
 /** What the team password may write: engine, simulator and outside results. */
@@ -150,7 +160,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   };
   const players = () => store.all<Player>('players');
   const byName = (name: string) => players().find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
-  const authRequired = () => !!teamPassword || !!opts.adminToken || players().some(hasLogin);
+  const authRequired = () => !!teamPassword || !!opts.adminToken || !!opts.gameServerToken || players().some(hasLogin);
 
   // Short-lived things live in memory: a restart only cancels a sign-in in progress.
   const oauthStates = new Map<string, { next: string; linkTo?: string; exp: number }>();
@@ -193,6 +203,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     if (sp) c.set('player', sp.player);
     else if (opts.internalToken && sameSecret(bearer, opts.internalToken)) c.set('legacy', true);
     else if (opts.adminToken && bearer && sameSecret(bearer, opts.adminToken)) c.set('legacy', true);
+    else if (opts.gameServerToken && bearer && sameSecret(bearer, opts.gameServerToken)) { c.set('service', true); c.set('gameServer', true); }
     else if (teamPassword) {
       // Bearer <password> from scripts and the engine; Basic (any user) from the Phase site's
       // old basic auth, whose nginx passes the header through for the team-deck feed.

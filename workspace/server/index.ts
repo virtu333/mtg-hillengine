@@ -20,7 +20,7 @@ const dataDir = process.env.DATA_DIR ?? path.join(root, 'data');
 mkdirSync(dataDir, { recursive: true });
 
 const store = new Store(path.join(dataDir, 'workspace.sqlite'));
-// Database copies on the data volume: at start, then every BACKUP_HOURS (24), keeping BACKUP_KEEP (14). BACKUP_HOURS=0 turns them off.
+// Database copies on the data volume: every BACKUP_HOURS (24; at start when one is due), keeping BACKUP_KEEP (14). BACKUP_HOURS=0 turns them off.
 const backupHours = Number(process.env.BACKUP_HOURS ?? 24);
 if (backupHours > 0) startBackups(store, { dir: process.env.BACKUP_DIR ?? path.join(dataDir, 'backups'), hours: backupHours, keep: Math.max(1, Number(process.env.BACKUP_KEEP ?? 14) || 14) });
 const cards = loadCards(process.env.CARDS_FILE ?? path.join(dataDir, 'cards.json'));
@@ -56,6 +56,8 @@ const app = createApp({
   store, cards, teamPassword: env('TEAM_PASSWORD'), voiceDir: path.join(dataDir, 'voice'), decisionsDir: path.join(dataDir, 'decisions'),
   auth: {
     discord, publicUrl: env('PUBLIC_URL'), gameUrl: env('GAME_URL'), secureCookies: 'auto', internalToken, adminToken: env('ADMIN_TOKEN'),
+    // The game server's own key. Unset, or the same as the team password: the team password stands in for it.
+    gameServerToken: env('PHASE_SERVER_TOKEN') && env('PHASE_SERVER_TOKEN') !== env('TEAM_PASSWORD') ? env('PHASE_SERVER_TOKEN') : undefined,
     // The game server checks spectator tickets with its PHASE_WORKSPACE_TOKEN, the team password.
     spectateKey: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD'),
   },
