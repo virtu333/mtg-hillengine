@@ -98,20 +98,25 @@ async function takeback(asker: ProtocolSeat, other: ProtocolSeat): Promise<void>
 const PREFERENCES = new Set(["CancelAutoPass", "SetPhaseStops", "SetPriorityPassingMode", "SetPriorityYield", "SetMayTriggerAutoChoice", "SetReplacementAutoChoice", "SetTriggerOrderTemplate", "ReorderHand"]);
 /**
  * Which act lines a log's takeback markers flag, by the rule the exporter and Blind Review share
- * (server-core decision_log.rs `mark_taken_back`, the `requester` arm: "the requester's last
- * action that changed the game, and everything after it"; a row an earlier takeback already undid
- * is not that last action, so a second takeback in a row reaches the one before it). Returns one
- * flag per act line.
+ * (server-core decision_log.rs `mark_taken_back`). A marker that counts what it undid (`undone`)
+ * flags the last that many rows not already taken back. One that only names the requester flags
+ * the requester's last action that changed the game, and everything after it; a row an earlier
+ * takeback already undid is not that last action. Returns one flag per act line.
  */
 function takenBack(lines: Line[]): boolean[] {
   const rows: Array<{ actor: number; type: string; flagged: boolean }> = [];
   for (const l of lines) {
     if (l.t === "act") rows.push({ actor: Number(l.actor), type: String((l.action as GameAction).type), flagged: false });
-    if (l.t === "takeback" && typeof l.requester === "number" && l.undone === undefined && l.toTurn === undefined) {
-      let from = -1;
+    if (l.t !== "takeback" || l.toTurn !== undefined) continue;
+    let from = -1;
+    if (typeof l.undone === "number") {
+      let left = l.undone;
+      if (left > 0) from = 0;
+      for (let i = rows.length - 1; i >= 0 && left > 0; i--) if (!rows[i].flagged && --left === 0) from = i;
+    } else if (typeof l.requester === "number") {
       for (let i = rows.length - 1; i >= 0; i--) if (rows[i].actor === l.requester && !rows[i].flagged && !PREFERENCES.has(rows[i].type)) { from = i; break; }
-      if (from >= 0) for (let i = from; i < rows.length; i++) rows[i].flagged = true;
     }
+    if (from >= 0) for (let i = from; i < rows.length; i++) rows[i].flagged = true;
   }
   return rows.map((r) => r.flagged);
 }
