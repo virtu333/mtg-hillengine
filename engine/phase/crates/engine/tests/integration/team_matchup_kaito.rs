@@ -1368,6 +1368,86 @@ fn ru01_shoot_the_sheriff_cannot_be_cast_when_every_creature_is_an_outlaw() {
     );
 }
 
+/// Caught in the Crossfire, Oracle text as printed (Scryfall, 2026-12-19).
+const CROSSFIRE: &str = "Spree (Choose one or more additional costs.)\n+ {1} — Caught in the Crossfire deals 2 damage to each outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)\n+ {1} — Caught in the Crossfire deals 2 damage to each non-outlaw creature.";
+
+/// Casts Caught in the Crossfire with the one spree mode `mode` on a board of
+/// two Llanowar Elves (one a side), A's Spyglass Siren (Siren Pirate) and B's
+/// Carnivorous Cultivator (Elf Warlock). Returns (runner, elves, outlaws).
+fn crossfire(mode: usize) -> (GameRunner, [ObjectId; 2], [ObjectId; 2]) {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    add_n(&mut scenario, P0, "Swamp", Zone::Battlefield, 3);
+    let spell = scenario
+        .add_spell_to_hand_from_oracle(P0, "Caught in the Crossfire", true, CROSSFIRE)
+        .id();
+    let siren = add(&mut scenario, P0, SIREN, Zone::Battlefield);
+    let my_elves = add(&mut scenario, P0, "Llanowar Elves", Zone::Battlefield);
+    let cultivator = add(
+        &mut scenario,
+        P1,
+        "Carnivorous Cultivator",
+        Zone::Battlefield,
+    );
+    let their_elves = add(&mut scenario, P1, "Llanowar Elves", Zone::Battlefield);
+    let mut r = scenario.build();
+    evaluate_layers(r.state_mut());
+
+    let card_id = o(&r, spell).card_id;
+    r.act(GameAction::CastSpell {
+        object_id: spell,
+        card_id,
+        targets: vec![],
+        payment_mode: CastPaymentMode::Auto,
+    })
+    .expect("the cast starts");
+    for _ in 0..20 {
+        let waiting = r.state().waiting_for.clone();
+        let step = match &waiting {
+            WaitingFor::Priority { .. } if r.state().stack.is_empty() => break,
+            WaitingFor::Priority { .. } => r.act(GameAction::PassPriority),
+            WaitingFor::ModeChoice { .. } => r.act(GameAction::SelectModes {
+                indices: vec![mode],
+            }),
+            other => panic!("unexpected stop while casting Caught in the Crossfire: {other:?}"),
+        };
+        step.unwrap_or_else(|e| panic!("{e:?} at {waiting:?}"));
+    }
+    assert!(r.state().stack.is_empty(), "the spell resolved");
+    (r, [my_elves, their_elves], [siren, cultivator])
+}
+
+/// RU-01, same parse: "each non-outlaw creature" is every creature that is
+/// none of the five outlaw types (CR 700.12). The Elves take 2 and die; the
+/// Pirate and the Warlock are not dealt damage.
+#[test]
+fn ru01_caught_in_the_crossfire_non_outlaw_mode_spares_outlaws() {
+    let (r, elves, outlaws) = crossfire(1);
+    for id in elves {
+        assert_eq!(zone(&r, id), Zone::Graveyard, "a non-outlaw took 2");
+    }
+    for id in outlaws {
+        assert_eq!(zone(&r, id), Zone::Battlefield, "{}", o(&r, id).name);
+        assert_eq!(o(&r, id).damage_marked, 0, "{}", o(&r, id).name);
+    }
+}
+
+/// The other mode is the complement: only the outlaws are dealt damage.
+#[test]
+fn ru01_caught_in_the_crossfire_outlaw_mode_spares_non_outlaws() {
+    let (r, elves, outlaws) = crossfire(0);
+    for id in elves {
+        assert_eq!(zone(&r, id), Zone::Battlefield, "a non-outlaw is spared");
+        assert_eq!(o(&r, id).damage_marked, 0);
+    }
+    let [siren, cultivator] = outlaws;
+    assert_eq!(zone(&r, siren), Zone::Graveyard, "the 1/1 Pirate took 2");
+    assert!(
+        zone(&r, cultivator) != Zone::Battlefield || o(&r, cultivator).damage_marked == 2,
+        "the Warlock took 2"
+    );
+}
+
 // ===========================================================================
 // M04 Kaito: hexproof/targeting windows, damage while a creature, sweepers
 // ===========================================================================
