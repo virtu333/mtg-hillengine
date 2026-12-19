@@ -255,6 +255,9 @@ import { gameButtonClass } from "../components/ui/buttonStyles.ts";
 import { GAME_Z, GAME_Z_LAYER } from "../constants/ui.ts";
 import { isTeamMode, START_PATH } from "../config/teamMode.ts";
 import { OpponentAway } from "../components/teamtable/OpponentAway.tsx";
+import { SeatElsewhere } from "../components/teamtable/SeatElsewhere.tsx";
+import { seatTabKey, useSeatTabs, waitingTabKey } from "../components/teamtable/seatTabs.ts";
+import { gameCodeOf } from "../components/teamtable/gameAddress.ts";
 import { isTeamTableEnabled, setTeamTableChoice, subscribeTeamTable } from "../config/teamTable.ts";
 import { TeamTable } from "../components/teamtable/TeamTable.tsx";
 import { stopPassingForTakeback } from "../components/teamtable/takeback.ts";
@@ -521,10 +524,22 @@ export function GamePage() {
     }
   }, [t]);
 
+  // mtg-hillengine fork: a seat is live in one tab of this browser (seatTabs.ts).
+  const { elsewhere: seatElsewhere, announce: announceSeat } = useSeatTabs(gameId);
+
   const handleWsEvent = useCallback((event: WsAdapterEvent) => {
     switch (event.type) {
+      case "playerIdentity":
+        // Sent at the start and after every reconnect: this tab has the seat now.
+        // The code is this page's own game; the saved seat may by now be another game's.
+        if (mode === "online" && isTeamMode() && gameId) {
+          announceSeat(seatTabKey(gameCodeOf(gameId) ?? gameId, event.playerId));
+        }
+        break;
       case "gameCreated":
         setHostGameCode(event.gameCode);
+        // Also the answer to a waiting host's reconnect: this tab is the one that waits.
+        if (mode === "online" && isTeamMode()) announceSeat(waitingTabKey(event.gameCode));
         break;
       case "waitingForOpponent":
         setWaitingForOpponent(true);
@@ -727,7 +742,7 @@ export function GamePage() {
         });
         break;
     }
-  }, [gameId, navigate, joinCode, serverParam, isOnlineMode, t, handleTakebackEvent, markGameOver, isGameOver]);
+  }, [gameId, navigate, joinCode, serverParam, isOnlineMode, mode, announceSeat, t, handleTakebackEvent, markGameOver, isGameOver]);
 
   const handleP2PEvent = useCallback((event: P2PAdapterEvent) => {
     switch (event.type) {
@@ -947,6 +962,9 @@ export function GamePage() {
   const routesP2PEvents = mode === "p2p-host" || mode === "p2p-join" || mode === "draft-match";
 
   if (!gameId) return null;
+  // The table and its connection are taken down, so this tab cannot act on or
+  // quietly take back a seat that is live in another tab.
+  if (seatElsewhere) return <SeatElsewhere />;
 
   return (
     <GameProvider
