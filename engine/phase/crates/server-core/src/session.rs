@@ -14497,6 +14497,61 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
 
+    /// A turn the log does not hold whole is not exported as whole: an action
+    /// the server applied but never wrote (the next snapshot is not where
+    /// replay stood), or one cut off as it was written (the server stopped;
+    /// the snapshot it writes on restart follows an unreadable line).
+    #[test]
+    fn positions_around_a_lost_play_are_not_whole() {
+        use crate::position::export_positions;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let unrecorded = recorded_game_for_review(&db, 60);
+        let lines: Vec<&str> = unrecorded.lines().collect();
+        let snaps: Vec<usize> = (0..lines.len())
+            .filter(|i| lines[*i].contains("\"t\":\"snap\""))
+            .collect();
+        assert!(snaps.len() >= 2, "a snapshot follows the unrecorded action");
+        let gap = snaps[1];
+        let next: serde_json::Value = lines[gap..]
+            .iter()
+            .find(|l| l.contains("\"t\":\"act\""))
+            .map(|l| serde_json::from_str(l).unwrap())
+            .unwrap();
+        let turn = (
+            next["g"].as_u64().unwrap() as u8,
+            next["turn"].as_u64().unwrap() as u32,
+        );
+        // The same log with the unrecorded action as a line cut off mid-write.
+        let mut cut: Vec<&str> = lines.clone();
+        cut.insert(gap, r#"{"t":"act","actor":0,"g":1,"tu"#);
+        for (what, text) in [
+            ("unrecorded", lines.join("\n")),
+            ("cut off", cut.join("\n")),
+        ] {
+            let export = export_positions(&text, &db, None).unwrap();
+            let around: Vec<_> = export
+                .positions
+                .iter()
+                .filter(|p| p.decision.kind != "mulligan" && (p.game, p.turn) == turn)
+                .collect();
+            assert!(!around.is_empty(), "{what}: positions of turn {turn:?}");
+            for p in around {
+                assert!(!p.window_complete, "{what}: ordinal {}", p.source.ordinal);
+            }
+            // Other turns are untouched.
+            assert!(
+                export
+                    .positions
+                    .iter()
+                    .any(|p| p.decision.kind != "mulligan"
+                        && (p.game, p.turn) != turn
+                        && p.window_complete),
+                "{what}"
+            );
+        }
+    }
+
     /// Positions for the simulator, end to end from a recorded game: every
     /// position accounts for all sixty cards of both players, the plays
     /// attached to it are the turn's plays split at that point, a play a
