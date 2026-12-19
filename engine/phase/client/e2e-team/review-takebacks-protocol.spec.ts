@@ -268,8 +268,8 @@ test("a spell picked up and put back stays unseen when its caster then takes bac
     expect(JSON.stringify(seen).includes("Grizzly Bears"), "reach guard: Ben has not been sent the card's name").toBe(false);
 
     // Ana presses Take back (say, for something earlier) and Ben says yes.
-    // The steps of the play she backed out of are gone, so here she has
-    // nothing of hers left to take back and the request may be refused.
+    // The steps of the play she backed out of are gone: the takeback goes
+    // to a play of hers from before it, or is refused if there is none.
     await takeback(a, b).catch((error: unknown) => {
       if (!/takeback refused/.test(String(error))) throw error;
     });
@@ -278,7 +278,9 @@ test("a spell picked up and put back stays unseen when its caster then takes bac
     const shown: string[] = [];
     for (const [i, { state }] of after.entries()) {
       if (state.stack.length > 0) shown.push(`#${i}: a stack of ${state.stack.length}`);
-      if (state.players[a.player].hand.length !== handSize) shown.push(`#${i}: Ana's hand at ${state.players[a.player].hand.length}`);
+      // The takeback may go back to before the Bears were made (her last play
+      // of her own): a smaller hand then is the rewind, not the cast.
+      if (state.players[a.player].hand.length > handSize) shown.push(`#${i}: Ana's hand at ${state.players[a.player].hand.length}`);
       if (state.waiting_for.type !== "Priority") shown.push(`#${i}: waiting for ${state.waiting_for.type}`);
       if ((state as { pending_cast?: unknown }).pending_cast) shown.push(`#${i}: a pending cast`);
     }
