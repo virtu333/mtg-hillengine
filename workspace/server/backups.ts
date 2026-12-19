@@ -1,6 +1,6 @@
 /**
- * Scheduled database backups: a copy of the SQLite database (VACUUM INTO) in `dir` when the
- * server starts and then every `hours`, keeping the newest `keep`. A copy is written under a
+ * Scheduled database backups: a copy of the SQLite database (VACUUM INTO) in `dir` every `hours`
+ * (at start too, when the newest copy is older than that), keeping the newest `keep`. A copy is written under a
  * temp name and renamed, so a file named workspace-*.sqlite is always complete.
  *
  * They sit on the same volume as the database, so they guard against bad writes and mistakes,
@@ -35,13 +35,46 @@ export function backupNow(store: Store, dir: string, keep: number, at = new Date
   return file;
 }
 
-/** Back up now and on a timer. Returns a function that stops the timer. */
+/** When the newest complete backup in `dir` was made, from its name. */
+export function newestBackupAt(dir: string): number | undefined {
+  let names: string[];
+  try { names = readdirSync(dir).filter((f) => NAME.test(f)).sort(); } catch { return undefined; }
+  const last = names.at(-1);
+  if (!last) return undefined;
+  const at = Date.parse(last.slice('workspace-'.length, -'Z.sqlite'.length).replace(/T(\d{2})-(\d{2})-(\d{2})$/, 'T$1:$2:$3') + 'Z');
+  return Number.isNaN(at) ? undefined : at;
+}
+
+/**
+ * Make a backup if the newest one is at least `hours` old (or there is none). A server start
+ * calls this: a day of restarts (deploys, a crash loop) then makes one copy, not one per start,
+ * and doesn't push every older copy out of the `keep` that are kept.
+ */
+export function backupIfDue(store: Store, dir: string, keep: number, hours: number, at = new Date()): string | undefined {
+  const newest = newestBackupAt(dir);
+  if (newest !== undefined && at.getTime() - newest < hours * 3600_000) return undefined;
+  return backupNow(store, dir, keep, at);
+}
+
+/**
+ * Back up when one is due and then every `hours`, counted from the newest copy so restarts don't
+ * put the next one off. Returns a function that stops the timer.
+ */
 export function startBackups(store: Store, opts: BackupOptions): () => void {
+  const every = opts.hours * 3600_000;
   const run = () => {
     try { console.log(`Database backup: ${path.basename(backupNow(store, opts.dir, opts.keep))}`); } catch (e) { console.error('Database backup failed:', e); }
   };
-  run();
-  const timer = setInterval(run, opts.hours * 3600_000);
-  timer.unref();
-  return () => clearInterval(timer);
+  let timer: NodeJS.Timeout | undefined;
+  const newest = newestBackupAt(opts.dir);
+  const wait = newest === undefined ? 0 : Math.max(0, newest + every - Date.now());
+  if (wait === 0) run();
+  else console.log(`Database backup: the newest copy is ${Math.round((Date.now() - newest!) / 60_000)} min old; next in ${Math.round(wait / 60_000)} min`);
+  const first = setTimeout(() => {
+    run();
+    timer = setInterval(run, every);
+    timer.unref();
+  }, wait > 0 ? wait : every);
+  first.unref();
+  return () => { clearTimeout(first); clearInterval(timer); };
 }

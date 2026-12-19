@@ -250,7 +250,9 @@ export function mountHands(app: Hono, ctx: Ctx) {
    */
   function fileTableHands(m: Match) {
     const rid = m.engine?.recordId;
-    if (!rid || !m.complete) return;
+    // Table hands are Phase's: only the game server files its matches, so a record made up under
+    // another engine's name never releases a hand held for a game still being played.
+    if (!rid || !m.complete || m.engine?.name !== 'phase-rs') return;
     const key = matchKey(rid);
     const a = m.aPlayer?.toLowerCase(), b = m.bPlayer?.toLowerCase();
     for (const t of store.all<TableHand>('tableHands')) {
@@ -355,7 +357,7 @@ export function mountHands(app: Hono, ctx: Ctx) {
         store.put('hands', h);
       }
       // Sent after the match was filed (a note written on the result screen): file it now.
-      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.recordId && matchKey(x.engine.recordId) === t.key);
+      const m = store.all<Match>('matches').find((x) => x.source === 'engine' && x.engine?.name === 'phase-rs' && x.engine.recordId && matchKey(x.engine.recordId) === t.key);
       if (m) fileTableHands(m);
       return { row: store.get<TableHand>('tableHands', t.id)! };
     });

@@ -383,8 +383,8 @@ function openingStatus(o: Outbox | undefined): NoteStatus {
 
 /**
  * This player's mulligan note for one game. `row` is what the workspace holds for the game,
- * including the hand once it was sent; `readOk` is false until it was read, and the note takes
- * no typing until then.
+ * including the hand once it was sent; `readOk` is false until it was read. Typing before
+ * then is kept, with the saved note before it when the read finds one.
  */
 export function useMulliganNote(key: string, game: number) {
   const id = idOf(key, game);
@@ -438,9 +438,21 @@ export function useMulliganNote(key: string, game: number) {
           // (the read can be older); else the saved one.
           const o = outboxes.get(id);
           const w = o?.fields.note;
-          const mine = w && (w.version > w.saved || w.savedAt > askedAt) ? (w.value as string) : null;
+          let mine = w && (w.version > w.saved || w.savedAt > askedAt) ? (w.value as string) : null;
           // Shown as saved, with nothing of this page's out: typing from here is written from it.
           if (mine === null && saved && o && o.inFlight === 0) settle(o, saved.note);
+          // Typed before this first read landed, over a saved note the box didn't show: keep
+          // both, the saved note first, and save that. (A save already out is answered as
+          // written from no note, and keeps both the same way.)
+          if (!read.current && mine !== null && w && w.version > w.saved && o && o.inFlight === 0 && saved?.note && !same(saved.note, mine)) {
+            // Written from the note this page settled on or sent (a save of its own can land
+            // before this read), else from no note.
+            const base = o.sentNotes.some((n) => same(n, saved.note)) ? saved.note : (o.noteBase ?? "");
+            const both = bothNotes(base, saved.note, mine);
+            settle(o, saved.note);
+            change(o, "note", both.text, SAVE_DELAY_MS);
+            mine = both.text;
+          }
           setNote(mine ?? saved?.note ?? (typeof w?.value === "string" ? w.value : ""));
           read.current = true;
           setReadState("ok");
@@ -489,8 +501,9 @@ export function useMulliganNote(key: string, game: number) {
     };
   }, [id]);
 
+  // Typing is taken before the saved note is read: a box that opens and takes focus at once
+  // must not drop what is typed while the read is out. The read keeps both texts.
   const write = (next: string) => {
-    if (!read.current) return;
     setNote(next);
     const o = outboxFor(key, game);
     // The first typing on this page is written from the note the box opened with.
