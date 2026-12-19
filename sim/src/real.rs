@@ -798,6 +798,15 @@ pub fn import(pool: &Arc<CardPool>, input: &Path, opts: &Options) -> Result<Impo
         let head = format!("# Positions from recorded game {tag}, written by `hillsim import-positions`.\n\n");
         std::fs::write(&path, head + body).map_err(|e| format!("{}: {e}", path.display()))?;
     }
+    // An import replaces every partition of its tag, once the new ones are written: a seat held
+    // out this time must leave nothing of an earlier import in dev, nor the other way.
+    for dir in ["dev", "held", "unreplayed", "held-unreplayed"].into_iter().filter(|d| !files.contains_key(d)) {
+        let path = opts.out.join(dir).join(&file);
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", path.display())),
+            _ => {}
+        }
+    }
     let path = opts.out.join(format!("{tag}.import.json"));
     std::fs::create_dir_all(opts.out).map_err(|e| format!("{}: {e}", opts.out.display()))?;
     std::fs::write(&path, serde_json::to_string_pretty(&report).map_err(|e| e.to_string())? + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
@@ -1149,6 +1158,27 @@ mod tests {
         assert_eq!(report.unreplayed.get("a trigger of the start step happens again"), Some(&2), "{report:?}");
         assert!(read(&out, "held-unreplayed").contains("seat A") && !read(&out, "held-unreplayed").contains("seat B"));
         assert!(read(&out, "unreplayed").contains("seat B") && !read(&out, "unreplayed").contains("seat A"));
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// Importing a game again with another seat held out moves its
+    /// positions: nothing of the earlier import stays where the held-out
+    /// seat's positions could be trained on.
+    #[test]
+    fn importing_again_with_another_held_seat_leaves_no_old_partition() {
+        let arena = json!({ "card": "Phyrexian Arena", "types": ["enchantment"] });
+        let upkeep = exported(
+            7,
+            side("Swamp", json!({ "battlefield": [arena] })),
+            side("Forest", json!({})),
+            json!({ "step": "upkeep", "turnStart": true, "earlier": [] }),
+        );
+        let (_, out) = import_lines("again-held", &[upkeep], &[]);
+        assert!(read(&out, "unreplayed").contains("seat A"));
+        let both = ["A".to_string(), "B".to_string()];
+        import(&pool(), &out.join("in.jsonl"), &Options { out: &out, held: &both, tag: None }).expect("the import runs again");
+        assert!(read(&out, "held-unreplayed").contains("seat A") && read(&out, "held-unreplayed").contains("seat B"));
+        assert!(!out.join("unreplayed").join("TEST.pos").exists(), "the earlier import is still in unreplayed: {}", read(&out, "unreplayed"));
         let _ = std::fs::remove_dir_all(&out);
     }
 

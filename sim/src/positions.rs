@@ -2222,6 +2222,8 @@ mod tests {
             "the attacker goes at the planeswalker it can kill",
             "the small attacker is not sent at a planeswalker the rest will not finish",
             "an attack that a blocker stops from winning still removes the planeswalker",
+            // Fliers past a ground creature: lethal is what cannot be blocked.
+            "fliers past a ground blocker win at the player, not the planeswalker",
         ] {
             let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
             for pilot in ["skilled", "skilled-fast", "skilled-noW"] {

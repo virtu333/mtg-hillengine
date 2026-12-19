@@ -717,6 +717,9 @@ struct Collector {
     /// Decision counts at which the game went on outside play (a takeback, a
     /// concession): a turn's plays do not run across one.
     breaks: Vec<usize>,
+    /// Decision counts at which the log lost a play (a cut-off line, a
+    /// change it never recorded): no turn around one is known whole.
+    gaps: Vec<usize>,
     draft: Option<Seen>,
     step: Phase,
     /// The objects of the position before the decision being replayed.
@@ -889,6 +892,10 @@ impl crate::review::Visitor for Collector {
         self.breaks.push(self.seen.len());
     }
 
+    fn lost(&mut self) {
+        self.gaps.push(self.seen.len());
+    }
+
     fn match_conceded(&mut self, _actor: Option<PlayerId>, _state: Option<&GameState>) {
         self.breaks.push(self.seen.len());
     }
@@ -1051,9 +1058,19 @@ pub fn export_positions(
             // Whole: every decision of the turn is known, those before this
             // one too, nothing was taken back inside the rest of it, nobody
             // gave up before its end, and the log did not stop in it.
+            // The lost play may be this turn's anywhere from just before its
+            // first decision to just after its last.
+            let turn_first = seen[..at]
+                .iter()
+                .position(|x| x.game == game && x.turn == turn)
+                .unwrap_or(at);
             let window_complete = after().all(stood)
                 && before().all(|x| x.verified)
                 && !collector.breaks.iter().any(|b| *b > at && *b <= turn_end)
+                && !collector
+                    .gaps
+                    .iter()
+                    .any(|g| *g >= turn_first && *g <= turn_end)
                 && !(turn_end == seen.len() && end.is_null());
             // Not where the turn starts if a takeback came back into it: an
             // earlier run of the log then holds a point of this same turn.
