@@ -2437,9 +2437,14 @@ impl ObjFilter {
         }
     }
 
+    /// Controlled by `w`, on every alternative: "if you control an Island
+    /// or a Swamp" asks for your Island or your Swamp, never an
+    /// opponent's (hillsim fork patch: only the first alternative was
+    /// bound, so a Verge made its second color off the opponent's land).
     #[must_use]
     pub fn who(mut self, w: Who) -> Self {
         self.who = Some(w);
+        self.or = self.or.map(|alt| Box::new(alt.who(w)));
         self
     }
 
