@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useContentKey } from "../../hooks/useContentKey.ts";
 import { useGameDispatch } from "../../hooks/useGameDispatch.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { useInspectHoverProps } from "../../hooks/useInspectHoverProps.ts";
@@ -31,9 +32,13 @@ export function CategoryChoiceModal({ data }: { data: CategoryChoice["data"] }) 
 
   // Reset selection when a fresh CategoryChoice arrives — back-to-back
   // per-player states from one ability resolution don't remount this component.
+  // "Fresh" is by content: the same prompt sent again (the opponent changed
+  // a stop) keeps the choices made so far.
+  const eligibleKey = useContentKey(data.eligible_per_category);
+  const categoryCount = data.eligible_per_category.length;
   useEffect(() => {
-    setChoices(data.eligible_per_category.map(() => null));
-  }, [data.eligible_per_category]);
+    setChoices(Array.from({ length: categoryCount }, () => null));
+  }, [eligibleKey, categoryCount]);
 
   const handleSelect = useCallback((categoryIndex: number, id: ObjectId) => {
     setChoices((prev) => {

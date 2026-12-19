@@ -106,6 +106,7 @@ const { mockMultiplayerState, mockUseMultiplayerStore } = vi.hoisted(() => {
     setActionPending: vi.fn(),
     setLatency: vi.fn(),
     clearToast: vi.fn(),
+    clearPlayerToasts: vi.fn(),
     showToast: vi.fn(),
   };
   const mockUseMultiplayerStore = Object.assign(

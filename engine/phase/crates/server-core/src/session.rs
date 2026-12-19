@@ -3182,6 +3182,20 @@ impl SessionManager {
         info!(game = %game_code, player = ?player, "player disconnected");
     }
 
+    /// How long a seat that is away may still return, for telling a seat that
+    /// comes back who is not at the table. A seat with no disconnect record
+    /// gets the whole grace period.
+    pub fn remaining_grace(
+        &self,
+        game_code: &str,
+        player: PlayerId,
+        now: Instant,
+    ) -> std::time::Duration {
+        self.reconnect
+            .remaining_grace(game_code, player, now)
+            .unwrap_or(self.reconnect.grace_period)
+    }
+
     /// The grace-period half of a reconnect. `GameSession::mark_connected` and
     /// `filter_state_for_player` are the session half.
     pub fn attempt_reconnect(
@@ -15202,6 +15216,175 @@ mod tests {
             "attacks {attacks}, blocks {blocks}"
         );
         assert!(matched > 8, "plays matched: {matched}");
+    }
+
+    /// Both players are asked to keep at once (SD-03). When the log does not
+    /// know when they were asked (a restarted server picks the game up at the
+    /// question), neither keep is given a think time: the second player's is
+    /// not counted from the first player's answer. The next question, asked
+    /// in the log's sight, is timed again.
+    #[test]
+    fn a_keep_asked_before_the_log_looked_carries_no_think_time() {
+        use crate::decision_log::{DecisionCursor, DecisionLog};
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let data = crate::starter_decks::DeckData {
+            main_deck: std::iter::repeat_n("Forest".to_string(), 60).collect(),
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut mgr = SessionManager::new();
+        mgr.decisions = Arc::new(DecisionLog::new(dir.path().to_path_buf()).unwrap());
+        let code = seat_room_in(&mut mgr, &db, &data);
+        let mut session = mgr.try_session(&code).unwrap();
+        session.start_game(&db).unwrap();
+        let tokens = session.player_tokens.clone();
+        // Whatever is asked first (who plays first), up to the opening hands.
+        for _ in 0..4 {
+            if session.state.waiting_for.variant_name() == "MulliganDecision" {
+                break;
+            }
+            let actor = acting_players(&session.state)[0];
+            let (legal, _, _) = legal_actions_for_viewer(&session.state, actor);
+            session
+                .handle_action(&tokens[usize::from(actor.0)], legal[0].clone())
+                .unwrap();
+        }
+        let asked = acting_players(&session.state);
+        assert_eq!(asked.len(), 2, "{:?}", session.state.waiting_for);
+
+        // A restarted server: the log knows nothing of when they were asked.
+        session.decision_cursor = DecisionCursor::default();
+        for seat in &asked {
+            session
+                .handle_action(
+                    &tokens[usize::from(seat.0)],
+                    GameAction::MulliganDecision {
+                        choice: engine::types::actions::MulliganChoice::Keep,
+                    },
+                )
+                .unwrap();
+        }
+        // The first turn's first question is asked after the keeps.
+        let actor = acting_players(&session.state)[0];
+        session
+            .handle_action(&tokens[usize::from(actor.0)], GameAction::PassPriority)
+            .unwrap();
+
+        let game_code = session.game_code.clone();
+        drop(session);
+        let path = mgr
+            .decisions
+            .finish(
+                &game_code,
+                "REC-K",
+                serde_json::json!({ "t": "end", "games": [] }),
+            )
+            .expect("a log was written");
+        let acts: Vec<serde_json::Value> = std::fs::read_to_string(path)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .filter(|line| line["t"] == "act")
+            .collect();
+        let timed = |kind: &str| -> Vec<bool> {
+            acts.iter()
+                .filter(|act| act["action"]["type"] == kind)
+                .map(|act| act.get("ms").is_some())
+                .collect()
+        };
+        assert_eq!(timed("MulliganDecision"), [false, false], "{acts:#?}");
+        assert_eq!(timed("PassPriority"), [true], "{acts:#?}");
+    }
+
+    /// A server stopped while writing a line leaves it cut off (SD-10). The
+    /// log is still read: the cut-off action is lost, and Review and the
+    /// export pick up again at the snapshot the restarted server wrote.
+    #[test]
+    fn a_cut_off_line_costs_one_action_not_the_log() {
+        use crate::decision_log::{export_decisions, ExportOptions};
+        use crate::review::index_log;
+
+        let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
+        let full = recorded_game_for_review(&db, 30);
+        let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
+        let snap_at = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.contains("\"t\":\"snap\""))
+            .nth(1)
+            .map(|(i, _)| i)
+            .expect("a mid-game snapshot");
+        // Any prefix of a log is a log: a stretch of play after the snapshot.
+        lines.truncate(snap_at + 41);
+        let acts = lines.iter().filter(|l| l.contains("\"t\":\"act\"")).count();
+        // The server stopped while writing an action a few before the next
+        // snapshot (in a real log the snapshot follows at once; the actions
+        // in between here have no position to replay from).
+        let cut = snap_at - 4;
+        assert!(lines[cut].contains("\"t\":\"act\""), "{}", lines[cut]);
+        let stranded = lines[cut + 1..snap_at]
+            .iter()
+            .filter(|l| l.contains("\"t\":\"act\""))
+            .count();
+        assert!(stranded > 0);
+        let mut half = lines[cut].len() / 2;
+        while !lines[cut].is_char_boundary(half) {
+            half -= 1;
+        }
+        lines[cut].truncate(half);
+        let text = lines.join("\n");
+
+        let index = index_log(&text, &db).expect("the log still reads");
+        assert_eq!(index.decisions.len(), acts - 1);
+        let unverified: Vec<usize> = index
+            .decisions
+            .iter()
+            .filter(|d| !d.verified)
+            .map(|d| d.line)
+            .collect();
+        assert_eq!(
+            unverified,
+            (cut + 2..=snap_at)
+                .filter(|line| lines[line - 1].contains("\"t\":\"act\""))
+                .collect::<Vec<_>>(),
+            "only the actions between the cut and the snapshot are lost"
+        );
+
+        let mut out = Vec::new();
+        let summary = export_decisions(
+            std::io::BufReader::new(text.as_bytes()),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut out,
+        )
+        .expect("the log still exports");
+        assert_eq!(summary.unreadable, 1, "{summary:?}");
+        assert_eq!(summary.desynced, stranded, "{summary:?}");
+        assert_eq!(summary.decisions, acts - 1 - stranded);
+
+        // Cut off in the middle of a character, as bytes on disk are.
+        let mut bytes = lines[..cut].join("\n").into_bytes();
+        bytes.extend_from_slice(b"\n{\"t\":\"act\",\"name\":\"L\xc3\n");
+        bytes.extend_from_slice(lines[snap_at..].join("\n").as_bytes());
+        let summary = export_decisions(
+            std::io::BufReader::new(&bytes[..]),
+            &db,
+            ExportOptions {
+                no_view: true,
+                no_legal: true,
+            },
+            &mut Vec::new(),
+        )
+        .expect("a line that is not text is skipped too");
+        assert_eq!(summary.unreadable, 1, "{summary:?}");
+        assert_eq!(summary.decisions, acts - 1 - stranded);
+
+        // Nothing readable at all is not a decision log.
+        assert!(index_log("not a log\n{\"t\":", &db).is_err());
     }
 
     /// Blind review end to end: every recorded decision is indexed by its

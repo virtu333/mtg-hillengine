@@ -166,11 +166,13 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
     return () => window.removeEventListener("keydown", onKey, true);
   }, [choosingTarget]);
 
-  // A new blockers prompt drops a half-made pick from the last one.
+  // A new blockers prompt drops a half-made pick from the last one. The same
+  // prompt sent again (the opponent changed a stop) keeps it: by content.
   const blockerPrompt = waitingFor?.type === "DeclareBlockers" ? waitingFor : null;
+  const blockerPromptKey = mode === "blockers" ? promptKey : "";
   useEffect(() => {
     useUiStore.getState().setPendingBlocker(null);
-  }, [blockerPrompt]);
+  }, [blockerPromptKey]);
 
   const validBlockerIds = useMemo(
     () => (blockerPrompt ? (blockerPrompt.data.valid_blocker_ids ?? []) : []),
