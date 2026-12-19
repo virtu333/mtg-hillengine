@@ -3613,7 +3613,10 @@ describe("WebSocketAdapter", () => {
         "withheld:6", "withheld:7", "takebackRequested", "withheld:none", "state:8", "takebackResolved",
       ]);
 
-      expect(events).toHaveBeenCalledWith({ type: "takebackResolved", resolution: "approved", resolvedBy: 0 });
+      // The approval carries the position it restored (the last one sent).
+      expect(events).toHaveBeenCalledWith(expect.objectContaining({ type: "takebackResolved", resolution: "approved", resolvedBy: 0 }));
+      const resolved = events.mock.calls.map(([event]) => event).find((event) => event.type === "takebackResolved");
+      expect(resolved?.type === "takebackResolved" && resolved.restored).toBeTruthy();
 
       deliverWithheld(9);
       expect(latestDelivery(events)).toEqual({ revision: 9, reason: WITHHELD_REASON });

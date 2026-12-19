@@ -4145,7 +4145,10 @@ fn codec_lifecycle_approved_takeback_is_automatic() {
             drop(session);
             for (index, voter) in approvals.iter().enumerate() {
                 peers[usize::from(voter.0)]
-                    .send(&ClientMessage::RespondTakeback { approve: true })
+                    .send(&ClientMessage::RespondTakeback {
+                        approve: true,
+                        request: None,
+                    })
                     .await;
                 if index + 1 != approvals.len() {
                     peers[usize::from(voter.0)].fence(false).await;
@@ -6696,7 +6699,10 @@ mod oversized_publication {
     async fn approve_takeback(approver: &mut ClientSocket) {
         send_test_message(
             approver,
-            &ClientMessage::RespondTakeback { approve: true },
+            &ClientMessage::RespondTakeback {
+                approve: true,
+                request: None,
+            },
             false,
         )
         .await;

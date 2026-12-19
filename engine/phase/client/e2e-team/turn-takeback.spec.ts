@@ -513,3 +513,96 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
     }
   });
 });
+
+/**
+ * A takeback can't go back past hidden cards the asker has seen since (Dave,
+ * 2026-12-18): a rollback puts the library back unshuffled, so the asker would
+ * keep what a search, draw or look showed them. Going back into the search
+ * itself is still a takeback like any other.
+ */
+test.describe("takebacks and hidden cards", () => {
+  test("Ana may go back into her search, but not to before it", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      await setPhase(t, "PreCombatMain", host.player);
+      await create(t, "Swamp", host.player, "Battlefield", 2);
+      await create(t, "Forest", host.player, "Library");
+      const [tutor] = await create(t, "Demonic Tutor", host.player, "Hand");
+      await host.until("Ana's priority", () => host.mine());
+      await hostCasts(t, tutor);
+      const searching = () => host.mine() && host.state?.waiting_for.type === "SearchChoice";
+      while (!searching()) {
+        if (host.mine() && host.state?.waiting_for.type === "Priority") await host.play({ type: "PassPriority" });
+        else await browserPassesUntil(t, "Ana's search", () => searching() || host.mine(), 10_000);
+      }
+      // A library is hidden from its owner too: the Forest's id shows only while she searches.
+      const forest = host.objectsNamed("Forest", "Library")[0]?.id;
+      if (forest === undefined) throw new Error("the Forest is not in view during the search");
+      const pickForest = () => {
+        const pick = host.legal.find((a) => a.type === "SelectCards" && JSON.stringify((a.data as { cards: number[] }).cards) === JSON.stringify([forest]));
+        if (!pick) throw new Error(`no pick of the Forest: ${JSON.stringify(host.legal).slice(0, 400)}`);
+        return pick;
+      };
+      await host.play(pickForest());
+      await host.until("the Forest in Ana's hand", () => host.objectsNamed("Forest", "Hand").length === 1);
+
+      // Back into the search: Ben is asked, and his yes puts it back.
+      host.send({ type: "RequestTakeback" });
+      await guest.page.getByRole("button", { name: "Approve", exact: true }).click();
+      await host.until("the takeback approved", () => host.seen.includes("TakebackResolved"));
+      await host.until("Ana searching again", searching);
+
+      // Before the search: refused, and Ben is not asked.
+      const refused = host.rejected.length;
+      host.send({ type: "RequestTakeback" });
+      await host.until("the refusal", () => host.rejected.length > refused);
+      expect(JSON.stringify(host.rejected.at(-1))).toMatch(/seen hidden cards/);
+      await guest.page.waitForTimeout(800);
+      await expect(guest.page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+      expect(host.seen.filter((type) => type === "TakebackRequested")).toHaveLength(1);
+
+      // The search goes on.
+      await host.play(pickForest());
+      await host.until("the Forest in Ana's hand again", () => host.objectsNamed("Forest", "Hand").length === 1);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
+  test("Ben's Take back after his draw is refused with the reason, and Ana is not asked", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      // Stops in Ben's upkeep and draw step, so he passes in one and is asked in the other.
+      await page.getByRole("button", { name: "Stops" }).click();
+      const stops = page.getByRole("dialog", { name: "Stops" });
+      for (const col of [0, 1]) {
+        const step = stops.locator(`[data-stop-row="0"][data-stop-col="${col}"]`);
+        if ((await step.getAttribute("aria-pressed")) !== "true") await step.click();
+        await expect(step).toHaveAttribute("aria-pressed", "true");
+      }
+      await stops.getByRole("button", { name: "Done" }).click();
+      // From Ana's end step on to Ben's own turn 2 (the player on the play skips the draw on turn 1 only).
+      await setPhase(t, "End", host.player);
+      const inBensUpkeep = () => host.waitingSeat() === t.me && host.state?.phase === "Upkeep" && host.state?.active_player === t.me;
+      // Both pass (Ben with his main button) until his upkeep stop.
+      await browserPassesUntil(t, "Ben's upkeep", inBensUpkeep);
+      await page.waitForTimeout(SETTLE);
+      await page.locator("[data-main-button]").click();
+      await host.until("Ana's priority in Ben's upkeep", () => host.mine());
+      await host.play({ type: "PassPriority" });
+      await host.until("Ben's priority in his draw step", () => host.waitingSeat() === t.me && host.state?.phase === "Draw");
+
+      await page.getByRole("button", { name: /Ask for a takeback/ }).click();
+      await expect(page.getByText(/seen hidden cards/)).toBeVisible();
+      expect(guest.sent.filter((type) => type === "RequestTakeback")).toHaveLength(1);
+      await page.waitForTimeout(800);
+      expect(host.seen).not.toContain("TakebackRequested");
+      expect(host.state?.phase).toBe("Draw");
+    } finally {
+      await closeTable(t);
+    }
+  });
+});

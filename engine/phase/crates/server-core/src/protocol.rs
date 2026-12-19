@@ -709,6 +709,12 @@ pub enum ClientMessage {
     /// decline withdraws the request — rollback requires unanimous approval.
     RespondTakeback {
         approve: bool,
+        /// mtg-hillengine fork: the request this answers, as
+        /// `TakebackRequested::request` numbered it. An answer to a request no
+        /// longer open is refused, never applied to a later one. Absent (an
+        /// older client): it answers the open request.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        request: Option<u64>,
     },
     /// Withdraw a takeback request the caller themselves made.
     CancelTakeback,
@@ -1294,6 +1300,9 @@ pub enum ServerMessage {
         requester_name: String,
         /// The seats asked to approve; the UI offers Approve/Decline only to them.
         voters: Vec<PlayerId>,
+        /// mtg-hillengine fork: this request's number, for answers to name.
+        #[serde(default)]
+        request: u64,
     },
     /// The pending takeback vote ended, for `resolution`'s reason. On
     /// `approved`, a `StateUpdate` carrying the rolled-back state is sent to
@@ -4611,11 +4620,17 @@ mod tests {
 
     #[test]
     fn client_message_respond_takeback_roundtrips() {
-        let msg = ClientMessage::RespondTakeback { approve: false };
+        let msg = ClientMessage::RespondTakeback {
+            approve: false,
+            request: Some(3),
+        };
         let json = serde_json::to_string(&msg).unwrap();
         let parsed: ClientMessage = serde_json::from_str(&json).unwrap();
         match parsed {
-            ClientMessage::RespondTakeback { approve } => assert!(!approve),
+            ClientMessage::RespondTakeback { approve, request } => {
+                assert!(!approve);
+                assert_eq!(request, Some(3));
+            }
             _ => panic!("wrong variant"),
         }
     }
@@ -4704,6 +4719,7 @@ mod tests {
             requester: PlayerId(1),
             requester_name: "Alice".to_string(),
             voters: vec![PlayerId(0), PlayerId(2)],
+            request: 4,
         };
         let json = serde_json::to_string(&msg).unwrap();
         let parsed: ServerMessage = serde_json::from_str(&json).unwrap();
@@ -4712,7 +4728,9 @@ mod tests {
                 requester,
                 requester_name,
                 voters,
+                request,
             } => {
+                assert_eq!(request, 4);
                 assert_eq!(requester, PlayerId(1));
                 assert_eq!(requester_name, "Alice");
                 assert_eq!(voters, vec![PlayerId(0), PlayerId(2)]);

@@ -189,8 +189,9 @@ export async function setPhase(t: Table, phase: string, active: number): Promise
 export async function create(t: Table, name: string, owner: number, zone: "Hand" | "Battlefield" | "Library" | "Graveyard", count = 1, etb = false): Promise<number[]> {
   const before = new Set(t.host.objectsNamed(name).map((o) => o.id));
   // Where the host sees the card, wait for it: the revision the debug action
-  // waits on can move for another update just before this one lands.
-  const seen = owner === t.host.player || zone === "Battlefield" || zone === "Graveyard";
+  // waits on can move for another update just before this one lands. A library
+  // is hidden from its owner too, so a card put there is never seen.
+  const seen = zone === "Battlefield" || zone === "Graveyard" || (zone === "Hand" && owner === t.host.player);
   for (let i = 0; i < count; i++) {
     await t.host.debug({
       type: "CreateCard",

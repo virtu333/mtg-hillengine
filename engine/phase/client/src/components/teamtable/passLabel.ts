@@ -6,7 +6,8 @@ const STEP_WORDS: Record<Phase, string | null> = {
   Draw: "To draw",
   PreCombatMain: "To main",
   BeginCombat: "To combat",
-  DeclareAttackers: "To combat",
+  // From Begin combat: already in combat, the next step is attacks.
+  DeclareAttackers: "To attacks",
   DeclareBlockers: "To blocks",
   CombatDamage: "To damage",
   EndCombat: "End combat",
