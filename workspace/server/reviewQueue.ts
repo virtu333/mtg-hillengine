@@ -105,6 +105,8 @@ interface FillCtx {
   afterFill?: () => void;
   logPath: (recordId: string) => string | undefined;
   matchOf: (recordId: string) => Match | undefined;
+  /** The match, or the one it was before it was deleted. */
+  filedAs: (recordId: string) => Match | undefined;
   /** Whether this player played in the recorded game: they saw the hidden cards, so never blind. */
   playedIn: (recordId: string, name: string) => boolean;
   options?: QueueOptions;
@@ -135,7 +137,7 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
   if (perDay <= 0) return out;
 
   /** The players kept this match to themselves ("players only"): none of it goes to teammates. */
-  const kept = (recordId: string) => ctx.matchOf(recordId)?.replayAccess === 'players';
+  const kept = (recordId: string) => ctx.filedAs(recordId)?.replayAccess === 'players';
   // Rank each finished match's log once.
   const logs = store.all<{ recordId: string; engine?: string }>('decisionLogs').filter((l) => (l.engine ?? 'phase-rs') === 'phase-rs');
   for (const { recordId } of logs) {

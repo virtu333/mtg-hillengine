@@ -22,7 +22,7 @@ import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts'
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
 import { writeFileAtomic } from './files.ts';
 import { mountReviews, type PhaseReviewOptions } from './reviews.ts';
-import { canWatchReplay, mountReplays, REPLAY_ACCESS } from './replays.ts';
+import { canWatchReplay, deletedPhaseMatchOf, mountReplays, REPLAY_ACCESS } from './replays.ts';
 import { mountEvents, type EventReaderOptions } from './events.ts';
 import { mountHands } from './hands.ts';
 import { mountNotes, mountNotesKeys } from './notes.ts';
@@ -1262,10 +1262,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return `${auth.gameUrl.replace(/\/$/, '')}/replay/team/${encodeURIComponent(recordId)}`;
   };
   app.put('/api/matches/:id/replay-access', async (c) => {
-    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
-    if (!canSetReplayAccess(c, m)) throw new HttpError(403, 'Only the players in this match or an admin can change who may watch its replay.');
+    const mustSet = (m: Match) => {
+      if (!canSetReplayAccess(c, m)) throw new HttpError(403, 'Only the players in this match or an admin can change who may watch its replay.');
+    };
+    mustSet(mustGet<Match>('matches', c.req.param('id'), 'Match'));
+    // The body first, then the match: an edit that lands while the body is read must not be
+    // written over with the copy read before it.
     const b = await readJson(c);
     if (!REPLAY_ACCESS.includes(b.access)) throw bad('access is team or players.');
+    const m = mustGet<Match>('matches', c.req.param('id'), 'Match');
+    mustSet(m);
     const next: Match = { ...m, replayAccess: b.access };
     store.put('matches', next);
     return c.json({ access: next.replayAccess });
@@ -1968,6 +1974,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return { intent: { mode: g.mode, questionId: g.questionId }, matches };
   }
 
+  /**
+   * Who may watch a filed match's replay, kept when its record is sent again. A record sent
+   * again after its match was deleted takes the choice the deleted match had, so "players only"
+   * doesn't fall back to the team.
+   */
+  function replayAccessOf(existing: Match | undefined, engine: string, recordId: string): Pick<Match, 'replayAccess'> {
+    const was = existing ?? (engine === PHASE_ENGINE ? deletedPhaseMatchOf(store, recordId) : undefined);
+    return was?.replayAccess ? { replayAccess: was.replayAccess } : {};
+  }
+
   function ingest(rec: GameRecord) {
     const existing = store.all<Match>('matches').find((m) => m.engine?.name === rec.engine.name && m.engine?.recordId === rec.recordId);
     // The engine says which format the game was played in. Engines that predate the field only played Standard.
@@ -2025,7 +2041,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       games, winner: rec.matchWinner === undefined ? undefined : rec.matchWinner === 0 ? 'a' : 'b',
       complete: rec.complete, modeOverride: downgrade ?? existing?.modeOverride, source: 'engine',
       ...((rec.assist ?? existing?.assist) ? { assist: rec.assist ?? existing?.assist } : {}),
-      ...(existing?.replayAccess ? { replayAccess: existing.replayAccess } : {}),
+      ...(replayAccessOf(existing, rec.engine.name, rec.recordId)),
       engine: { name: rec.engine.name, version: rec.engine.version, recordId: rec.recordId, seed: rec.games[0]?.seed },
       notes: existing?.notes ?? '', tags: existing?.tags ?? [...(rec.usedManualMode ? ['manual-mode'] : []), ...(pickTag ? [pickTag] : []), ...(rec.format ? [] : ['format-not-reported'])], createdAt: existing?.createdAt ?? now(),
     };
