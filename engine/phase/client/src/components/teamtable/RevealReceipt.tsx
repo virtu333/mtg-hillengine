@@ -56,7 +56,9 @@ export function RevealReceipt({ viewer, top }: { viewer: PlayerId; top: number }
   // Checked on every board, not on the rewind notice: a takeback's restored
   // board can land after the reveal's own late-committed batch.
   useEffect(() => {
-    if (reveal && reveal.ids.every((id) => objects?.[id] == null || objects[id].zone === "Library")) setReveal(null);
+    // A reveal of cards that went back to hidden library spots comes with names and no ids:
+    // nothing on the board says it was undone, so it stays its time.
+    if (reveal && reveal.ids.length > 0 && reveal.ids.every((id) => objects?.[id] == null || objects[id].zone === "Library")) setReveal(null);
   }, [reveal, objects]);
 
   useEffect(() => {

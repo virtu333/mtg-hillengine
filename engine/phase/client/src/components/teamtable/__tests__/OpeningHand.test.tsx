@@ -764,6 +764,38 @@ describe("mulligan note saves", () => {
     expect(puts).toHaveLength(2);
   });
 
+  // Outside review 2026-12-19: a box reopened after this page had read a newer note from
+  // another tab showed this page's older saved text, paired with the newer note as its base,
+  // so typing on it replaced the other tab's note with no conflict.
+  it("a reopened box shows the newer note this page read, not its own older save", async () => {
+    server = { ...server, seen: [first.map(([, n]) => n)], note: "Keep" };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    await type("Keep against control");
+    puts[0].answer();
+    await settle();
+    expect(server.note).toBe("Keep against control");
+    cleanup();
+    // Another tab changes it, and this page reads the change.
+    server = { ...server, note: "Mull against control" };
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    expect(box()).toHaveValue("Mull against control");
+    cleanup();
+    // The box opens again; its read is slow, and the player types at once.
+    held = [];
+    render(<MulliganNotes matchKey="ABCD-3" game={1} />);
+    await settle();
+    expect(box()).toHaveValue("Mull against control");
+    await type("Mull against control unless on the draw");
+    puts.at(-1)!.answer();
+    await settle();
+    held.forEach((go) => go());
+    await settle();
+    expect(server.note).toBe("Mull against control unless on the draw");
+    expect(box()).toHaveValue("Mull against control unless on the draw");
+  });
+
   it("keeps both texts when they don't share a start, and writes the next typing from the merged note", async () => {
     server = { ...server, note: "Keep on the draw" };
     await open();
