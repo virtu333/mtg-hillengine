@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 
-import { knownBug, nextCode } from "./harness/game";
+import { nextCode } from "./harness/game";
 import { ProtocolSeat, copies, type GameAction } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -99,7 +99,9 @@ const PREFERENCES = new Set(["CancelAutoPass", "SetPhaseStops", "SetPriorityPass
 /**
  * Which act lines a log's takeback markers flag, by the rule the exporter and Blind Review share
  * (server-core decision_log.rs `mark_taken_back`, the `requester` arm: "the requester's last
- * action that changed the game, and everything after it"). Returns one flag per act line.
+ * action that changed the game, and everything after it"; a row an earlier takeback already undid
+ * is not that last action, so a second takeback in a row reaches the one before it). Returns one
+ * flag per act line.
  */
 function takenBack(lines: Line[]): boolean[] {
   const rows: Array<{ actor: number; type: string; flagged: boolean }> = [];
@@ -107,7 +109,7 @@ function takenBack(lines: Line[]): boolean[] {
     if (l.t === "act") rows.push({ actor: Number(l.actor), type: String((l.action as GameAction).type), flagged: false });
     if (l.t === "takeback" && typeof l.requester === "number" && l.undone === undefined && l.toTurn === undefined) {
       let from = -1;
-      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].actor === l.requester && !PREFERENCES.has(rows[i].type)) { from = i; break; }
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].actor === l.requester && !rows[i].flagged && !PREFERENCES.has(rows[i].type)) { from = i; break; }
       if (from >= 0) for (let i = from; i < rows.length; i++) rows[i].flagged = true;
     }
   }
@@ -148,7 +150,6 @@ test.describe("decision log of a short game", () => {
   });
 
   test("two takebacks in a row: the log's readers flag every action the second one undid", async () => {
-    knownBug("SD-02: a second takeback in a row writes the same bare marker; the exporter's rule flags the first undone action again and exports the earlier undone action as a decision that stood");
     const { a, b, code } = await game(server);
     try {
       await toLandDrop(a, b);

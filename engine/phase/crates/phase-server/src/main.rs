@@ -15251,7 +15251,7 @@ async fn handle_client_message(
             drop(guard);
         }
 
-        ClientMessage::RespondTakeback { approve } => {
+        ClientMessage::RespondTakeback { approve, request } => {
             let (game_code, player_id) = match (&identity.game_code, identity.player_id) {
                 (Some(c), Some(p)) => (c.clone(), p),
                 _ => {
@@ -15283,7 +15283,7 @@ async fn handle_client_message(
             let (guard, (outcome, player_count, approved_snapshot)) = context
                 .game_executor
                 .with_session(guard, move |session| {
-                    let outcome = session.respond_takeback(player_id, approve);
+                    let outcome = session.respond_takeback_to(player_id, approve, request);
                     let snapshot = matches!(
                         outcome,
                         Ok(TakebackOutcome::Resolved(TakebackResolution::Approved))
@@ -29392,7 +29392,10 @@ mod mode_gate_tests {
                 request_id: DraftRequestId::try_from(24).unwrap(),
             },
             ClientMessage::RequestTakeback(None),
-            ClientMessage::RespondTakeback { approve: true },
+            ClientMessage::RespondTakeback {
+                approve: true,
+                request: None,
+            },
             ClientMessage::CancelTakeback,
         ];
         for msg in disabled {
@@ -29540,7 +29543,10 @@ mod mode_gate_tests {
                 request_id: DraftRequestId::try_from(32).unwrap(),
             },
             ClientMessage::RequestTakeback(None),
-            ClientMessage::RespondTakeback { approve: true },
+            ClientMessage::RespondTakeback {
+                approve: true,
+                request: None,
+            },
             ClientMessage::CancelTakeback,
         ];
         for m in msgs {

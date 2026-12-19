@@ -3384,8 +3384,8 @@ export class WebSocketAdapter implements EngineAdapter {
   }
 
   /** Approve or decline a pending takeback request. */
-  sendRespondTakeback(approve: boolean): void {
-    this.send({ type: "RespondTakeback", data: { approve } });
+  sendRespondTakeback(approve: boolean, request?: number): void {
+    this.send({ type: "RespondTakeback", data: request === undefined ? { approve } : { approve, request } });
   }
 
   /** Withdraw a takeback request this player made themselves. */
@@ -4904,12 +4904,13 @@ export class WebSocketAdapter implements EngineAdapter {
       }
 
       case "TakebackRequested": {
-        const data = msg.data as { requester: PlayerId; requester_name: string; voters: PlayerId[] };
+        const data = msg.data as { requester: PlayerId; requester_name: string; voters: PlayerId[]; request?: number };
         this.emit({
           type: "takebackRequested",
           requester: data.requester,
           requesterName: data.requester_name,
           voters: data.voters,
+          request: typeof data.request === "number" && data.request > 0 ? data.request : undefined,
         });
         break;
       }
@@ -4920,6 +4921,8 @@ export class WebSocketAdapter implements EngineAdapter {
           type: "takebackResolved",
           resolution: data.resolution,
           resolvedBy: data.resolved_by ?? null,
+          // The server sends the restored state just before this notice.
+          restored: data.resolution === "approved" ? this.snapshot?.state : undefined,
         });
         break;
       }

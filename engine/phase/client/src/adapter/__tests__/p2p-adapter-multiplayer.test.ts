@@ -13709,7 +13709,7 @@ describe("P2P takeback transport", () => {
       const restored = { ...remoteState("before the Bolt"), eliminated_players: [] } as unknown as GameState;
       for (const s of t.live()) t.stateUpdate(s, 4, restored);
       AuditSocket.sockets[0].frame("TakebackResolved", { resolution: "approved", resolved_by: 2 });
-      await vi.waitFor(() => expect(t.events).toContainEqual({ type: "takebackResolved", resolution: "approved", resolvedBy: 2 }));
+      await vi.waitFor(() => expect(t.events).toContainEqual(expect.objectContaining({ type: "takebackResolved", resolution: "approved", resolvedBy: 2 })));
       expect(host.eliminatedSeats.has(1)).toBe(false);
       expect(host.disconnectedSeats.has(1)).toBe(true);
       expect(host.nativeBridge.isGuestAttached(1)).toBe(false);

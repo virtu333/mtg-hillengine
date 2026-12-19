@@ -12,6 +12,7 @@ import {
   pressActivationKeysAfterBackdropClick,
   snapshotShortcutEnvironment,
 } from "../../../test/helpers/shortcutBoundaryHarness.tsx";
+import { PROMPT_SETTLE_MS } from "../../teamtable/promptClick.ts";
 import { TakebackRequestDialog } from "../TakebackRequestDialog.tsx";
 
 type TakebackHandlers = Pick<
@@ -27,14 +28,21 @@ vi.mock("../../../game/dispatch.ts", () => ({ dispatchAction: dispatchActionMock
 describe("TakebackRequestDialog global activation boundary", () => {
   const storeDispatch = vi.fn<(action: GameAction) => Promise<GameEvent[]>>();
   let restoreEnvironment: () => void;
+  // The dialog ignores input for PROMPT_SETTLE_MS after it opens; the rows
+  // move this clock past that wait instead of sleeping through it.
+  let now = 0;
+  let clock: { mockRestore: () => void };
 
   beforeEach(() => {
+    now = 1_000;
+    clock = vi.spyOn(performance, "now").mockImplementation(() => now);
     restoreEnvironment = snapshotShortcutEnvironment();
     dispatchActionMock.mockReset().mockResolvedValue(undefined);
     storeDispatch.mockReset().mockResolvedValue([]);
   });
 
   afterEach(() => {
+    clock.mockRestore();
     cleanup();
     restoreEnvironment();
     vi.clearAllMocks();
@@ -53,13 +61,37 @@ describe("TakebackRequestDialog global activation boundary", () => {
 
   // FocusScope moves focus into the dialog on the next animation frame; every
   // row lets that frame pass so the initial focus cannot land after the row's own.
-  async function mountTakeback(isOwnRequest: boolean, isOpen = true) {
+  async function mountTakeback(isOwnRequest: boolean, isOpen = true, settle = true) {
     setShortcutGameState(gameStateFactory.withPlayers(0, 1).priority(0).build(), storeDispatch);
     const handlers = { onApprove: vi.fn(), onDecline: vi.fn(), onCancel: vi.fn() };
     const { rerender } = renderWithShortcuts(takeback(isOpen, isOwnRequest, handlers));
     await act(() => new Promise<number>(requestAnimationFrame));
+    if (settle) now += PROMPT_SETTLE_MS;
     return { handlers, rerender };
   }
+
+  // A click or key already on its way when the request arrives must not
+  // answer it: nobody has read it yet.
+  it("ignores clicks and keys until the request has been on screen a moment", async () => {
+    const user = userEvent.setup();
+    const { handlers } = await mountTakeback(false, true, false);
+    const approve = screen.getByRole("button", { name: "Approve" });
+
+    await user.click(approve);
+    await user.keyboard("{Escape}");
+    approve.focus();
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Close Opp requests a takeback" }));
+    expect(handlers.onApprove).not.toHaveBeenCalled();
+    expect(handlers.onDecline).not.toHaveBeenCalled();
+
+    now += PROMPT_SETTLE_MS;
+    // The second click of a double-click is never an answer.
+    fireEvent.click(approve, { detail: 2 });
+    expect(handlers.onApprove).not.toHaveBeenCalled();
+    await user.click(approve);
+    expect(handlers.onApprove).toHaveBeenCalledTimes(1);
+  });
 
   it.each([
     { isOwnRequest: false, name: "Opp requests a takeback", buttons: ["Decline", "Approve"] },

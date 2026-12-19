@@ -16,9 +16,16 @@ export const BASIC_LAND_NAMES = new Set([
   "Snow-Covered Forest",
 ]);
 
-/** Action types that don't reveal hidden information and are safe to undo. */
+/**
+ * Action types that don't reveal hidden information and are safe to undo. A
+ * game on this device saves an undo point before each one taken with an
+ * empty stack, so Take back after a land drop or a cast goes back to just
+ * before it, not to the last pass.
+ */
 export const UNDOABLE_ACTIONS = new Set([
   "PassPriority",
+  "PlayLand",
+  "CastSpell",
   "DeclareAttackers",
   "DeclareBlockers",
   "ActivateAbility",
