@@ -445,7 +445,10 @@ export function useMulliganNote(key: string, game: number) {
           // both, the saved note first, and save that. (A save already out is answered as
           // written from no note, and keeps both the same way.)
           if (!read.current && mine !== null && w && w.version > w.saved && o && o.inFlight === 0 && saved?.note && !same(saved.note, mine)) {
-            const both = bothNotes("", saved.note, mine);
+            // Written from the note this page settled on or sent (a save of its own can land
+            // before this read), else from no note.
+            const base = o.sentNotes.some((n) => same(n, saved.note)) ? saved.note : (o.noteBase ?? "");
+            const both = bothNotes(base, saved.note, mine);
             settle(o, saved.note);
             change(o, "note", both.text, SAVE_DELAY_MS);
             mine = both.text;

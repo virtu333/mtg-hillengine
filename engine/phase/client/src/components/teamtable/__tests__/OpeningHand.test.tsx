@@ -593,6 +593,26 @@ describe("mulligan note saves", () => {
     expect(server.note).toBe("Saved earlier.\n\nSeven Islands.");
   });
 
+  it("a save of its own that landed before the first read is not taken as a note from somewhere else", async () => {
+    readFails = 1;
+    await open();
+    await type("abc");
+    puts[0].answer();
+    await settle(1600);
+    // Still typing when the read is tried again (3 s after the first): it finds the note this
+    // page saved, before this typing's save goes.
+    fireEvent.change(box(), { target: { value: "abcd" } });
+    await settle(500);
+    expect(reads).toBe(2);
+    expect(puts).toHaveLength(1);
+    expect(box()).toHaveValue("abcd");
+    await settle(1000);
+    expect(puts.map((p) => p.body.note)).toEqual(["abc", "abcd"]);
+    puts[1].answer();
+    await settle();
+    expect(server.note).toBe("abcd");
+  });
+
   it("when the read fails, a save of what was typed keeps the saved note too, and the read is tried again", async () => {
     readFails = 1;
     server = { ...server, note: "Saved earlier." };
