@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { choosePlayFirst, closeTable, create, expect, mainButton, openTable, sandboxGame, setPhase, type Table } from "./harness/game";
+import { choosePlayFirst, closeTable, create, expect, guestKeeps, mainButton, openTable, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies, type GameAction } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 import { FakeWorkspace } from "./harness/workspace";
@@ -45,10 +45,9 @@ test("a takeback never undoes a kept opening hand", async ({ browser }) => {
     const { host, guest } = t;
     const page = guest.page;
     await choosePlayFirst(t, false);
-    const opening = page.getByRole("dialog", { name: "Opening hand" });
-    // Ben keeps seven, then Ana keeps: turn 1, Ana's upkeep.
-    await opening.getByRole("button", { name: "Keep" }).click();
-    await host.until("Ben's keep", () => !JSON.stringify(host.state?.waiting_for).includes(`"player":${t.me}`));
+    // Ben keeps seven, then Ana keeps: turn 1, Ana's upkeep. (Ana can't see
+    // Ben's keep while she is still deciding.)
+    await guestKeeps(t);
     await host.play(KEEP);
     await host.until("the first turn", () => host.state?.waiting_for.type !== "MulliganDecision");
     await expect.poll(() => workspace.openingHands.length, { timeout: 10_000 }).toBeGreaterThan(0);

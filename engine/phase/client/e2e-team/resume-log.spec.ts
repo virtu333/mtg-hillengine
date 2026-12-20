@@ -1,7 +1,7 @@
 import { test, type Page } from "@playwright/test";
 
 import { hostFromStart, openBrowserSeat, type BrowserSeat } from "./harness/browser";
-import { browserPassesUntil, closeTable, create, expect, hostCasts, mulliganEntry, nextCode, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, closeTable, create, expect, guestKeeps, hostCasts, nextCode, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies, ProtocolSeat } from "./harness/seat";
 import { buildDataDir, startServer, type RunningServer } from "./harness/server";
 
@@ -174,8 +174,7 @@ test.describe("the game log after leaving and coming back", () => {
       else await first.getByRole("button", { name: "Draw first" }).click();
       await ana.until("the mulligan step", () => ana.state?.waiting_for.type === "MulliganDecision");
       const t = { host: ana, guest: seat, me: 1 - ana.player };
-      await page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
-      await ana.until("Ben's keep", () => ana.state?.waiting_for.type !== "MulliganDecision" || mulliganEntry(t) === undefined);
+      await guestKeeps(t);
       await ana.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
       // Ana plays first: she passes through her opening steps to her main phase and plays a land.
       await browserPassesUntil(t, "Ana's main phase", () => ana.mine() && ana.legal.some((a) => a.type === "PlayLand"));

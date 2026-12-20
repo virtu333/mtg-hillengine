@@ -335,6 +335,7 @@ mod team_matchup_momo;
 mod team_matchup_prepared_copies;
 mod team_meta_the_theorist_bounce;
 mod team_meta_triage;
+mod team_opening_concealment;
 mod team_p2_batch2;
 mod team_p2_cards;
 mod team_payment_unpaid_by_pool;

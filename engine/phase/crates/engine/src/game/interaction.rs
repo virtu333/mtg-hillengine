@@ -9912,7 +9912,13 @@ pub fn derive_viewer_interaction(
     // is a value here, not a silently emptied map: the finalizer is the only
     // place allowed to decide what an unbounded projection becomes.
     let attachment_views = attachment_views_for_viewer(filtered_state);
-    let authorized_submitters = interaction_authorized_submitters(authoritative_state);
+    let mut authorized_submitters = interaction_authorized_submitters(authoritative_state);
+    // (mtg-hillengine) A seat shown as still deciding its opening stays listed.
+    crate::game::visibility::add_concealed_opening_submitters(
+        authoritative_state,
+        viewer,
+        &mut authorized_submitters,
+    );
     // CR 723.5: what the viewer's `CancelAutoPass` would withdraw, from the
     // authoritative state (the viewer's filtered state carries only its own entry).
     let pass_turn_cancel_seats: Vec<u8> =
@@ -12631,6 +12637,14 @@ fn preview_action_outcome(
     }
     let mut projected = state.clone();
     apply_interaction_for_simulation(&mut projected, actor, semantic_owner, action)?;
+    // (mtg-hillengine) A player still deciding their opening is shown every
+    // other seat as deciding too (`visibility::conceal_other_openings`). An
+    // answer that ends the opening only does so because the others are done,
+    // so it reads as it would with them still deciding: replaced by their
+    // prompts.
+    if visibility::opening_hides_others(state, actor) && !visibility::in_opening(&projected) {
+        return Ok(InteractionOutcomeCode::Replaced);
+    }
     Ok(preview_outcome(state, &projected, interaction_id))
 }
 

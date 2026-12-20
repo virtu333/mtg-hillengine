@@ -138,6 +138,11 @@ export async function choosePlayFirst(t: Table, browserPlays = true): Promise<vo
 }
 
 /** The browser seat's entry in the pending mulligan decisions, as the opponent's server view has it. */
+/**
+ * The browser seat's mulligan entry as the host sees it. While the host is
+ * still deciding its own opening, the server shows it every other seat as
+ * undecided (count 0), so this reads the truth only once the host has kept.
+ */
 export function mulliganEntry(t: Table): { mulligan_count: number } | undefined {
   const wf = t.host.state?.waiting_for;
   if (wf?.type !== "MulliganDecision") return undefined;
@@ -153,10 +158,26 @@ export async function closeTable(t: Table): Promise<void> {
 export { expect };
 
 /** Both seats keep their opening hands (the browser seat by clicking Keep). */
+/**
+ * Ben keeps in the browser, and this waits until the server has his keep. The
+ * host can't see it (the server hides another seat's opening from a seat still
+ * deciding), and its revision also moves for other reasons, so the proof is
+ * Ben's own view: his opening shows him waiting, or the opening is over.
+ * (The host's own keep after it is never stale: a simultaneous answer only
+ * needs the host's own decision unchanged.)
+ */
+export async function guestKeeps(t: Table): Promise<void> {
+  const page = t.guest.page;
+  const dialog = page.getByRole("dialog", { name: "Opening hand" });
+  await dialog.getByRole("button", { name: "Keep" }).click();
+  const waiting = page.getByText(/^Waiting for /);
+  await expect
+    .poll(async () => (await waiting.first().isVisible()) || !(await dialog.isVisible()), { message: "Ben's keep" })
+    .toBe(true);
+}
+
 export async function keepBoth(t: Table): Promise<void> {
-  await t.guest.page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" }).click();
-  // Answer against a revision that already has Ben's keep, as a real client would.
-  await t.host.until("Ben's keep", () => t.host.state?.waiting_for.type !== "MulliganDecision" || mulliganEntry(t) === undefined);
+  await guestKeeps(t);
   await t.host.play({ type: "MulliganDecision", data: { choice: { type: "Keep" } } });
   await t.host.until("the first turn", () => t.host.state?.waiting_for.type !== "MulliganDecision");
 }
