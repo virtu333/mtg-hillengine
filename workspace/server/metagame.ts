@@ -15,6 +15,7 @@ import { AuthError } from './auth.ts';
 import { imageBlock, type Reading } from './events.ts';
 import { META_FORMATS, type MetaRefresh } from './meta.ts';
 import type { Store } from './store.ts';
+import { teamDay } from './day.ts';
 
 export const VIDERE = 'https://api.videreproject.com';
 /** Videre updates once a day and caches for an hour; three hours keeps us well under its limits. */
@@ -100,7 +101,7 @@ const NUMBERS_SCHEMA = {
 export function mountMetagame(app: Hono, ctx: Ctx) {
   const { store, isAdmin } = ctx;
   const videre = new VidereCache(ctx.fetchText);
-  const today = ctx.today ?? (() => now().slice(0, 10));
+  const today = ctx.today ?? (() => teamDay());
   const formatOf = (c: Context) => {
     const f = c.req.query('format') ?? 'standard';
     if (!(META_FORMATS as readonly string[]).includes(f)) throw bad(`No metagame numbers for ${f}.`);

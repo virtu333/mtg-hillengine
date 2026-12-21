@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, isTransient, setAuthHandler } from './api.ts';
-import { Login, MeCtx, ProfilePage, type AuthMeta, type Me } from './auth.tsx';
+import { Login, ResetPassword, MeCtx, ProfilePage, type AuthMeta, type Me } from './auth.tsx';
 import { ConnectionLine, TipProvider, ToastProvider, useHint, useRoute } from './ui.tsx';
 import { DecksPage } from './pages/Decks.tsx';
 import { SessionsPage } from './pages/Sessions.tsx';
@@ -57,6 +57,7 @@ export function App() {
   if (me === undefined || !meta) {
     return down ? <div className="card conn-line" role="status" style={{ margin: 24 }}>Couldn't reach the workshop. Trying again… <button className="link" onClick={refresh}>Retry now</button></div> : null;
   }
+  if (page === 'reset' && id) return <ResetPassword key={id} token={id} />;
   if (locked || signingIn || (meta.authRequired && !me)) return <Login meta={meta} onDone={refresh} />;
   return (
     <MeCtx.Provider value={{ me, meta, refresh }}>

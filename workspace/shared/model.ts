@@ -330,6 +330,8 @@ export interface VoiceNote {
   game: number;
   mime: string;
   bytes: number;
+  /** Who recorded it. Unset on recordings from before this was kept. */
+  createdBy?: string;
   createdAt: string;
 }
 

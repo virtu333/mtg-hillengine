@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cardMatchers, findMentions } from '../shared/mentions.ts';
 import type { CardIndex, CardInfo } from '../shared/cards.ts';
-import { canonicalDeck, diffDecks, exportArena, exportMtgo, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
+import { canonicalDeck, diffDecks, exportArena, exportMtgo, mergeDecks, parseDecklist, resolveNames, count, type DeckLists } from '../shared/decklist.ts';
 import { checkDeck, FORMATS } from '../shared/legality.ts';
 import { compileGuide, type GuideBranch } from '../shared/guide.ts';
 import { LOBBY_CODE, PLAYABLE_FORMATS, PLAY_READS, PLAY_STYLES, phaseDeckName, phaseStartUrl, playableInPhase } from '../shared/phase.ts';
@@ -27,6 +27,7 @@ import { mountEvents, type EventReaderOptions } from './events.ts';
 import { mountHands } from './hands.ts';
 import { mountNotes, mountNotesKeys } from './notes.ts';
 import { mountMetagame } from './metagame.ts';
+import { teamDay } from './day.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
 
 export interface AppOptions {
@@ -261,6 +262,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
   };
+  /** The time of a change to a guide: always after it was started, since `blankGuide` tells a changed guide by that. */
+  const changedAt = (g: Guide) => { const t = now(); return t > g.createdAt ? t : new Date(Date.parse(g.createdAt) + 1).toISOString(); };
   /** A guide nobody has written in yet: never changed since it was started, with no swaps or notes. */
   const blankGuide = (g: Guide) => !g.frozen && g.updatedAt === g.createdAt && g.branches.every((b) => !b.ins.length && !b.outs.length && !b.note?.trim() && !b.condition?.trim() && (b.opponent === 'unknown' || !b.opponent.trim()));
   const guideView = (g: Guide) => {
@@ -418,6 +421,17 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (variant && variant.length > 40) throw bad('Keep the variant name under 40 characters.');
     if (variant && ['main', 'current'].includes(variant.toLowerCase())) throw bad('"Current" is the deck\'s own line. Pick another name.');
     if (body.newVariant && variant && latestOf(deck.id, variant)) throw bad(`There is already a variant called "${variant}".`);
+    // `base`: the version this edit was made from. When the line has moved on since, the edit would
+    // undo the newer list, so it is refused with what changed and a list that keeps both changes.
+    // Editors that send no base save as they always did.
+    const tip = latestOf(deck.id, variant);
+    const base = typeof body.base === 'string' && !body.newVariant ? store.get<DeckVersion>('versions', body.base) : undefined;
+    if (base && tip && base.deckId === deck.id && base.id !== tip.id && tip.hash !== deckHash(lists)) {
+      return c.json({
+        error: `${tip.createdBy && !sameName(tip.createdBy, c.get('player')?.name) ? tip.createdBy : 'Someone'} saved v${tip.number} while you were editing v${base.number}.`,
+        conflict: true, latest: { id: tip.id, number: tip.number }, changes: diffDecks(base, tip), merged: exportArena(mergeDecks(base, tip, lists)),
+      }, 409);
+    }
     const opts = { variant, parentId: typeof body.parentId === 'string' ? body.parentId : undefined };
     const v = store.transaction(() => addVersion(deck, lists, body.notes ?? '', source, body.createdBy ?? c.get('player')?.name, opts));
     return c.json(versionView(v, deck), 201);
@@ -765,7 +779,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.post('/api/sessions', async (c) => {
     const b = await readJson(c);
     if (!MODES.includes(b.mode)) throw bad('Pick a session mode.');
-    const s: Session = { id: store.newId(), title: b.title?.trim() || 'Test session', date: b.date || now().slice(0, 10), mode: b.mode, questionId: b.questionId || undefined, notes: b.notes ?? '', createdBy: c.get('player')?.name, createdAt: now() };
+    const s: Session = { id: store.newId(), title: b.title?.trim() || 'Test session', date: b.date || teamDay(), mode: b.mode, questionId: b.questionId || undefined, notes: b.notes ?? '', createdBy: c.get('player')?.name, createdAt: now() };
     return c.json(store.put('sessions', s), 201);
   });
   app.patch('/api/sessions/:id', async (c) => {
@@ -853,11 +867,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       m.bDeckId = v.deckId;
     }
   };
-  const attachVoice = (m: Match, ids: unknown) => {
+  const isOwnVoice = (c: Context, n: VoiceNote): boolean => {
+    const p = c.get('player') as { name?: string; admin?: boolean } | undefined;
+    return !authRequired() || !!c.get('legacy') || !!p?.admin || sameName(n.createdBy, p?.name);
+  };
+  const attachVoice = (c: Context, m: Match, ids: unknown) => {
     if (!Array.isArray(ids)) return;
     for (const id of ids) {
       const n = typeof id === 'string' ? store.get<VoiceNote>('voice', id) : undefined;
-      if (n && (!n.matchId || n.matchId === m.id)) store.put('voice', { ...n, matchId: m.id });
+      if (n && (n.matchId ? n.matchId === m.id : !n.createdBy || isOwnVoice(c, n))) store.put('voice', { ...n, matchId: m.id });
     }
   };
 
@@ -920,7 +938,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.post('/api/matches', async (c) => {
     const b = await readJson(c);
     // Without a session, a ladder result goes to that day's ladder session.
-    const ladderDate = !b.sessionId && b.ladder ? (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : now().slice(0, 10)) : undefined;
+    const ladderDate = !b.sessionId && b.ladder ? (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : teamDay()) : undefined;
     const m: Match = {
       id: store.newId(), sessionId: b.sessionId, aVersionId: b.aVersionId, format: formatOfVersion(b.aVersionId), aPlayer: b.aPlayer?.trim() || undefined, bPlayer: b.bPlayer?.trim() || undefined,
       games: cleanGames(b.games ?? []), lossReasons: cleanReasons(b.lossReasons),
@@ -932,7 +950,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       applyOpponent(m, b);
       checkMatch(m);
       store.put('matches', m);
-      attachVoice(m, b.voiceIds);
+      attachVoice(c, m, b.voiceIds);
       return m;
     });
     return c.json(saved, 201);
@@ -965,7 +983,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       applyOpponent(m, b);
       checkMatch(m, unsettled && !settles);
       store.put('matches', m);
-      attachVoice(m, b.voiceIds);
+      attachVoice(c, m, b.voiceIds);
       return m;
     });
     return c.json(saved);
@@ -1001,6 +1019,15 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     return Buffer.concat(parts);
   };
+  /**
+   * A recording belongs to its match: the same people may add, move or delete it. One not saved
+   * with a match yet belongs to whoever recorded it.
+   */
+  const mustChangeVoice = (c: Context, n: VoiceNote) => {
+    const m = n.matchId ? store.get<Match>('matches', n.matchId) : undefined;
+    if (m) mustChangeMatch(c, m);
+    else if (n.createdBy && !isOwnVoice(c, n)) throw new HttpError(403, 'Only the person who recorded this or an admin can change it.');
+  };
   app.post('/api/voice', async (c) => {
     if (!voiceDir) throw new HttpError(503, 'Voice notes are not set up on this server.');
     const mime = (c.req.header('content-type') ?? '').split(';')[0].trim();
@@ -1010,8 +1037,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!buf.length) throw bad('The recording is empty.');
     const game = Number(c.req.query('game') ?? 0);
     const matchId = c.req.query('matchId') || undefined;
-    if (matchId) mustGet<Match>('matches', matchId, 'Match');
-    const n: VoiceNote = { id: store.newId(), matchId, game: Number.isInteger(game) && game >= 0 ? game : 0, mime, bytes: buf.length, createdAt: now() };
+    if (matchId) mustChangeMatch(c, mustGet<Match>('matches', matchId, 'Match'));
+    const n: VoiceNote = { id: store.newId(), matchId, game: Number.isInteger(game) && game >= 0 ? game : 0, mime, bytes: buf.length, createdBy: c.get('player')?.name, createdAt: now() };
     writeFileAtomic(audioPath(n), buf);
     return c.json(store.put('voice', n), 201);
   });
@@ -1028,13 +1055,16 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.body(new Uint8Array(buf), 200, { 'content-type': n.mime, 'cache-control': 'private, max-age=86400' });
   });
   app.patch('/api/voice/:id', async (c) => {
-    const n = mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note');
     const b = await readJson(c);
+    const n = mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note');
+    mustChangeVoice(c, n);
     if (Number.isInteger(b.game) && b.game >= 0) n.game = b.game;
     return c.json(store.put('voice', n));
   });
   app.delete('/api/voice/:id', (c) => {
-    deleteVoice(mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note'));
+    const n = mustGet<VoiceNote>('voice', c.req.param('id'), 'Voice note');
+    mustChangeVoice(c, n);
+    deleteVoice(n);
     return c.json({ ok: true });
   });
   // ---------- notes: by matchup and by card ----------
@@ -1445,11 +1475,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const [branch] = cleanBranches([b.branch]);
       const current = g.branches.find((x) => x.id === branch.id);
       const base = b.base == null ? undefined : cleanBranches([b.base])[0];
-      if (!sameBranch(current, base)) return changed(current);
+      // The same change sent again (its answer was lost) is not a clash.
+      if (!sameBranch(current, base) && !sameBranch(current, branch)) return changed(current);
       next = current ? g.branches.map((x) => (x.id === branch.id ? branch : x)) : [...g.branches, branch];
     } else if (b.removeBranch !== undefined) {
       const current = g.branches.find((x) => x.id === b.removeBranch);
-      if (b.base != null && !sameBranch(current, cleanBranches([b.base])[0])) return changed(current);
+      if (current && b.base != null && !sameBranch(current, cleanBranches([b.base])[0])) return changed(current);
       next = g.branches.filter((x) => x.id !== b.removeBranch);
     } else if (b.branches !== undefined) next = cleanBranches(b.branches);
     if (next) {
@@ -1463,7 +1494,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       g.frozen = true;
     }
     if (b.frozen === false) g.frozen = false;
-    g.updatedAt = now();
+    g.updatedAt = changedAt(g);
     return c.json(guideView(store.put('guides', g)));
   });
   /** Earlier states of a guide, newest first. */
@@ -1482,7 +1513,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put('guideHistory', { id: store.newId(), guideId: g.id, branches: structuredClone(g.branches), ...(g.updatedBy ? { by: g.updatedBy } : {}), at: g.updatedAt } satisfies GuideSave);
     g.branches = structuredClone(save.branches);
     g.updatedBy = by;
-    g.updatedAt = now();
+    g.updatedAt = changedAt(g);
     return c.json(guideView(store.put('guides', g)));
   });
 
@@ -1630,7 +1661,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         fetched.push({ a, text: await fetchText(`${GOLDFISH}/deck/download/${id}`), url: `${GOLDFISH}/deck/${id}` });
       } catch (e: any) { skipped.push(`${a.name}: ${e.message}`); }
     }
-    const day = now().slice(0, 10);
+    const day = teamDay();
     const record = store.transaction(() => {
       // Decks can change while the lists download (a rename, a pin, an archive). Plan again on what is
       // stored now, and write only the share fields onto each deck as it is now.
@@ -2021,7 +2052,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     // The engine doesn't say when the match began; the lobby game does.
     const startedAt = rec.startedAt ?? lobbyGame?.startedAt ?? now();
     if (!sessionId && !existing) {
-      const date = startedAt.slice(0, 10);
+      const date = teamDay(startedAt);
       // Only the lobby game a pick was made for decides how a match is filed (Dave, 2026-12-15): a
       // pick doesn't carry over to other games the player starts later.
       const pick = lobbyPick(lobbyGame, rec, format, [a, b]);
@@ -2030,7 +2061,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       else if (pick?.intent.mode === 'counted') sessionId = countedSession(date, format).id;
       else if (q) sessionId = questionSession(q, date, format).id;
     }
-    if (!sessionId) sessionId = existing?.sessionId ?? engineSession(startedAt.slice(0, 10), format).id;
+    if (!sessionId) sessionId = existing?.sessionId ?? engineSession(teamDay(startedAt), format).id;
     for (const name of players) {
       if (!store.all<Player>('players').some((p) => p.name.toLowerCase() === name.toLowerCase())) store.put('players', { id: store.newId(), name, createdAt: now() });
     }

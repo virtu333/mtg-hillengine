@@ -25,6 +25,7 @@ import { lossReasonLabel, MODE_INFO, type Deck, type DeckVersion, type Match, ty
 import { OUTCOMES, phaseLabel, playLabel, reviewTitle, type Answer, type Review, type ReviewAnswer, type ReviewPrompt } from '../shared/review.ts';
 import { AuthError, hasLogin } from './auth.ts';
 import type { Store } from './store.ts';
+import { teamDay } from './day.ts';
 
 /** A personal notes key. The id is the SHA-256 of the key; `ref` names it for revoking. */
 export interface NotesKey { id: string; ref: string; playerId: string; label: string; createdAt: string; lastUsedAt?: string }
@@ -178,7 +179,7 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
         const deck = decks.get(h.deckId);
         return {
           id: h.id,
-          date: h.createdAt.slice(0, 10),
+          date: teamDay(h.createdAt),
           format: deck?.format,
           deck: versionName(h.versionId) ?? deck?.name ?? '?',
           opponent: h.opponent,
@@ -226,7 +227,7 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
         const b = r.prompt.board;
         return [{
           id: r.id,
-          date: r.createdAt.slice(0, 10),
+          date: teamDay(r.createdAt),
           title: reviewTitle(r.prompt),
           question: r.question,
           position: { game: b.game, turn: b.turn, step: phaseLabel(b.phase), yourTurn: b.your_turn, decision: b.decision, you: b.you, opponent: b.opponent, stack: b.stack },
@@ -257,7 +258,7 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
 
   if (want.has('questions')) {
     const rows = store.all<Question>('questions')
-      .map((x) => ({ number: Number(x.number) || 0, title: txt(x.title), decision: txt(x.decision), status: x.status, ...(x.answer ? { answer: txt(x.answer) } : {}), date: txt(x.createdAt).slice(0, 10) }))
+      .map((x) => ({ number: Number(x.number) || 0, title: txt(x.title), decision: txt(x.decision), status: x.status, ...(x.answer ? { answer: txt(x.answer) } : {}), date: teamDay(x.createdAt) }))
       .filter((r) => matchesText(r.title, r.decision, r.answer))
       .sort((x, y) => y.number - x.number);
     out.questions = rows.slice(0, limit);

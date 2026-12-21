@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server/app.ts';
 import { Store } from '../server/store.ts';
 import { cards, izzet } from './fixtures.ts';
+
+afterEach(() => { vi.useRealTimers(); });
 
 const call = (app: ReturnType<typeof createApp>) => async (method: string, path: string, body?: unknown) => {
   const res = await app.request(path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -39,6 +41,8 @@ describe('starting a sideboard guide', () => {
 
 describe('a guide emptied later', () => {
   it('stays listed, so its history can bring it back', async () => {
+    // Started and changed within one millisecond, as a script or a fast machine can.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-21T20:30:00Z') });
     const api = call(createApp({ store: new Store(':memory:'), cards }));
     const d = (await api('POST', '/api/decks', { name: 'Izzet', text: izzet })).json;
     const g = (await api('POST', '/api/guides', { deckVersionId: d.version.id })).json;

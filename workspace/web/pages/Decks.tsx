@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api.ts';
-import { exportArena } from '../../shared/decklist.ts';
+import { api, ApiError } from '../api.ts';
+import { exportArena, type DiffLine } from '../../shared/decklist.ts';
 import { playableInPhase } from '../../shared/phase.ts';
 import { gapLine } from '../../shared/cardGaps.ts';
 import { formatName, useFormat } from '../format.tsx';
@@ -243,15 +243,7 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
               <span className="small muted">{[v.createdBy, fmtDate(v.createdAt), r && rec(r)].filter(Boolean).join(' · ')}</span>
             </div>
             <div className="small muted">{parent ? `Changes from v${parent.number}` : 'First version'}</div>
-            {v.diff.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
-                {v.diff.map((d) => (
-                  <span key={d.zone + d.name} className={d.after > d.before ? 'good' : 'warn'}>
-                    {d.after > d.before ? '+' : '−'}{Math.abs(d.after - d.before)} {d.name}{d.zone === 'side' ? ' (side)' : ''}
-                  </span>
-                ))}
-              </div>
-            )}
+            {v.diff.length > 0 && <DiffLines diff={v.diff} />}
             {v.notes && <div className="small muted deck-notes">{v.notes}</div>}
             {vFinals.map((f) => <div key={f.id} className="small">Final for {f.eventId ? <a href={`#/events/${f.eventId}`}>{f.event}</a> : f.event} · {f.pilot} · <a href={`#/packets/${f.id}`}>Print</a></div>)}
             {v.variant && v.id === tip.id && (
@@ -336,6 +328,20 @@ function ExportModal({ versionId, onClose }: { versionId: string; onClose: () =>
   );
 }
 
+/** A teammate saved a newer version while this one was being edited: what they changed, and a list with both edits. */
+interface EditClash { error: string; latest: { id: string; number: number }; changes: DiffLine[]; merged: string }
+
+/** Card changes, e.g. "+1 Opt". */
+const DiffLines = ({ diff }: { diff: DiffLine[] }) => (
+  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+    {diff.map((d) => (
+      <span key={d.zone + d.name} className={d.after > d.before ? 'good' : 'warn'}>
+        {d.after > d.before ? '+' : '−'}{Math.abs(d.after - d.before)} {d.name}{d.zone === 'side' ? ' (side)' : ''}
+      </span>
+    ))}
+  </div>
+);
+
 interface Preview { mainCount: number; sideCount: number; unknown: string[]; unreadable: string[]; issues: Issue[] }
 
 /**
@@ -352,6 +358,10 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
   const [preview, setPreview] = useState<Preview | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // The version this edit builds on: the one opened, or a newer one a teammate saved meanwhile
+  // that the editor has been shown.
+  const [baseId, setBaseId] = useState(latest?.id);
+  const [clash, setClash] = useState<EditClash | null>(null);
   const toast = useToast();
   const debounced = useDebounced(text, 350);
   const format = deck?.deck.format ?? fresh?.format ?? newFormat ?? 'standard';
@@ -361,7 +371,7 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
   }, [debounced, format]);
   const unchanged = useMemo(() => !!latest && text === exportArena(latest), [latest, text]);
 
-  const save = async () => {
+  const save = async (from = baseId) => {
     setBusy(true); setErr('');
     try {
       const fieldShare = share.trim() === '' ? null : Number(share) / 100;
@@ -374,14 +384,18 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
         if (name !== deck.deck.name) meta.name = name;
         if ((fieldShare ?? undefined) !== deck.deck.fieldShare) meta.fieldShare = fieldShare;
         if (Object.keys(meta).length) await api(`/decks/${deck.deck.id}`, { method: 'PATCH', body: meta });
-        const nv = unchanged ? undefined : await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: latest?.variant } });
+        const nv = unchanged ? undefined : await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: latest?.variant, base: from } });
         toast(nv ? `Saved v${nv.number}` : 'Saved');
         onDone(deck.deck.id, nv?.id);
       } else {
         const r = await api<{ deck: { id: string } }>('/decks', { body: { name, format, focus: false, text, notes, fieldShare: fieldShare ?? undefined, ...(fresh ? { kind: 'gauntlet' } : {}) } });
         onDone(r.deck.id);
       }
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) {
+      const body = e instanceof ApiError ? (e.body as (EditClash & { conflict?: boolean }) | undefined) : undefined;
+      if (body?.conflict) setClash({ latest: body.latest, changes: body.changes, merged: body.merged, error: e.message });
+      else setErr(e.message);
+    } finally { setBusy(false); }
   };
   const errors = preview?.issues.filter((i) => i.level === 'error' && !preview.unknown.some((u) => i.message.includes(`"${u}"`))) ?? [];
 
@@ -408,8 +422,18 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
           {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
         </div>
       )}
+      {clash && (
+        <div className="card conn-line col" role="alert" style={{ gap: 8, marginBottom: 0 }}>
+          <div>{clash.error}</div>
+          <DiffLines diff={clash.changes} />
+          <div className="bar" style={{ gap: 8 }}>
+            <button className="btn small" onClick={() => { setText(clash.merged); setBaseId(clash.latest.id); setClash(null); }}>Add these to my list</button>
+            <button className="btn small" disabled={busy} onClick={() => { setBaseId(clash.latest.id); setClash(null); void save(clash.latest.id); }}>Save mine without them</button>
+          </div>
+        </div>
+      )}
       {err && <div className="bad">{err}</div>}
-      <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !name.trim() || !text.trim() || (newVariant && (!variantName.trim() || unchanged))} onClick={save}>{newVariant ? 'Create variant' : 'Save'}</button></div>
+      <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !!clash || !name.trim() || !text.trim() || (newVariant && (!variantName.trim() || unchanged))} onClick={() => void save()}>{newVariant ? 'Create variant' : 'Save'}</button></div>
     </Modal>
   );
 }

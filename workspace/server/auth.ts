@@ -73,12 +73,17 @@ export interface Session { id: string; playerId: string; createdAt: string; expi
 /** A code anyone can join with until it expires or an admin revokes it. `joined` lists who used it. `usedBy` marks an old single-use code that was spent. */
 export interface Invite { id: string; createdBy: string; createdAt: string; expiresAt: string; joined?: string[]; usedBy?: string; usedAt?: string }
 
+/** A link an admin sends to someone who forgot their password. Kept by the token's SHA-256, used once. */
+interface PasswordReset { id: string; playerId: string; by: string; createdAt: string; expiresAt: string }
+
 const COOKIE = 'cw_session';
 const PENDING_COOKIE = 'cw_pending';
 const OAUTH_COOKIE = 'cw_oauth';
 const SSO_COOKIE = 'cw_sso';
 /** What a session made on the game domain may do: the game client needs no more. */
 const GAME_ROUTES = new Set(['/api/auth/me', '/api/auth/me/prefs', '/api/auth/check', '/api/auth/logout', '/api/auth/game-notes', '/api/auth/opening-hands', '/api/auth/table-reports', '/api/auth/lobby', '/api/auth/lobby/leave', '/api/auth/spectate-ticket', '/api/auth/replay', '/api/auth/bot-games', '/api/phase/feed']);
+/** How long a password reset link an admin made works. */
+const RESET_HOURS = 24;
 const SESSION_DAYS = 90;
 const INVITE_DAYS = 7;
 const INVITE_MAX_DAYS = 90;
@@ -195,6 +200,10 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
 
   function endSessionsOf(playerId: string, keep?: string) {
     for (const s of store.all<Session>('authSessions')) if (s.playerId === playerId && s.id !== keep) store.delete('authSessions', s.id);
+  }
+
+  function endResetsOf(playerId: string) {
+    for (const r of store.all<PasswordReset>('passwordResets')) if (r.playerId === playerId || r.expiresAt < nowIso()) store.delete('passwordResets', r.id);
   }
 
   const identify: MiddlewareHandler = async (c, next) => {
@@ -364,6 +373,34 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     return c.json(view(p), 201);
   });
 
+  /**
+   * Set a new password with a reset link. Without `password` it only says whose link it is, so the
+   * page can show the name. The token is in the link's #fragment, so no server log holds it.
+   */
+  app.post('/api/auth/reset', async (c) => {
+    const { token: t, password } = await body(c);
+    const find = () => {
+      const r = typeof t === 'string' && t ? store.get<PasswordReset>('passwordResets', sha(t)) : undefined;
+      const p = r && r.expiresAt > nowIso() ? store.get<Player>('players', r.playerId) : undefined;
+      if (!p || p.disabled || !hasLogin(p)) throw new AuthError(400, 'This link has expired or was already used. Ask an admin for a new one.');
+      return p;
+    };
+    const name = find().name;
+    if (password === undefined) return c.json({ name });
+    if (typeof password !== 'string' || password.length < 8) throw new AuthError(400, 'Passwords need at least 8 characters.');
+    const passwordHash = await hashPassword(password);
+    // Looked up again after the wait: the link works once, and an admin may have just turned the profile off.
+    const p = store.transaction(() => {
+      const p = store.put<Player>('players', { ...find(), passwordHash });
+      endResetsOf(p.id);
+      endSessionsOf(p.id);
+      return p;
+    });
+    failures.delete(p.name.toLowerCase());
+    startSession(c, p);
+    return c.json(view(p));
+  });
+
   app.post('/api/auth/logout', (c) => {
     const t = getCookie(c, COOKIE);
     if (t) store.delete('authSessions', sha(t));
@@ -506,7 +543,10 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     const { current, password } = await body(c);
     if (p.passwordHash && !(typeof current === 'string' && await checkPassword(current, p.passwordHash))) throw new AuthError(400, 'Current password is wrong.');
     if (typeof password !== 'string' || password.length < 8) throw new AuthError(400, 'Passwords need at least 8 characters.');
-    store.put('players', { ...p, passwordHash: await hashPassword(password) });
+    const passwordHash = await hashPassword(password);
+    // The profile as it is now: it may have changed while the password was checked.
+    store.put('players', { ...store.get<Player>('players', p.id)!, passwordHash });
+    endResetsOf(p.id);
     const t = getCookie(c, COOKIE);
     endSessionsOf(p.id, t ? sha(t) : undefined);
     return c.json({ ok: true });
@@ -559,10 +599,28 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     store.put('players', next);
     if (next.disabled) {
       endSessionsOf(p.id);
+      endResetsOf(p.id);
       // Notes keys go too, so turning the account back on doesn't bring old copies of them back.
       for (const k of store.all<{ id: string; playerId: string }>('notesKeys')) if (k.playerId === p.id) store.delete('notesKeys', k.id);
     }
     return c.json({ id: next.id, name: next.name, admin: !!next.admin, disabled: !!next.disabled });
+  });
+
+  /** A one-time link for someone who forgot their password. A new one replaces the last. */
+  app.post('/api/auth/accounts/:id/reset', (c) => {
+    admin(c);
+    const p = store.get<Player>('players', c.req.param('id'));
+    if (!p || !hasLogin(p)) throw new AuthError(404, 'Profile not found.');
+    if (p.disabled) throw new AuthError(400, 'This profile is turned off.');
+    const t = token();
+    const by = c.get('player')?.name ?? 'team';
+    const expiresAt = new Date(Date.now() + RESET_HOURS * 36e5).toISOString();
+    store.transaction(() => {
+      endResetsOf(p.id);
+      store.put<PasswordReset>('passwordResets', { id: sha(t), playerId: p.id, by, createdAt: nowIso(), expiresAt });
+      store.put('log', { id: store.newId(), at: nowIso(), what: `Password reset link for ${p.name}, made by ${by}` });
+    });
+    return c.json({ path: `/#/reset/${t}`, expiresAt }, 201);
   });
 
   return { guard, authRequired };
