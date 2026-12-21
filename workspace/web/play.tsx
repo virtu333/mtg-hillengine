@@ -3,6 +3,7 @@ import { api } from './api.ts';
 import { goToGame } from './launch.ts';
 import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
+import { Avatar } from './people.tsx';
 import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
 import { FormatDot, FormatMenu, formatName, useFormat } from './format.tsx';
@@ -130,9 +131,9 @@ export function LobbyStrip({ page }: { page: string }) {
   const g = others[0];
   return (
     <div className="lobby-strip">
-      <span className="dot" aria-hidden="true" />
-      <span className="grow"><b>{g.host} is waiting</b><span className="muted"> · {g.format !== format ? `${formatName(g.format)} · ` : ''}{g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
-      <button className="btn small primary" onClick={() => play({ joinId: g.id })}>Join</button>
+      <Avatar name={g.host} size={34} />
+      <span className="grow"><b>{g.host} is waiting for a game</b> <span className="muted">{g.format !== format ? `${formatName(g.format)} · ` : ''}{g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
+      <button className="btn small primary" onClick={() => play({ joinId: g.id })}>Join<span className="wide-only">&nbsp;{g.host}</span></button>
       {others.length > 1 && <button className="link small" onClick={() => play()}>+{others.length - 1} more</button>}
     </div>
   );

@@ -1,6 +1,12 @@
 const COLORS = ['#C9A24B', '#7FA6C9', '#B58ACB', '#D98C6A', '#7DB892', '#C97F96', '#8E9BD6', '#A8B36A'];
+/** Everyone's names, oldest profile first (App loads them), so teammates get different colors. */
+let order: string[] = [];
+export const setPeople = (names: string[]) => { order = names.map((n) => n.toLowerCase()); };
+
 /** The same person gets the same color on every page. */
 export function personColor(name: string) {
+  const i = order.indexOf(name.toLowerCase());
+  if (i >= 0) return COLORS[i % COLORS.length];
   let h = 7;
   for (const c of name.toLowerCase()) h = (h * 31 + c.codePointAt(0)!) >>> 0;
   return COLORS[h % COLORS.length];

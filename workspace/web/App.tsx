@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, isTransient, setAuthHandler } from './api.ts';
 import { Login, ResetPassword, MeCtx, ProfilePage, type AuthMeta, type Me } from './auth.tsx';
 import { ConnectionLine, Menu, Modal, TipProvider, ToastProvider, useHint, useRoute } from './ui.tsx';
-import { Avatar } from './people.tsx';
+import { Avatar, setPeople } from './people.tsx';
 import { HomePage } from './pages/Home.tsx';
 import { DecksPage } from './pages/Decks.tsx';
 import { SessionsPage } from './pages/Sessions.tsx';
@@ -46,6 +46,7 @@ export function App() {
     Promise.allSettled([
       // Without meta, assume sign-in is needed rather than show a blank page.
       api<AuthMeta>('/meta').then(setMeta).catch((e) => { if (isTransient(e)) throw e; setMeta({ authRequired: true, discord: false, game: null }); }),
+      api<{ name: string; createdAt: string }[]>('/players').then((ps) => setPeople([...ps].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((p) => p.name))).catch(() => { /* colors fall back to the name */ }),
       api<Me>('/auth/me').then((m) => { setMe(m); setLocked(false); }).catch((e) => { if (isTransient(e)) throw e; setMe(null); }),
     ]).then((r) => { if (r.some((x) => x.status === 'rejected')) failed(); else { tries.current = 0; setDown(false); } });
   }, []);

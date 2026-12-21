@@ -39,6 +39,8 @@ export interface Deck {
   /** The MTGGoldfish archetype whose share this deck takes in a meta refresh (server/meta.ts). */
   metaSlug?: string;
   archived?: boolean;
+  /** The card whose picture stands for the deck, when someone picked one. Unset: chosen from the list (shared/deckArt.ts). */
+  art?: string;
   createdAt: string;
 }
 

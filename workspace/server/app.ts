@@ -26,6 +26,8 @@ import { canWatchReplay, deletedPhaseMatchOf, mountReplays, REPLAY_ACCESS } from
 import { mountEvents, type EventReaderOptions } from './events.ts';
 import { mountHands } from './hands.ts';
 import { mountNotes, mountNotesKeys } from './notes.ts';
+import { deckArt } from '../shared/deckArt.ts';
+import { buildHome } from '../shared/home.ts';
 import { mountMetagame } from './metagame.ts';
 import { teamDay } from './day.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
@@ -250,6 +252,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     }
     return ['W', 'U', 'B', 'R', 'G'].filter((col) => n.has(col)).map((col) => ({ color: col, cards: n.get(col)! }));
   };
+  const artOf = (deck: Deck, latest?: DeckLists) => deckArt(deck, latest?.main ?? [], (n) => cards.get(n));
   /** Every card in a list with its main and side copies, for finding decks by card on the Decks page. */
   const cardCounts = (lists?: DeckLists): [string, number, number][] => {
     const n = new Map<string, [number, number]>();
@@ -342,7 +345,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       const latest = latestOf(d.id);
       const lv = latest && versionView(latest, d);
       const onLatest = latest ? matches.filter((m) => m.aVersionId === latest.id || m.bVersionId === latest.id).length : 0;
-      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message, gaps: lv.gaps.map((g) => g.name) }, matchesOnLatest: onLatest, colors: colorsOf(latest), cards: cardCounts(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant!, ...variantGaps(v) })) };
+      return { ...d, latest: lv && { id: lv.id, number: lv.number, checksum: lv.checksum, createdAt: lv.createdAt, createdBy: lv.createdBy, mainCount: lv.mainCount, sideCount: lv.sideCount, errors: lv.issues.filter((i) => i.level === 'error').length, firstIssue: lv.issues[0]?.message, gaps: lv.gaps.map((g) => g.name) }, matchesOnLatest: onLatest, colors: colorsOf(latest), picture: artOf(d, latest), cards: cardCounts(latest), variants: [...variantTips(d.id).values()].map((v) => ({ id: v.id, number: v.number, name: v.variant!, ...variantGaps(v) })) };
     });
     return c.json(decks);
   });
@@ -387,7 +390,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const latestFinal = new Map<string, Packet>();
     for (const p of store.all<Packet>('packets')) if (versions.some((v) => v.id === p.deckVersionId) && (latestFinal.get(p.lineage)?.release ?? 0) < p.release) latestFinal.set(p.lineage, p);
     const finals = [...latestFinal.values()].map((p) => ({ id: p.id, versionId: p.deckVersionId, event: p.event, eventId: p.eventId, pilot: p.pilot }));
-    return c.json({ deck, versions, guides, records, finals, colors: colorsOf(latestOf(deck.id)), cards: cardMap(versions) });
+    return c.json({ deck, versions, guides, records, finals, colors: colorsOf(latestOf(deck.id)), picture: artOf(deck, latestOf(deck.id)), cards: cardMap(versions) });
   });
 
   app.patch('/api/decks/:id', async (c) => {
@@ -409,6 +412,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (typeof body.focus === 'boolean') deck.focus = body.focus;
     if (body.fieldShare === null || typeof body.fieldShare === 'number') deck.fieldShare = body.fieldShare ?? undefined;
     if (typeof body.archived === 'boolean') deck.archived = body.archived;
+    if (body.art === null) deck.art = undefined;
+    else if (typeof body.art === 'string') {
+      const card = cards.get(body.art);
+      if (!card?.image) throw bad(`There is no picture for "${body.art}".`);
+      deck.art = card.name;
+    }
     return c.json(store.put('decks', deck));
   });
 
@@ -1566,6 +1575,12 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!Object.hasOwn(FORMATS, f)) throw bad(`Unknown format "${f}".`);
     return f;
   };
+  /** The Home page: the event ahead, matches per day while testing for it, and the latest results. */
+  app.get('/api/home', (c) => c.json(buildHome({
+    events: store.all<TourEvent>('events'), matches: allMatches(), sessions: store.all('sessions'), versions: store.all('versions'), decks: store.all('decks'),
+    format: formatParam(c.req.query('format')), today: teamDay(),
+  })));
+
   app.get('/api/analytics/matrix', (c) => {
     const modes = (c.req.query('modes') ?? 'controlled').split(',').filter((m): m is SessionMode => MODES.includes(m as SessionMode));
     const format = formatParam(c.req.query('format'));
