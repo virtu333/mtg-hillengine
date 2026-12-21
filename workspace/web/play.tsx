@@ -11,7 +11,7 @@ import { gapLine } from '../shared/cardGaps.ts';
 import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type GameInProgress, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
-export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string }
+export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string; /** The deck the bot plays, if the player picks the bot. */ botDeckId?: string }
 type Mode = 'practice' | 'counted' | 'question';
 type Opponent = 'teammate' | 'bot' | 'goldfish';
 type Match = 'bo1' | 'bo3';
@@ -186,7 +186,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
   const [style, setStyle] = useState<Style>(last.style ?? 'strongest');
   const [lists, setLists] = useState<ListPolicy>(last.lists ?? 'open');
-  const [botDeckId, setBotDeckId] = useState(last.botDeckId ?? '');
+  const [botDeckId, setBotDeckId] = useState(start.botDeckId ?? last.botDeckId ?? '');
   const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
   // The game to join, fresh: an invite link may name one that has started since.

@@ -8,7 +8,7 @@ import { usePlay } from '../play.tsx';
 import { drawable, field, Skyline, useOutsideRates, useWidth, teamRates } from '../rates.tsx';
 import { fmtDate, go, useApi } from '../ui.tsx';
 import type { DeckSummary, Question } from '../types.ts';
-import { isFocus, MODE_INFO } from '../../shared/model.ts';
+import { COUNTED_MODES, isFocus } from '../../shared/model.ts';
 import type { Matrix } from '../../shared/analytics.ts';
 import { addDays, daysBetween, type TourEvent } from '../../shared/events.ts';
 import type { HomeMatch, HomeView } from '../../shared/home.ts';
@@ -22,7 +22,6 @@ const weekday = (iso: string, today: string) => {
   const ago = daysBetween(iso, today);
   return ago === 0 ? 'today' : ago === 1 ? 'yesterday' : ago < 7 ? new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' }) : fmtDate(iso);
 };
-const COUNTED = Object.entries(MODE_INFO).filter(([, i]) => i.isData).map(([k]) => k).join(',');
 
 export function HomePage() {
   const { format } = useFormat();
@@ -30,7 +29,7 @@ export function HomePage() {
   const home = useApi<HomeView>(`/home?format=${format}`).data;
   const allDecks = useApi<DeckSummary[]>('/decks').data;
   const outside = useOutsideRates(format);
-  const matrix = useApi<Matrix>(`/analytics/matrix?modes=${COUNTED}&current=0&format=${format}`).data;
+  const matrix = useApi<Matrix>(`/analytics/matrix?modes=${COUNTED_MODES}&current=0&format=${format}`).data;
   const team = useMemo(() => matrix && teamRates(matrix), [matrix]);
   const questions = useApi<Question[]>('/questions').data;
   const reviews = useApi<Spot[]>('/reviews').data;

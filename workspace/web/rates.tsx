@@ -5,10 +5,10 @@ import type { Deck } from './types.ts';
 import type { Matrix } from '../shared/analytics.ts';
 import { MIN_MATCHES } from '../shared/analytics.ts';
 import type { OutsideMatrix } from '../shared/outside.ts';
-import type { SimMatrix } from '../shared/sim.ts';
+import type { SimCell, SimMatrix } from '../shared/sim.ts';
 
 export type Source = 'team' | 'outside' | 'sim';
-export interface Rate { p: number; lo: number; hi: number; n: number; w?: number; l?: number; d?: number }
+export interface Rate { p: number; lo: number; hi: number; n: number; w?: number; l?: number; d?: number; /** Something about these numbers needs a look (simulated results). */ warn?: boolean }
 export interface RateRow { deck: Deck; rates: Record<string, Rate>; field?: { winRate: number; coverage: number } }
 export interface Rates { rows: RateRow[]; columns: Deck[] }
 
@@ -36,10 +36,13 @@ export const outsideRates = (m: OutsideMatrix): Rates => ({
   columns: m.columns,
   rows: m.rows.map(({ deck, cells, field }) => ({ deck, field, rates: Object.fromEntries(Object.entries(cells).map(([id, c]) => [id, { ...c.winRate, n: c.n }])) })),
 });
+/** A simulated result to read with care: its sideboarding, a control, or some of its games went wrong. */
+export const simWarns = (c: SimCell) => !!(c.boardNotes?.me || c.boardNotes?.opp) || c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || c.study.replayCheck.startsWith('FAILED');
+
 export const simRates = (m: SimMatrix): Rates => ({
   columns: m.columns,
   rows: m.rows.map(({ deck, cells }) => {
-    const rates = Object.fromEntries(Object.entries(cells).map(([id, c]) => { const g = c.matches ?? c.games; return [id, { ...c.winRate, n: g.w + g.l + g.d }]; }));
+    const rates = Object.fromEntries(Object.entries(cells).map(([id, c]) => { const g = c.matches ?? c.games; return [id, { ...c.winRate, n: g.w + g.l + g.d, warn: simWarns(c) }]; }));
     return { deck, rates, field: fieldOf(rates, m.columns, deck.id) };
   }),
 });
@@ -58,7 +61,9 @@ export const p100 = (x: number) => Math.round(x * 100);
 
 /** The decks a chart shows, most played first, with what is left over. */
 export function field(columns: Deck[], max = 10): { shown: Deck[]; rest: Deck[] } {
-  const ranked = columns.filter((d) => (d.fieldShare ?? 0) > 0).sort((a, b) => b.fieldShare! - a.fieldShare!);
+  const known = columns.filter((d) => (d.fieldShare ?? 0) > 0).sort((a, b) => b.fieldShare! - a.fieldShare!);
+  // A new format has no shares yet: then every deck counts the same.
+  const ranked = known.length ? known : columns;
   const shown = ranked.slice(0, max);
   return { shown, rest: columns.filter((d) => !shown.includes(d)) };
 }
@@ -83,10 +88,11 @@ const REACH = 0.27;
 
 /** Where each deck sits across the chart: as wide as its share of the field. */
 export function slots(decks: Deck[], width: number, gap: number): { deck: Deck; x: number; w: number }[] {
-  const total = decks.reduce((n, d) => n + d.fieldShare!, 0);
+  const share = (d: Deck) => d.fieldShare || (decks.some((x) => x.fieldShare) ? 0 : 1);
+  const total = decks.reduce((n, d) => n + share(d), 0);
   const free = Math.max(0, width - gap * (decks.length - 1));
   let x = 0;
-  return decks.map((deck) => { const w = (deck.fieldShare! / total) * free; const s = { deck, x, w }; x += w + gap; return s; });
+  return decks.map((deck) => { const w = (share(deck) / total) * free; const s = { deck, x, w }; x += w + gap; return s; });
 }
 
 export const rateTitle = (name: string, opp: string, r: Rate, source: Source) =>
@@ -122,7 +128,7 @@ export function Skyline({ row, decks, source, height, small, selected, onSelect 
                 {back}
                 <rect x={x + 0.5} y={y} width={Math.max(1, w - 1)} height={h} rx={2} className={`${up ? 'up' : 'down'}${sure(r) ? ' sure' : ''}`} />
                 {!small && cut && <rect x={x - 1} y={up ? y + 7 : y + h - 10} width={w + 2} height={3} className="cut" />}
-                {!small && w > 17 && <text x={x + w / 2} y={up ? y - 5 : y + h + 14} fontWeight={sure(r) ? 600 : 400}>{p100(r.p)}</text>}
+                {!small && w > 17 && <text x={x + w / 2} y={up ? y - 5 : y + h + 14} style={{ fontWeight: sure(r) ? 600 : 400 }}>{p100(r.p)}{r.warn ? '!' : ''}</text>}
               </g>
             );
           })}

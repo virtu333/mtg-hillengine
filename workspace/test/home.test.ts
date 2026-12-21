@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildHome } from '../shared/home.ts';
 import { deckArt } from '../shared/deckArt.ts';
 import { CardIndex, type CardInfo } from '../shared/cards.ts';
+import { createApp } from '../server/app.ts';
+import { Store } from '../server/store.ts';
+import { cards, izzet } from './fixtures.ts';
 import type { TourEvent } from '../shared/events.ts';
 import type { Deck, DeckVersion, Match, Session } from '../shared/model.ts';
 
@@ -57,5 +60,27 @@ describe("a deck's picture", () => {
   it('is the card a teammate picked, as long as it exists', () => {
     expect(deckArt({ name: 'Azorius Momo', art: 'Big Dragon' }, list, find)?.name).toBe('Big Dragon');
     expect(deckArt({ name: 'Azorius Momo', art: 'Gone' }, list, find)?.name).toBe('Momo, Friendly Flier');
+  });
+});
+
+describe('changing a deck\'s picture', () => {
+  it('keeps the chosen card, refuses one without art, and goes back to its own choice', async () => {
+    // The fixture's cards, with art for all but Opt.
+    const pictured = new CardIndex({ updatedAt: '', cards: ['Monastery Swiftspear', 'Lightning Strike', 'Opt', 'Play with Fire', 'Island', 'Mountain', 'Negate', 'Abrade'].map((n) => ({ ...cards.get(n)!, image: n === 'Opt' ? undefined : `https://cards.test/${n}.jpg` })) });
+    const app = createApp({ store: new Store(':memory:'), cards: pictured });
+    const send = async (method: string, url: string, body?: unknown) => {
+      const res = await app.request(url, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      return { status: res.status, json: await res.json() as any };
+    };
+    const deckId = (await send('POST', '/api/decks', { name: 'Izzet Lessons', text: izzet })).json.deck.id;
+    const picture = async () => (await send('GET', `/api/decks/${deckId}`)).json.picture?.name;
+    const own = await picture();
+    expect(own).toBeTruthy();
+    expect(own).not.toBe('Abrade');
+    expect((await send('PATCH', `/api/decks/${deckId}`, { art: 'Opt' })).status).toBe(400);
+    expect((await send('PATCH', `/api/decks/${deckId}`, { art: 'Abrade' })).status).toBe(200);
+    expect(await picture()).toBe('Abrade');
+    await send('PATCH', `/api/decks/${deckId}`, { art: null });
+    expect(await picture()).toBe(own);
   });
 });

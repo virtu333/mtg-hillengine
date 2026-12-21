@@ -100,14 +100,12 @@ function TextList({ main, side, cards, gaps }: { main: Entry[]; side: Entry[]; c
   const sideN = side.reduce((s, e) => s + e.qty, 0);
   return (
     <div className="dl-text">
-      {groupEntries(main, cards).map((g) => block(<><TypeIcon icon={g.icon} />{g.name} <span className="muted">{g.n}</span></>, g.entries, g.name))}
-      {side.length > 0 && block(<>Sideboard <span className="muted">{sideN}</span></>, [...side].sort((a, b) => (cards[a.name]?.cmc ?? 99) - (cards[b.name]?.cmc ?? 99) || a.name.localeCompare(b.name)), 'side', 'dl-side')}
+      {groupEntries(main, cards).map((g) => block(<><span>{g.name}</span><span className="muted">{g.n}</span></>, g.entries, g.name))}
+      {side.length > 0 && block(<><span>Sideboard</span><span className="muted">{sideN}</span></>, [...side].sort((a, b) => (cards[a.name]?.cmc ?? 99) - (cards[b.name]?.cmc ?? 99) || a.name.localeCompare(b.name)), 'side', 'dl-side')}
       {node}
     </div>
   );
 }
-
-const TypeIcon = ({ icon }: { icon: string }) => (icon ? <i className={`ms ms-${icon} dl-icon`} aria-hidden /> : null);
 
 function VisualList({ title, entries, cards }: { title: ReactNode; entries: Entry[]; cards: Cards }) {
   const { handlers, node } = useCardPreview(cards);
@@ -137,14 +135,13 @@ function VisualList({ title, entries, cards }: { title: ReactNode; entries: Entr
 
 const VIEW_KEY = 'decklist-view';
 
-export function Decklist({ main, side, cards, mainCount, sideCount, extra, gaps }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number; extra?: ReactNode; gaps?: Gaps }) {
+export function Decklist({ main, side, cards, mainCount, sideCount, gaps }: { main: Entry[]; side: Entry[]; cards: Cards; mainCount: number; sideCount: number; gaps?: Gaps }) {
   const [view, setView] = useState<'list' | 'visual'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'list'; } catch { return 'list'; } });
   const pick = (v: 'list' | 'visual') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked */ } };
   return (
     <div className="col" style={{ gap: 16 }}>
       <div className="bar" style={{ gap: 4 }}>
-        <span className="muted">{mainCount} cards</span>
-        {extra}
+        <span className="muted">{mainCount} cards{sideCount ? `, ${sideCount} sideboard` : ''}</span>
         <div className="grow" />
         {(['list', 'visual'] as const).map((v) => (
           <button key={v} className={`btn small ${view === v ? 'seg-on' : 'ghost'}`} aria-pressed={view === v} onClick={() => pick(v)}>{v === 'list' ? 'List' : 'Visual'}</button>
@@ -159,21 +156,5 @@ export function Decklist({ main, side, cards, mainCount, sideCount, extra, gaps 
         </>
       )}
     </div>
-  );
-}
-
-/** Nonland cards by mana value, 1 to 6+ (0 counts as 1). */
-export function ManaCurve({ main, cards }: { main: Entry[]; cards: Cards }) {
-  const n = [0, 0, 0, 0, 0, 0];
-  for (const e of main) {
-    const c = cards[e.name];
-    if (!c || groupOf(c) === 'Lands') continue;
-    n[Math.min(Math.max(Math.round(c.cmc), 1), 6) - 1] += e.qty;
-  }
-  const max = Math.max(...n, 1);
-  return (
-    <span className="curve" role="img" aria-label={`Mana curve: ${n.map((x, i) => `${x} at ${i === 5 ? '6 or more' : i + 1}`).join(', ')}`}>
-      {n.map((x, i) => <div key={i} title={`${x}`}><i style={{ height: Math.max(2, Math.round(16 * x / max)) }} /><span>{i === 5 ? '6+' : i + 1}</span></div>)}
-    </span>
   );
 }
