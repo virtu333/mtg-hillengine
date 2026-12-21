@@ -268,6 +268,9 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     return `${proto}://${host}`;
   };
 
+  /** An unspent, unexpired code whose maker still has access. */
+  const inviteWorks = (i: Invite | undefined): i is Invite => !!i && !i.usedBy && i.expiresAt >= nowIso() && !byName(i.createdBy)?.disabled;
+
   /** Invite code, the team password, or Discord server membership. Returns the invite to mark used. */
   type Admission = Invite | 'ok' | 'open';
   function admission(code: unknown, inGuild: boolean): Admission {
@@ -278,7 +281,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
     if (!c) throw new AuthError(400, 'Enter an invite code.');
     if (teamPassword && sameSecret(c, teamPassword)) return 'ok';
     const inv = store.get<Invite>('invites', c.toUpperCase());
-    if (!inv || inv.usedBy || inv.expiresAt < nowIso()) throw new AuthError(400, 'That invite code is not valid.');
+    if (!inviteWorks(inv)) throw new AuthError(400, 'That invite code is not valid.');
     return inv;
   }
 
@@ -301,7 +304,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
       return;
     }
     const now = store.get<Invite>('invites', inv.id);
-    if (!now || now.usedBy || now.expiresAt < nowIso()) throw new AuthError(400, 'That invite code is not valid.');
+    if (!inviteWorks(now)) throw new AuthError(400, 'That invite code is not valid.');
     store.put<Invite>('invites', { ...now, joined: [...(now.joined ?? []), p.name] });
   }
 
@@ -567,7 +570,7 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
   const mine = (c: Context, i: Invite) => isAdmin(c) || i.createdBy === me(c).name;
   app.get('/api/auth/invites', (c) => {
     const all = isAdmin(c);
-    return c.json(store.all<Invite>('invites').filter((i) => !i.usedBy && i.expiresAt > nowIso() && (all || mine(c, i))));
+    return c.json(store.all<Invite>('invites').filter((i) => inviteWorks(i) && (all || mine(c, i))));
   });
   app.post('/api/auth/invites', (c) => {
     const asked = Number(c.req.query('days'));
@@ -602,6 +605,8 @@ export function mountAuth(app: Hono, opts: AuthOptions): { guard: MiddlewareHand
       endResetsOf(p.id);
       // Notes keys go too, so turning the account back on doesn't bring old copies of them back.
       for (const k of store.all<{ id: string; playerId: string }>('notesKeys')) if (k.playerId === p.id) store.delete('notesKeys', k.id);
+      // So do the invites they made, or they could join again under another name.
+      for (const i of store.all<Invite>('invites')) if (i.createdBy === p.name) store.delete('invites', i.id);
     }
     return c.json({ id: next.id, name: next.name, admin: !!next.admin, disabled: !!next.disabled });
   });

@@ -155,6 +155,41 @@ describe('a forgotten password', () => {
   });
 });
 
+describe('a profile that is turned off', () => {
+  const join = (app: App, name: string, invite: string) => browser(app)('POST', '/api/auth/signup', { name, password: 'long enough', invite });
+
+  it('leaves no working invites behind, also once it is turned on again', async () => {
+    const { app, people: [dave, sam] } = await team('Dave', 'Sam');
+    const sams = (await sam('POST', '/api/auth/invites')).json.id;
+    const daves = (await dave('POST', '/api/auth/invites')).json.id;
+    expect((await join(app, 'Kim', sams)).status).toBe(201);
+    const id = (await dave('GET', '/api/auth/accounts')).json.find((p: any) => p.name === 'Sam').id;
+    expect((await dave('PATCH', `/api/auth/accounts/${id}`, { disabled: true })).status).toBe(200);
+    expect((await join(app, 'Sam2', sams)).status).toBe(400);
+    expect((await dave('GET', '/api/auth/invites')).json.map((i: any) => i.id)).toEqual([daves]);
+    await dave('PATCH', `/api/auth/accounts/${id}`, { disabled: false });
+    expect((await join(app, 'Sam2', sams)).status).toBe(400);
+    expect((await join(app, 'Lee', daves)).status).toBe(201);
+  });
+
+  it('cannot use an invite left from a turn-off before this rule', async () => {
+    const { store, app, people: [dave, sam] } = await team('Dave', 'Sam');
+    const code = (await sam('POST', '/api/auth/invites')).json.id;
+    const p = store.all<any>('players').find((x) => x.name === 'Sam');
+    store.put('players', { ...p, disabled: true });
+    expect((await join(app, 'Sam2', code)).status).toBe(400);
+    expect((await dave('GET', '/api/auth/invites')).json).toEqual([]);
+  });
+
+  it('stops a sign-up that was already under way', async () => {
+    const { app, people: [dave, sam] } = await team('Dave', 'Sam');
+    const code = (await sam('POST', '/api/auth/invites')).json.id;
+    const id = (await dave('GET', '/api/auth/accounts')).json.find((p: any) => p.name === 'Sam').id;
+    const [joined, off] = await Promise.all([join(app, 'Sam2', code), dave('PATCH', `/api/auth/accounts/${id}`, { disabled: true })]);
+    expect([joined.status, off.status]).toEqual([400, 200]);
+  });
+});
+
 describe('saving a sideboard guide', () => {
   /** A guide on the real server, reached through a link that can be slow, down, or lose the answer. */
   async function setup() {
