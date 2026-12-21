@@ -97,20 +97,20 @@ export function PlayProvider({ children }: { children: ReactNode }) {
 /** Where an invite link's game waits while the player signs in. */
 export const JOIN_KEY = 'join-after-sign-in';
 
-/** Opened from an invite link (#/join/<id>): the Play sheet on that game, then back to the decks page. */
+/** Opened from an invite link (#/join/<id>): the Play sheet on that game, over the home page. */
 export function JoinLink({ id }: { id: string }) {
   const play = usePlay();
   useEffect(() => {
     try { sessionStorage.removeItem(JOIN_KEY); } catch { /* storage blocked */ }
     play({ joinId: id });
-    window.history.replaceState(null, '', '#/decks');
+    window.history.replaceState(null, '', '#/home');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   }, [id, play]);
   return null;
 }
 
-/** The player's own unfinished game first, else the first teammate waiting, above every page, while the Play sheet is closed. */
-export function LobbyStrip() {
+/** Your own unfinished game shows on every page; a waiting teammate shows on Home (elsewhere the menu says so). */
+export function LobbyStrip({ page }: { page: string }) {
   const { games, inProgress } = useLobby();
   const play = usePlay();
   const { meta } = useContext(MeCtx);
@@ -126,7 +126,7 @@ export function LobbyStrip() {
       </div>
     );
   }
-  if (!others.length) return null;
+  if (!others.length || page !== 'home') return null;
   const g = others[0];
   return (
     <div className="lobby-strip">

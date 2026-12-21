@@ -76,7 +76,7 @@ function Cell({ c, on, pick }: { c?: CellStats; on: boolean; pick: () => void })
   if (!c) return <td />;
   const n = played(c.matches);
   const enough = n >= MIN_MATCHES;
-  const bg = !enough ? undefined : c.interval.lo > 0.5 ? '#E3F1E7' : c.interval.hi < 0.5 ? '#FBEBDD' : c.interval.p >= 0.5 ? 'var(--tint-good)' : 'var(--tint-bad)';
+  const bg = !enough ? undefined : c.interval.lo > 0.5 ? 'var(--win)' : c.interval.hi < 0.5 ? 'var(--loss)' : c.interval.p >= 0.5 ? 'var(--tint-good)' : 'var(--tint-bad)';
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
       {enough ? <><strong style={{ fontSize: 15 }}>{pct(c.interval.p)}</strong> <span className="small muted">{rec(c.matches)}</span><div className="small muted"><Term tip={`95% likely range: ${Math.round(c.interval.lo * 100)}% to ${Math.round(c.interval.hi * 100)}%. More games narrow it.`}>{Math.round(c.interval.lo * 100)}–{Math.round(c.interval.hi * 100)}%</Term></div></> : <span className="small muted">{rec(c.matches)}</span>}
@@ -98,7 +98,7 @@ function Detail({ c, title, deck, opp }: { c: CellStats; title: string; deck: st
       {!!losses.length && (
         <div className="col bars" style={{ gap: 6 }}>
           <div className="small muted">Losses</div>
-          {losses.map(([why, n]) => <div key={why}><span>{lossReasonLabel(why)}</span><i style={{ width: (n / max) * 160, background: why === 'Untagged' ? '#C9C6BD' : undefined }} /><span>{n}</span></div>)}
+          {losses.map(([why, n]) => <div key={why}><span>{lossReasonLabel(why)}</span><i style={{ width: (n / max) * 160, background: why === 'Untagged' ? 'var(--mark)' : undefined }} /><span>{n}</span></div>)}
         </div>
       )}
       <MatchupNotes deck={deck} opp={opp} />

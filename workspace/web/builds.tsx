@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react';
 import type { VersionView, WLD } from './types.ts';
 import { rec } from './ui.tsx';
 
-const MAIN = '#17181C';
-const VARIANT_COLORS = ['#2B59C3', '#B4561E', '#6B4FA0', '#1D5E33', '#8A3B0A'];
+const MAIN = '#ECE6D6';
+const VARIANT_COLORS = ['#D9AE55', '#7FA6E8', '#E58A5E', '#B58ACB', '#7FC79A'];
 const COL = 52, ROW = 48, PAD = 18;
 
 export interface Line { name: string; variant?: string; color: string; owner?: string; versions: VersionView[] }
@@ -63,7 +63,7 @@ export function BuildTree({ versions, selected, onSelect, records, finals = {} }
               <span key={v.id}>
                 <button className="node" aria-label={`v${v.number}${v.variant ? ` ${v.variant}` : ''}`} aria-pressed={on} onClick={() => onSelect(v.id)}
                   title={r ? rec(r) : undefined}
-                  style={{ left: X(v.id), top: Y(v.id), background: on ? '#fff' : c, border: on ? `4px solid ${c}` : 'none', boxSizing: 'border-box' }} />
+                  style={{ left: X(v.id), top: Y(v.id), background: on ? 'var(--ground)' : c, border: on ? `4px solid ${c}` : 'none', boxSizing: 'border-box' }} />
                 <span className="vn" style={{ left: X(v.id), top: Y(v.id) - 26, color: on ? 'var(--ink)' : undefined, fontWeight: on ? 600 : 400 }}>v{v.number}</span>
                 {finals[v.id] && <span className="final-tag" title={finals[v.id]} style={{ left: X(v.id) + 12, top: Y(v.id) - 10 }}>Final</span>}
               </span>

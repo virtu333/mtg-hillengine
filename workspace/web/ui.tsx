@@ -119,6 +119,26 @@ export function Modal({ title, onClose, children, sheet, wide, aside }: { title:
   );
 }
 
+/** A button that opens a short list of actions or links. Closes on a choice, Escape, or a click elsewhere. */
+export function Menu({ label, button, className = 'btn', align = 'right', children }: { label: string; button: ReactNode; className?: string; align?: 'left' | 'right'; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return (
+    <div className="menu" ref={box}>
+      <button type="button" className={className} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>{button}</button>
+      {open && <div className={`menu-list ${align}`} onClick={() => setOpen(false)}>{children}</div>}
+    </div>
+  );
+}
+
 export const pct = (x: number) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : '—');
 export const rec = (r: { w: number; l: number; d: number }) => `${r.w}–${r.l}${r.d ? `–${r.d}` : ''}`;
 export const today = () => new Date().toLocaleDateString('en-CA');

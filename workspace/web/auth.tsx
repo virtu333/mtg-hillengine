@@ -78,7 +78,7 @@ export function ResetPassword({ token }: { token: string }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
     // replace: the used link should not stay in the browser's history.
-    try { await api('/auth/reset', { body: { token, password } }); localStorage.removeItem('cw.token'); window.location.replace('/#/decks'); window.location.reload(); } catch (e: any) { setErr(e.message); setBusy(false); }
+    try { await api('/auth/reset', { body: { token, password } }); localStorage.removeItem('cw.token'); window.location.replace('/#/home'); window.location.reload(); } catch (e: any) { setErr(e.message); setBusy(false); }
   };
   return (
     <form onSubmit={submit} style={{ maxWidth: 320, margin: '18vh auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -89,7 +89,7 @@ export function ResetPassword({ token }: { token: string }) {
       </>}
       {err && <div className="bad small">{err}</div>}
       {name && <button className="btn primary" disabled={busy || !password}>Save and sign in</button>}
-      <div className="small"><a href="#/decks">Back to sign in</a></div>
+      <div className="small"><a href="#/home">Back to sign in</a></div>
     </form>
   );
 }
