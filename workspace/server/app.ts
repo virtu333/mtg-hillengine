@@ -262,6 +262,8 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const parent = v.parentId ? store.get<DeckVersion>('versions', v.parentId) : undefined;
     return { ...v, checksum: v.hash.slice(0, 12), mainCount: count(v.main), sideCount: count(v.side), issues: checkDeck(v, deck.format, cards), gaps: gapsOf(v, cardGaps), diff: parent ? diffDecks(parent, v) : [] };
   };
+  /** The time of a change to a guide: always after it was started, since `blankGuide` tells a changed guide by that. */
+  const changedAt = (g: Guide) => { const t = now(); return t > g.createdAt ? t : new Date(Date.parse(g.createdAt) + 1).toISOString(); };
   /** A guide nobody has written in yet: never changed since it was started, with no swaps or notes. */
   const blankGuide = (g: Guide) => !g.frozen && g.updatedAt === g.createdAt && g.branches.every((b) => !b.ins.length && !b.outs.length && !b.note?.trim() && !b.condition?.trim() && (b.opponent === 'unknown' || !b.opponent.trim()));
   const guideView = (g: Guide) => {
@@ -1492,7 +1494,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       g.frozen = true;
     }
     if (b.frozen === false) g.frozen = false;
-    g.updatedAt = now();
+    g.updatedAt = changedAt(g);
     return c.json(guideView(store.put('guides', g)));
   });
   /** Earlier states of a guide, newest first. */
@@ -1511,7 +1513,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     store.put('guideHistory', { id: store.newId(), guideId: g.id, branches: structuredClone(g.branches), ...(g.updatedBy ? { by: g.updatedBy } : {}), at: g.updatedAt } satisfies GuideSave);
     g.branches = structuredClone(save.branches);
     g.updatedBy = by;
-    g.updatedAt = now();
+    g.updatedAt = changedAt(g);
     return c.json(guideView(store.put('guides', g)));
   });
 
