@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../api.ts';
+import { api } from '../api.ts';
+import { GuideSaver } from '../guideSaver.ts';
 import { transition, type GuideBranch, type Side } from '../../shared/guide.ts';
 import type { DeckLists, Entry } from '../../shared/decklist.ts';
 import { go, Hint, useApi, useToast } from '../ui.tsx';
@@ -47,30 +48,31 @@ export function GuidesPage({ id }: { id?: string }) {
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-/** A teammate changed a matchup this editor was changing: theirs, and ours that was refused. */
-interface Clash { id: string; message: string; mine: GuideBranch | null; theirs: GuideBranch | null }
+/** One saver per guide while the page is open, so an unsaved change outlives the editor. */
+const savers = new Map<string, GuideSaver<GuideView>>();
+const saverOf = (id: string) => {
+  let s = savers.get(id);
+  if (!s) savers.set(id, (s = new GuideSaver((body) => api<GuideView>(`/guides/${id}`, { method: 'PATCH', body }))));
+  return s;
+};
+// Closing the tab with an unsaved change asks first.
+window.addEventListener('beforeunload', (e) => { if ([...savers.values()].some((s) => s.dirty)) e.preventDefault(); });
 
 export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [data, setData] = useState<GuideFull>();
   const [sel, setSel] = useState<string | null>(null);
   const [from, setFrom] = useState('');
-  const [clash, setClash] = useState<Clash | null>(null);
   const [history, setHistory] = useState<GuideSave[] | null>(null);
   const toast = useToast();
-  const timer = useRef<number | undefined>(undefined);
-  /** Each matchup as the server last had it: what a save says it is changing. */
-  const bases = useRef(new Map<string, GuideBranch>());
-  /** Matchups changed here and not sent yet; null = removed. */
-  const pending = useRef(new Map<string, GuideBranch | null>());
-  const seq = useRef(0);
+  const saver = saverOf(id);
+  const [, redraw] = useState(0);
   const load = useRef(async () => {});
   load.current = async () => {
     try {
+      // A save still on its way (the editor was just closed) lands first, or this would show the text before it.
+      await saver.flush();
       const d = await api<GuideFull>(`/guides/${id}`);
-      bases.current = new Map(d.branches.map((x) => [x.id, x]));
-      pending.current.clear();
-      setClash(null);
-      setData(d);
+      setData({ ...d, branches: saver.loaded(d.branches) });
     } catch (e: any) { toast(e.message); }
   };
   useEffect(() => { void load.current(); }, [id]);
@@ -78,51 +80,28 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   const openHistory = async () => {
     try { setHistory(await api<GuideSave[]>(`/guides/${id}/history`)); } catch (e: any) { toast(e.message); }
   };
-  /** Send each changed matchup now, saying what it was. Only the newest response updates the compile result. */
-  const flush = useRef(async () => {});
-  flush.current = async () => {
-    window.clearTimeout(timer.current);
-    const changes = [...pending.current];
-    pending.current.clear();
-    for (const [bid, branch] of changes) {
-      const base = bases.current.get(bid) ?? null;
-      const mine = ++seq.current;
-      try {
-        const body = branch ? { branch, base } : { removeBranch: bid, base };
-        const g = await api<GuideView>(`/guides/${id}`, { method: 'PATCH', body });
-        if (branch) bases.current.set(bid, branch);
-        else bases.current.delete(bid);
-        // Any save makes the guide no longer "just started": keep updatedAt current so History and
-        // Freeze stay shown if every matchup is removed later.
-        setData((d) => d && { ...d, updatedAt: g.updatedAt > d.updatedAt ? g.updatedAt : d.updatedAt, ...(mine === seq.current ? { compiled: g.compiled } : {}) });
-      } catch (e: any) {
-        const body = e instanceof ApiError ? (e.body as { conflict?: boolean; branch?: GuideBranch | null } | undefined) : undefined;
-        if (body?.conflict) setClash({ id: bid, message: e.message, mine: branch, theirs: body.branch ?? null });
-        else toast(e.message);
-      }
-    }
-  };
-  useEffect(() => () => { void flush.current(); }, []);
+  useEffect(() => {
+    // Any save makes the guide no longer "just started": keep updatedAt current so History and
+    // Freeze stay shown if every matchup is removed later.
+    saver.onSaved = (g) => setData((d) => d && { ...d, updatedAt: g.updatedAt > d.updatedAt ? g.updatedAt : d.updatedAt, compiled: g.compiled });
+    saver.onState = () => redraw((n) => n + 1);
+    return () => { saver.onSaved = () => {}; saver.onState = () => {}; void saver.flush(); };
+  }, [saver]);
+  const clash = saver.clash;
   /** Settle a clash: take their matchup, or send ours over it. */
   const settle = async (keepMine: boolean) => {
     if (!clash || !data) return;
-    const { id: bid, mine, theirs } = clash;
-    setClash(null);
-    if (theirs) bases.current.set(bid, theirs);
-    else bases.current.delete(bid);
-    if (keepMine) {
-      pending.current.set(bid, mine);
-      await flush.current();
-      return;
+    const { id: bid, theirs } = clash;
+    if (!keepMine) {
+      const rest = data.branches.filter((x) => x.id !== bid);
+      const at = data.branches.findIndex((x) => x.id === bid);
+      setData({ ...data, branches: theirs ? (at >= 0 ? data.branches.map((x) => (x.id === bid ? theirs : x)) : [...rest, theirs]) : rest });
     }
-    pending.current.delete(bid);
-    const rest = data.branches.filter((x) => x.id !== bid);
-    const at = data.branches.findIndex((x) => x.id === bid);
-    const branches = theirs ? (at >= 0 ? data.branches.map((x) => (x.id === bid ? theirs : x)) : [...rest, theirs]) : rest;
-    setData({ ...data, branches });
+    await saver.settle(keepMine);
   };
   const restore = async (saveId: string) => {
-    await flush.current();
+    // Locking or restoring with a change unsaved would leave it behind.
+    if (!(await saver.flush())) { toast('Your last change is not saved yet.'); return; }
     try { await api(`/guides/${id}/restore`, { body: { saveId } }); setHistory(null); await load.current(); onChanged(); toast('Restored'); }
     catch (e: any) { toast(e.message); }
   };
@@ -140,15 +119,14 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
   /** Show the change now; send the changed matchup after a short pause in typing. */
   const save = (next: GuideBranch[], changed: GuideBranch | null, bid: string) => {
     setData({ ...data, branches: next });
-    pending.current.set(bid, changed);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { void flush.current(); }, 400);
+    saver.change(bid, changed);
   };
   const update = (patch: Partial<GuideBranch>) => { const nb = { ...b, ...patch }; save(branches.map((x) => (x.id === b.id ? nb : x)), nb, b.id); };
   const add = () => { const nb: GuideBranch = { id: crypto.randomUUID(), opponent: '', side: 'either', ins: [], outs: [] }; save([...branches, nb], nb, nb.id); setSel(nb.id); };
   const remove = () => { save(branches.filter((x) => x.id !== b.id), null, b.id); setSel(null); };
   const freeze = async (on: boolean) => {
-    await flush.current();
+    // Locking or restoring with a change unsaved would leave it behind.
+    if (!(await saver.flush())) { toast('Your last change is not saved yet.'); return; }
     try { await api(`/guides/${id}`, { method: 'PATCH', body: { frozen: on } }); reload(); onChanged(); toast(on ? 'Locked' : 'Unlocked'); }
     catch (e: any) { toast(e.message); }
   };
@@ -176,6 +154,11 @@ export function GuideEditor({ id, onChanged }: { id: string; onChanged: () => vo
           <span className="grow">{clash.message}</span>
           <button className="btn" onClick={() => void settle(false)}>Use theirs</button>
           <button className="btn" onClick={() => void settle(true)}>Keep mine</button>
+        </div>
+      )}
+      {saver.problem && (
+        <div className="card conn-line" role="status" style={{ marginBottom: 0 }}>
+          {saver.problem.retrying ? 'Not saved yet. Trying again… ' : `Not saved. ${saver.problem.message} `}<button className="link" onClick={() => void saver.flush()}>Retry now</button>
         </div>
       )}
       {history && (

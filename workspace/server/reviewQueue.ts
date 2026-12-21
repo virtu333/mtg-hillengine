@@ -9,6 +9,7 @@ import type { IndexEntry, Review, ReviewAnswer } from '../shared/review.ts';
 import { AGREEMENT } from '../shared/review.ts';
 import { hasLogin } from './auth.ts';
 import type { Store } from './store.ts';
+import { dayIn, TEAM_ZONE } from './day.ts';
 
 export interface QueueOptions {
   /** New spots per teammate per day. 0 turns the queue off. */
@@ -93,10 +94,6 @@ export function rankDecisions(decisions: IndexEntry[], match?: Pick<Match, 'game
   return [...best.values()].sort((a, b) => b.score - a.score || a.ordinal - b.ordinal).slice(0, PER_LOG);
 }
 
-/** The calendar day in the team's time zone, e.g. 2026-12-16. */
-export const dayIn = (timeZone: string, at = new Date()) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
-
 interface FillCtx {
   store: Store;
   indexOf: (recordId: string) => Promise<{ decisions: IndexEntry[] }>;
@@ -132,7 +129,7 @@ async function fill(ctx: FillCtx): Promise<FillResult> {
   const { store } = ctx;
   const perDay = ctx.options?.perDay ?? 2;
   const maxAsked = ctx.options?.maxAsked ?? 6;
-  const today = dayIn(ctx.options?.timeZone ?? 'America/Los_Angeles', ctx.now);
+  const today = dayIn(ctx.options?.timeZone ?? TEAM_ZONE, ctx.now);
   const out: FillResult = { scanned: 0, created: 0, assigned: 0 };
   if (perDay <= 0) return out;
 

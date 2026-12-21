@@ -562,7 +562,12 @@ function ResultsTab({ e, session, onSaved }: { e: TourEvent; session: string | n
     return rs.length ? `${rs.filter((r) => r === 'a').length}–${rs.filter((r) => r === 'b').length}${rs.some((r) => r === 'draw') ? `–${rs.filter((r) => r === 'draw').length}` : ''}` : '';
   };
   const toast = useToast();
-  const [rows, setRows] = useState<EventResult[]>(() => e.results?.length ? e.results : Object.entries(e.people).filter(([, s]) => s === 'going').map(([player]) => ({ player, record: '', finish: '', notes: '' })));
+  // Each row with the saved row it was loaded from (none for a new one), so a save sends only what changed.
+  type Row = EventResult & { was: EventResult | null };
+  const saved = (rs: EventResult[] = []): Row[] => rs.map((r) => ({ ...r, was: r }));
+  const [rows, setRows] = useState<Row[]>(() => e.results?.length ? saved(e.results) : Object.entries(e.people).filter(([, s]) => s === 'going').map(([player]) => ({ player, record: '', finish: '', notes: '', was: null })));
+  const [removed, setRemoved] = useState<EventResult[]>([]);
+  const [base, setBase] = useState({ takeaways: e.takeaways ?? '', field: e.field ?? '' });
   const [takeaways, setTakeaways] = useState(e.takeaways ?? '');
   const [field, setField] = useState(e.field ?? '');
   const [dirty, setDirty] = useState(false);
@@ -571,7 +576,16 @@ function ResultsTab({ e, session, onSaved }: { e: TourEvent; session: string | n
   const set = (i: number, p: Partial<EventResult>) => { setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r))); setDirty(true); };
   const save = async () => {
     setErr('');
-    try { await api(`/events/${e.id}`, { method: 'PATCH', body: { results: rows, takeaways, field } }); setDirty(false); toast('Saved'); onSaved(); } catch (x: any) { setErr(x.message); }
+    const resultChanges = [
+      ...removed.map((was) => ({ was, now: null })),
+      ...rows.flatMap(({ was, ...now }) => (was && JSON.stringify(was) === JSON.stringify(now) ? [] : [{ was, now }])),
+    ];
+    try {
+      const next = await api<TourEvent>(`/events/${e.id}`, { method: 'PATCH', body: { resultChanges, ...(takeaways !== base.takeaways ? { takeaways } : {}), ...(field !== base.field ? { field } : {}) } });
+      setRows(saved(next.results)); setRemoved([]);
+      setTakeaways(next.takeaways ?? ''); setField(next.field ?? ''); setBase({ takeaways: next.takeaways ?? '', field: next.field ?? '' });
+      setDirty(false); toast('Saved'); onSaved();
+    } catch (x: any) { setErr(x.message); }
   };
   return (
     <div className="col" style={{ gap: 16, maxWidth: 900 }}>
@@ -586,12 +600,12 @@ function ResultsTab({ e, session, onSaved }: { e: TourEvent; session: string | n
                 <td><input className="input" value={r.record} placeholder={autoRecord(r.player) || '7-2'} onChange={(x) => set(i, { record: x.target.value })} aria-label="Record" /></td>
                 <td><input className="input" value={r.finish} placeholder="Day 2" onChange={(x) => set(i, { finish: x.target.value })} aria-label="Finish" /></td>
                 <td><input className="input" value={r.notes} onChange={(x) => set(i, { notes: x.target.value })} aria-label="Notes" /></td>
-                <td><button className="btn ghost small" aria-label="Remove row" onClick={() => { setRows(rows.filter((_, j) => j !== i)); setDirty(true); }}>×</button></td>
+                <td><button className="btn ghost small" aria-label="Remove row" onClick={() => { if (r.was) setRemoved([...removed, r.was]); setRows(rows.filter((_, j) => j !== i)); setDirty(true); }}>×</button></td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="bar" style={{ padding: '8px 0' }}><button className="link small" onClick={() => { setRows([...rows, { player: rows.some((r) => r.player === me?.name) ? '' : me?.name ?? '', record: '', finish: '', notes: '' }]); setDirty(true); }}>Add a player</button></div>
+        <div className="bar" style={{ padding: '8px 0' }}><button className="link small" onClick={() => { setRows([...rows, { player: rows.some((r) => r.player === me?.name) ? '' : me?.name ?? '', record: '', finish: '', notes: '', was: null }]); setDirty(true); }}>Add a player</button></div>
       </div>
       {byPlayer.size > 0 && (
         <div className="card col" style={{ gap: 10 }}>
