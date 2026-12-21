@@ -6,6 +6,7 @@ import {
   type EventDraft, type EventKind, type EventPlan, type EventResult, type Going, type Qualification, type TourEvent,
 } from '../../shared/events.ts';
 import { Explainer, fmtDate, go, Hint, Modal, pct, Term, today, useApi, useHint, useToast } from '../ui.tsx';
+import { FORMAT_LOOK } from '../formatLook.tsx';
 import { EventDay, QuickAdd, TodayCard } from './EventDay.tsx';
 import type { DeckSummary, Match, VersionRef } from '../types.ts';
 import { matchResult } from '../../shared/analytics.ts';
@@ -103,7 +104,7 @@ function EventList() {
   );
 }
 
-export const FORMAT_COLOR: Record<string, string> = { standard: '#2B59C3', pioneer: '#C25E1F', modern: '#7A3FB0', limited: '#2E7D4F', other: '#8A8D96' };
+export const FORMAT_COLOR: Record<string, string> = { ...Object.fromEntries(Object.entries(FORMAT_LOOK).map(([k, v]) => [k, v.color])), other: '#8D998E' };
 
 /** "St. Louis, MO" from "America's Center, St. Louis, MO"; "Online" for Arena and MTGO. */
 function city(e: TourEvent) {

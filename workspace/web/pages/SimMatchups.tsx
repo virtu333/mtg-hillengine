@@ -37,7 +37,7 @@ export function SimGrid({ format = 'standard' }: { format?: string }) {
 function Cell({ c, on, pick }: { c?: SimCell; on: boolean; pick: () => void }) {
   if (!c) return <td />;
   const i = c.winRate;
-  const bg = i.lo > 0.5 ? '#E3F1E7' : i.hi < 0.5 ? '#FBEBDD' : undefined;
+  const bg = i.lo > 0.5 ? 'var(--win)' : i.hi < 0.5 ? 'var(--loss)' : undefined;
   const warn = !!(c.boardNotes?.me || c.boardNotes?.opp) || c.controls.me === false || c.controls.opp === false || c.study.unresolved.engineErrors + c.study.unresolved.unfinished > 0 || c.study.replayCheck.startsWith('FAILED');
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>

@@ -57,7 +57,7 @@ export function OutsideGrid({ format = 'standard' }: { format?: string }) {
 function Cell({ c, on, pick }: { c?: OutsideCell; on: boolean; pick: () => void }) {
   if (!c) return <td />;
   const i = c.winRate;
-  const bg = i.lo > 0.5 ? '#E3F1E7' : i.hi < 0.5 ? '#FBEBDD' : undefined;
+  const bg = i.lo > 0.5 ? 'var(--win)' : i.hi < 0.5 ? 'var(--loss)' : undefined;
   return (
     <td style={{ background: bg, cursor: 'pointer', outline: on ? '2px solid var(--accent)' : undefined, outlineOffset: -2 }} onClick={pick}>
       <strong style={{ fontSize: 15, opacity: c.n < 20 ? 0.5 : 1 }}>{pct(i.p)}</strong>

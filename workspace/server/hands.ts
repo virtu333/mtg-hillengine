@@ -119,7 +119,8 @@ export function mountHands(app: Hono, ctx: Ctx) {
   // ---------- records ----------
   app.get('/api/decks/:id/hands', (c) => {
     const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
-    const hands = store.all<Hand>('hands').filter((h) => h.deckId === deck.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    // Newest first; hands saved in the same millisecond keep the order they were saved in.
+    const hands = store.all<Hand>('hands').filter((h) => h.deckId === deck.id).reverse().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return c.json({ hands, cards: cardsFor(new Set(hands.flatMap((h) => h.seen.flat()))) });
   });
 
