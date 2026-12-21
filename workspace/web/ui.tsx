@@ -139,6 +139,23 @@ export function Menu({ label, button, className = 'btn', align = 'right', childr
   );
 }
 
+/** Whether the page is in its phone layout (the bar at the bottom). Kept with the same width in styles.css. */
+export function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 860px)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 860px)');
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
+/** One of a few choices, side by side. */
+export function Segments<K extends string>({ value, onChange, options, label }: { value: K; onChange: (k: K) => void; options: readonly (readonly [K, string])[]; label: string }) {
+  return <div className="seg" role="group" aria-label={label}>{options.map(([k, text]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{text}</button>)}</div>;
+}
+
 export const pct = (x: number) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : '—');
 export const rec = (r: { w: number; l: number; d: number }) => `${r.w}–${r.l}${r.d ? `–${r.d}` : ''}`;
 export const today = () => new Date().toLocaleDateString('en-CA');

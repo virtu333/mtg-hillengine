@@ -33,7 +33,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 const needTip = (n: Need) => [n.untapped && 'A one-drop: only lands that enter untapped count.', n.gold && 'A gold card: one more than the table, as Karsten suggests.'].filter(Boolean).join(' ');
 
 /** One line above the decklist: average mana value and sources per color, a short color in warn. */
-export function StatsSummary({ main, cards, onOpen }: { main: Entry[]; cards: Cards; onOpen: () => void }) {
+function StatsSummary({ main, cards, onOpen }: { main: Entry[]; cards: Cards; onOpen: () => void }) {
   const st = useMemo(() => deckStats(main, cards), [main, cards]);
   if (!st.spells) return null;
   return (
@@ -49,6 +49,22 @@ export function StatsSummary({ main, cards, onOpen }: { main: Entry[]; cards: Ca
         );
       })}
     </button>
+  );
+}
+
+/** The curve at a glance, with the average and each color's sources. Opens Stats. */
+export function CurveCard({ main, cards, onOpen }: { main: Entry[]; cards: Cards; onOpen: () => void }) {
+  const st = useMemo(() => deckStats(main, cards), [main, cards]);
+  if (!st.spells) return null;
+  const most = Math.max(1, ...st.curve.map((c) => c.creatures + c.other));
+  return (
+    <section className="card side-card">
+      <h2>Curve</h2>
+      <button type="button" className="mini-curve" onClick={onOpen} aria-label={`Open stats. Mana curve: ${st.curve.map((c) => `${c.creatures + c.other} at ${c.mv}`).join(', ')}`}>
+        {st.curve.map((c) => { const n = c.creatures + c.other; return <span key={c.mv}><b>{n || ''}</b><i style={{ height: (n / most) * 86 }} /><span className="small muted">{c.mv === st.curve.at(-1)!.mv ? `${c.mv}+` : c.mv}</span></span>; })}
+      </button>
+      <StatsSummary main={main} cards={cards} onOpen={onOpen} />
+    </section>
   );
 }
 

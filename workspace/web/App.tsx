@@ -75,10 +75,10 @@ export function App() {
             {meta.game && me?.name && (page === 'join' && id ? <JoinLink key={id} id={id} /> : <PendingJoin />)}
             {meta.game && <LobbyStrip page={page} />}
             {page === 'home' && <HomePage />}
-            {page === 'decks' && <DecksPage id={id} />}
+            {page === 'decks' && <DecksPage id={id} tab={route[2]} at={route[3]} />}
             {page === 'metagame' && <MetagamePage id={id} />}
             {page === 'sessions' && <SessionsPage id={id} sub={route[2]} />}
-            {page === 'matchups' && <MatchupsPage />}
+            {page === 'matchups' && <MatchupsPage key={`${id ?? ''}/${route[2] ?? ''}`} deck={id} opp={route[2]} />}
             {page === 'sideboarding' && <GuidesPage id={id} />}
             {page === 'questions' && <QuestionsPage />}
             {page === 'events' && <EventsPage id={id} sub={route[2]} />}

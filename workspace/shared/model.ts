@@ -184,6 +184,9 @@ export const MODE_INFO: Record<SessionMode, { label: string; allows: string; cou
   tournament: { label: 'Tournament', allows: 'Rounds at a real event', counts: 'Field evidence: real opponents at an event', isData: true, tip: 'Rounds played at a real event. Counts.' },
 };
 
+/** Every mode that goes into win rates, as the analytics endpoints take them. */
+export const COUNTED_MODES = (Object.keys(MODE_INFO) as SessionMode[]).filter((m) => MODE_INFO[m].isData).join(',');
+
 /** Loss reasons the team already uses in its sheets. Free text is allowed too. */
 export const LOSS_REASONS = ['Matchup', 'Correct lines', 'Sideboarding', 'Op deck familiarity', 'Mana utilization', 'Mulligans and draws'] as const;
 

@@ -472,6 +472,12 @@ function AddHand({ v, cards, opponents, knownTags, onClose, onSaved }: { v: Vers
 
 // ---------- sideboard guide examples ----------
 
+/** How many example hands a guide has for a matchup. */
+export function useGuideHands(deckId?: string): (b: GuideBranch) => number {
+  const list = useApi<HandList>(deckId ? `/decks/${deckId}/hands` : null, [deckId]);
+  return (b) => (b.opponent.trim() ? (list.data?.hands ?? []).filter((h) => h.inGuide && handFitsBranch(h, b)).length : 0);
+}
+
 /** Example hands for one guide matchup: hands marked for the guide with the same opponent and a side the plan covers. */
 export function GuideHands({ deckId, branch, lists }: { deckId: string; branch: GuideBranch; lists: { main: Entry[]; side: Entry[] } }) {
   const list = useApi<HandList>(`/decks/${deckId}/hands`, [deckId]);
