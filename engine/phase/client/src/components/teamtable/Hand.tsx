@@ -9,6 +9,7 @@ import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts"
 import { changedCost, costNote } from "./cardNotes.ts";
 import { playLabel, playLiftedCard, previewPayment } from "./handPlay.ts";
 import { CardFace } from "./CardFace.tsx";
+import { LOOK } from "./look.ts";
 import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { NO_IDS, priorityWindowKey, useTableStore } from "./tableStore.ts";
@@ -199,6 +200,12 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
     x: startX + i * step + (i >= cards.length && cards.length > 0 ? EXTRA_GAP : 0),
   }));
   const movedAt = useMovedAt(placed);
+  const fan = (i: number): React.CSSProperties => {
+    if (!LOOK.has("hand")) return {};
+    const d = i - (shown - 1) / 2;
+    const turn = Math.min(2.2, 12 / Math.max(1, shown - 1));
+    return { ["--hr" as string]: `${(d * turn).toFixed(2)}deg`, ["--hy" as string]: `${(d * d * turn * 0.95).toFixed(1)}px` };
+  };
 
   return (
     <div
@@ -206,9 +213,10 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
       data-motion-anchor={`hand:${playerId}`}
       style={{ top, paddingRight: overlap, ["--tt-hand-overlap" as string]: `${-overlap}px` }}
     >
-      {cards.map((obj) => (
+      {cards.map((obj, i) => (
         <TableCard
           key={obj.id}
+          style={fan(i)}
           obj={obj}
           size="hd"
           faceSize="normal"
@@ -234,7 +242,7 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
           marks={playable.has(obj.id) ? ["can"] : []}
           {...costProps(obj, spellCosts)}
           movedAt={movedAt.get(`id:${obj.id}`)}
-          style={i === 0 && cards.length > 0 ? { marginLeft: EXTRA_GAP } : undefined}
+          style={{ ...fan(cards.length + i), ...(i === 0 && cards.length > 0 ? { marginLeft: EXTRA_GAP } : {}) }}
           selected={liftedId === obj.id}
           repeatable
           draggable={playable.has(obj.id)}
@@ -304,7 +312,8 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
   return (
     <div
       data-motion-anchor={`hand:${playerId}`}
-      style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44, pointerEvents: onRead ? "none" : undefined }}
+      className={LOOK.has("board") ? "tt-ohand" : undefined}
+      style={LOOK.has("board") ? { pointerEvents: onRead ? "none" : undefined } : { position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44, pointerEvents: onRead ? "none" : undefined }}
     >
       {/* The backs open the read panel; the strip around them stays click-through. */}
       {onRead && hand.length > 0 && (
@@ -326,7 +335,7 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
             data-motion-key={`back:${playerId}:${i}`}
             data-known-card={known ? known.name : undefined}
             aria-label={known ? `${known.name}, in their hand` : undefined}
-            style={{ marginRight: -44, pointerEvents: onRead ? "auto" : undefined, cursor: onRead ? "pointer" : undefined }}
+            style={{ marginRight: LOOK.has("board") ? undefined : -44, ["--n" as string]: i - (hand.length - 1) / 2, pointerEvents: onRead ? "auto" : undefined, cursor: onRead ? "pointer" : undefined }}
             onClick={onRead}
             onMouseEnter={known ? () => peek(known.id, ["In their hand. You've seen it."]) : undefined}
             onMouseLeave={known ? () => unpeek(known.id) : undefined}

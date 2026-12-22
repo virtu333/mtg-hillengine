@@ -20,6 +20,7 @@ import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { useTableStore } from "./tableStore.ts";
+import { LOOK } from "./look.ts";
 import { useStackHighlights } from "./stackHighlights.ts";
 
 export type ZoneName = "graveyard" | "exile" | "library";
@@ -75,7 +76,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
         type="button"
         className={`tt-life ${ring}`}
         data-motion-anchor={`life:${playerId}`}
-        style={{ background: near ? "#1e2c4a" : "#3a2a1c", cursor: targetable ? "pointer" : "default" }}
+        style={{ ...(LOOK.has("felt") ? { ["--life" as string]: Math.max(0, Math.min(1, (life ?? 0) / 20)) } : { background: near ? "#1e2c4a" : "#3a2a1c" }), cursor: targetable ? "pointer" : "default" }}
         aria-label={targetable ? `Target ${name}` : `${name}: ${life} life`}
         onClick={(event) => {
           if (!fresh(event)) return;
@@ -83,7 +84,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
           else if (targetable) void dispatchAction({ type: "ChooseTarget", data: { target: { Player: playerId } } });
         }}
       >
-        {life}
+        <span>{life}</span>
       </button>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <span className="tt-name">

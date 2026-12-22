@@ -23,6 +23,8 @@ import { type CardLook, PLAIN_LOOK } from "./objectMarks.ts";
 import { blockedNote } from "./cardNotes.ts";
 import { movedTooRecently } from "./settle.ts";
 import { useTableStore } from "./tableStore.ts";
+import { LOOK } from "./look.ts";
+import { TileFace } from "./proto/Tile.tsx";
 
 export type CardSize = "sm" | "md" | "hd" | "lg" | "xl";
 /** Highlights and positions; "up" and "down" slide a card toward the middle (attacking, blocking). */
@@ -122,6 +124,9 @@ interface TableCardProps {
   repeatable?: boolean;
   /** A playable hand card can be dragged onto the table. */
   draggable?: boolean;
+  badge?: React.ReactNode;
+  /** Prototype: drawn as a small whole card. */
+  tile?: boolean;
 }
 
 /**
@@ -173,6 +178,8 @@ export const TableCard = memo(function TableCard({
   movedAt,
   repeatable = false,
   draggable = false,
+  badge,
+  tile = false,
 }: TableCardProps) {
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
@@ -287,13 +294,13 @@ export const TableCard = memo(function TableCard({
         <span
           key={`u${i}`}
           className={i < paying ? "tt-und tt-und-pay" : "tt-und"}
-          style={{ transform: tapped ? `translate(0, ${-(under - i) * PILE_STEP}px)` : `translate(${(under - i) * PILE_STEP}px, 0)` }}
+          style={{ transform: tapped && !LOOK.has("board") ? `translate(0, ${-(under - i) * PILE_STEP}px)` : `translate(${(under - i) * PILE_STEP}px, 0)` }}
         >
-          <CardFace obj={obj} size={faceSize} />
+          {tile ? <TileFace obj={obj} /> : <CardFace obj={obj} size={faceSize} />}
         </span>
       ))}
       {!bare && look.borrowed && <span className={obj.owner === viewer ? "tt-sleeve tt-sleeve-near" : "tt-sleeve"} />}
-      <CardFace obj={obj} size={faceSize} />
+      {tile ? <TileFace obj={obj} /> : <CardFace obj={obj} size={faceSize} />}
       {/* Violet: it leaves at the end of the turn (mist over the art), or goes back to its owner then. */}
       {!bare && look.leaving && <span className="tt-fxw"><span className="tt-mist" /></span>}
       {!bare && (look.leaving || look.thisTurn.includes("Control")) && <span className="tt-glint" />}
@@ -332,6 +339,7 @@ export const TableCard = memo(function TableCard({
           <ManaCostSymbols cost={cost} size="xs" />
         </span>
       )}
+      {badge}
       {count > 1 && <span className="tt-cnt">×{count}</span>}
       {/* A highlight ring drawn again on top, so a sleeve, a glint or a pile's
           copies never cover it. */}

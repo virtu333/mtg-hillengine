@@ -1,3 +1,5 @@
+import { LOOK } from "./look.ts";
+import { SideLook } from "./proto/SideLook.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { DeckCardCount, DeckPoolEntry, GameState, MatchScore, PlayerId } from "../../adapter/types.ts";
@@ -301,6 +303,10 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, matchKey,
 
       {theirs && showTheirs ? (
         <TheirList main={theirs.main} side={theirs.side} opponentName={opponentName} onPeek={showPeek} onLeave={() => setPeek(null)} />
+      ) : LOOK.has("side") ? (
+        <SideLook columns={columns} main={main} baseMain={baseMain} side={side} baseSide={baseSide} sideNames={sideNames} sideN={sideN}
+          cost={(n) => info.get(n)?.mana_cost?.split(" // ")[0] || null} locked={locked} move={move} showPeek={showPeek} hidePeek={() => setPeek(null)}
+          notes={matchKey && gameNumber > 1 ? <div className="tt-sb-notes"><GameNotes matchKey={matchKey} game={gameNumber - 1} lost={lostLast} /></div> : null} />
       ) : (
         <>
           <div className="tt-sb-top">

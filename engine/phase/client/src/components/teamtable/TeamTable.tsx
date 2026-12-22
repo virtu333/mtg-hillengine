@@ -1,4 +1,5 @@
 import "./teamTable.css";
+import "./proto/proto.css";
 
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -38,6 +39,8 @@ import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
+import { LOOK, lookClass } from "./look.ts";
+import { Lanes } from "./proto/Proto.tsx";
 import { StepStrip, StopsEditor, TurnBanner, TurnLine } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { isOutsidePlay } from "./passPress.ts";
@@ -141,6 +144,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
   // Lets the table's stylesheet dress Phase's prompts that draw outside it.
   useEffect(() => {
     document.documentElement.setAttribute("data-team-table", "");
+    if (LOOK.has("log")) document.documentElement.classList.add("look-log");
     return () => document.documentElement.removeAttribute("data-team-table");
   }, []);
   const combat = useTableCombat();
@@ -268,7 +272,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
 
   return (
     // Card-state effects (a leaving card's glint, a hexproof sheen) hold still below full motion.
-    <div ref={ref} className="tt" data-team-table="" data-motion={motionLevel} data-board={board.id} style={board.vars as CSSProperties}>
+    <div ref={ref} className={`tt${lookClass}`} data-team-table="" data-motion={motionLevel} data-board={board.id} style={board.vars as CSSProperties}>
       <BoardBackdrop board={board.id} scale={stage.scale} stageLeft={rail * stage.scale} stageWidth={stage.width * stage.scale} />
       {readOpen && (
         <div className="tt-read-dock" style={{ height: stage.height, transform: `scale(${stage.scale})` }}>
@@ -307,10 +311,11 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
 
+        {LOOK.has("board") && <><div className="tt-seam" style={{ left: SIDE - 20, right: SIDE - 20 }} /><Lanes /></>}
         <EventLine viewer={me} top={360} />
         <RevealReceipt viewer={me} top={404} />
         <TurnLine label={turnLabel} myTurn={myTurn} top={318} />
-        <StepStrip myTurn={myTurn} opponentName={oppName} top={348} left={SIDE} right={SIDE} />
+        <StepStrip myTurn={myTurn} opponentName={oppName} top={LOOK.has("board") ? 8 : 348} left={LOOK.has("board") ? (stage.width < 1400 ? 290 : 200) : SIDE} right={LOOK.has("board") ? (stage.width < 1400 ? 130 : 200) : SIDE} />
         <TurnBanner turn={gameState.turn_number} label={turnLabel} top={286} />
 
         <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />
@@ -322,7 +327,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
         <ActionCorner opponentName={oppName} combat={combat.prompt} />
         <StuckPrompt />
         {combat.prompt && (
-          <div style={{ position: "absolute", top: 684, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
+          <div style={{ position: "absolute", top: LOOK.has("board") ? 673 : 684, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
             <div className="tt-prompt" style={{ paddingRight: 16 }}>
               {combat.prompt.prompt}
               {combat.prompt.preview && <span style={{ color: "var(--tt-muted)", fontWeight: 400 }}>· {combat.prompt.preview}</span>}
@@ -376,7 +381,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           </div>
         )}
         {openPanel === "settings" && <TableSettings top={60} right={28} />}
-        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} myTurn={myTurn} />}
+        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={LOOK.has("board") ? 44 : 394} myTurn={myTurn} />}
         {openPanel === "keys" && (
           <KeysSheet
             opponentName={oppName}

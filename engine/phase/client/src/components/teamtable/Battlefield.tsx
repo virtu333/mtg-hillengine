@@ -13,6 +13,9 @@ import { type CardMark, type CardSize, GhostSlot, TableCard, cardLayoutWidth } f
 import { useTableStore } from "./tableStore.ts";
 import { useStackHighlights, useStackObjectIds } from "./stackHighlights.ts";
 import { type ObjectMarks, marksSignature, useObjectMarks } from "./objectMarks.ts";
+import { LOOK } from "./look.ts";
+import { BACK_TOP, FRONT_BOTTOM, FRONT_TOP, LAND_TOP, Thumb, useTargetArt } from "./proto/Proto.tsx";
+import { pileFanWidth } from "./cardStates.ts";
 import { type Placed, useMovedAt } from "./settle.ts";
 
 const GAP = 10;
@@ -230,15 +233,33 @@ interface RowProps {
   /** Auras and Equipment tuck behind their host, peeking out on the side away from the centre. */
   attachmentsOf: (obj: GameObject) => GameObject[];
   peekDown: boolean;
+  /** Prototype: tiles as wide as the row allows, between these. */
+  tile?: { min: number; max: number };
+  front?: "near" | "far";
+  /** Slots after this index start a new group. */
+  breakAt?: number;
 }
+
+const GROUP_GAP = 26;
+const TILE_H = LOOK.has("tile") ? 0.88 : LOOK.has("full") ? 1.395 : 0.79;
 
 const ATTACH_PEEK = 18;
 /** Highest z-index a crowded row gives a card: under the hover preview (30) and the hovered card (33). */
 const CROWDED_LAYER_CAP = 29;
 
-function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown }: RowProps) {
+function Row({ slots, size, top, width, left, align, marksFor, objectMarks, attachmentsOf, peekDown, tile, front, breakAt = -1 }: RowProps) {
+  const targetArt = useTargetArt();
   const widths = slots.map((s) => (s.kind === "card" ? cardLayoutWidth(size, s.obj.tapped, s.count) : cardLayoutWidth(size, false)));
-  const gap = fittedGap(widths, width);
+  let tw = 0;
+  let gap = fittedGap(widths, width);
+  const broken = tile != null && breakAt > 0 && breakAt < slots.length;
+  if (tile) {
+    const fans = slots.reduce((a, s) => a + (s.kind === "card" ? pileFanWidth(s.count) : 0), 0);
+    const room = width - (broken ? GROUP_GAP : 0);
+    tw = Math.floor(Math.min(tile.max, Math.max(tile.min, (room - fans - 8 * (slots.length - 1)) / Math.max(1, slots.length))));
+    slots.forEach((s, i) => { widths[i] = tw + (s.kind === "card" ? pileFanWidth(s.count) : 0); });
+    gap = Math.min(12, fittedGap(widths, room));
+  }
   const placed: Placed[] = [];
   let x = 0;
   slots.forEach((slot, i) => {
@@ -253,7 +274,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
   const layer = (i: number): React.CSSProperties | undefined =>
     (gap < 0 ? { zIndex: Math.min(slots.length - i, CROWDED_LAYER_CAP) } : undefined);
   return (
-    <div className={gap < 0 ? "tt-row tt-crowd" : "tt-row"} style={{ top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
+    <div className={gap < 0 ? "tt-row tt-crowd" : "tt-row"} data-front={front} data-break={broken ? "" : undefined} style={{ ...(tile ? { ["--tw" as string]: `${tw}px`, ["--th" as string]: `${Math.round(tw * TILE_H)}px` } : {}), top: front === "near" ? top - Math.round(tw * TILE_H) : top, left, width, alignItems: align, ["--tt-gap" as string]: `${gap}px` }}>
       {slots.map((slot, i) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} size={size} />;
         const { marks, chip, paying } = marksFor(slot.memberIds);
@@ -273,7 +294,10 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
             paying={paying}
             note={lasting.notes}
             movedAt={movedAt.get(aimKey(slot))}
-            style={attached.length === 0 ? layer(i) : undefined}
+            faceSize={tile ? "normal" : undefined}
+            tile={tile != null && LOOK.has("tile")}
+            badge={LOOK.has("stack") && slot.count === 1 && targetArt.get(slot.obj.id)?.slice(0, 3).map((o, k) => <Thumb key={k} obj={o} className={`tt-tb tt-tb${k}`} />)}
+            style={attached.length === 0 ? { ...layer(i), ...(broken && i === breakAt ? { marginLeft: gap + GROUP_GAP } : {}) } : undefined}
             repeatable={slot.count > 1}
             onClick={() => {
               // A pile acts through the first member the prompt accepts.
@@ -293,7 +317,7 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
         );
         if (attached.length === 0) return host;
         return (
-          <div key={slot.memberIds[0]} className="tt-host" style={layer(i)}>
+          <div key={slot.memberIds[0]} className="tt-host" style={{ ...layer(i), ...(broken && i === breakAt ? { marginLeft: gap + GROUP_GAP } : {}) }}>
             {attached.map((att, i) => {
               const offset = (attached.length - i) * ATTACH_PEEK;
               const m = marksFor([att.id]);
@@ -303,6 +327,8 @@ function Row({ slots, size, top, width, left, align, marksFor, objectMarks, atta
                   key={att.id}
                   obj={att}
                   size={size}
+                  tile={tile != null && LOOK.has("tile")}
+                  faceSize={tile ? "normal" : undefined}
                   marks={m.marks}
                   chip={m.chip}
                   tags={attLasting.tags}
@@ -458,6 +484,24 @@ export function BattlefieldSide({ playerId, near, stageWidth, sideInset }: Battl
 
   const rowWidth = Math.max(300, stageWidth - sideInset * 2);
   const tops = near ? { nonland: 410, land: 562 } : { nonland: 190, land: 66 };
+  if (LOOK.has("board")) {
+    const inFront = (o: GameObject) => o.card_types.core_types.some((t) => t === "Creature" || t === "Planeswalker" || t === "Battle") || o.card_types.subtypes.includes("Vehicle");
+    const frontSlots = nonlandSlots.filter((s) => inFront(s.obj));
+    const others = nonlandSlots.filter((s) => !inFront(s.obj));
+    const shared = { width: rowWidth, left: sideInset, align: "flex-start" as const, objectMarks, attachmentsOf, peekDown: !near };
+    const strip = (ids: ObjectId[]) => {
+      const m = marksFor(ids);
+      // Position says who fights whom; a spell's art says what targets it.
+      const keep = m.chip && /Needs|Must|Can't/.test(m.chip) ? m.chip.replace(/^.*· /, "") : m.chip && /^Attacking (?!you)/.test(m.chip) ? m.chip.replace("Attacking", "to") : null;
+      return { ...m, chip: keep };
+    };
+    return (
+      <>
+        <Row {...shared} marksFor={strip} slots={frontSlots} size="md" top={near ? FRONT_BOTTOM : LOOK.has("full") ? 162 : FRONT_TOP} tile={LOOK.has("full") ? { min: 92, max: 126 } : { min: 92, max: LOOK.has("tile") ? 146 : 150 }} front={near ? "near" : "far"} />
+        <Row {...shared} marksFor={strip} slots={[...landSlots, ...others]} breakAt={landSlots.length} size="sm" top={near ? LAND_TOP : BACK_TOP} tile={LOOK.has("full") ? { min: 72, max: 78 } : { min: 80, max: 106 }} />
+      </>
+    );
+  }
   return (
     <>
       <Row slots={nonlandSlots} size="md" top={tops.nonland} width={rowWidth} left={sideInset} align="flex-start" marksFor={marksFor} objectMarks={objectMarks} attachmentsOf={attachmentsOf} peekDown={!near} />
