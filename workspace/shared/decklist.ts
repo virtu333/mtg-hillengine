@@ -153,3 +153,18 @@ export function diffDecks(a: DeckLists, b: DeckLists): DiffLine[] {
   }
   return out.sort((x, y) => (x.zone === y.zone ? (y.after - y.before) - (x.after - x.before) : x.zone === 'main' ? -1 : 1));
 }
+
+/** `mine` with the changes made from `base` to `theirs` applied too: what two edits of one list add up to. */
+export function mergeDecks(base: DeckLists, theirs: DeckLists, mine: DeckLists): DeckLists {
+  const out: DeckLists = { main: mine.main.map((e) => ({ ...e })), side: mine.side.map((e) => ({ ...e })), companion: mine.companion === base.companion ? theirs.companion : mine.companion };
+  const own = new Set(diffDecks(base, mine).map((d) => `${d.zone}:${cardKey(d.name)}`));
+  for (const d of diffDecks(base, theirs)) {
+    // A card both edits changed keeps my count.
+    if (own.has(`${d.zone}:${cardKey(d.name)}`)) continue;
+    const rest = out[d.zone].filter((e) => cardKey(e.name) !== cardKey(d.name));
+    const at = out[d.zone].findIndex((e) => cardKey(e.name) === cardKey(d.name));
+    if (d.after > 0) rest.splice(at < 0 ? rest.length : at, 0, { name: d.name, qty: d.after });
+    out[d.zone] = rest;
+  }
+  return out;
+}

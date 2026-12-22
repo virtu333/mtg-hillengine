@@ -39,6 +39,8 @@ export interface Deck {
   /** The MTGGoldfish archetype whose share this deck takes in a meta refresh (server/meta.ts). */
   metaSlug?: string;
   archived?: boolean;
+  /** The card whose picture stands for the deck, when someone picked one. Unset: chosen from the list (shared/deckArt.ts). */
+  art?: string;
   createdAt: string;
 }
 
@@ -181,6 +183,9 @@ export const MODE_INFO: Record<SessionMode, { label: string; allows: string; cou
   ladder: { label: 'MTGO / Arena', allows: 'Real opponents on MTGO or Arena', counts: 'Field evidence: real opponents, unknown lists', isData: true, tip: 'Real opponents on MTGO or Arena. Counts.' },
   tournament: { label: 'Tournament', allows: 'Rounds at a real event', counts: 'Field evidence: real opponents at an event', isData: true, tip: 'Rounds played at a real event. Counts.' },
 };
+
+/** Every mode that goes into win rates, as the analytics endpoints take them. */
+export const COUNTED_MODES = (Object.keys(MODE_INFO) as SessionMode[]).filter((m) => MODE_INFO[m].isData).join(',');
 
 /** Loss reasons the team already uses in its sheets. Free text is allowed too. */
 export const LOSS_REASONS = ['Matchup', 'Correct lines', 'Sideboarding', 'Op deck familiarity', 'Mana utilization', 'Mulligans and draws'] as const;
@@ -330,6 +335,8 @@ export interface VoiceNote {
   game: number;
   mime: string;
   bytes: number;
+  /** Who recorded it. Unset on recordings from before this was kept. */
+  createdBy?: string;
   createdAt: string;
 }
 

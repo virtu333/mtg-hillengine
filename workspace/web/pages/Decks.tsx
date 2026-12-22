@@ -1,12 +1,15 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api.ts';
-import { exportArena } from '../../shared/decklist.ts';
+import { api, ApiError } from '../api.ts';
+import { exportArena, type DiffLine } from '../../shared/decklist.ts';
 import { playableInPhase } from '../../shared/phase.ts';
 import { gapLine } from '../../shared/cardGaps.ts';
 import { formatName, useFormat } from '../format.tsx';
-import { fmtDate, go, Hint, Modal, rec, Term, useApi, useDebounced, useToast } from '../ui.tsx';
-import { Decklist, ManaCurve } from '../decklist.tsx';
-import { ColorFilter, StatsSummary, StatsTab } from '../stats.tsx';
+import { fmtDate, go, Hint, Menu, Modal, rec, Term, useApi, useDebounced, useToast } from '../ui.tsx';
+import { Decklist } from '../decklist.tsx';
+import { ColorFilter, CurveCard, StatsTab } from '../stats.tsx';
+import { Art } from '../picture.tsx';
+import { drawable, field, p100, sure, teamRates, useOutsideRates, type Rate } from '../rates.tsx';
+import type { Matrix } from '../../shared/analytics.ts';
 import { findDeck } from '../deckfilter.ts';
 import { ColorPips } from '../colors.tsx';
 import { BuildTree, linesOf } from '../builds.tsx';
@@ -17,7 +20,7 @@ import { ALL_TIP, FOCUS_TIP, META_TIP, SHARE_TIP } from '../terms.ts';
 
 const SORT_KEY = 'cw.decks.sort';
 import { useMe } from '../auth.tsx';
-import { isFocus } from '../../shared/model.ts';
+import { COUNTED_MODES, isFocus } from '../../shared/model.ts';
 import type { DeckDetail, DeckSummary, Issue, VersionView } from '../types.ts';
 
 interface DeckEventList { key: string; pilot: string; variant?: string; versionId?: string; version: string; final?: { id: string; current: boolean; version: string } }
@@ -61,7 +64,7 @@ function DeckEventsTab({ d, onPick }: { d: DeckEvents; onPick: (versionId: strin
   );
 }
 
-export function DecksPage({ id }: { id?: string }) {
+export function DecksPage({ id, tab, at }: { id?: string; tab?: string; at?: string }) {
   const decks = useApi<DeckSummary[]>('/decks');
   const { format, formats, setFormat } = useFormat();
   // A link to a deck of another format moves the switch to it; moving the switch away from the
@@ -102,20 +105,14 @@ export function DecksPage({ id }: { id?: string }) {
     ? ([['All decks', ALL_TIP, all]] as const)
     : ([['Focus', FOCUS_TIP, focus], ['Meta', META_TIP, meta]] as const)).filter(([, , ds]) => ds.length);
 
+  const none = decks.data && !live.length;
   return (
     <>
-      <div className="bar">
-        <h1>Decks</h1>
-        <div className="grow" />
-        <input className="input" aria-label="Search decks or cards" placeholder="Search decks or cards" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} />
-        <ColorFilter value={colors} onChange={setColors} />
-        {admin && <UpdateShares format={format} wait={refresh.data?.wait ?? 0} last={refresh.data?.last?.at} onDone={() => { refresh.reload(); decks.reload(); }} />}
-        <button className="btn primary" onClick={() => setImporting(true)}>Import</button>
-      </div>
-      {decks.data && !decks.data.some((d) => !d.archived && (d.format ?? 'standard') === format) ? (
-        <div className="card empty">No {formats.length > 1 ? `${formatName(format)} ` : ''}decks yet. Import a list from Arena or MTGO.</div>
-      ) : (
-        <div className={`row decks${id ? ' open' : ''}`}>
+      <div className={`decks${id ? ' open' : ''}`}>
+        <aside className="rail">
+          <h1 className="rail-h">Decks</h1>
+          <input className="input" type="search" aria-label="Find a deck or card" placeholder="Find a deck or card" value={q} onChange={(e) => setQ(e.target.value)} />
+          <ColorFilter value={colors} onChange={setColors} />
           <nav className="list" aria-label="Decks">
             {filtering && (
               <div className="filter-count"><span className="grow">{list.length} of {live.length}</span><button type="button" className="link" onClick={() => { setQ(''); setColors([]); }}>Clear</button></div>
@@ -135,9 +132,14 @@ export function DecksPage({ id }: { id?: string }) {
               </Fragment>
             ))}
           </nav>
-          {selected && <DeckView key={selected} id={selected} onChange={decks.reload} />}
-        </div>
-      )}
+          <div className="rail-foot">
+            <button className="btn" onClick={() => setImporting(true)}>Import a deck</button>
+            {admin && <UpdateShares format={format} wait={refresh.data?.wait ?? 0} last={refresh.data?.last?.at} onDone={() => { refresh.reload(); decks.reload(); }} />}
+          </div>
+        </aside>
+        {none ? <div className="empty">No {formats.length > 1 ? `${formatName(format)} ` : ''}decks yet. Import a list from Arena or MTGO.</div>
+          : selected && <DeckView key={selected} id={selected} tab={tab} at={at} onChange={decks.reload} />}
+      </div>
       {importing && <ImportModal format={format} onClose={() => setImporting(false)} onDone={(newId) => { setImporting(false); decks.reload(); go('decks', newId); }} />}
     </>
   );
@@ -174,14 +176,19 @@ function DeckLink({ d, on, mark, hit }: { d: DeckSummary; on: boolean; mark?: bo
   );
 }
 
-function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
+const TABS = [['list', 'Decklist'], ['guide', 'Sideboard guide'], ['matchups', 'Matchups'], ['hands', 'Hands'], ['stats', 'Stats'], ['events', 'Events']] as const;
+type Tab = (typeof TABS)[number][0];
+
+/** One deck. The tab is in the address (#/decks/<id>/guide), so a link can open the guide on a matchup (`at`). */
+function DeckView({ id, tab: asked, at, onChange }: { id: string; tab?: string; at?: string; onChange: () => void }) {
   const { data, reload, error } = useApi<DeckDetail>(`/decks/${id}`);
   const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<'list' | 'stats' | 'guide' | 'hands' | 'events'>('list');
   const evs = useApi<DeckEvents>(`/decks/${id}/events`, [id]);
   const [confirmMain, setConfirmMain] = useState(false);
   const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [picturing, setPicturing] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
   const play = usePlay();
   const { formats } = useFormat();
   const toast = useToast();
@@ -213,45 +220,53 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
   const finals: Record<string, string> = {};
   for (const f of data.finals ?? []) finals[f.versionId] = `Final for ${f.event} · ${f.pilot}`;
   const vFinals = (data.finals ?? []).filter((f) => f.versionId === v.id);
-  // The event this deck is being tested for: the next one the team plans for, while it is a focus deck.
-  const up = evs.data?.upcoming ?? [];
-  const next = focus ? up.find((e) => e.lists.length) ?? up.find((e) => e.target) ?? up[0] : undefined;
-  const pilots = next ? [...new Set(next.lists.map((l) => l.pilot))] : [];
+  const hasEvents = !!(evs.data?.upcoming.length || evs.data?.past.length);
+  const tab: Tab = TABS.some(([t]) => t === asked) && (asked !== 'events' || hasEvents || !evs.data) ? (asked as Tab) : 'list';
+  const setTab = (t: Tab) => go(...['decks', id, ...(t === 'list' ? [] : [t])]);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(await api<string>(`/versions/${v.id}/export?format=arena`, { text: true })); toast('Copied for Arena'); }
+    catch { setExporting(true); }
+  };
+  const label = v.variant ? `${v.variant}, version ${v.number}` : v.id === mainTip.id ? `Version ${v.number}, current` : `Version ${v.number}`;
+  const many = data.versions.length > 1;
 
   return (
-    <section className="card col" style={{ flex: '999 1 520px', gap: 20 }} aria-label={data.deck.name}>
-      <a href="#/decks" className="phone-only small">All decks</a>
-      <div className="bar" style={{ gap: 10 }}>
-        <h2>{data.deck.name}</h2>
-        <ColorPips colors={data.colors} size={15} />
-        <div className="grow" />
-        <Hint tip={focus ? 'A focus deck. Turn it off when the team moves on.' : 'Make it a focus deck: top of the list, and a row on Matchups.'}>
-          <button className={`btn small ${focus ? 'seg-on' : ''}`} onClick={pin} aria-pressed={focus}>Focus</button>
-        </Hint>
-        {playable && <button className="btn small primary" onClick={() => play({ deckId: data.deck.id, versionId: tip.id })}>Play</button>}
-        <button className="btn small" onClick={() => setExporting(true)}>Export</button>
-        <button className="btn small" onClick={() => setEditing({ base: tip, newVariant: false })}>Edit</button>
-        <Hint tip="A named alternate build, kept beside the main list."><button className="btn small" onClick={() => setEditing({ base: v, newVariant: true })}>New variant</button></Hint>
-      </div>
-
-      {data.versions.length > 1 && (
+    <section className="deck" aria-label={data.deck.name}>
+      <Art className="deck-art" image={data.picture?.image} />
+      <header className="deck-head">
+        <a href="#/decks" className="phone-only small quiet">All decks</a>
+        <div className="deck-name"><h1>{data.deck.name}</h1><ColorPips colors={data.colors} size={17} /></div>
+        <div className="deck-line">
+          <button className="btn" aria-expanded={showVersions} onClick={() => setShowVersions(!showVersions)}>{label}<Chevron /></button>
+          {(v.notes || v.diff.length > 0) && !showVersions && <span className="muted deck-note" title={v.notes}>{v.notes || changeLine(v.diff)}</span>}
+          <div className="grow" />
+          <div className="deck-actions">
+            {playable && <button className="btn primary" onClick={() => play({ deckId: data.deck.id, versionId: tip.id })}>Play</button>}
+            <button className="btn" onClick={() => setEditing({ base: tip, newVariant: false })}>Edit</button>
+            <button className="btn wide-only" onClick={() => void copy()}>Copy list</button>
+            <Menu label="More for this deck" button={<>More<Chevron /></>}>
+              <button className="narrow-only" onClick={() => void copy()}>Copy list</button>
+              <button onClick={() => setExporting(true)}>Export</button>
+              <button title="A named alternate build, kept beside the main list." onClick={() => setEditing({ base: v, newVariant: true })}>New variant</button>
+              <button onClick={() => void pin()} title={focus ? 'Turn it off when the team moves on.' : 'Top of the list, on Home, and a row on Matchups.'}>{focus ? 'Take off focus decks' : 'Make a focus deck'}</button>
+              <button onClick={() => setPicturing(true)}>Change picture</button>
+            </Menu>
+          </div>
+        </div>
+        <nav className="utabs" aria-label="Deck">
+          {TABS.filter(([t]) => t !== 'events' || hasEvents).map(([t, text]) => <a key={t} href={`#/decks/${id}${t === 'list' ? '' : `/${t}`}`} className={`${tab === t ? 'on' : ''}${t === 'matchups' ? ' narrow-only' : ''}`} aria-current={tab === t ? 'page' : undefined}>{text}</a>)}
+        </nav>
+      </header>
+      {showVersions && (
         <div className="builds">
-          <BuildTree versions={data.versions} selected={v.id} onSelect={(id) => { setSel(id); setConfirmMain(false); }} records={data.records} finals={finals} />
+          {many && <BuildTree versions={data.versions} selected={v.id} onSelect={(id) => { setSel(id); setConfirmMain(false); }} records={data.records} finals={finals} />}
           <div className="col" style={{ flex: '1 1 240px', gap: 6, minWidth: 0 }}>
             <div className="bar" style={{ gap: 8, alignItems: 'baseline' }}>
               <strong>v{v.number} · {line.name}</strong>
               <span className="small muted">{[v.createdBy, fmtDate(v.createdAt), r && rec(r)].filter(Boolean).join(' · ')}</span>
             </div>
             <div className="small muted">{parent ? `Changes from v${parent.number}` : 'First version'}</div>
-            {v.diff.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
-                {v.diff.map((d) => (
-                  <span key={d.zone + d.name} className={d.after > d.before ? 'good' : 'warn'}>
-                    {d.after > d.before ? '+' : '−'}{Math.abs(d.after - d.before)} {d.name}{d.zone === 'side' ? ' (side)' : ''}
-                  </span>
-                ))}
-              </div>
-            )}
+            {v.diff.length > 0 && <DiffLines diff={v.diff} />}
             {v.notes && <div className="small muted deck-notes">{v.notes}</div>}
             {vFinals.map((f) => <div key={f.id} className="small">Final for {f.eventId ? <a href={`#/events/${f.eventId}`}>{f.event}</a> : f.event} · {f.pilot} · <a href={`#/packets/${f.id}`}>Print</a></div>)}
             {v.variant && v.id === tip.id && (
@@ -263,44 +278,95 @@ function DeckView({ id, onChange }: { id: string; onChange: () => void }) {
           </div>
         </div>
       )}
-      {data.versions.length === 1 && v.notes && <div className="muted deck-notes">{v.notes}</div>}
-      {next && (
-        <div className="deck-event small">
-          <a href={`#/events/${next.id}`}>{next.name}</a>, {eventDates(next)}
-          {next.focusFrom && next.focusFrom > next.window.from ? ` · focus since ${fmtDate(next.focusFrom)}` : ''}
-          {pilots.length > 0 && ` · lists by ${pilots.join(' and ')}`}
-        </div>
-      )}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
       {!!v.gaps?.length && <div className="warn">{gapLine(v.gaps)}</div>}
 
-      <div className="tabs">
-        <button className={`btn small ${tab === 'list' ? 'on' : 'ghost'}`} onClick={() => setTab('list')} aria-pressed={tab === 'list'}>Decklist</button>
-        <button className={`btn small ${tab === 'stats' ? 'on' : 'ghost'}`} onClick={() => setTab('stats')} aria-pressed={tab === 'stats'}>Stats</button>
-        <button className={`btn small ${tab === 'guide' ? 'on' : 'ghost'}`} onClick={() => setTab('guide')} aria-pressed={tab === 'guide'}>Sideboard guide</button>
-        <button className={`btn small ${tab === 'hands' ? 'on' : 'ghost'}`} onClick={() => setTab('hands')} aria-pressed={tab === 'hands'}>Hands</button>
-        {!!(evs.data?.upcoming.length || evs.data?.past.length) && <button className={`btn small ${tab === 'events' ? 'on' : 'ghost'}`} onClick={() => setTab('events')} aria-pressed={tab === 'events'}>Events</button>}
-      </div>
-      {tab === 'events' && evs.data ? <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} /> : tab === 'hands' ? <HandsTab key={v.id} data={data} v={v} /> : tab === 'guide' ? <GuideTab data={data} v={v} onChange={reload} /> : tab === 'stats' ? <StatsTab key={v.id} main={v.main} cards={data.cards} /> : (
-        <>
-          <Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} extra={<><ManaCurve main={v.main} cards={data.cards} /><StatsSummary main={v.main} cards={data.cards} onOpen={() => setTab('stats')} /></>} gaps={Object.fromEntries((v.gaps ?? []).map((g) => [g.name, g.why]))} />
-          <CardNotes deckId={data.deck.id} />
-        </>
-      )}
+      {tab === 'events' ? evs.data && <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} />
+        : tab === 'hands' ? <HandsTab key={v.id} data={data} v={v} />
+        : tab === 'guide' ? <GuideTab data={data} v={v} at={at} onChange={reload} />
+        : tab === 'stats' ? <StatsTab key={v.id} main={v.main} cards={data.cards} />
+        : (
+          <div className={`deck-cols${tab === 'matchups' ? ' only-side' : ''}`}>
+            <div className="deck-list"><Decklist main={v.main} side={v.side} cards={data.cards} mainCount={v.mainCount} sideCount={v.sideCount} gaps={Object.fromEntries((v.gaps ?? []).map((g) => [g.name, g.why]))} /></div>
+            <div className="deck-side">
+              <DeckMatchups deck={data.deck} />
+              <CurveCard main={v.main} cards={data.cards} onOpen={() => setTab('stats')} />
+              <CardNotes deckId={data.deck.id} />
+            </div>
+          </div>
+        )}
       {editing && <ImportModal deck={data} base={editing.base} newVariant={editing.newVariant} onClose={() => setEditing(null)} onDone={(_, nv) => { setEditing(null); setSel(nv ?? null); refresh(); }} />}
+      {picturing && <PictureModal data={data} v={v} onClose={() => setPicturing(false)} onDone={() => { setPicturing(false); refresh(); }} />}
       {exporting && <ExportModal versionId={v.id} onClose={() => setExporting(false)} />}
     </section>
   );
 }
 
+const Chevron = () => <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true" style={{ marginLeft: 8 }}><path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>;
+const changeLine = (diff: DiffLine[]) => diff.map((d) => `${d.after > d.before ? '+' : '−'}${Math.abs(d.after - d.before)} ${d.name}`).join(', ');
+
+/** Pick the card whose art stands for the deck here and on Home. */
+function PictureModal({ data, v, onClose, onDone }: { data: DeckDetail; v: VersionView; onClose: () => void; onDone: () => void }) {
+  const [err, setErr] = useState('');
+  const names = [...new Set([...v.main, ...v.side].map((e) => e.name))].filter((n) => data.cards[n]?.image && !/\bBasic\b/.test(data.cards[n].typeLine));
+  const set = async (art: string | null) => {
+    try { await api(`/decks/${data.deck.id}`, { method: 'PATCH', body: { art } }); onDone(); } catch (e: any) { setErr(e.message); }
+  };
+  return (
+    <Modal title="Change picture" onClose={onClose} wide>
+      {data.deck.art && <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => void set(null)}>Choose for me</button>}
+      {err && <div className="bad">{err}</div>}
+      <div className="picture-grid">
+        {names.map((n) => <button key={n} aria-pressed={data.picture?.name === data.cards[n].name} onClick={() => void set(n)}><Art image={data.cards[n].image} /><span className="small">{n}</span></button>)}
+      </div>
+    </Modal>
+  );
+}
+
+/** How the deck does against the field, from outside results beside ours. A deck with no results of its own shows how the focus decks do against it. */
+function DeckMatchups({ deck }: { deck: DeckDetail['deck'] }) {
+  const outside = useOutsideRates(deck.format);
+  const matrix = useApi<Matrix>(`/analytics/matrix?modes=${COUNTED_MODES}&current=0&format=${deck.format}`).data;
+  const team = useMemo(() => matrix && teamRates(matrix), [matrix]);
+  if (!outside || !team) return null;
+  const flip = (r?: Rate): Rate | undefined => r && { ...r, p: 1 - r.p, lo: 1 - r.hi, hi: 1 - r.lo, w: r.l, l: r.w };
+  const own = isFocus(deck) || outside.rows.some((r) => r.deck.id === deck.id && Object.values(r.rates).some((x) => x.n));
+  const columns = [...new Map([...outside.columns, ...team.columns].map((d) => [d.id, d])).values()];
+  const of = (r: typeof outside, a: string, b: string) => r.rows.find((x) => x.deck.id === a)?.rates[b];
+  const lines = (own ? field(columns, 11).shown : [...new Map([...outside.rows, ...team.rows].map((r) => [r.deck.id, r.deck])).values()].filter(isFocus))
+    .filter((d) => d.id !== deck.id).map((d) => ({ d, out: own ? of(outside, deck.id, d.id) : of(outside, d.id, deck.id), ours: own ? of(team, deck.id, d.id) ?? flip(of(team, d.id, deck.id)) : of(team, d.id, deck.id) }))
+    .filter((x) => x.out?.n || x.ours?.n);
+  if (!lines.length) return null;
+  const whole = own ? outside.rows.find((r) => r.deck.id === deck.id)?.field : undefined;
+  // The Matchups page has a row for each focus deck.
+  const link = (d: DeckDetail['deck']) => (isFocus(deck) ? `#/matchups/${encodeURIComponent(deck.id)}/${encodeURIComponent(d.id)}` : isFocus(d) ? `#/matchups/${encodeURIComponent(d.id)}/${encodeURIComponent(deck.id)}` : undefined);
+  return (
+    <section className="card side-card">
+      <div className="bar" style={{ alignItems: 'baseline', flexWrap: 'nowrap' }}><h2 className="grow">{own ? 'Matchups' : 'Focus decks against it'}</h2>{whole && <span className="fig" style={{ fontSize: 21 }} title="Against the whole field, from outside results">{(whole.winRate * 100).toFixed(1)}%</span>}</div>
+      <div className="dm small muted" aria-hidden="true"><span /><span /><span>Outside</span><span>Ours</span></div>
+      {lines.map(({ d, out, ours }) => {
+        const r = drawable(out) ? out : undefined, reach = r ? Math.min(1, Math.abs(r.p - 0.5) / 0.27) * 50 : 0;
+        return (
+          <a key={d.id} className="dm" href={link(d)}>
+            <span className="ellipsis">{d.name}</span>
+            <span className="mu-bar" aria-hidden="true">{r && <i className={`${r.p >= 0.5 ? 'up' : 'down'}${sure(r) ? '' : ' pale'}`} style={r.p >= 0.5 ? { left: '50%', width: `${reach}%` } : { right: '50%', width: `${reach}%` }} />}</span>
+            <span>{r ? `${p100(r.p)}%` : '—'}</span>
+            <span className="muted">{ours?.n ? `${ours.w}–${ours.l}` : '—'}</span>
+          </a>
+        );
+      })}
+    </section>
+  );
+}
+
 /** The sideboard guide of the selected build. A new version starts with a copy of its parent's guide. */
-function GuideTab({ data, v, onChange }: { data: DeckDetail; v: VersionView; onChange: () => void }) {
+function GuideTab({ data, v, at, onChange }: { data: DeckDetail; v: VersionView; at?: string; onChange: () => void }) {
   const toast = useToast();
   const newest = (vid: string) => data.guides.filter((g) => g.deckVersionId === vid).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   // A guide just started stays out of the deck's guides until something is written in it.
   const [started, setStarted] = useState<{ versionId: string; id: string } | null>(null);
   const guide = newest(v.id) ?? (started?.versionId === v.id ? { id: started.id } : undefined);
-  if (guide) return <GuideEditor key={guide.id} id={guide.id} onChanged={onChange} />;
+  if (guide) return <GuideEditor key={guide.id} id={guide.id} at={at} onChanged={onChange} />;
   // Nearest ancestor with a guide.
   const byId = new Map(data.versions.map((x) => [x.id, x]));
   let p = v.parentId ? byId.get(v.parentId) : undefined;
@@ -336,6 +402,20 @@ function ExportModal({ versionId, onClose }: { versionId: string; onClose: () =>
   );
 }
 
+/** A teammate saved a newer version while this one was being edited: what they changed, and a list with both edits. */
+interface EditClash { error: string; latest: { id: string; number: number }; changes: DiffLine[]; merged: string }
+
+/** Card changes, e.g. "+1 Opt". */
+const DiffLines = ({ diff }: { diff: DiffLine[] }) => (
+  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+    {diff.map((d) => (
+      <span key={d.zone + d.name} className={d.after > d.before ? 'good' : 'warn'}>
+        {d.after > d.before ? '+' : '−'}{Math.abs(d.after - d.before)} {d.name}{d.zone === 'side' ? ' (side)' : ''}
+      </span>
+    ))}
+  </div>
+);
+
 interface Preview { mainCount: number; sideCount: number; unknown: string[]; unreadable: string[]; issues: Issue[] }
 
 /**
@@ -352,6 +432,10 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
   const [preview, setPreview] = useState<Preview | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // The version this edit builds on: the one opened, or a newer one a teammate saved meanwhile
+  // that the editor has been shown.
+  const [baseId, setBaseId] = useState(latest?.id);
+  const [clash, setClash] = useState<EditClash | null>(null);
   const toast = useToast();
   const debounced = useDebounced(text, 350);
   const format = deck?.deck.format ?? fresh?.format ?? newFormat ?? 'standard';
@@ -361,7 +445,7 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
   }, [debounced, format]);
   const unchanged = useMemo(() => !!latest && text === exportArena(latest), [latest, text]);
 
-  const save = async () => {
+  const save = async (from = baseId) => {
     setBusy(true); setErr('');
     try {
       const fieldShare = share.trim() === '' ? null : Number(share) / 100;
@@ -374,14 +458,18 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
         if (name !== deck.deck.name) meta.name = name;
         if ((fieldShare ?? undefined) !== deck.deck.fieldShare) meta.fieldShare = fieldShare;
         if (Object.keys(meta).length) await api(`/decks/${deck.deck.id}`, { method: 'PATCH', body: meta });
-        const nv = unchanged ? undefined : await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: latest?.variant } });
+        const nv = unchanged ? undefined : await api<VersionView>(`/decks/${deck.deck.id}/versions`, { body: { text, notes, variant: latest?.variant, base: from } });
         toast(nv ? `Saved v${nv.number}` : 'Saved');
         onDone(deck.deck.id, nv?.id);
       } else {
         const r = await api<{ deck: { id: string } }>('/decks', { body: { name, format, focus: false, text, notes, fieldShare: fieldShare ?? undefined, ...(fresh ? { kind: 'gauntlet' } : {}) } });
         onDone(r.deck.id);
       }
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) {
+      const body = e instanceof ApiError ? (e.body as (EditClash & { conflict?: boolean }) | undefined) : undefined;
+      if (body?.conflict) setClash({ latest: body.latest, changes: body.changes, merged: body.merged, error: e.message });
+      else setErr(e.message);
+    } finally { setBusy(false); }
   };
   const errors = preview?.issues.filter((i) => i.level === 'error' && !preview.unknown.some((u) => i.message.includes(`"${u}"`))) ?? [];
 
@@ -408,8 +496,18 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
           {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
         </div>
       )}
+      {clash && (
+        <div className="card conn-line col" role="alert" style={{ gap: 8, marginBottom: 0 }}>
+          <div>{clash.error}</div>
+          <DiffLines diff={clash.changes} />
+          <div className="bar" style={{ gap: 8 }}>
+            <button className="btn small" onClick={() => { setText(clash.merged); setBaseId(clash.latest.id); setClash(null); }}>Add these to my list</button>
+            <button className="btn small" disabled={busy} onClick={() => { setBaseId(clash.latest.id); setClash(null); void save(clash.latest.id); }}>Save mine without them</button>
+          </div>
+        </div>
+      )}
       {err && <div className="bad">{err}</div>}
-      <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !name.trim() || !text.trim() || (newVariant && (!variantName.trim() || unchanged))} onClick={save}>{newVariant ? 'Create variant' : 'Save'}</button></div>
+      <div className="bar"><div className="grow" /><button className="btn primary" disabled={busy || !!clash || !name.trim() || !text.trim() || (newVariant && (!variantName.trim() || unchanged))} onClick={() => void save()}>{newVariant ? 'Create variant' : 'Save'}</button></div>
     </Modal>
   );
 }
@@ -418,8 +516,9 @@ export function ImportModal({ deck, base, newVariant, fresh, format: newFormat, 
 function NoList({ data, onChange }: { data: DeckDetail; onChange: () => void }) {
   const [editing, setEditing] = useState(false);
   return (
-    <section className="card col" style={{ flex: '999 1 520px', gap: 20 }} aria-label={data.deck.name}>
-      <div className="bar"><h2>{data.deck.name}</h2><div className="grow" /><button className="btn small" onClick={() => setEditing(true)}>Add list</button></div>
+    <section className="deck col" style={{ gap: 20 }} aria-label={data.deck.name}>
+      <a href="#/decks" className="phone-only small quiet">All decks</a>
+      <div className="bar"><h1>{data.deck.name}</h1><div className="grow" /><button className="btn primary" onClick={() => setEditing(true)}>Add list</button></div>
       <div className="muted">No list yet.</div>
       {editing && <ImportModal deck={data} onClose={() => setEditing(false)} onDone={() => { setEditing(false); onChange(); }} />}
     </section>
@@ -434,8 +533,8 @@ function CardNotes({ deckId }: { deckId: string }) {
   const [open, setOpen] = useState<string | null>(null);
   if (!data?.length) return null;
   return (
-    <div className="col" style={{ gap: 4 }}>
-      <h3 style={{ fontSize: 16, marginBottom: 8 }}>In match notes</h3>
+    <section className="card side-card">
+      <h2 style={{ marginBottom: 8 }}>In match notes</h2>
       {data.map((c) => (
         <div key={c.name} className="col" style={{ gap: 6 }}>
           <button className="link" style={{ color: 'var(--ink)', textAlign: 'left', display: 'flex', gap: 12, padding: '6px 0' }} onClick={() => setOpen(open === c.name ? null : c.name)} aria-expanded={open === c.name}>
@@ -451,6 +550,6 @@ function CardNotes({ deckId }: { deckId: string }) {
           ))}
         </div>
       ))}
-    </div>
+    </section>
   );
 }

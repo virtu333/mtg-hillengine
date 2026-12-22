@@ -44,7 +44,7 @@ export function Login({ meta, onDone }: { meta: AuthMeta | null; onDone: () => v
       if (mode === 'in') await api('/auth/login', { body: { name, password } });
       else await api('/auth/signup', { body: { name, invite, ...(mode === 'up' ? { password } : {}) } });
       leave(onDone);
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setErr(mode === 'in' && e.status === 401 ? `${e.message} If you forgot it, an admin can send you a reset link.` : e.message); } finally { setBusy(false); }
   };
   const next = params().get('next');
   const discordHref = `/api/auth/discord${next ? `?next=${encodeURIComponent(next)}` : ''}`;
@@ -64,6 +64,32 @@ export function Login({ meta, onDone }: { meta: AuthMeta | null; onDone: () => v
         {mode === 'in' ? <button type="button" className="link" onClick={() => swap('up')}>New here? Make a profile</button>
           : <button type="button" className="link" onClick={() => swap('in')}>Back to sign in</button>}
       </div>
+    </form>
+  );
+}
+
+/** Where an admin's reset link lands (#/reset/<token>): pick a new password. */
+export function ResetPassword({ token }: { token: string }) {
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api<{ name: string }>('/auth/reset', { body: { token } }).then((r) => setName(r.name)).catch((e) => setErr(e.message)); }, [token]);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    // replace: the used link should not stay in the browser's history.
+    try { await api('/auth/reset', { body: { token, password } }); localStorage.removeItem('cw.token'); window.location.replace('/#/home'); window.location.reload(); } catch (e: any) { setErr(e.message); setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} style={{ maxWidth: 320, margin: '18vh auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h1>New password</h1>
+      {name && <>
+        <input className="input" aria-label="Name" autoComplete="username" value={name} readOnly />
+        <input className="input" type="password" aria-label="New password" placeholder="New password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+      </>}
+      {err && <div className="bad small">{err}</div>}
+      {name && <button className="btn primary" disabled={busy || !password}>Save and sign in</button>}
+      <div className="small"><a href="#/home">Back to sign in</a></div>
     </form>
   );
 }
@@ -300,6 +326,7 @@ function Admin() {
   const people = useApi<{ id: string; name: string; admin: boolean; disabled: boolean; discord: string | null }[]>('/auth/accounts');
   const me = useMe();
   const [err, setErr] = useState('');
+  const [reset, setReset] = useState<{ name: string; url: string } | null>(null);
   const act = (fn: () => Promise<unknown>, reload: () => void) => async () => { setErr(''); try { await fn(); reload(); } catch (e: any) { setErr(e.message); } };
   return (
     <div className="row" style={{ marginTop: 24 }}>
@@ -313,12 +340,20 @@ function Admin() {
             <td>{p.name}</td><td className="small muted">{p.discord ? `Discord: ${p.discord}` : ''}</td>
             <td style={{ textAlign: 'right' }}>{p.id !== me?.id && (
               <span className="bar" style={{ gap: 12, justifyContent: 'flex-end' }}>
+                {!p.disabled && <button className="link small" onClick={act(async () => { const r = await api<{ path: string }>(`/auth/accounts/${p.id}/reset`, { method: 'POST' }); setReset({ name: p.name, url: window.location.origin + r.path }); }, () => {})}>Reset password</button>}
                 <button className="link small" onClick={act(() => api(`/auth/accounts/${p.id}`, { method: 'PATCH', body: { admin: !p.admin } }), people.reload)}>{p.admin ? 'Remove admin' : 'Make admin'}</button>
                 <button className="link small" onClick={act(() => api(`/auth/accounts/${p.id}`, { method: 'PATCH', body: { disabled: !p.disabled } }), people.reload)}>{p.disabled ? 'Turn on' : 'Turn off'}</button>
               </span>
             )}{p.id === me?.id && <span className="small muted">{p.admin ? 'Admin' : ''}</span>}</td>
           </tr>
         ))}</tbody></table>
+        {reset && (
+          <div className="small col" style={{ gap: 4, marginTop: 8 }}>
+            <div>Send this link to {reset.name}. It works once, for 24 hours, and won't be shown again.</div>
+            <div style={{ fontFamily: 'monospace', userSelect: 'all', wordBreak: 'break-all' }}>{reset.url}</div>
+            <div><button className="link small" onClick={() => setReset(null)}>Done</button></div>
+          </div>
+        )}
         {err && <div className="bad small">{err}</div>}
       </div>
       <TableReports />

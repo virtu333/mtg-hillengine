@@ -181,14 +181,14 @@ export interface EventPlan {
  */
 export function eventPlan(
   e: Pick<TourEvent, 'start' | 'testingFrom' | 'format'>,
-  input: { decks: Deck[]; pins: PinChange[]; matches: Match[]; sessions: Session[]; versionDeck: Map<Id, Id>; today: string },
+  input: { decks: Deck[]; pins: PinChange[]; matches: Match[]; sessions: Session[]; versionDeck: Map<Id, Id>; today: string; /** The team's day at a stored time. */ dayOf?: (iso: string) => string },
 ): EventPlan {
   const window = testingWindow(e);
   const until = input.today < window.to ? input.today : window.to;
   const decks = input.decks.filter((d) => d.format === e.format && !d.archived);
   const pins = input.pins.filter((p) => p.format === e.format).sort((a, b) => a.at.localeCompare(b.at));
   const sessions = new Map(input.sessions.map((s) => [s.id, s]));
-  const day = (iso: string) => iso.slice(0, 10);
+  const day = input.dayOf ?? ((iso: string) => iso.slice(0, 10));
 
   const rows: FocusRow[] = [];
   for (const d of decks) {

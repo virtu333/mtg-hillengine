@@ -65,7 +65,7 @@ const app = createApp({
   phase: {
     url: env('PHASE_SERVER_URL'), token: env('PHASE_SERVER_TOKEN') ?? env('TEAM_PASSWORD'),
     // New Review spots per teammate per day, from the ranking of recorded games. 0 turns it off.
-    queue: { perDay: Number(process.env.REVIEW_QUEUE_PER_DAY ?? 2) || 0, timeZone: env('TEAM_TIME_ZONE') ?? 'America/Los_Angeles' },
+    queue: { perDay: Number(process.env.REVIEW_QUEUE_PER_DAY ?? 2) || 0 },
   },
   meta: { seedUrls },
   cardGaps, seedFormat,

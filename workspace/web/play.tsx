@@ -3,6 +3,7 @@ import { api } from './api.ts';
 import { goToGame } from './launch.ts';
 import { ColorPips } from './colors.tsx';
 import { MeCtx, useMe } from './auth.tsx';
+import { Avatar } from './people.tsx';
 import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
 import { FormatDot, FormatMenu, formatName, useFormat } from './format.tsx';
@@ -10,7 +11,7 @@ import { gapLine } from '../shared/cardGaps.ts';
 import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type GameInProgress, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
-export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string }
+export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string; /** The deck the bot plays, if the player picks the bot. */ botDeckId?: string }
 type Mode = 'practice' | 'counted' | 'question';
 type Opponent = 'teammate' | 'bot' | 'goldfish';
 type Match = 'bo1' | 'bo3';
@@ -97,20 +98,20 @@ export function PlayProvider({ children }: { children: ReactNode }) {
 /** Where an invite link's game waits while the player signs in. */
 export const JOIN_KEY = 'join-after-sign-in';
 
-/** Opened from an invite link (#/join/<id>): the Play sheet on that game, then back to the decks page. */
+/** Opened from an invite link (#/join/<id>): the Play sheet on that game, over the home page. */
 export function JoinLink({ id }: { id: string }) {
   const play = usePlay();
   useEffect(() => {
     try { sessionStorage.removeItem(JOIN_KEY); } catch { /* storage blocked */ }
     play({ joinId: id });
-    window.history.replaceState(null, '', '#/decks');
+    window.history.replaceState(null, '', '#/home');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   }, [id, play]);
   return null;
 }
 
-/** The player's own unfinished game first, else the first teammate waiting, above every page, while the Play sheet is closed. */
-export function LobbyStrip() {
+/** Your own unfinished game shows on every page; a waiting teammate shows on Home (elsewhere the menu says so). */
+export function LobbyStrip({ page }: { page: string }) {
   const { games, inProgress } = useLobby();
   const play = usePlay();
   const { meta } = useContext(MeCtx);
@@ -126,13 +127,13 @@ export function LobbyStrip() {
       </div>
     );
   }
-  if (!others.length) return null;
+  if (!others.length || page !== 'home') return null;
   const g = others[0];
   return (
     <div className="lobby-strip">
-      <span className="dot" aria-hidden="true" />
-      <span className="grow"><b>{g.host} is waiting</b><span className="muted"> · {g.format !== format ? `${formatName(g.format)} · ` : ''}{g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
-      <button className="btn small primary" onClick={() => play({ joinId: g.id })}>Join</button>
+      <Avatar name={g.host} size={34} />
+      <span className="grow"><b>{g.host} is waiting for a game</b> <span className="muted">{g.format !== format ? `${formatName(g.format)} · ` : ''}{g.deck?.name ?? 'Closed list'} · {lobbySettings(g)} · {waited(g.createdAt)}</span></span>
+      <button className="btn small primary" onClick={() => play({ joinId: g.id })}>Join<span className="wide-only">&nbsp;{g.host}</span></button>
       {others.length > 1 && <button className="link small" onClick={() => play()}>+{others.length - 1} more</button>}
     </div>
   );
@@ -185,7 +186,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [assist, setAssist] = useState<AssistMode>(last.assist && ASSIST_MODES.includes(last.assist) ? last.assist : 'practice');
   const [style, setStyle] = useState<Style>(last.style ?? 'strongest');
   const [lists, setLists] = useState<ListPolicy>(last.lists ?? 'open');
-  const [botDeckId, setBotDeckId] = useState(last.botDeckId ?? '');
+  const [botDeckId, setBotDeckId] = useState(start.botDeckId ?? last.botDeckId ?? '');
   const [joinId, setJoinId] = useState(start.joinId);
   const [busy, setBusy] = useState(false);
   // The game to join, fresh: an invite link may name one that has started since.

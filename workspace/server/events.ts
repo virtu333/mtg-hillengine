@@ -19,6 +19,7 @@ import {
 } from '../shared/events.ts';
 import { AuthError } from './auth.ts';
 import type { Store } from './store.ts';
+import { teamDay } from './day.ts';
 
 /** What reading needs from the Anthropic SDK. Tests pass a stand-in. */
 export type ReaderClient = Pick<Anthropic, 'beta'>;
@@ -40,7 +41,7 @@ interface Ctx {
 const fail = (status: number, msg: string) => new AuthError(status, msg);
 const bad = (msg: string) => fail(400, msg);
 const now = () => new Date().toISOString();
-const today = () => now().slice(0, 10);
+const today = () => teamDay();
 const MAX_IMAGE = 5 * 1024 * 1024;
 const MAX_PAGE_TEXT = 40_000;
 export const DEFAULT_READER_MODEL = 'claude-sonnet-5-5';
@@ -120,12 +121,39 @@ function eventFields(b: Record<string, unknown>, partial: boolean): Partial<Tour
     if ('field' in b) out.field = str(b.field, 4000);
     if ('results' in b) {
       if (!Array.isArray(b.results)) throw bad('Results must be a list.');
-      out.results = (b.results as Record<string, unknown>[]).slice(0, 50).map((r): EventResult => ({
-        player: str(r.player, 60), deckId: str(r.deckId, 60) || undefined, record: str(r.record, 20), finish: str(r.finish, 60), notes: str(r.notes, 1000),
-      })).filter((r) => r.player);
+      out.results = (b.results as unknown[]).slice(0, 50).map(resultRow).filter((r) => r.player);
     }
   }
   return out;
+}
+
+/** A result row as sent, cleaned. */
+function resultRow(x: unknown): EventResult {
+  const r = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  return { player: str(r.player, 60), deckId: str(r.deckId, 60) || undefined, record: str(r.record, 20), finish: str(r.finish, 60), notes: str(r.notes, 1000) };
+}
+
+/**
+ * Apply changed rows to an event's results as they are now. Each change is a row as the editor
+ * loaded it (`was`, null for a new one) and as it is now (`now`, null when removed). Only the
+ * fields that changed are written, so rows and fields a teammate saved meanwhile stay.
+ */
+function mergeResults(current: EventResult[], changes: unknown): EventResult[] {
+  if (!Array.isArray(changes)) throw bad('Result changes must be a list.');
+  const out = current.map((r) => ({ ...r }));
+  for (const ch of changes.slice(0, 100)) {
+    const was = ch?.was ? resultRow(ch.was) : undefined;
+    const next = ch?.now ? resultRow(ch.now) : undefined;
+    const name = was?.player || next?.player;
+    if (!name) continue;
+    const at = out.findIndex((r) => r.player === name);
+    if (!next?.player) { if (at >= 0) out.splice(at, 1); continue; }
+    if (at < 0) { out.push(next); continue; }
+    const cur = out[at];
+    const pick = <K extends keyof EventResult>(k: K): EventResult[K] => ((next[k] ?? '') !== (was?.[k] ?? '') ? next[k] : cur[k]);
+    out[at] = { player: next.player, deckId: pick('deckId'), record: pick('record'), finish: pick('finish'), notes: pick('notes') };
+  }
+  return out.slice(0, 50);
 }
 
 // ---------- reading a link or screenshot ----------
@@ -270,7 +298,7 @@ export function mountEvents(app: Hono, ctx: Ctx) {
     const plan = e.format && Object.hasOwn(FORMATS, e.format)
       ? eventPlan(e, {
         decks: store.all<Deck>('decks'), pins: store.all<PinChange>('pins'), matches: store.all<Match>('matches'),
-        sessions: store.all<Session>('sessions'), versionDeck: new Map(versions.map((v) => [v.id, v.deckId])), today: today(),
+        sessions: store.all<Session>('sessions'), versionDeck: new Map(versions.map((v) => [v.id, v.deckId])), today: today(), dayOf: teamDay,
       })
       : null;
     const lists = eventLists(e, versions);
@@ -330,7 +358,7 @@ export function mountEvents(app: Hono, ctx: Ctx) {
     const mine = new Set(versions.filter((v) => v.deckId === deck.id).map((v) => v.id));
     const matches = store.all<Match>('matches');
     const sessions = store.all<Session>('sessions');
-    const input = { decks: store.all<Deck>('decks'), pins: store.all<PinChange>('pins'), matches, sessions, versionDeck: new Map(versions.map((v) => [v.id, v.deckId])), today: t };
+    const input = { decks: store.all<Deck>('decks'), pins: store.all<PinChange>('pins'), matches, sessions, versionDeck: new Map(versions.map((v) => [v.id, v.deckId])), today: t, dayOf: teamDay };
     const events = store.all<TourEvent>('events').map(view).filter((e) => e.format === deck.format).sort((a, b) => a.start.localeCompare(b.start));
     const upcoming = events.filter((e) => e.end >= t).flatMap((e) => {
       const lists = eventLists(e, versions).filter((l) => l.deckId === deck.id);
@@ -405,8 +433,11 @@ export function mountEvents(app: Hono, ctx: Ctx) {
   });
 
   app.patch('/api/events/:id', async (c) => {
+    // The body first, then the event: nothing may change it between reading and writing it.
+    const b = await body(c);
     const e = mustEvent(c.req.param('id'));
-    const f = eventFields(await body(c), true);
+    const f = eventFields(b, true);
+    if ('resultChanges' in b) f.results = mergeResults(e.results ?? [], b.resultChanges);
     const next: TourEvent = { ...e, ...f, end: 'end' in f ? f.end ?? f.start ?? e.start : e.end, updatedAt: now() };
     if (next.end < next.start) throw bad('The last day is before the first.');
     return c.json(view(store.put('events', next)));
@@ -459,10 +490,10 @@ export function mountEvents(app: Hono, ctx: Ctx) {
   const model = reader?.model ?? DEFAULT_READER_MODEL;
   const settings = (): ReadingSettings => ({ ...DEFAULT_READING, ...store.get<ReadingSettings>('settings', 'eventReading') });
   const usage = (player?: string) => {
-    const month = now().slice(0, 7), day = today();
-    const reads = store.all<EventRead>('eventReads').filter((r) => r.at.startsWith(month));
+    const day = today(), month = day.slice(0, 7);
+    const reads = store.all<EventRead>('eventReads').filter((r) => teamDay(r.at).startsWith(month));
     const spent = reads.reduce((s, r) => s + r.cost, 0);
-    const mineToday = player ? reads.filter((r) => r.player === player && r.at.startsWith(day)).length : 0;
+    const mineToday = player ? reads.filter((r) => r.player === player && teamDay(r.at) === day).length : 0;
     return { reads, spent, mineToday };
   };
   const busy = new Set<string>();

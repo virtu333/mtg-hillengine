@@ -119,6 +119,43 @@ export function Modal({ title, onClose, children, sheet, wide, aside }: { title:
   );
 }
 
+/** A button that opens a short list of actions or links. Closes on a choice, Escape, or a click elsewhere. */
+export function Menu({ label, button, className = 'btn', align = 'right', children }: { label: string; button: ReactNode; className?: string; align?: 'left' | 'right'; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return (
+    <div className="menu" ref={box}>
+      <button type="button" className={className} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>{button}</button>
+      {open && <div className={`menu-list ${align}`} onClick={() => setOpen(false)}>{children}</div>}
+    </div>
+  );
+}
+
+/** Whether the page is in its phone layout (the bar at the bottom). Kept with the same width in styles.css. */
+export function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 860px)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 860px)');
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
+/** One of a few choices, side by side. */
+export function Segments<K extends string>({ value, onChange, options, label }: { value: K; onChange: (k: K) => void; options: readonly (readonly [K, string])[]; label: string }) {
+  return <div className="seg" role="group" aria-label={label}>{options.map(([k, text]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{text}</button>)}</div>;
+}
+
 export const pct = (x: number) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : '—');
 export const rec = (r: { w: number; l: number; d: number }) => `${r.w}–${r.l}${r.d ? `–${r.d}` : ''}`;
 export const today = () => new Date().toLocaleDateString('en-CA');

@@ -116,6 +116,14 @@ export function mountReviews(app: Hono, ctx: Ctx) {
   };
 
   // ---------- views ----------
+  const spot = (p: ReviewPrompt) => {
+    const { you, opponent, game, turn, your_turn } = p.board;
+    const names = you.hand.flatMap((x) => (x.name ? [x.name] : []));
+    const infos = [...new Set(names)].flatMap((n) => { const ci = cards.get(n); return ci?.image ? [ci] : []; });
+    // Spells first: a hand of lands is told by its size.
+    infos.sort((a, b) => Number(/\bLand\b/.test(a.typeLine)) - Number(/\bLand\b/.test(b.typeLine)));
+    return { game, turn, yourTurn: your_turn, life: [you.life, opponent.life] as [number, number], handSize: you.hand_count, hand: infos.slice(0, 3).map((ci) => ({ name: ci.name, image: ci.image! })) };
+  };
   const answersOf = (reviewId: string) => store.all<ReviewAnswer>('reviewAnswers').filter((a) => a.reviewId === reviewId);
   const answerOf = (reviewId: string, playerId?: string) => (playerId ? store.get<ReviewAnswer>('reviewAnswers', `${reviewId}:${playerId}`) : undefined);
   const nameOf = (playerId?: string) => (playerId ? store.get<Player>('players', playerId)?.name ?? '' : '');
@@ -156,6 +164,8 @@ export function mountReviews(app: Hono, ctx: Ctx) {
       id: r.id,
       title: reviewTitle(r.prompt),
       question: r.question,
+      /** Where the game stood, from the board everyone who opens the review sees first. */
+      at: spot(r.prompt),
       createdAt: r.createdAt,
       picked: !!me && r.createdBy === me.id,
       forMe: !!me && (r.assignedTo.length === 0 || r.assignedTo.includes(me.id)),

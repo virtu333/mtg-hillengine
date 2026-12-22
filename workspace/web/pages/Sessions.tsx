@@ -271,7 +271,7 @@ export function MatchForm({ sessionId, match, versions, last, onClose, onDone }:
     onClose();
   };
   const onNote = (n: VoiceNote) => setVoice((vs) => [...vs, n]);
-  const dropNote = async (n: VoiceNote) => { await api(`/voice/${n.id}`, { method: 'DELETE' }).catch(() => {}); setVoice((vs) => vs.filter((x) => x.id !== n.id)); };
+  const dropNote = async (n: VoiceNote) => { try { await api(`/voice/${n.id}`, { method: 'DELETE' }); setVoice((vs) => vs.filter((x) => x.id !== n.id)); } catch (e: any) { setErr(e.message); } };
   const notesFor = (game: number) => voice.filter((n) => n.game === game);
   const clips = (game: number) => !!notesFor(game).length && (
     <div className="bar" style={{ gap: 12, paddingLeft: 36 }}>

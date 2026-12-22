@@ -2,18 +2,8 @@ import { useState } from 'react';
 import { api } from './api.ts';
 import { Modal, useToast } from './ui.tsx';
 
-/** Nav link that opens a note box. Sends to the same list as game table reports, with the page it came from. */
-export function FeedbackLink() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <a href="#" className="feedback" onClick={(e) => { e.preventDefault(); setOpen(true); }}>Feedback</a>
-      {open && <FeedbackBox onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function FeedbackBox({ onClose }: { onClose: () => void }) {
+/** A note box. Sends to the same list as game table reports, with the page it came from. */
+export function FeedbackBox({ onClose }: { onClose: () => void }) {
   const toast = useToast();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,7 +33,7 @@ function FeedbackBox({ onClose }: { onClose: () => void }) {
       {err && <div className="bad small">{err}</div>}
       <div className="bar" style={{ marginTop: 12 }}>
         <div className="grow" />
-        <button className="btn" disabled={!note.trim() || busy} onClick={send}>Send</button>
+        <button className="btn primary" disabled={!note.trim() || busy} onClick={send}>Send</button>
       </div>
     </Modal>
   );
