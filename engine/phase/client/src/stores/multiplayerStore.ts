@@ -3316,6 +3316,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
       hostGameCode: null,
       hostIsPublic: false,
       hostingStatus: "idle" as HostingStatus,
+      hostingFailure: null,
       hostSession: null,
       pendingGameRoute: null,
       serverInfo: null,
