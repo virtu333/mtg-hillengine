@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 
 import { browserPassesUntil, cardShowing, closeTable, create, expect, mainButton, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
@@ -17,7 +17,77 @@ function blocksOf(combat: unknown): Array<[number, number]> {
   return entries.flatMap(([blocker, attackers]) => (attackers as number[]).map((a): [number, number] => [Number(blocker), Number(a)]));
 }
 
+/** Where a permanent is drawn once it has stopped moving. */
+async function standing(page: Page, id: number): Promise<{ left: number; right: number; top: number; bottom: number; middle: number }> {
+  const card = page.locator(`[data-side] [data-object-id="${id}"]`).first();
+  let last = "";
+  await expect.poll(async () => {
+    const now = JSON.stringify(await card.boundingBox());
+    const still = now === last;
+    last = now;
+    return still;
+  }, { intervals: [150] }).toBe(true);
+  const box = (await card.boundingBox())!;
+  return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height, middle: box.x + box.width / 2 };
+}
+
 test.describe("blocking", () => {
+  test("attackers and their blockers stand face to face, and step back when a block is taken back", async ({ browser }) => {
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", host.player);
+      const attackers = await create(t, "Grizzly Bears", host.player, "Battlefield", 3);
+      for (const id of attackers) await host.debug({ type: "SetSummoningSickness", data: { object_id: id, sick: false } });
+      const mine = await create(t, "Llanowar Elves", t.me, "Battlefield", 4);
+      const home = await standing(page, mine[3]);
+      await host.play({ type: "PassPriority" });
+      await browserPassesUntil(t, "declare attackers", () => host.state?.waiting_for.type === "DeclareAttackers");
+      const target = (host.state!.waiting_for.data as { valid_attack_targets: unknown[] }).valid_attack_targets[0];
+      // The third Bears stays home.
+      await host.play({ type: "DeclareAttackers", data: { attacks: attackers.slice(0, 2).map((id) => [id, target]), bands: [] } });
+      await browserPassesUntil(t, "declare blockers", () => host.state?.waiting_for.type === "DeclareBlockers");
+      const [left, right, stayed] = [await standing(page, attackers[0]), await standing(page, attackers[1]), await standing(page, attackers[2])];
+      expect(left.top).toBeGreaterThan(stayed.top + 20);
+      expect(right.top).toBe(left.top);
+
+      const block = async (blocker: number, attacker: number) => {
+        await cardShowing(page, blocker).click();
+        await page.waitForTimeout(450);
+        await cardShowing(page, attacker).click();
+        await page.waitForTimeout(450);
+      };
+      // The two creatures furthest away gang up on the first attacker; clicks
+      // on cards that have moved still mean the card under the pointer.
+      await block(mine[3], attackers[0]);
+      await block(mine[2], attackers[0]);
+      await block(mine[0], attackers[1]);
+      const [hit, b1, b2, other, single, bystander] = [
+        await standing(page, attackers[0]), await standing(page, mine[2]), await standing(page, mine[3]),
+        await standing(page, attackers[1]), await standing(page, mine[0]), await standing(page, mine[1]),
+      ];
+      expect((b1.middle + b2.middle) / 2).toBeCloseTo(hit.middle, 0);
+      expect(single.middle).toBeCloseTo(other.middle, 0);
+      for (const blocker of [b1, b2, single]) {
+        expect(blocker.top).toBeGreaterThan(hit.bottom);
+        expect(blocker.top - hit.bottom).toBeLessThan(20);
+        expect(bystander.top).toBeGreaterThan(blocker.top + 20);
+      }
+      expect(Math.min(b1.right, b2.right)).toBeLessThanOrEqual(Math.max(b1.left, b2.left));
+
+      // Clicking a blocker takes its block back, and it returns to its place.
+      await cardShowing(page, mine[3]).click();
+      await page.waitForTimeout(450);
+      expect(await standing(page, mine[3])).toEqual(home);
+      await mainButton(page, "Block").click();
+      await host.until("blocks", () => host.state?.waiting_for.type !== "DeclareBlockers");
+      expect(blocksOf(host.state!.combat).sort(([a], [b]) => a - b)).toEqual([[mine[0], attackers[1]], [mine[2], attackers[0]]]);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("one creature blocks one attacker", async ({ browser }) => {
     // Control for the case below: the ordinary block goes through the same clicks.
     const t = await sandboxGame(browser, server, deck);

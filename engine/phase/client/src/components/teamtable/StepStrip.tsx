@@ -91,10 +91,16 @@ interface StepStripProps {
   right: number;
 }
 
+/** Room along the top for the steps: clear of the far player's name and hand, and of the buttons on the right. */
+export function stepsRoom(stageWidth: number): { left: number; right: number } {
+  return stageWidth < 1400 ? { left: 290, right: 130 } : { left: 200, right: 200 };
+}
+export const STEPS_TOP = 8;
+
 /**
  * The steps with the current one lit, in the colour of whose turn it is. Your
- * saved stops show as small arrows on both turns at once: gold above a step
- * for your turn, blue below it for the opponent's. A click on a step still to
+ * saved stops show as small dots over a step, for both turns at once: gold for
+ * your turn, blue for the opponent's. A click on a step still to
  * come this turn stops you there this turn only (MTGO's one-turn stop; Dave,
  * 2026-12-17), ringed until the turn ends; a second click removes it. The
  * Stops pill beside it edits the saved stops.
@@ -113,7 +119,7 @@ export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripP
   const now = stripIndex(phase);
   const cur = useWalkingIndex(now, turn, level);
   return (
-    <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center", alignItems: "center", gap: 14 }}>
+    <div className="tt-steps" style={{ top, left, right }}>
       <div className="tt-strip" data-turn={myTurn ? "mine" : "theirs"} role="group" aria-label="Steps">
         {STRIP.map((s, i) => {
           const mine = forcedStop(fixedStops, s.phase, true) || stopsOn(stops, s.phase, true);
@@ -153,7 +159,6 @@ export function StepStrip({ myTurn, opponentName, top, left, right }: StepStripP
       <button
         type="button"
         className="tt-pill"
-        style={{ height: 32, fontSize: 12 }}
         onClick={() => setOpenPanel(openPanel === "stops" ? null : "stops")}
       >
         Stops

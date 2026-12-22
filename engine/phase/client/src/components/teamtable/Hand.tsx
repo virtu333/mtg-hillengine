@@ -9,7 +9,6 @@ import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts"
 import { changedCost, costNote } from "./cardNotes.ts";
 import { playLabel, playLiftedCard, previewPayment } from "./handPlay.ts";
 import { CardFace } from "./CardFace.tsx";
-import { LOOK } from "./look.ts";
 import { TableCard } from "./TableCard.tsx";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { NO_IDS, priorityWindowKey, useTableStore } from "./tableStore.ts";
@@ -200,11 +199,11 @@ export function Hand({ playerId, stageWidth, top }: { playerId: PlayerId; stageW
     x: startX + i * step + (i >= cards.length && cards.length > 0 ? EXTRA_GAP : 0),
   }));
   const movedAt = useMovedAt(placed);
+  // A loose fan: the outer cards turn out and sink a little, less in a big hand.
+  const turn = Math.min(2.2, 12 / Math.max(1, shown - 1));
   const fan = (i: number): React.CSSProperties => {
-    if (!LOOK.has("hand")) return {};
     const d = i - (shown - 1) / 2;
-    const turn = Math.min(2.2, 12 / Math.max(1, shown - 1));
-    return { ["--hr" as string]: `${(d * turn).toFixed(2)}deg`, ["--hy" as string]: `${(d * d * turn * 0.95).toFixed(1)}px` };
+    return { ["--turn" as string]: `${(d * turn).toFixed(2)}deg`, ["--sink" as string]: `${(d * d * turn * 0.95).toFixed(1)}px` };
   };
 
   return (
@@ -293,9 +292,9 @@ export function listNames(names: string[]): string {
 }
 
 /**
- * The opponent's hand: card backs peeking in from the top edge. Cards you know
- * (revealed by Duress, looked at with Deep-Cavern Bat) show their face and name
- * until they leave the hand; a hover drops one into view and opens the preview.
+ * The opponent's hand: a small fan of card backs beside their name. Cards you
+ * know (revealed by Duress, looked at with Deep-Cavern Bat) lie face up until
+ * they leave the hand; hovering one opens its preview.
  */
 export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Opens or closes the read panel. */ onRead?: () => void }) {
   const gameState = useGameStore((s) => s.gameState);
@@ -312,17 +311,15 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
   return (
     <div
       data-motion-anchor={`hand:${playerId}`}
-      className={LOOK.has("board") ? "tt-ohand" : undefined}
-      style={LOOK.has("board") ? { pointerEvents: onRead ? "none" : undefined } : { position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44, pointerEvents: onRead ? "none" : undefined }}
+      className="tt-ohand"
     >
-      {/* The backs open the read panel; the strip around them stays click-through. */}
+      {/* The backs open the read panel. */}
       {onRead && hand.length > 0 && (
         <button
           type="button"
           className="tt-read-open"
           aria-label="Read their hand"
           onClick={onRead}
-          style={{ pointerEvents: "auto" }}
         />
       )}
       {hand.map((id, i) => {
@@ -335,17 +332,12 @@ export function OpponentHand({ playerId, onRead }: { playerId: PlayerId; /** Ope
             data-motion-key={`back:${playerId}:${i}`}
             data-known-card={known ? known.name : undefined}
             aria-label={known ? `${known.name}, in their hand` : undefined}
-            style={{ marginRight: LOOK.has("board") ? undefined : -44, ["--n" as string]: i - (hand.length - 1) / 2, pointerEvents: onRead ? "auto" : undefined, cursor: onRead ? "pointer" : undefined }}
+            style={{ ["--n" as string]: i - (hand.length - 1) / 2, cursor: onRead ? "pointer" : undefined }}
             onClick={onRead}
             onMouseEnter={known ? () => peek(known.id, ["In their hand. You've seen it."]) : undefined}
             onMouseLeave={known ? () => unpeek(known.id) : undefined}
           >
-            {known && (
-              <>
-                <CardFace obj={known} size="small" />
-                <span>{known.name}</span>
-              </>
-            )}
+            {known && <CardFace obj={known} size="small" />}
           </div>
         );
       })}

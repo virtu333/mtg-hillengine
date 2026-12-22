@@ -8,7 +8,7 @@ import { usePreferencesStore } from "../../../stores/preferencesStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { setFullControl } from "../ActionCorner.tsx";
-import { BattlefieldSide, type GhostMemory, orderLandPiles, placeGhostSlots } from "../Battlefield.tsx";
+import { Battlefield, type GhostMemory, orderLandPiles, placeGhostSlots } from "../Battlefield.tsx";
 import { Plate } from "../Plates.tsx";
 import { movedTooRecently, SETTLE_MS, type SettleMemory, stampMoves } from "../settle.ts";
 import { TableCard } from "../TableCard.tsx";
@@ -97,7 +97,7 @@ describe("team table: clicks on cards that move", () => {
   it("takes a click on a badge that sits past the card's edge", () => {
     const onClick = vi.fn();
     const land = buildGameObject({ id: 9, name: "Island", zone: "Battlefield" });
-    render(<TableCard obj={land} size="sm" count={3} repeatable onClick={onClick} />);
+    render(<TableCard obj={land} size="perm" count={3} repeatable onClick={onClick} />);
     const button = screen.getByRole("button", { name: "Island" });
     vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left: 100, right: 200, top: 300, bottom: 440, x: 100, y: 300, width: 100, height: 140, toJSON: () => ({}) });
     const badge = screen.getByText("×3");
@@ -120,7 +120,7 @@ describe("team table: clicks on cards that move", () => {
   it("lets a land pile take three quick clicks on one spot", () => {
     const onClick = vi.fn();
     const land = buildGameObject({ id: 9, name: "Island", zone: "Battlefield" });
-    render(<TableCard obj={land} size="sm" count={3} repeatable onClick={onClick} />);
+    render(<TableCard obj={land} size="perm" count={3} repeatable onClick={onClick} />);
     const button = screen.getByRole("button", { name: "Island" });
     for (const detail of [1, 2, 3]) {
       fireEvent.pointerDown(button);
@@ -212,7 +212,7 @@ describe("team table: ghost slots", () => {
       });
     };
     at(1, "InGame", board, 7);
-    const { container } = render(<BattlefieldSide playerId={0} near stageWidth={1600} sideInset={200} />);
+    const { container } = render(<Battlefield near={0} far={1} stageWidth={1600} sideInset={200} />);
     expect(container.querySelectorAll(".tt-ghost")).toHaveLength(0);
     act(() => at(2, "BetweenGames", board, 7));
     act(() => at(2, "InGame", [], 1));

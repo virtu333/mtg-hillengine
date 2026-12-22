@@ -14,8 +14,6 @@ import { stackEntrySource } from "./stackHighlights.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
 import { useTableStore } from "./tableStore.ts";
 import { RichLabel } from "../mana/RichLabel.tsx";
-import { LOOK } from "./look.ts";
-import { StackList } from "./proto/Proto.tsx";
 
 /** Room kept clear under the stack for the action button and its pills. */
 const BOTTOM_CLEAR = 170;
@@ -86,14 +84,6 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
 
   // The player making the choice has the prompt; the line is for the seat that waits.
   const summary = canAct ? null : choiceSummary(waitingFor);
-
-  if (LOOK.has("stack") && rows.length > 0 && !showResolving) {
-    return (
-      <StackList top={68} rows={rows} nameOf={nameOf} choices={choices} choose={(id, event) => {
-        if (fresh(event ?? { detail: 0 })) void dispatchAction({ type: "ChooseTarget", data: { target: { Object: id } } });
-      }} />
-    );
-  }
 
   return (
     <div className="tt-stack" style={{ top, maxHeight: STAGE_H - top - BOTTOM_CLEAR }} aria-label="Stack">

@@ -10,6 +10,7 @@ import { getValidAttackTargets, getValidAttackTargetsByAttacker } from "../../ut
 import { AttackTargetPicker } from "../controls/AttackTargetPicker.tsx";
 import { attackAllCandidates, attackChoices, attackerTargets, attackWithAll, currentAttackTarget, declaredAttacks, sameAttackTarget } from "./attackAim.ts";
 import type { CardMark } from "./TableCard.tsx";
+import { type Fight, NO_FIGHT } from "./tableLayout.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /**
@@ -333,11 +334,46 @@ export function useTableCombat(): { prompt: CombatPrompt | null; picker: React.R
 }
 
 /**
- * Combat marks for one permanent: attackers and blockers slide toward the
- * middle of the table with an orange ring, and say what they attack or block
- * when that isn't obvious. During a declaration the candidates are outlined.
+ * Who is fighting whom right now, for the board to stand them against each
+ * other: the picks while you declare, else the engine's combat.
  */
-export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: CardMark[]; chip: string | null } {
+export function useFight(): Fight {
+  const canAct = useCanActForWaitingState();
+  const waitingFor = useGameStore((s) => s.waitingFor);
+  const combat = useGameStore((s) => s.gameState?.combat);
+  const selectedAttackers = useUiStore((s) => s.selectedAttackers);
+  const blockerAssignments = useUiStore((s) => s.blockerAssignments);
+  return useMemo(() => {
+    if (canAct && waitingFor?.type === "DeclareAttackers") {
+      const valid = waitingFor.data.valid_attacker_ids ?? [];
+      return { attackers: selectedAttackers.filter((id) => valid.includes(id)), blocks: [] };
+    }
+    if (!combat) return NO_FIGHT;
+    const attackers = combat.attackers.map((a) => a.object_id);
+    if (canAct && waitingFor?.type === "DeclareBlockers") return { attackers, blocks: blockerAssignmentPairs(blockerAssignments) };
+    const blocks = Object.entries(combat.blocker_to_attacker ?? {})
+      .flatMap(([blocker, blocked]) => blocked.map((attacker): [ObjectId, ObjectId] => [Number(blocker), attacker]));
+    return { attackers, blocks };
+  }, [canAct, waitingFor, combat, selectedAttackers, blockerAssignments]);
+}
+
+export interface CombatMarks {
+  marks: CardMark[];
+  /** Said on the card: only what its place in the fight can't show. */
+  chip: string | null;
+  /** What it attacks, blocks or is blocked by, in words, for its hover preview. */
+  note: string | null;
+}
+
+/**
+ * Combat marks for one permanent. Where a creature stands says what it attacks
+ * or blocks (Battlefield places attackers in the middle with their blockers
+ * against them), so a card only carries a label for what that can't show: a
+ * planeswalker or battle under attack, one creature blocking two, a block whose
+ * creature is gone, and the engine's requirements while someone declares.
+ * During a declaration the candidates are outlined.
+ */
+export function useCombatMarks(): (id: ObjectId) => CombatMarks {
   const canAct = useCanActForWaitingState();
   const waitingFor = useGameStore((s) => s.waitingFor);
   const gameState = useGameStore((s) => s.gameState);
@@ -352,21 +388,31 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
   const aimingAll = useTableStore((s) => s.aimingAll);
 
   return useCallback(
-    (id, near) => {
+    (id) => {
       const marks: CardMark[] = [];
       let chip: string | null = null;
-      const toward: CardMark = near ? "up" : "down";
+      let note: string | null = null;
       const combat = gameState?.combat;
       const playerName = (p: PlayerId) => (p === viewer ? "you" : names.get(p) ?? getPlayerDisplayName(p, viewer, "seat"));
+      /** The label and the preview line for an attacker going at `target`. */
+      const attacking = (target: AttackTarget | null) => {
+        const name = target ? targetName(gameState, target, viewer, playerName) : null;
+        note = name ? `Attacking ${name}.` : "Attacking.";
+        if (target && target.type !== "Player") chip = `Attacking ${name}`;
+      };
+      const blocking = (blocked: readonly ObjectId[]) => {
+        const list = blocked.map((a) => attackerName(gameState, a)).join(", ");
+        note = `Blocks ${list}.`;
+        if (blocked.length > 1) chip = `Blocks ${list}`;
+      };
 
       // Declaring attackers.
       if (canAct && combatMode === "attackers" && waitingFor?.type === "DeclareAttackers") {
         const aiming = aimingAttacker != null && selectedAttackers.includes(aimingAttacker) ? aimingAttacker : null;
         if (selectedAttackers.includes(id)) {
-          marks.push("atk", toward);
+          marks.push("atk");
           if (aiming === id) marks.push("pick");
-          const target = currentAttackTarget(gameState, id, attackAims);
-          chip = target && target.type !== "Player" ? `Attacking ${targetName(gameState, target, viewer, playerName)}` : "Attacking";
+          attacking(currentAttackTarget(gameState, id, attackAims));
         } else if ((waitingFor.data.valid_attacker_ids ?? []).includes(id)) {
           marks.push("can");
         } else if (aiming != null && attackerTargets(gameState, aiming).some((t) => t.type !== "Player" && t.data === id)) {
@@ -377,10 +423,11 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
           marks.push("tgt");
         }
         // CR 508.1c + CR 508.1d: restrictions and requirements the engine reports for this creature.
-        const rule = waitingFor.data.attacker_constraints?.[String(id)];
-        if (!chip && rule?.kind === "MustAttack") chip = "Must attack";
-        if (!chip && rule?.kind === "CantAttack") chip = "Can't attack";
-        return { marks, chip };
+        // An attacker already in has met its requirement.
+        const rule = marks.includes("atk") ? null : waitingFor.data.attacker_constraints?.[String(id)];
+        if (rule?.kind === "MustAttack") chip = "Must attack";
+        if (rule?.kind === "CantAttack") chip = "Can't attack";
+        return { marks, chip, note };
       }
 
       // Declaring blockers.
@@ -388,57 +435,47 @@ export function useCombatMarks(): (id: ObjectId, near: boolean) => { marks: Card
         const blocks = blockerAssignments.get(id);
         const targets = waitingFor.data.valid_block_targets ?? {};
         if (blocks?.size) {
-          marks.push("atk", toward);
-          chip = `Blocks ${Array.from(blocks).map((a) => attackerName(gameState, a)).join(", ")}`;
-        } else if (pendingBlocker === id) {
-          marks.push("pick");
-        } else if (pendingBlocker != null && (targets[pendingBlocker] ?? []).includes(id)) {
-          marks.push("tgt");
-        } else if ((waitingFor.data.valid_blocker_ids ?? []).includes(id) && (targets[id]?.length ?? 0) > 0) {
-          marks.push("can");
+          marks.push("atk");
+          blocking([...blocks]);
         }
+        if (pendingBlocker === id) marks.push("pick");
+        else if (pendingBlocker != null && (targets[pendingBlocker] ?? []).includes(id)) marks.push("tgt");
+        else if (!blocks?.size && (waitingFor.data.valid_blocker_ids ?? []).includes(id) && (targets[id]?.length ?? 0) > 0) marks.push("can");
         const attacker = combat?.attackers.find((a) => a.object_id === id);
         if (attacker) {
           if (!marks.includes("tgt")) marks.push("atk");
-          marks.push(toward);
-          const need = waitingFor.data.block_requirements?.[String(id)]?.count ?? 0;
+          attacking(attacker.attack_target);
           // CR 509.1b: "can't be blocked except by N or more" (menace and the like).
-          // The chip always names what it attacks: the table draws no arrows.
-          const number = attackerNumber(gameState, id);
-          const at = targetName(gameState, attacker.attack_target, viewer, playerName);
-          const what = need >= 2
-            ? `${number ? `${number} ` : ""}→ ${at} · Needs ${need} blockers`
-            : `${number ? `${number} · ` : ""}Attacking ${at}`;
-          chip = chip ?? what;
+          const need = waitingFor.data.block_requirements?.[String(id)]?.count ?? 0;
+          if (need >= 2) chip = [chip, `Needs ${need} blockers`].filter(Boolean).join(" · ");
         }
         // CR 509.1b + CR 509.1c: restrictions and requirements the engine reports for this blocker.
-        const rule = waitingFor.data.blocker_constraints?.[String(id)];
-        if (!chip && rule?.kind === "MustBlock") chip = "Must block";
-        if (!chip && rule?.kind === "CantBlock") chip = "Can't block";
-        return { marks, chip };
+        const rule = blocks?.size || attacker ? null : waitingFor.data.blocker_constraints?.[String(id)];
+        if (rule?.kind === "MustBlock") chip = "Must block";
+        if (rule?.kind === "CantBlock") chip = "Can't block";
+        return { marks, chip, note };
       }
 
       // Combat under way.
-      if (!combat) return { marks, chip };
-      const attacker = combat.attackers.find((a) => a.object_id === id);
-      if (attacker) {
-        marks.push("atk", toward);
-        // The engine's flag, not the blocker list: a blocked attacker stays blocked when its blockers leave (CR 509.1h).
+      const attacker = combat?.attackers.find((a) => a.object_id === id);
+      if (combat && attacker) {
+        marks.push("atk");
+        attacking(attacker.attack_target);
         const blockers = combat.blocker_assignments[String(id)] ?? [];
-        const blocked = attacker.blocked === true || blockers.length > 0;
-        const number = attackerNumber(gameState, id);
-        let what: string | null = null;
-        if (blocked) what = blockers.length > 0 ? `Blocked by ${blockers.map((b) => objectName(gameState, b)).join(", ")}` : "Blocked";
-        else if (attacker.attack_target.type !== "Player") what = `Attacking ${targetName(gameState, attacker.attack_target, viewer, playerName)}`;
-        chip = number ? (what ? `${number} · ${what}` : number) : what;
-        return { marks, chip };
+        if (blockers.length > 0) note = `${note} Blocked by ${blockers.map((b) => objectName(gameState, b)).join(", ")}.`;
+        else if (attacker.blocked === true) {
+          // CR 509.1h: it stays blocked when its blockers leave, which nothing beside it shows.
+          chip = "Blocked";
+          note = `${note} Blocked, though the blocker is gone.`;
+        }
+        return { marks, chip, note };
       }
-      const blocking = combat.blocker_to_attacker[String(id)];
-      if (blocking?.length) {
-        marks.push("atk", toward);
-        chip = `Blocks ${blocking.map((a) => attackerName(gameState, a)).join(", ")}`;
+      const blocked = combat?.blocker_to_attacker[String(id)];
+      if (blocked?.length) {
+        marks.push("atk");
+        blocking(blocked);
       }
-      return { marks, chip };
+      return { marks, chip, note };
     },
     [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker, aimingAll],
   );

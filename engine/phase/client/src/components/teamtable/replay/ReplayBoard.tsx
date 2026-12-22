@@ -5,13 +5,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ObjectId, PlayerId } from "../../../adapter/types.ts";
 import { useGameStore } from "../../../stores/gameStore.ts";
 import { ZoneViewer } from "../../zone/ZoneViewer.tsx";
-import { BattlefieldSide } from "../Battlefield.tsx";
+import { Battlefield } from "../Battlefield.tsx";
 import { CardFace } from "../CardFace.tsx";
 import { Hand, OpponentHand } from "../Hand.tsx";
 import { Peek } from "../Peek.tsx";
 import { Piles, Plate, type ZoneName } from "../Plates.tsx";
 import { StackColumn } from "../StackColumn.tsx";
-import { STRIP } from "../StepStrip.tsx";
+import { STEPS_TOP, STRIP, stepsRoom } from "../StepStrip.tsx";
 import { useTableStore } from "../tableStore.ts";
 
 /** The team table's design size and side margins (TeamTable.tsx). */
@@ -50,7 +50,7 @@ function OpenFarHand({ playerId, name }: { playerId: PlayerId; name: string }) {
   return (
     <div
       data-testid="replay-far-hand"
-      style={{ position: "absolute", top: -64, left: 0, right: 0, display: "flex", justifyContent: "center", paddingRight: 44 }}
+      className="tt-ohand"
     >
       {hand.map((id, i) => {
         const obj = objects?.[id];
@@ -60,16 +60,11 @@ function OpenFarHand({ playerId, name }: { playerId: PlayerId; name: string }) {
             className="tt-back tt-known rv-open"
             data-known-card={obj?.name}
             aria-label={obj ? `${obj.name}, in ${name}'s hand` : `A card in ${name}'s hand`}
-            style={{ marginRight: -44 }}
+            style={{ ["--n" as string]: i - (hand.length - 1) / 2 }}
             onMouseEnter={obj ? () => peek(obj.id, [`In ${name}'s hand.`]) : undefined}
             onMouseLeave={obj ? () => unpeek(obj.id) : undefined}
           >
-            {obj && (
-              <>
-                <CardFace obj={obj} size="small" />
-                <span>{obj.name}</span>
-              </>
-            )}
+            {obj && <CardFace obj={obj} size="small" />}
           </div>
         );
       })}
@@ -107,27 +102,34 @@ export function ReplayBoard({ near, names, bothHands, acting }: ReplayBoardProps
   return (
     <div ref={ref} className="tt rv-board" data-team-table="">
       <div className="tt-stage" style={{ width: stage.width, height: stage.height, transform: `scale(${stage.scale})` }}>
-        {bothHands ? <OpenFarHand playerId={far} name={nameOf(far)} /> : <OpponentHand playerId={far} />}
-        <Plate playerId={far} name={nameOf(far)} sub={`Hand ${handOf(far)}`} top={16} near={false} hasPriority={acting === far} turn={active === far} />
+        <Plate
+          playerId={far}
+          name={nameOf(far)}
+          sub={`Hand ${handOf(far)}`}
+          top={16}
+          near={false}
+          hasPriority={acting === far}
+          turn={active === far}
+          hand={bothHands ? <OpenFarHand playerId={far} name={nameOf(far)} /> : <OpponentHand playerId={far} />}
+        />
         <Piles playerId={far} whose={`${nameOf(far)}'s`} top={92} onView={onView} />
-        <BattlefieldSide playerId={far} near={false} stageWidth={stage.width} sideInset={SIDE} />
+        <Battlefield near={near} far={far} stageWidth={stage.width} sideInset={SIDE} />
 
         <div className="tt-turnline" style={{ top: 318 }}>
           <span className="tt-turn" data-turn={active === near ? "mine" : "theirs"}>
             {nameOf(active)}'s turn {gameState.turn_number}
           </span>
         </div>
-        <div style={{ position: "absolute", top: 348, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <div className="tt-steps" style={{ top: STEPS_TOP, ...stepsRoom(stage.width) }}>
           <div className="tt-strip" data-turn={active === near ? "mine" : "theirs"}>
             {STRIP.map((s, i) => (
-              <span key={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`}>
+              <span key={s.phase} data-step={s.phase} className={`tt-stp${i === cur ? " cur" : ""}`}>
                 {s.label}
               </span>
             ))}
           </div>
         </div>
 
-        <BattlefieldSide playerId={near} near stageWidth={stage.width} sideInset={SIDE} />
         <Piles playerId={near} whose={`${nameOf(near)}'s`} top={716} onView={onView} />
         <Plate playerId={near} name={nameOf(near)} sub={`Hand ${handOf(near)}`} top={816} near hasPriority={acting === near} turn={active === near} />
         <StackColumn top={150} nameOf={nameOf} />

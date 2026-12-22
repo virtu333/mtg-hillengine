@@ -5,7 +5,7 @@ import type { ChosenAttribute, GameObject, GameState, WaitingFor } from "../../.
 import { useGameStore } from "../../../stores/gameStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { BattlefieldSide } from "../Battlefield.tsx";
+import { Battlefield } from "../Battlefield.tsx";
 import { buildObjectMarks, chosenAttributeText, marksSignature } from "../objectMarks.ts";
 
 const priority = { type: "Priority", data: { player: 0 } } as unknown as WaitingFor;
@@ -46,7 +46,7 @@ describe("team table: chosen values on permanents", () => {
       land(2, "Multiversal Passage", [{ type: "BasicLandType", value: "Swamp" }]),
       land(3, "Multiversal Passage", [{ type: "BasicLandType", value: "Island" }]),
     ]);
-    render(<BattlefieldSide playerId={0} near stageWidth={1600} sideInset={200} />);
+    render(<Battlefield near={0} far={1} stageWidth={1600} sideInset={200} />);
     expect(screen.getByText("Island")).toBeInTheDocument();
     expect(screen.getByText("Swamp")).toBeInTheDocument();
     // Two Islands share a pile; the Swamp stands alone.
@@ -104,7 +104,7 @@ describe("team table: copies, prepared spells and linked exile", () => {
 });
 
 describe("team table: telling same-named attackers apart", () => {
-  it("numbers attackers that share a name and names the blockers", async () => {
+  it("says in the preview which of two same-named attackers a creature blocks", async () => {
     const { renderHook } = await import("@testing-library/react");
     const { useCombatMarks, attackerNumber } = await import("../Combat.tsx");
     const elf = (id: number) => buildGameObject({ id, name: "Llanowar Elves", zone: "Battlefield", controller: 0 }) as GameObject;
@@ -126,8 +126,11 @@ describe("team table: telling same-named attackers apart", () => {
     expect(attackerNumber(state, 2)).toBe("#2");
     expect(attackerNumber(state, 4)).toBe("");
     const { result } = renderHook(() => useCombatMarks());
-    expect(result.current(2, true).chip).toBe("#2 · Blocked by Salt Vampire");
-    expect(result.current(9, false).chip).toBe("Blocks Llanowar Elves #2");
-    expect(result.current(4, true).chip).toBeNull();
+    // The blocker stands against its attacker, so the words are for the preview.
+    expect(result.current(2).chip).toBeNull();
+    expect(result.current(2).note).toMatch(/Blocked by Salt Vampire\.$/);
+    expect(result.current(9).chip).toBeNull();
+    expect(result.current(9).note).toBe("Blocks Llanowar Elves #2.");
+    expect(result.current(4).chip).toBeNull();
   });
 });

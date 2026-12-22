@@ -32,8 +32,6 @@
   height: 100% !important;
 }
 .tt-m-flyer.tt-m-back {
-  background: #3a2a1c;
-  border: 4px solid #17120d;
   box-sizing: border-box;
 }
 
@@ -55,8 +53,7 @@
 
 /* Your own click, shown before the engine answers. */
 .tt-card.tt-m-sent { translate: 0 -24px; opacity: 0.8; }
-.tt-sm.tt-m-tap { transform: rotate(90deg); margin: 0 15px; }
-.tt-md.tt-m-tap { transform: rotate(90deg); margin: 0 20px; }
+.tt-perm-slot.tt-m-tap { transform: rotate(9deg); }
 
 /* Pressable option rows (table Settings). */
 .tt-m-seg { display: flex; gap: 2px; background: #16221c; border: 1px solid var(--tt-line, #2c4438); border-radius: 99px; padding: 2px; }

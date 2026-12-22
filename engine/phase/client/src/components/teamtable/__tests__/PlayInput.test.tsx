@@ -347,20 +347,20 @@ describe("Attack all", () => {
       </>,
     );
     expect(screen.queryByRole("button", { name: "Target Ana" })).toBeNull();
-    expect(marks.result.current(VIVIEN, false).marks).not.toContain("tgt");
+    expect(marks.result.current(VIVIEN).marks).not.toContain("tgt");
 
     fireEvent.click(screen.getByRole("button", { name: "Attack all" }));
     expect(promptText()).toBe("Choose what they attack");
     expect(screen.getByTestId("preview").textContent).toMatch(/^click .+ or .+$/);
     marks.rerender();
-    expect(marks.result.current(VIVIEN, false).marks).toContain("tgt");
+    expect(marks.result.current(VIVIEN).marks).toContain("tgt");
 
     now += 1_000;
     fireEvent.click(screen.getByRole("button", { name: "Target Ana" }));
     expect(promptText()).toBe("Choose attackers");
     expect([...useTableStore.getState().attackAims]).toEqual([[CURIOSITY, ana], [SIREN, ana]]);
     marks.rerender();
-    expect(marks.result.current(VIVIEN, false).marks).not.toContain("tgt");
+    expect(marks.result.current(VIVIEN).marks).not.toContain("tgt");
     expect(screen.queryByRole("button", { name: "Target Ana" })).toBeNull();
     attack();
     expect(dispatchMock).toHaveBeenCalledWith({ type: "DeclareAttackers", data: { attacks: [[CURIOSITY, ana], [SIREN, ana]] } });
