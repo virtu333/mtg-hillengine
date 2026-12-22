@@ -96,7 +96,7 @@ const { mockMultiplayerState, mockUseMultiplayerStore } = vi.hoisted(() => {
     isSpectator: false,
     spectators: [] as string[],
     // Keyed Map, matching the real store — ConnectionToast reads `.size`.
-    toasts: new Map<string, { message: string; expiresAt: number; showCountdown: boolean }>(),
+    toasts: new Map<string, { message: string; expiresAt: number; showCountdown: boolean; connectionProblem?: boolean }>(),
     hostGameCode: null,
     hostingStatus: "idle",
     playerSlots: [] as unknown[],
@@ -1400,9 +1400,10 @@ describe("GamePage — multiplayer board layout during board choices", () => {
 describe("GamePage — toast surface", () => {
   const FALLBACK_NOTICE = "Native engine unavailable — this game is running in-browser.";
 
-  function seedToast(): void {
+  // Only a toast about the connection has buttons (ConnectionToast).
+  function seedToast(connectionProblem = false): void {
     mockMultiplayerState.toasts = new Map([
-      ["generic", { message: FALLBACK_NOTICE, expiresAt: Date.now() + 5_000, showCountdown: false }],
+      ["generic", { message: FALLBACK_NOTICE, expiresAt: Date.now() + 5_000, showCountdown: false, connectionProblem }],
     ]);
   }
 
@@ -1422,7 +1423,7 @@ describe("GamePage — toast surface", () => {
   });
 
   it("offers a solo game no Retry, since there is no server to re-dial", () => {
-    seedToast();
+    seedToast(true);
 
     renderGamePage("/game/test-game-123?mode=ai");
 
@@ -1433,7 +1434,7 @@ describe("GamePage — toast surface", () => {
   });
 
   it("returns Settings from a transient toast to the persistent game menu", async () => {
-    seedToast();
+    seedToast(true);
     renderGamePage("/game/test-game-123?mode=ai");
     const gameMenu = screen.getByRole("button", { name: "Game menu" });
     const toastSettings = screen.getByRole("button", { name: "Settings" });

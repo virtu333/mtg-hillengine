@@ -358,8 +358,12 @@ function TeamStartFlow() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const hostingStatus = useMultiplayerStore((s) => s.hostingStatus);
+  const hostingFailure = useMultiplayerStore((s) => s.hostingFailure);
   const hostingServer = useMultiplayerStore((s) => s.hostingServer);
   const triedHost = useRef(false);
+  // This page asked the server for a game: only then is the store's failure reason about it. Another
+  // room this browser had saved may fail to come back while the page is open.
+  const [asked, setAsked] = useState(false);
   // Set once the player leaves this page, so a game still being set up isn't opened after all.
   const left = useRef(false);
   useEffect(() => {
@@ -485,7 +489,10 @@ function TeamStartFlow() {
       return;
     }
     const launch = captureLaunchDeck(deckName);
-    if (!launch.parsedDeck) return;
+    if (!launch.parsedDeck) {
+      setError(`${deckName} couldn't be loaded.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -502,6 +509,7 @@ function TeamStartFlow() {
         combo_declaration: launch.combo,
       };
       if (left.current) return;
+      setAsked(true);
       store.startHosting(
         {
           displayName: me,
@@ -646,6 +654,8 @@ function TeamStartFlow() {
   };
 
   const hosting = hostingStatus !== "idle";
+  // What stopped this page's own game from opening, in the server's words (an illegal deck).
+  const problem = error ?? (asked && !busy && !hosting && !lobbyClosed ? hostingFailure : null);
   let status: string;
   if (deckName == null) status = "No deck was picked.";
   else if (deckMissing && deckNameTakenLocally(deckName)) status = `You have another deck named ${deckName}, so the team's list can't load. Rename yours, then reload.`;
@@ -715,7 +725,7 @@ function TeamStartFlow() {
             Open my own game instead
           </button>
         )}
-        {error && <p className="tt-start-error">{error}</p>}
+        {problem && <p className="tt-start-error">{problem}</p>}
         <div className="tt-start-foot">
           {hosting && !joiner && (
             <button type="button" className="tt-btn tt-quiet" onClick={stopWaiting}>
