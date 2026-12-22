@@ -21,7 +21,7 @@ import {
 } from "./cardStates.ts";
 import { type CardLook, PLAIN_LOOK } from "./objectMarks.ts";
 import { blockedNote } from "./cardNotes.ts";
-import { movedTooRecently } from "./settle.ts";
+import { movedTooRecently, pressedLast, rememberPress } from "./settle.ts";
 import { useTableStore } from "./tableStore.ts";
 
 /** "perm" is a permanent on the battlefield: a small whole card, as large as its row allows (tableLayout.ts). */
@@ -224,11 +224,13 @@ export const TableCard = memo(function TableCard({
           pressedOn.current = null;
           return;
         }
-        if (movedTooRecently(movedAt, performance.now())) {
+        const aimedAt = members ?? [obj.id];
+        if (movedTooRecently(movedAt, performance.now()) && !pressedLast(aimedAt, obj.tapped)) {
           pressedOn.current = null;
           refuse(event.currentTarget);
           return;
         }
+        rememberPress(aimedAt, obj.tapped);
         pressedOn.current = { id: obj.id, waitingFor: useGameStore.getState().waitingFor };
       }}
       onClick={(event) => {
@@ -298,6 +300,8 @@ export const TableCard = memo(function TableCard({
       )}
       {loyalty != null && <span className="tt-pt">{loyalty}</span>}
       {!bare && obj.damage_marked > 0 && <span className="tt-dmg" title={`${obj.damage_marked} damage this turn`}>{obj.damage_marked}</span>}
+      {/* It stands upright in the middle, so a mark says it is tapped. */}
+      {fighting && tapped && <span className="tt-tapmark" role="img" aria-label="Tapped"><i className="ms ms-tap" /></span>}
       <CoinStack coins={coins} below={chips.length} />
       <AbilityStack coins={abilities} />
       {chips.map((c, i) => (

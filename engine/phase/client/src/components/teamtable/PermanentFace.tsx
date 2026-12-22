@@ -21,7 +21,7 @@ const COLORLESS = { frame: "#8b979d", plate: "#d9dfe1" };
 const GOLD = { frame: "#bf9a45", plate: "#f0e2b8" };
 const LAND_PLATE = "#ddd8cf";
 
-function frameOf(obj: GameObject): { frame: string; plate: string } {
+export function frameOf(obj: GameObject): { frame: string; plate: string } {
   const land = obj.card_types.core_types.includes("Land");
   const looks = getCardDisplayColors(obj.color, land, obj.card_types.subtypes, obj.available_mana_pips).map((c) => FRAME[c] ?? COLORLESS);
   if (looks.length === 0) return COLORLESS;

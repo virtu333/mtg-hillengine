@@ -35,10 +35,12 @@ interface PlateProps {
   turn?: boolean;
   /** The far player's hand, beside the name. */
   hand?: ReactNode;
+  /** The cards of that hand you can see, by name. */
+  open?: ReactNode;
 }
 
 /** Life total, name and one line under it. The life circle is the player's target. */
-export function Plate({ playerId, name, sub, top, near, hasPriority, turn = false, hand }: PlateProps) {
+export function Plate({ playerId, name, sub, top, near, hasPriority, turn = false, hand, open }: PlateProps) {
   const life = useGameStore((s) => s.gameState?.players[playerId]?.life);
   // The ring around the total is full at the starting life the engine reports.
   const startingLife = useGameStore((s) => s.gameState?.derived?.starting_life?.[String(playerId)] ?? s.gameState?.format_config?.starting_life ?? 20);
@@ -95,11 +97,13 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
           {name}
         </span>
         <span className="tt-sub">
-          {[sub, ...counters].filter(Boolean).join(" · ")}
+          {[sub, ...(near ? counters : [])].filter(Boolean).join(" · ")}
         </span>
       </div>
       {hand}
       <div className="tt-plate-more">
+        {open}
+        {!near && counters.length > 0 && <span className="tt-sub tt-plate-counters">{counters.join(" · ")}</span>}
         <PlayerMarks playerId={playerId} />
         {/* Floating mana, so a pool kept between spells or triggers stays in view. */}
         <FloatingMana playerId={playerId} />

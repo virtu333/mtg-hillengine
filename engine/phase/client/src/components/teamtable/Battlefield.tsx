@@ -247,20 +247,20 @@ const CROWDED_LAYER_CAP = 29;
 
 function Row({ row, width, left, marksFor, objectMarks, attachmentsOf, lanes }: RowProps) {
   const { slots, fit, top, drops, front } = row;
-  // A creature the fight moved sideways counts as moved for the click guard.
-  const placed: Placed[] = slots.map((slot, i) => ({ key: aimKey(slot), x: fit.x[i] + (lanes.get(slot.obj.id)?.dx ?? 0) }));
-  const movedAt = useMovedAt(placed);
   const crowded = fit.gap < 0;
   const laneOf = (slot: Slot) => (slot.kind === "card" ? lanes.get(slot.obj.id) : undefined);
+  const rightEdge = (slot: Slot, i: number) => fit.x[i] + fit.tile + (slot.kind === "card" ? pileFanWidth(slot.count) : 0);
   /** How much of its left side the cards beside it cover: its name starts after that. */
   const coverOf = (slot: Slot, i: number): number => {
     const lane = laneOf(slot);
     if (lane) return lane.cover;
-    const beside = i - 1;
-    if (!crowded || beside < 0 || laneOf(slots[beside])) return 0;
-    const other = slots[beside];
-    return Math.max(0, fit.x[beside] + fit.tile + (other.kind === "card" ? pileFanWidth(other.count) : 0) - fit.x[i]);
+    if (!crowded) return 0;
+    return Math.max(0, ...slots.slice(0, i).map((other, j) => (laneOf(other) ? 0 : rightEdge(other, j) - fit.x[i])));
   };
+  // For the click guard a card has moved when the fight took it sideways, and
+  // also when the card over it stepped away and left it under the pointer.
+  const placed: Placed[] = slots.map((slot, i) => ({ key: aimKey(slot), x: fit.x[i] + (laneOf(slot)?.dx ?? 0) + coverOf(slot, i) }));
+  const movedAt = useMovedAt(placed);
   const place = (slot: Slot, i: number): React.CSSProperties => {
     const lane = laneOf(slot);
     const cover = coverOf(slot, i);
@@ -288,6 +288,7 @@ function Row({ row, width, left, marksFor, objectMarks, attachmentsOf, lanes }: 
         const lasting = objectMarks(slot.memberIds[0]);
         const attached = slot.count === 1 ? attachmentsOf(slot.obj) : [];
         const lane = lanes.has(slot.obj.id);
+        const notes = [note, lane && slot.obj.tapped ? "Tapped." : null, ...lasting.notes].filter((n): n is string => n != null);
         const host = (
           <TableCard
             key={slot.memberIds[0]}
@@ -300,7 +301,7 @@ function Row({ row, width, left, marksFor, objectMarks, attachmentsOf, lanes }: 
             tags={lasting.tags}
             look={lasting.look}
             paying={paying}
-            note={note ? [note, ...lasting.notes] : lasting.notes}
+            note={notes}
             movedAt={movedAt.get(aimKey(slot))}
             style={attached.length === 0 ? place(slot, i) : undefined}
             fighting={lane}
@@ -540,8 +541,9 @@ export function Battlefield({ near, far, stageWidth, sideInset }: BattlefieldPro
       <div className="tt-seam" style={{ top: TABLE_MIDDLE, left: sideInset - 20, right: sideInset - 20 }} />
       {sides.map((side) => (
         <div key={side.near ? "near" : "far"} data-side={side.near ? "near" : "far"}>
-          <Row {...shared} row={side.front} />
+          {/* Behind first: a far land drops to show its Auras, and stays under the creature in front. */}
           <Row {...shared} row={side.back} />
+          <Row {...shared} row={side.front} />
         </div>
       ))}
     </div>

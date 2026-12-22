@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { movedTooRecently, pressedLast, rememberPress, stampMoves, type SettleMemory } from "../settle.ts";
 import { BACK_TILE, FRONT_TILE, type Fight, type Spot, combatLanes, fitRow, rowTop } from "../tableLayout.ts";
 
 const EPS = 0.01;
@@ -125,5 +126,31 @@ describe("where creatures stand in combat", () => {
         for (let i = 1; i < alone.attackers.length; i++) expect(x(alone.attackers[i])).toBeGreaterThan(x(alone.attackers[i - 1]));
       }),
     );
+  });
+});
+
+describe("clicking lands out of a pile in quick succession", () => {
+  it("takes the next land each time, though the row recentres, and never the tapped ones beside it", () => {
+    const width = 860;
+    const memory: SettleMemory = { x: new Map(), movedAt: new Map() };
+    const lands = [1, 2, 3, 4, 5];
+    const draw = (tapped: number, now: number) => {
+      const piles = [lands.slice(tapped), lands.slice(0, tapped)].filter((p) => p.length > 0);
+      const fit = fitRow(piles.map((p) => Math.min(p.length - 1, 3) * 18), width, BACK_TILE);
+      stampMoves(memory, piles.map((_, i) => ({ key: i === 0 ? "untapped" : "tapped", x: fit.x[i] })), now);
+      return piles;
+    };
+    const allowed = (key: string, ids: number[], tapped: boolean, now: number) => !movedTooRecently(memory.movedAt.get(key), now) || pressedLast(ids, tapped);
+
+    draw(0, 0);
+    let now = 1000;
+    for (let tapped = 0; tapped < 4; tapped++) {
+      const piles = draw(tapped, now);
+      now += 120;
+      expect(allowed("untapped", piles[0], false, now)).toBe(true);
+      // The pile that just slid in beside it isn't what was aimed at.
+      if (tapped > 0) expect(allowed("tapped", piles[1], true, now)).toBe(false);
+      rememberPress(piles[0], false);
+    }
   });
 });

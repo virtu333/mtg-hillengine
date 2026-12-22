@@ -7,7 +7,7 @@ import { useGameStore } from "../../../stores/gameStore.ts";
 import { ZoneViewer } from "../../zone/ZoneViewer.tsx";
 import { Battlefield } from "../Battlefield.tsx";
 import { CardFace } from "../CardFace.tsx";
-import { Hand, OpponentHand } from "../Hand.tsx";
+import { Hand, KnownHand, OpenCards, OpponentHand } from "../Hand.tsx";
 import { Peek } from "../Peek.tsx";
 import { Piles, Plate, type ZoneName } from "../Plates.tsx";
 import { StackColumn } from "../StackColumn.tsx";
@@ -72,6 +72,12 @@ function OpenFarHand({ playerId, name }: { playerId: PlayerId; name: string }) {
   );
 }
 
+function OpenFarNames({ playerId, name }: { playerId: PlayerId; name: string }) {
+  const hand = useGameStore((s) => s.gameState?.players[playerId]?.hand ?? NO_HAND);
+  const objects = useGameStore((s) => s.gameState?.objects);
+  return <OpenCards cards={hand.map((id) => objects?.[id]).filter((o) => o != null)} note={`In ${name}'s hand.`} />;
+}
+
 export interface ReplayBoardProps {
   /** The seat drawn at the bottom. */
   near: PlayerId;
@@ -111,6 +117,7 @@ export function ReplayBoard({ near, names, bothHands, acting }: ReplayBoardProps
           hasPriority={acting === far}
           turn={active === far}
           hand={bothHands ? <OpenFarHand playerId={far} name={nameOf(far)} /> : <OpponentHand playerId={far} />}
+          open={bothHands ? <OpenFarNames playerId={far} name={nameOf(far)} /> : <KnownHand playerId={far} />}
         />
         <Piles playerId={far} whose={`${nameOf(far)}'s`} top={92} onView={onView} />
         <Battlefield near={near} far={far} stageWidth={stage.width} sideInset={SIDE} />

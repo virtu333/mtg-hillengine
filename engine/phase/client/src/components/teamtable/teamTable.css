@@ -287,7 +287,7 @@
 .tt-seam { position: absolute; height: 1px; background: linear-gradient(90deg, transparent, rgba(233, 232, 228, 0.13) 12%, rgba(233, 232, 228, 0.13) 88%, transparent); }
 /* A fight is on: the creatures left out of it go quiet. */
 .tt-field-fight .tt-seam { opacity: 0; }
-.tt-field-fight .tt-front > :not(.tt-fighting):not(.tt-can):not(.tt-tgt):not(.tt-pick):not(.tt-ghost):not(:hover) { opacity: 0.72; }
+.tt-field-fight .tt-front > :not(.tt-fighting):not(.tt-can):not(.tt-tgt):not(.tt-pick):not(.tt-ghost):not(:hover):not(:has(> .tt-can, > .tt-tgt, > .tt-pick)) { opacity: 0.72; }
 /* In a crowded row each card sits under the one to its left, so P/T and
    counters on the right edge stay in view; the hovered card comes forward.
    It stays under prompts (.tt-scrim, 34): above them, a card under the pointer
@@ -317,7 +317,7 @@
 .tt-hand .tt-card { margin-right: var(--tt-hand-overlap, -34px); rotate: var(--turn, 0deg); translate: 0 var(--sink, 0); transform-origin: 50% 100%; border-radius: 8px; box-shadow: -3px 2px 10px rgba(0, 0, 0, 0.45); transition: transform 0.12s ease-out, rotate 0.12s ease-out, translate 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.12s ease-out; }
 .tt-hand .tt-card .tt-face { border-radius: 8px; }
 .tt-hand .tt-card.tt-can { box-shadow: 0 -3px 0 var(--tt-blue), 0 -8px 18px -4px rgba(111, 168, 255, 0.55), -3px 2px 10px rgba(0, 0, 0, 0.45); }
-.tt-hand .tt-card:hover, .tt-hand .tt-card:focus-visible, .tt-hand .tt-card.tt-sel { rotate: 0deg; translate: 0 0; }
+.tt-hand .tt-card:hover, .tt-hand .tt-card:focus-visible, .tt-hand .tt-card.tt-sel { rotate: 0deg; }
 .tt-hand .tt-card:hover,
 .tt-hand .tt-card:focus-visible { transform: translateY(-120px); z-index: 5; }
 .tt-hand .tt-card.tt-sel { transform: translateY(-150px); z-index: 6; box-shadow: 0 0 0 3px var(--tt-gold), 0 10px 24px rgba(0, 0, 0, 0.55); }
@@ -330,15 +330,17 @@
   content: "";
   position: absolute;
   left: 0;
-  /* Only under the part of the card left showing, so the next card in a
-     crowded hand still takes the pointer. */
+  /* Only the part of the card left showing, so the next card in a crowded
+     hand still takes the pointer. */
   right: calc(0px - var(--tt-hand-overlap, -34px));
-  top: 100%;
+  top: 0;
   height: 0;
 }
+/* Exactly where the card lay, turn included. */
 .tt-hand .tt-card:hover::after,
-.tt-hand .tt-card:focus-visible::after { height: 120px; }
-.tt-hand .tt-card.tt-sel::after { height: 150px; }
+.tt-hand .tt-card:focus-visible::after,
+.tt-hand .tt-card.tt-sel::after { height: 100%; rotate: var(--turn, 0deg); transform-origin: 65px 100%; translate: 0 120px; }
+.tt-hand .tt-card.tt-sel::after { translate: 0 150px; }
 
 /* ── Plates and piles ─────────────────────────────────── */
 .tt-plate { position: absolute; left: 24px; display: flex; align-items: center; gap: 12px; }
@@ -389,6 +391,11 @@
 .tt-plate-far { width: 258px; }
 .tt-plate-far .tt-name, .tt-plate-far .tt-sub { max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-plate-more { display: flex; align-items: center; gap: 12px; }
+.tt-plate-far .tt-plate-counters { max-width: none; white-space: normal; }
+/* Cards of theirs you can see: the tops of small cards, two by two. */
+.tt-open { flex: none; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 4px; }
+.tt-open > span { min-width: 0; padding: 2px; border-radius: 4px; background: var(--frame); box-shadow: 0 0 0 1px #0e0f0e, 0 1px 3px rgba(0, 0, 0, 0.5); }
+.tt-open b { display: block; padding: 0 4px; border-radius: 2.5px; background: var(--plate); color: #191a18; font-family: var(--tt-serif); font-size: 11px; font-weight: 650; line-height: 15px; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-plate-far .tt-plate-more { position: absolute; left: 0; top: 166px; flex-wrap: wrap; width: 240px; }
 .tt-sub { font-size: 12px; color: var(--tt-muted); }
 .tt-piles { position: absolute; left: 24px; display: flex; gap: 10px; }
@@ -610,6 +617,12 @@ html[data-team-table] .emote-bar { display: none; }
    dimming (legal targets already carry a gold ring) and takes the table's
    panel and button look. */
 html[data-team-table] [role="dialog"]:has([data-targeting-prompt]) > .bg-black\/30 { display: none; }
+/* It sits just above your hand with its buttons under it, clear of the steps
+   and of the names of everything you could target. */
+html[data-team-table] [data-board-choice-actions] { bottom: 18% !important; }
+html[data-team-table] [data-targeting-prompt] { top: auto !important; bottom: calc(18% + 42px); }
+/* The sandbox notice: a line in the corner, not a bar over the steps. */
+html[data-team-table] [data-sandbox-banner] { top: auto; bottom: 0; right: auto; padding: 0 10px; background: transparent; box-shadow: none; color: var(--color-amber-600, #d97706); font-size: 9px; line-height: 15px; }
 html[data-team-table] [data-targeting-prompt] > div:first-child {
   background: #0f1713;
   border-radius: 18px;
@@ -943,6 +956,7 @@ html[data-team-table] [data-board-choice-actions] button {
 }
 
 .tt-perm-slot > .tt-coins, .tt-perm-slot > .tt-abil { top: 27px; }
+.tt-tapmark { position: absolute; left: -6px; bottom: -5px; z-index: 3; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: #cfc8bb; border: 1.5px solid #0e0f0e; color: #191a18; font-size: 12px; pointer-events: none; }
 .tt-perm-slot > .tt-mute { left: 6px; right: 6px; bottom: 6px; border-radius: 3px; }
 
 /* Borrowed: the owner's sleeve shows around the card (yours blue, theirs brown). */
@@ -1091,10 +1105,11 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt:not([data-motion="full"]) .tt-mist { animation: none; }
 .tt:not([data-motion="full"]) .tt-sheen { display: none; }
 
-/* A hand card dragged over the table: the drop zone between the hands. */
+/* A hand card dragged over the table: the drop zone between the hands, over
+   every permanent and creature in combat (up to 29). */
 .tt-drop {
   position: absolute;
-  z-index: 18;
+  z-index: 31;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -19,7 +19,7 @@ import { Battlefield } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
 import { CardDetail } from "./CardDetail.tsx";
-import { Hand, HandDropZone, OpponentHand } from "./Hand.tsx";
+import { Hand, HandDropZone, KnownHand, OpponentHand } from "./Hand.tsx";
 import { RevealReceipt } from "./RevealReceipt.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { BoardBackdrop } from "./board/BoardBackdrop.tsx";
@@ -311,6 +311,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           hasPriority={acting.includes(opponent)}
           turn={gameState.active_player === opponent}
           hand={<OpponentHand playerId={opponent} onRead={readOn && !openingHidden ? () => setReadOpen(!readOpen) : undefined} />}
+          open={<KnownHand playerId={opponent} />}
         />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <Battlefield near={me} far={opponent} stageWidth={stage.width} sideInset={SIDE} />

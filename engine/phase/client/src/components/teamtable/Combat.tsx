@@ -386,6 +386,7 @@ export function useCombatMarks(): (id: ObjectId) => CombatMarks {
   const attackAims = useTableStore((s) => s.attackAims);
   const aimingAttacker = useTableStore((s) => s.aimingAttacker);
   const aimingAll = useTableStore((s) => s.aimingAll);
+  const fight = useFight();
 
   return useCallback(
     (id) => {
@@ -394,16 +395,21 @@ export function useCombatMarks(): (id: ObjectId) => CombatMarks {
       let note: string | null = null;
       const combat = gameState?.combat;
       const playerName = (p: PlayerId) => (p === viewer ? "you" : names.get(p) ?? getPlayerDisplayName(p, viewer, "seat"));
+      // Attackers a creature blocking several has tied together: they and all
+      // their blockers stand as one group, so labels say who blocks whom.
+      const tied = new Set(fight.blocks.filter(([b], i) => fight.blocks.some(([other], j) => i !== j && other === b)).map(([, a]) => a));
       /** The label and the preview line for an attacker going at `target`. */
       const attacking = (target: AttackTarget | null) => {
         const name = target ? targetName(gameState, target, viewer, playerName) : null;
-        note = name ? `Attacking ${name}.` : "Attacking.";
-        if (target && target.type !== "Player") chip = `Attacking ${name}`;
+        const number = attackerNumber(gameState, id);
+        note = `${number ? `${number}. ` : ""}${name ? `Attacking ${name}.` : "Attacking."}`;
+        const parts = [tied.has(id) ? number : "", target && target.type !== "Player" ? `Attacking ${name}` : ""].filter(Boolean);
+        if (parts.length > 0) chip = parts.join(" · ");
       };
       const blocking = (blocked: readonly ObjectId[]) => {
         const list = blocked.map((a) => attackerName(gameState, a)).join(", ");
         note = `Blocks ${list}.`;
-        if (blocked.length > 1) chip = `Blocks ${list}`;
+        if (blocked.some((a) => tied.has(a))) chip = `Blocks ${list}`;
       };
 
       // Declaring attackers.
@@ -477,6 +483,6 @@ export function useCombatMarks(): (id: ObjectId) => CombatMarks {
       }
       return { marks, chip, note };
     },
-    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker, aimingAll],
+    [canAct, combatMode, waitingFor, gameState, viewer, selectedAttackers, blockerAssignments, pendingBlocker, names, attackAims, aimingAttacker, aimingAll, fight],
   );
 }

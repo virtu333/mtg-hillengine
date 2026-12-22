@@ -153,6 +153,36 @@ test.describe("blocking", () => {
 });
 
 test.describe("attacking", () => {
+  test("on a crowded board a second press on the same spot doesn't send the creature underneath", async ({ browser }) => {
+    // Review of the small-card board: the picked attacker steps out of the row
+    // and leaves its overlapped neighbour under the pointer.
+    const t = await sandboxGame(browser, server, deck);
+    try {
+      const { host, guest } = t;
+      const page = guest.page;
+      await setPhase(t, "PreCombatMain", t.me);
+      const elves = await create(t, "Llanowar Elves", t.me, "Battlefield", 14);
+      for (const id of elves) await host.debug({ type: "SetSummoningSickness", data: { object_id: id, sick: false } });
+      await host.until("the browser seat's priority", () => host.waitingSeat() === t.me);
+      await browserPassesUntil(t, "declare attackers", () => host.state?.waiting_for.type === "DeclareAttackers");
+      const [first, second] = [await standing(page, elves[4]), await standing(page, elves[5])];
+      expect(second.left).toBeLessThan(first.right - 10);
+      const spot = { x: (second.left + first.right) / 2, y: first.top + 45 };
+      await page.mouse.move(spot.x, spot.y);
+      await page.waitForTimeout(450);
+      await page.mouse.down();
+      await page.mouse.up();
+      // A second press before the player could see what is there now.
+      await page.waitForTimeout(120);
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.waitForTimeout(450);
+      await expect(page.getByRole("button", { name: /^Attack with 1$/ })).toBeVisible();
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   /** The browser seat's two Grizzly Bears against the opponent's Ajani Goldmane, at declare attackers. */
   async function bearsAgainstAjani(t: Table): Promise<{ bears: number[]; ajani: number }> {
     const { host } = t;
