@@ -2902,6 +2902,25 @@ pub fn with_viewer_actions(
         }
         return actions;
     }
+    // CR 103.5 + CR 402.3: the seats decide on their opening hands
+    // simultaneously, and a seat's bottoming choices name the cards of its
+    // hidden hand. A viewer is offered only its own seat's decision.
+    if matches!(
+        state.waiting_for,
+        WaitingFor::MulliganDecision { .. } | WaitingFor::OpeningHandBottomCards { .. }
+    ) {
+        actions.retain(|action| {
+            !matches!(
+                action,
+                GameAction::MulliganDecision { .. } | GameAction::SelectCards { .. }
+            )
+        });
+        actions.extend(
+            candidates::opening_hand_candidates_for(state, viewer)
+                .into_iter()
+                .map(|candidate| candidate.action),
+        );
+    }
     for object_id in crate::game::mulligan::serum_powders_offered_to(state, viewer) {
         actions.push(GameAction::MulliganDecision {
             choice: MulliganChoice::UseSerumPowder { object_id },

@@ -18,7 +18,7 @@ use crate::types::identifiers::ObjectId;
 use crate::types::match_config::MatchPhase;
 use crate::types::player::PlayerId;
 use crate::types::proposed_event::ProposedEvent;
-use crate::types::statics::{StaticMode, StaticModeKind};
+use crate::types::statics::{GameLossCause, StaticMode, StaticModeKind};
 use crate::types::zones::Zone;
 
 use super::elimination::{DepartureResume, DepartureTriggers, LookedBackDeparture};
@@ -752,19 +752,38 @@ fn ascend_status_in(
 /// (`analysis::loop_check::live_mandatory_loop_winner`, CR 101.2) and the AI can reuse the same
 /// SBA-layer predicate rather than re-deriving the can't-lose check.
 pub fn player_has_cant_lose(state: &GameState, player_id: PlayerId) -> bool {
-    cant_lose_active_for(state, player_id)
+    team_has_cant_lose_mode(state, player_id, &StaticMode::CantLoseTheGame)
+}
+
+/// CR 104.3b + CR 104.3c + CR 810.8a: whether `player_id` can't lose the game to
+/// `cause`: under a lock on losing at all, or under one on that cause alone
+/// (Phyrexian Unlife: "You don't lose the game for having 0 or less life"). The
+/// latter leaves every other cause of loss in place.
+pub fn player_has_cant_lose_to(
+    state: &GameState,
+    player_id: PlayerId,
+    cause: GameLossCause,
+) -> bool {
+    player_has_cant_lose(state, player_id)
+        || team_has_cant_lose_mode(state, player_id, &StaticMode::CantLoseTheGameTo { cause })
+}
+
+/// CR 810.8a: whether `player_id` or, where life is shared, a teammate has an
+/// active grant of the can't-lose `mode`.
+fn team_has_cant_lose_mode(state: &GameState, player_id: PlayerId, mode: &StaticMode) -> bool {
+    cant_lose_active_for(state, player_id, mode)
         || (super::topology::has_shared_life(state, player_id)
             && super::players::teammates(state, player_id)
                 .into_iter()
-                .any(|teammate| cant_lose_active_for(state, teammate)))
+                .any(|teammate| cant_lose_active_for(state, teammate, mode)))
 }
 
-/// Single-player check underlying `player_has_cant_lose`: does `player_id`
-/// itself (battlefield permanent, command-zone emblem, or spell-applied
-/// transient effect) have an active `CantLoseTheGame` grant? Does NOT fold in
-/// teammates — callers needing the CR 810.8a team-wide answer must go through
-/// `player_has_cant_lose`.
-fn cant_lose_active_for(state: &GameState, player_id: PlayerId) -> bool {
+/// Single-player check underlying `player_has_cant_lose` and
+/// `player_has_cant_lose_to`: does `player_id` itself (battlefield permanent,
+/// command-zone emblem, or spell-applied transient effect) have an active grant
+/// of `mode`? Does NOT fold in teammates — callers needing the CR 810.8a
+/// team-wide answer must go through those two.
+fn cant_lose_active_for(state: &GameState, player_id: PlayerId, mode: &StaticMode) -> bool {
     // CR 604.1: O(1) presence gate on the printed-static authority only (the
     // index is built over `game_functioning_statics`, so it has identical
     // battlefield + command-zone scoping). The transient-continuous-effect path
@@ -772,21 +791,14 @@ fn cant_lose_active_for(state: &GameState, player_id: PlayerId) -> bool {
     // `.any()` with a short-circuit conjunction rather than an early return.
     // CR 114.4: `game_active_statics` includes command-zone emblems, so an
     // emblem's "you can't lose the game" (Gideon of the Trials) is honored.
-    let from_permanent = static_kind_present(state, StaticModeKind::CantLoseTheGame) && {
+    let from_permanent = static_kind_present(state, mode.kind()) && {
         crate::game::perf_counters::record_static_full_scan();
         super::functioning_abilities::game_active_statics(state).any(|(obj, def)| {
-            def.mode == StaticMode::CantLoseTheGame
-                && static_affects_player(obj.controller, &def.affected, player_id)
+            def.mode == *mode && static_affects_player(obj.controller, &def.affected, player_id)
         })
     };
-    if from_permanent {
-        return true;
-    }
-    super::static_abilities::transient_grants_static_mode_to_player(
-        state,
-        player_id,
-        &StaticMode::CantLoseTheGame,
-    )
+    from_permanent
+        || super::static_abilities::transient_grants_static_mode_to_player(state, player_id, mode)
 }
 
 /// CR 704.5a/704.5b/704.5c/704.6c: Whether a player-loss SBA would currently
@@ -888,7 +900,7 @@ fn player_losses(state: &GameState) -> BTreeMap<PlayerId, BTreeSet<LossReason>> 
 /// instead" — the loss threshold is checked against `team_life_total`, which
 /// degenerates to `Player::life` in non-team formats.
 ///
-/// CR 104.3b: Skip players protected by CantLoseTheGame.
+/// CR 104.3b: Skip players who can't lose the game, or can't lose it to this cause.
 ///
 /// Player-phasing exclusion: a phased-out player can't lose the game from
 /// 0-or-less life — they're treated as though they don't exist for SBA
@@ -903,7 +915,7 @@ fn collect_life_losers(state: &GameState) -> Vec<PlayerId> {
         // the life-loss→mill redirect (its life never drops), but this makes
         // "no life total" a hard guarantee independent of the redirect.
         .filter(|p| super::players::LossPool::life(state, p.id).is_some_and(|pool| pool.reached()))
-        .filter(|p| !player_has_cant_lose(state, p.id))
+        .filter(|p| !player_has_cant_lose_to(state, p.id, GameLossCause::ZeroOrLessLife))
         .map(|p| p.id)
         .collect()
 }
@@ -915,7 +927,7 @@ fn collect_draw_from_empty_losers(state: &GameState) -> Vec<PlayerId> {
         .players
         .iter()
         .filter(|p| !p.is_eliminated && p.drew_from_empty_library)
-        .filter(|p| !player_has_cant_lose(state, p.id))
+        .filter(|p| !player_has_cant_lose_to(state, p.id, GameLossCause::EmptyLibraryDraw))
         .map(|p| p.id)
         .collect()
 }

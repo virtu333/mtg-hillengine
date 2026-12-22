@@ -6675,6 +6675,22 @@ impl BattlefieldEntrantProjection {
                 .any(|held| held == def)
         })
     }
+
+    /// CR 614.12 + CR 305.7 + CR 613.1f: whether the entrant has its own replacement `def`
+    /// to begin with and, as it would exist on the battlefield, has lost it.
+    ///
+    /// CR 714.3a + CR 305.7: a Saga's "enters with a lore counter" is intrinsic, not
+    /// generated from its rules text, so setting a Saga land's subtype (Urza's Saga under
+    /// Blood Moon) leaves it.
+    pub(crate) fn loses_replacement(&self, def: &ReplacementDefinition) -> bool {
+        self.entrant().is_some_and(|entrant| {
+            let intrinsic_to_saga_land = entrant.card_types.core_types.contains(&CoreType::Land)
+                && crate::database::synthesis::is_default_saga_lore_etb(def);
+            !intrinsic_to_saga_land
+                && entrant.base_replacement_definitions.contains(def)
+                && !self.retains_replacement(def)
+        })
+    }
 }
 
 /// CR 614.12 + CR 702.26b: the board before an entry event: every `absent` object on the

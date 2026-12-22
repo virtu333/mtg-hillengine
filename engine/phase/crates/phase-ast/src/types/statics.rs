@@ -553,6 +553,25 @@ impl FromStr for ExileCardPool {
     }
 }
 
+/// CR 104.3: a state-based cause of losing the game that a
+/// `StaticMode::CantLoseTheGameTo` exempts a player from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum GameLossCause {
+    /// CR 104.3b + CR 704.5a: "for having 0 or less life".
+    ZeroOrLessLife,
+    /// CR 104.3c + CR 704.5b: "for drawing from an empty library".
+    EmptyLibraryDraw,
+}
+
+impl fmt::Display for GameLossCause {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            GameLossCause::ZeroOrLessLife => write!(f, "zero_or_less_life"),
+            GameLossCause::EmptyLibraryDraw => write!(f, "empty_library_draw"),
+        }
+    }
+}
+
 /// CR 117.1c + CR 305.1: When a `StaticMode::ExileCastPermission` is active. A
 /// typed axis (not a `bool`) so other timing windows (e.g. "during combat")
 /// extend without a refactor.
@@ -2445,6 +2464,12 @@ pub enum StaticMode {
     CantWinTheGame,
     /// CR 104.3b: This player can't lose the game (Platinum Angel effect).
     CantLoseTheGame,
+    /// CR 104.3b + CR 104.3c: this player doesn't lose the game for one stated
+    /// cause and still loses to every other one (Phyrexian Unlife: "You don't lose
+    /// the game for having 0 or less life"). `CantLoseTheGame` covers every cause.
+    CantLoseTheGameTo {
+        cause: GameLossCause,
+    },
     /// CR 704.5j: The "legend rule" doesn't apply to the affected permanents, so
     /// they are excluded from the same-name legendary grouping in the legend-rule
     /// SBA. Scope rides on `StaticDefinition::affected`: `None` = global (Mirror
@@ -2825,6 +2850,7 @@ pub enum StaticModeKind {
     CantHaveKeyword,
     CantWinTheGame,
     CantLoseTheGame,
+    CantLoseTheGameTo,
     LegendRuleDoesntApply,
     SpeedCanIncreaseBeyondFour,
     DefilerCostReduction,
@@ -3002,6 +3028,7 @@ impl StaticMode {
             StaticMode::CantHaveKeyword { .. } => StaticModeKind::CantHaveKeyword,
             StaticMode::CantWinTheGame => StaticModeKind::CantWinTheGame,
             StaticMode::CantLoseTheGame => StaticModeKind::CantLoseTheGame,
+            StaticMode::CantLoseTheGameTo { .. } => StaticModeKind::CantLoseTheGameTo,
             StaticMode::LegendRuleDoesntApply => StaticModeKind::LegendRuleDoesntApply,
             StaticMode::SpeedCanIncreaseBeyondFour => StaticModeKind::SpeedCanIncreaseBeyondFour,
             StaticMode::DefilerCostReduction { .. } => StaticModeKind::DefilerCostReduction,
@@ -3162,6 +3189,7 @@ impl StaticMode {
             | StaticMode::CantHaveKeyword { .. }
             | StaticMode::CantWinTheGame
             | StaticMode::CantLoseTheGame
+            | StaticMode::CantLoseTheGameTo { .. }
             | StaticMode::LegendRuleDoesntApply
             | StaticMode::SpeedCanIncreaseBeyondFour
             | StaticMode::DefilerCostReduction { .. }
@@ -3554,6 +3582,7 @@ impl StaticMode {
             | StaticMode::CantHaveKeyword { .. }
             | StaticMode::CantWinTheGame
             | StaticMode::CantLoseTheGame
+            | StaticMode::CantLoseTheGameTo { .. }
             | StaticMode::LegendRuleDoesntApply
             | StaticMode::SpeedCanIncreaseBeyondFour
             | StaticMode::DefilerCostReduction { .. }
@@ -4046,6 +4075,7 @@ impl fmt::Display for StaticMode {
             }
             StaticMode::CantWinTheGame => write!(f, "CantWinTheGame"),
             StaticMode::CantLoseTheGame => write!(f, "CantLoseTheGame"),
+            StaticMode::CantLoseTheGameTo { cause } => write!(f, "CantLoseTheGameTo({cause})"),
             StaticMode::LegendRuleDoesntApply => write!(f, "LegendRuleDoesntApply"),
             StaticMode::SpeedCanIncreaseBeyondFour => write!(f, "SpeedCanIncreaseBeyondFour"),
             StaticMode::DefilerCostReduction { color, .. } => {
@@ -4626,6 +4656,12 @@ impl FromStr for StaticMode {
             "MayPlayAdditionalLand" => StaticMode::MayPlayAdditionalLand,
             "CantWinTheGame" => StaticMode::CantWinTheGame,
             "CantLoseTheGame" => StaticMode::CantLoseTheGame,
+            "CantLoseTheGameTo(zero_or_less_life)" => StaticMode::CantLoseTheGameTo {
+                cause: GameLossCause::ZeroOrLessLife,
+            },
+            "CantLoseTheGameTo(empty_library_draw)" => StaticMode::CantLoseTheGameTo {
+                cause: GameLossCause::EmptyLibraryDraw,
+            },
             "LegendRuleDoesntApply" => StaticMode::LegendRuleDoesntApply,
             "CanAttackWithDefender" => StaticMode::CanAttackWithDefender,
             // CR 509.1b + CR 609.4 + CR 702.14c: bare form = all-landwalk canceller.

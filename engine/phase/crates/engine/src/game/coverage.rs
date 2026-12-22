@@ -56,7 +56,7 @@ use crate::types::keywords::{protection_card_type_is_satisfiable, Keyword, Prote
 use crate::types::mana::{CouldProduceMeasure, ManaColor, ManaCost, ManaCostShard, ManaSpellGrant};
 use crate::types::phase::Phase;
 use crate::types::replacements::ReplacementEvent;
-use crate::types::statics::{CostModifyMode, CostReductionReach, StaticMode};
+use crate::types::statics::{CostModifyMode, CostReductionReach, GameLossCause, StaticMode};
 use crate::types::triggers::TriggerMode;
 use crate::types::zones::{EtbTapState, Zone};
 use nom::branch::alt;
@@ -14941,6 +14941,14 @@ fn audit_card_lines(oracle_text: &str, face: &CardFace) -> Vec<SemanticFinding> 
             StaticMode::CantLoseTheGame => {
                 effective_lower.contains("don't lose the game")
                     || effective_lower.contains("can't lose the game")
+            }
+            // CR 704.5a + CR 704.5b: the clause names the one cause it exempts.
+            StaticMode::CantLoseTheGameTo { cause } => {
+                effective_lower.contains("don't lose the game")
+                    && effective_lower.contains(match cause {
+                        GameLossCause::ZeroOrLessLife => "for having 0 or less life",
+                        GameLossCause::EmptyLibraryDraw => "for drawing from an empty library",
+                    })
             }
             StaticMode::CantWinTheGame => effective_lower.contains("can't win the game"),
             // CR 704.5j: Mirror Gallery / Sakashima class — legend-rule exemption.

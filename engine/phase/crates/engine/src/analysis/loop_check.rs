@@ -648,6 +648,18 @@ pub(crate) fn live_mandatory_loop_winner(
     {
         return None;
     }
+    // CR 104.3b: a faller who doesn't lose for having 0 or less life is not
+    // brought to a loss by a life drain (Phyrexian Unlife).
+    if fallers.iter().any(|&p| {
+        delta.life.get(&p).copied().unwrap_or(0) < 0
+            && crate::game::sba::player_has_cant_lose_to(
+                cycle_end,
+                p,
+                crate::types::statics::GameLossCause::ZeroOrLessLife,
+            )
+    }) {
+        return None;
+    }
     if crate::game::static_abilities::player_has_cant_win(cycle_end, winner) {
         return None;
     }

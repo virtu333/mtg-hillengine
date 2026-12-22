@@ -3,7 +3,7 @@
 //! CR 608.2c: Resolving instructions follow their written order, so "paid this
 //! way" reads the immediately preceding resolution-time payment.
 
-use engine::game::scenario::{GameScenario, P0, P1};
+use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
 use engine::types::actions::GameAction;
 use engine::types::game_state::WaitingFor;
 use engine::types::identifiers::ObjectId;
@@ -17,8 +17,16 @@ fn mana(color: ManaType) -> ManaUnit {
     ManaUnit::new(color, ObjectId(0), false, vec![])
 }
 
-#[test]
-fn wrath_uses_energy_paid_not_announced_x_for_destroy_threshold() {
+struct Board {
+    runner: GameRunner,
+    wrath: ObjectId,
+    zero_mana_artifact: ObjectId,
+    two_mana_creature: ObjectId,
+}
+
+/// P0 can cast Wrath of the Skies with X = 2 against a zero-mana artifact and a
+/// two-mana creature.
+fn wrath_board() -> Board {
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);
 
@@ -54,7 +62,22 @@ fn wrath_uses_energy_paid_not_announced_x_for_destroy_threshold() {
         ],
     );
 
-    let mut runner = scenario.build();
+    Board {
+        runner: scenario.build(),
+        wrath,
+        zero_mana_artifact,
+        two_mana_creature,
+    }
+}
+
+#[test]
+fn wrath_uses_energy_paid_not_announced_x_for_destroy_threshold() {
+    let Board {
+        mut runner,
+        wrath,
+        zero_mana_artifact,
+        two_mana_creature,
+    } = wrath_board();
     let outcome = runner.cast(wrath).x(2).accept_optional().resolve();
 
     match outcome.final_waiting_for() {
@@ -79,5 +102,34 @@ fn wrath_uses_energy_paid_not_announced_x_for_destroy_threshold() {
         runner.state().objects[&two_mana_creature].zone,
         Zone::Battlefield,
         "the two-mana creature must survive after paying zero energy, not the announced X"
+    );
+}
+
+/// CR 107.1c: declining "you may pay any amount" pays none, so the threshold is 0. It is
+/// not the energy the spell just made.
+#[test]
+fn wrath_destroys_only_zero_mana_permanents_when_the_payment_is_declined() {
+    let Board {
+        mut runner,
+        wrath,
+        zero_mana_artifact,
+        two_mana_creature,
+    } = wrath_board();
+    let outcome = runner.cast(wrath).x(2).decline_optional().resolve();
+    assert!(
+        matches!(outcome.final_waiting_for(), WaitingFor::Priority { .. }),
+        "Wrath finished resolving, got {:?}",
+        outcome.final_waiting_for()
+    );
+
+    assert_eq!(runner.state().players[P0.0 as usize].energy, 2);
+    assert_eq!(
+        runner.state().objects[&zero_mana_artifact].zone,
+        Zone::Graveyard
+    );
+    assert_eq!(
+        runner.state().objects[&two_mana_creature].zone,
+        Zone::Battlefield,
+        "no energy was paid, so the two-mana creature survives"
     );
 }
