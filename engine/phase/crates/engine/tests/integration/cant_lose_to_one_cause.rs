@@ -112,3 +112,31 @@ fn the_exemption_is_its_controllers_alone() {
     assert!(has_lost(&runner, P1));
     assert!(!has_lost(&runner, P0));
 }
+
+/// CR 704.5b: only a draw attempt since the last state-based check counts. One a player
+/// was exempt from doesn't make them lose when the exemption leaves.
+#[test]
+fn an_exempted_empty_draw_is_not_held_against_the_player_later() {
+    for text in [MINE_MINE_MINE, PLATINUM_ANGEL] {
+        let mut scenario = GameScenario::new();
+        scenario.at_phase(Phase::PreCombatMain);
+        let source = scenario
+            .add_creature_from_oracle(P0, "Test Source", 7, 7, text)
+            .id();
+        let mut spell = |oracle: &str| {
+            scenario
+                .add_spell_to_hand_from_oracle(P0, "Test Spell", false, oracle)
+                .with_mana_cost(ManaCost::zero())
+                .id()
+        };
+        let draw = spell("Draw a card.");
+        let removal = spell("Destroy target creature.");
+        let second_draw = spell("Draw a card.");
+        let mut runner = scenario.build();
+        runner.cast(draw).resolve();
+        runner.cast(removal).target_object(source).resolve();
+        assert!(!has_lost(&runner, P0), "the exempted draw is spent: {text}");
+        runner.cast(second_draw).resolve();
+        assert!(has_lost(&runner, P0), "a new empty draw still loses: {text}");
+    }
+}

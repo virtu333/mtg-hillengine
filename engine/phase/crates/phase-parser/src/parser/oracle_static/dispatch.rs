@@ -4449,7 +4449,6 @@ pub(crate) fn parse_static_line_inner(
     None
 }
 
-/// CR 309.4c: "Room abilities of dungeons you own trigger(s) an additional time."
 /// CR 104.3b + CR 104.3c: "don't lose the game for <cause>", the cause of loss a
 /// player is exempted from.
 fn parse_exempted_loss(input: &str) -> OracleResult<'_, GameLossCause> {
@@ -4466,6 +4465,7 @@ fn parse_exempted_loss(input: &str) -> OracleResult<'_, GameLossCause> {
     .parse(input)
 }
 
+/// CR 309.4c: "Room abilities of dungeons you own trigger(s) an additional time."
 fn parse_room_ability_doubling_phrase(lower: &str) -> bool {
     all_consuming((
         tag::<_, _, OracleError<'_>>("room abilities of "),

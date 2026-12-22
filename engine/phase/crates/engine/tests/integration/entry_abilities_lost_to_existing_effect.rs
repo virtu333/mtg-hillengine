@@ -163,15 +163,20 @@ fn a_land_type_effect_leaves_an_enter_as_a_copy_choice_alone() {
 }
 
 /// CR 714.3a + CR 305.7: a Saga's lore counter comes from an intrinsic ability, not from
-/// its rules text, so Urza's Saga still enters with one under Blood Moon.
+/// its rules text, so Urza's Saga still enters with one under Blood Moon. "Lose all
+/// abilities" takes an intrinsic ability too.
 #[test]
-fn urzas_saga_under_blood_moon_still_enters_with_a_lore_counter() {
+fn urzas_saga_keeps_its_lore_counter_unless_it_loses_all_abilities() {
     let db = shared_card_db().expect("card db");
-    for moon in [false, true] {
+    for (resident, lore) in [
+        (None, 1),
+        (Some(BLOOD_MOON), 1),
+        (Some("All lands lose all abilities except mana abilities."), 0),
+    ] {
         let mut scenario = GameScenario::new();
         scenario.at_phase(Phase::PreCombatMain);
-        if moon {
-            scenario.add_real_card(P1, "Blood Moon", Zone::Battlefield, db);
+        if let Some(oracle) = resident {
+            scenario.add_enchantment_from_oracle(P1, "Resident", oracle);
         }
         let saga = scenario.add_real_card(P0, "Urza's Saga", Zone::Hand, db);
         let mut runner = scenario.build();
@@ -184,6 +189,10 @@ fn urzas_saga_under_blood_moon_still_enters_with_a_lore_counter() {
             .expect("P0 plays Urza's Saga");
         let object = &runner.state().objects[&saga];
         assert!(object.card_types.core_types.contains(&CoreType::Land));
-        assert_eq!(object.counters.get(&CounterType::Lore), Some(&1), "{moon}");
+        assert_eq!(
+            object.counters.get(&CounterType::Lore).copied().unwrap_or(0),
+            lore,
+            "under {resident:?}"
+        );
     }
 }

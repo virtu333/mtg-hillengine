@@ -1854,6 +1854,29 @@ mod tests {
         );
     }
 
+    /// CR 104.3b: a faller who doesn't lose for having 0 or less life is not brought to a
+    /// loss by a life drain, while one exempt only from an empty library is.
+    #[test]
+    fn live_winner_life_faller_exempt_from_zero_life_is_none() {
+        use crate::types::statics::{GameLossCause, StaticMode};
+        for (cause, winner) in [
+            (GameLossCause::ZeroOrLessLife, None),
+            (GameLossCause::EmptyLibraryDraw, Some(pid(0))),
+        ] {
+            let mut end = GameState::new_two_player(7);
+            add_cant_static(&mut end, 1, 901, StaticMode::CantLoseTheGameTo { cause });
+            let start = end.clone();
+            let mut delta = ResourceVector::default();
+            delta.life.insert(pid(1), -1);
+            delta.life.insert(pid(0), 1);
+            assert_eq!(
+                live_mandatory_loop_winner(&start, &end, &delta),
+                winner,
+                "{cause}"
+            );
+        }
+    }
+
     /// U10 SOUNDNESS (CR 101.2 + CR 104.2b): the winner CAN'T WIN ⇒ None. Reverting
     /// the `player_has_cant_win` firewall would name a winner who cannot win.
     #[test]

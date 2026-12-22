@@ -350,6 +350,17 @@ fn run_state_based_action_iterations(
             return (DepartureResume::Settled, performed || any_performed);
         }
 
+        // CR 704.5b: only an attempt "since the last time state-based actions were
+        // checked" counts, so this check uses it up, also for a player who can't
+        // lose to it now (Mine, Mine, Mine! leaving later must not make them lose).
+        // CR 704.4: the player-loss net run while a spell or ability is still
+        // resolving is not such a check.
+        if state.resolving_stack_entry.is_none() {
+            for player in state.players.iter_mut() {
+                player.drew_from_empty_library = false;
+            }
+        }
+
         // CR 903.9a: A commander in graveyard or exile (since last SBA check) may
         // be put into the command zone by its owner. This pauses the SBA loop to
         // ask the player, similar to the legend rule.

@@ -6680,13 +6680,19 @@ impl BattlefieldEntrantProjection {
     /// to begin with and, as it would exist on the battlefield, has lost it.
     ///
     /// CR 714.3a + CR 305.7: a Saga's "enters with a lore counter" is intrinsic, not
-    /// generated from its rules text, so setting a Saga land's subtype (Urza's Saga under
-    /// Blood Moon) leaves it.
+    /// generated from its rules text, so setting a Saga land's type to a basic one (Urza's
+    /// Saga under Blood Moon) leaves it. An effect that says the land loses all abilities
+    /// (Alpine Moon, Blood Sun) takes it.
     pub(crate) fn loses_replacement(&self, def: &ReplacementDefinition) -> bool {
         self.entrant().is_some_and(|entrant| {
-            let intrinsic_to_saga_land = entrant.card_types.core_types.contains(&CoreType::Land)
-                && crate::database::synthesis::is_default_saga_lore_etb(def);
-            !intrinsic_to_saga_land
+            let set_to_basic_type = entrant.card_types.core_types.contains(&CoreType::Land)
+                && entrant.card_types.subtypes.iter().any(|subtype| {
+                    subtype.parse::<crate::types::ability::BasicLandType>().is_ok()
+                        && !entrant.base_card_types.subtypes.contains(subtype)
+                });
+            let keeps_intrinsic_lore =
+                set_to_basic_type && crate::database::synthesis::is_default_saga_lore_etb(def);
+            !keeps_intrinsic_lore
                 && entrant.base_replacement_definitions.contains(def)
                 && !self.retains_replacement(def)
         })
