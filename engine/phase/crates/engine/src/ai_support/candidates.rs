@@ -22,9 +22,9 @@ use crate::types::card_type::CoreType;
 use crate::types::counter::CounterMatch;
 use crate::types::game_state::{
     CastOfferKind, CastPaymentMode, CastingVariant, CompanionDeclaration, ConvokeMode, CostResume,
-    CounterCostChoice, CounterMoveChoice, CounterRemoveChoice, GameState, MulliganDecisionPhase,
-    PayCostKind, PayableResource, PendingMulliganAction, RetargetScope, RetargetSlotAddress,
-    TargetSelectionSlot, WaitingFor,
+    CounterCostChoice, CounterMoveChoice, CounterRemoveChoice, GameState, MulliganDecisionEntry,
+    MulliganDecisionPhase, PayCostKind, PayableResource, PendingMulliganAction, RetargetScope,
+    RetargetSlotAddress, TargetSelectionSlot, WaitingFor,
 };
 use crate::types::identifiers::ObjectId;
 use crate::types::interaction::MAX_INTERACTION_LIST_LEN;
@@ -966,31 +966,7 @@ pub fn candidate_actions_exact(state: &GameState) -> Vec<CandidateAction> {
         // the owner-scoped enumerator.
         WaitingFor::MulliganDecision { pending, .. } => pending
             .iter()
-            .flat_map(|entry| match &entry.phase {
-                MulliganDecisionPhase::Declare => vec![
-                    candidate(
-                        GameAction::MulliganDecision {
-                            choice: MulliganChoice::Keep,
-                        },
-                        TacticalClass::Selection,
-                        Some(entry.player),
-                    ),
-                    candidate(
-                        GameAction::MulliganDecision {
-                            choice: MulliganChoice::Mulligan,
-                        },
-                        TacticalClass::Selection,
-                        Some(entry.player),
-                    ),
-                ],
-                MulliganDecisionPhase::BottomCards { count, then } => {
-                    let exclude = match then {
-                        PendingMulliganAction::UseSerumPowder { object_id } => Some(*object_id),
-                        PendingMulliganAction::Keep => None,
-                    };
-                    bottom_card_actions(state, entry.player, *count, exclude)
-                }
-            })
+            .flat_map(|entry| mulligan_entry_actions(state, entry))
             .collect(),
         WaitingFor::OpeningHandBottomCards { pending, .. } => pending
             .iter()
@@ -6571,6 +6547,56 @@ fn card_name_choice_candidates(
 
     choices.truncate(MAX_CARD_NAME_CANDIDATES);
     choices
+}
+
+/// CR 103.5: the opening-hand decisions (declare, or choose cards to bottom)
+/// `player`'s own pending entry offers. Empty when the game is not in an
+/// opening-hand step or `player` has already answered. The seats decide
+/// simultaneously and a bottoming choice names cards of that seat's hidden hand
+/// (CR 402.3), so a per-seat surface reads this instead of the union.
+pub(crate) fn opening_hand_candidates_for(
+    state: &GameState,
+    player: PlayerId,
+) -> Vec<CandidateAction> {
+    match &state.waiting_for {
+        WaitingFor::MulliganDecision { pending, .. } => pending
+            .iter()
+            .filter(|entry| entry.player == player)
+            .flat_map(|entry| mulligan_entry_actions(state, entry))
+            .collect(),
+        WaitingFor::OpeningHandBottomCards { pending, .. } => pending
+            .iter()
+            .filter(|entry| entry.player == player)
+            .flat_map(|entry| bottom_card_actions(state, entry.player, entry.count, None))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// CR 103.5: one pending seat's mulligan decision, by the phase it is in.
+fn mulligan_entry_actions(
+    state: &GameState,
+    entry: &MulliganDecisionEntry,
+) -> Vec<CandidateAction> {
+    match &entry.phase {
+        MulliganDecisionPhase::Declare => [MulliganChoice::Keep, MulliganChoice::Mulligan]
+            .into_iter()
+            .map(|choice| {
+                candidate(
+                    GameAction::MulliganDecision { choice },
+                    TacticalClass::Selection,
+                    Some(entry.player),
+                )
+            })
+            .collect(),
+        MulliganDecisionPhase::BottomCards { count, then } => {
+            let exclude = match then {
+                PendingMulliganAction::UseSerumPowder { object_id } => Some(*object_id),
+                PendingMulliganAction::Keep => None,
+            };
+            bottom_card_actions(state, entry.player, *count, exclude)
+        }
+    }
 }
 
 fn bottom_card_actions(

@@ -18,8 +18,8 @@ use crate::types::keywords::Keyword;
 use crate::types::player::PlayerId;
 use crate::types::statics::{
     CombatAloneAction, CombatAloneRequirement, CostPaymentProhibition, CrewAction,
-    CrewContributionKind, DefendingPlayerAnchorPolarity, ProhibitionScope, StaticMode,
-    StaticModeKind,
+    CrewContributionKind, DefendingPlayerAnchorPolarity, GameLossCause, ProhibitionScope,
+    StaticMode, StaticModeKind,
 };
 use crate::types::zones::Zone;
 
@@ -267,6 +267,14 @@ pub fn build_static_registry() -> HashMap<StaticMode, StaticAbilityHandler> {
     // CR 104.3b: CantLoseTheGame — player can't lose the game (Platinum Angel).
     // Runtime enforcement is in sba.rs::player_has_cant_lose().
     registry.insert(StaticMode::CantLoseTheGame, handle_rule_mod);
+    // CR 104.3b + CR 104.3c: the exemption from one stated cause (Phyrexian
+    // Unlife). Runtime enforcement is in sba.rs::player_has_cant_lose_to().
+    for cause in [
+        GameLossCause::ZeroOrLessLife,
+        GameLossCause::EmptyLibraryDraw,
+    ] {
+        registry.insert(StaticMode::CantLoseTheGameTo { cause }, handle_rule_mod);
+    }
     // CR 104.2b: CantWinTheGame — a player can't win the game from effects
     // (Platinum Angel). Runtime enforcement is in effects/win_lose.rs::resolve_win
     // via player_has_cant_win(). Per CR 104.2a, the last-player-standing case
