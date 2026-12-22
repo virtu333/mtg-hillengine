@@ -12,10 +12,10 @@
 //! lookahead doesn't cover (mulligans, scry, what to discard).
 
 use antikythera_agents::ActivationGuard;
-use antikythera_core::card::{AbilityDef, CardDef, CardPool, CardRef, CounterKind, Keyword, Layout, Supertype, TargetSpec};
+use antikythera_core::card::{AbilityDef, CardDef, CardPool, CardRef, CounterKind, Keyword, Layout, Mode, Supertype, TargetSpec};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{Characteristics, Flow, GameState, ObjKind, Target, Zone};
+use antikythera_core::state::{AltCast, Characteristics, Flow, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
 use crate::cards;
@@ -378,10 +378,21 @@ fn harm_value(state: &GameState, me: PlayerId, p: Profile, t: Target) -> f64 {
 
 /// The best `harm_value` among the legal targets of a spell with these
 /// target specs. With no specs (a permanent whose removal is a trigger),
-/// the opponent's best nonland permanent.
+/// the opponent's best nonland permanent. Where the opponent chooses
+/// (Strategic Betrayal), the least of their creatures, or the biggest
+/// where the text says so.
 fn best_harm(state: &GameState, me: PlayerId, specs: &[TargetSpec], p: Profile) -> f64 {
     let opp = state.opponent(me);
     let mut best = f64::NEG_INFINITY;
+    if p.is(pf::EDICT) {
+        let worth = state.creatures_of(opp).map(|id| eval::permanent_value(state, id));
+        let given = if p.is(pf::EDICT_BEST) { worth.reduce(f64::max) } else { worth.reduce(f64::min) };
+        best = given.unwrap_or(best);
+        if specs.is_empty() {
+            // "Each opponent sacrifices a creature" aims at nothing.
+            return best;
+        }
+    }
     for id in state.permanents_of(opp) {
         let t = Target::Object(id);
         if specs.is_empty() || specs.iter().any(|s| state.is_legal_target(me, *s, t)) {
@@ -393,6 +404,27 @@ fn best_harm(state: &GameState, me: PlayerId, specs: &[TargetSpec], p: Profile) 
         best = best.max(harm_value(state, me, p, t));
     }
     best
+}
+
+/// What exiling one of our creatures and returning it gains: its entering
+/// trigger again, and a warped card that stays. A token does not come
+/// back.
+fn blink_value(state: &GameState, id: ObjId) -> f64 {
+    let Some(o) = state.objects.get(id) else { return 0.0 };
+    if o.kind == ObjKind::Token {
+        return -5.0;
+    }
+    let p = pf::of(&state.pool, o.def);
+    let enters = if p.is(pf::ENTERS) { 2.0 + 0.2 * f64::from(p.mv) } else { 0.0 };
+    let stays = if o.alt == AltCast::Warp { eval::printed_value(state, o.def) } else { 0.0 };
+    0.5 + enters + stays
+}
+
+/// Whether the opponent's spell or ability on top of the stack is aimed
+/// at a permanent of ours.
+fn aimed_at_ours(state: &GameState, me: PlayerId) -> bool {
+    let ours = |t: &Target| matches!(t, Target::Object(id) if state.objects.get(*id).is_some_and(|x| x.controller == me && x.zone == Zone::Battlefield));
+    state.stack.last().and_then(|t| state.objects.get(*t)).is_some_and(|o| o.controller != me && o.targets.iter().any(ours))
 }
 
 /// The target specs a card's spell would choose among, over all its modes.
@@ -746,7 +778,11 @@ impl Policy {
             DecisionKind::DeclareBlockers => Self::declare_blockers(state, d),
             DecisionKind::AssignCombatDamage { attacker } => Self::assign_damage(state, d, attacker),
             DecisionKind::ChooseAttackTarget { attacker } => self.attack_target(state, d, attacker),
-            DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => self.cards.and_then(|m| cards::discard(m, state, d)).unwrap_or_else(|| Self::discard(state, d)),
+            DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => {
+                let settled = cards::after_draw(state, d);
+                let (state, d) = settled.as_ref().map_or((state, d), |(s, q)| (s, q));
+                self.cards.and_then(|m| cards::discard(m, state, d)).unwrap_or_else(|| Self::discard(state, d))
+            }
             DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => best_by(d, |_, c| match c {
                 Choice::Sacrifice(id) => -eval::permanent_value(state, *id) - if state.def_of(*id).is_some_and(CardDef::is_land) { 3.0 } else { 0.0 },
                 _ => f64::NEG_INFINITY,
@@ -1032,7 +1068,7 @@ impl Policy {
             Choice::Pass => 0.0,
             Choice::PlayLand(id) => 1000.0 + Self::land_score(state, me, *id),
             Choice::Cast(id) => match state.objects.get(*id) {
-                Some(o) => Self::cast_score(state, me, when, holding, control, state.pool.get(o.def), pf::of(&state.pool, o.def)),
+                Some(o) => Self::cast_score(state, me, when, holding, control, o.def),
                 None => -10.0,
             },
             Choice::CastFace { card, face: f } => match (face(*card, *f), state.objects.get(*card)) {
@@ -1040,8 +1076,7 @@ impl Policy {
                     if def.is_land() {
                         return 900.0;
                     }
-                    let fref = state.pool.get(o.def).faces[usize::from(*f)];
-                    Self::cast_score(state, me, when, holding, control, def, pf::of(&state.pool, fref))
+                    Self::cast_score(state, me, when, holding, control, state.pool.get(o.def).faces[usize::from(*f)])
                 }
                 _ => -10.0,
             },
@@ -1059,7 +1094,7 @@ impl Policy {
             | Choice::CastGraveyardWay(id) => {
                 match state.objects.get(*id) {
                     Some(o) => {
-                        let s = Self::cast_score(state, me, when, holding, control, state.pool.get(o.def), pf::of(&state.pool, o.def));
+                        let s = Self::cast_score(state, me, when, holding, control, o.def);
                         // Under the full cast when both are on offer.
                         if s > 0.0 { (s - 2.5).max(1.0) } else { s }
                     }
@@ -1068,7 +1103,7 @@ impl Policy {
             }
             Choice::CastHarmonize { card, .. } => match state.objects.get(*card) {
                 Some(o) => {
-                    let s = Self::cast_score(state, me, when, holding, control, state.pool.get(o.def), pf::of(&state.pool, o.def));
+                    let s = Self::cast_score(state, me, when, holding, control, o.def);
                     if s > 0.0 { (s - 2.0).max(1.0) } else { s }
                 }
                 None => -10.0,
@@ -1174,18 +1209,78 @@ impl Policy {
         s
     }
 
-    #[allow(clippy::too_many_lines)] // one branch per role and timing
-    fn cast_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, control: bool, def: &CardDef, p: Profile) -> f64 {
+    /// How much casting `card` is wanted now; at or below 0 it waits. A
+    /// modal spell is worth its best mode, each read as a spell of its own.
+    fn cast_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, control: bool, card: CardRef) -> f64 {
+        let def = state.pool.get(card);
+        let p = pf::of(&state.pool, card);
+        let modes = def.modes().filter(|m| m.len() >= 2 && !p.is(pf::PERMANENT | pf::SWEEPER) && def.tiered.is_empty());
+        let Some(modes) = modes else {
+            return Self::spell_score(state, me, when, holding, control, def, p, None);
+        };
+        let read: Vec<(&Mode, Profile)> = modes
+            .iter()
+            .enumerate()
+            .map(|(i, m)| {
+                let q = pf::of_mode(card, i, &m.text);
+                (m, Profile { mv: p.mv, flags: q.flags | (p.flags & pf::FAST), ..q })
+            })
+            .collect();
+        // "Destroy target artifact, or gain 3 life" is held for the
+        // artifact, not cast for the life.
+        let main_role = read.iter().any(|(_, q)| q.is(pf::ROLES));
+        read.iter()
+            .filter(|(m, q)| !main_role || q.is(pf::ROLES) || m.text.to_lowercase().contains("create "))
+            .map(|(m, q)| Self::spell_score(state, me, when, holding, control, def, *q, Some(m)))
+            .fold(-1.0, f64::max)
+    }
+
+    /// What lending flashback to one of our instants or sorceries is worth
+    /// now: as much as casting the best one there is mana left for.
+    fn recast_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, control: bool, mv: u8) -> f64 {
+        let mana = lands_of(state, me).1;
+        state
+            .player(me)
+            .graveyard
+            .iter()
+            .filter_map(|id| state.objects.get(*id).map(|o| o.def))
+            .filter(|r| {
+                let q = pf::of(&state.pool, *r);
+                !q.is(pf::PERMANENT | pf::LAND) && !q.lends_flashback() && u32::from(mv) + pf::cost_now(state, me, *r) <= mana
+            })
+            .map(|r| Self::cast_score(state, me, when, holding, control, r) - 1.0)
+            .fold(-1.0, f64::max)
+    }
+
+    /// `cast_score` for a card, or for one mode of a modal spell with the
+    /// profile of that mode.
+    #[allow(clippy::too_many_lines, clippy::too_many_arguments)] // one branch per role and timing
+    fn spell_score(state: &GameState, me: PlayerId, when: Timing, holding: bool, control: bool, def: &CardDef, p: Profile, mode: Option<&Mode>) -> f64 {
         let mv = f64::from(p.mv.min(8));
         let opp = state.opponent(me);
         let spell = !p.is(pf::PERMANENT);
+        let text = || mode.map_or(&def.oracle_text, |m| &m.text).to_lowercase();
+        // A permanent's own targets are what an Aura goes on, not what its
+        // trigger removes.
+        let specs = || match mode {
+            _ if !spell => Vec::new(),
+            Some(m) => m.targets.clone(),
+            None => spell_specs(def),
+        };
         // Counterspells: only at the opponent's spell, and only one worth it.
         if p.is(pf::COUNTER) && spell {
             if when != Timing::Respond {
                 return -1.0;
             }
-            let Some(top) = state.stack.last().and_then(|t| state.objects.get(*t)) else { return -1.0 };
+            let Some(top_id) = state.stack.last().copied() else { return -1.0 };
+            let Some(top) = state.objects.get(top_id) else { return -1.0 };
+            let legal = || specs().iter().any(|s| state.is_legal_target(me, *s, Target::Object(top_id)));
             if top.ability.is_some() {
+                // Few counterspells reach an ability; one that does goes
+                // at what is aimed at our side.
+                return if aimed_at_ours(state, me) && legal() { 16.0 } else { -1.0 };
+            }
+            if mode.is_some() && !legal() {
                 return -1.0;
             }
             let top_def = state.pool.get(top.def);
@@ -1195,7 +1290,7 @@ impl Policy {
                 return -1.0;
             }
             // "Unless its controller pays {N}": no use against open mana.
-            let text = def.oracle_text.to_lowercase();
+            let text = text();
             if let Some(at) = text.find("pays {") {
                 let n: u32 = text[at + 6..].chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0);
                 if n > 0 && lands_of(state, opp).1 >= n {
@@ -1205,7 +1300,10 @@ impl Policy {
             return 20.0 + f64::from(top_mv.min(8));
         }
         let targeted_removal = p.is(pf::REMOVAL) && !p.is(pf::CREATURE);
-        let harm = || best_harm(state, me, &spell_specs(def), p);
+        let harm = || best_harm(state, me, &specs(), p);
+        if p.lends_flashback() && spell {
+            return Self::recast_score(state, me, when, holding, control, p.mv);
+        }
         match when {
             Timing::Main => {
                 if holding {
@@ -1230,6 +1328,10 @@ impl Policy {
                     // Throwing a creature at something: only to end the game.
                     let reach = state.creatures_of(me).filter_map(|id| state.characteristics(id)).map(|c| c.power()).max().unwrap_or(0);
                     return if reach >= state.player(opp).life { 1000.0 } else { -1.0 };
+                }
+                if p.is(pf::BLINK) && spell {
+                    let gain = state.creatures_of(me).map(|id| blink_value(state, id)).fold(0.0, f64::max);
+                    return if gain >= 2.0 { 7.0 + gain } else { -1.0 };
                 }
                 if targeted_removal {
                     let h = harm();
@@ -1257,7 +1359,7 @@ impl Policy {
                     let attacker = state.creatures_of(me).any(|id| can_attack(state, id, p.is(pf::HASTE)));
                     return if attacker { 9.0 + mv } else { -1.0 };
                 }
-                if p.is(pf::GRAVEYARD) && spell {
+                if p.is(pf::GRAVEYARD) && !p.is(pf::DRAW) && spell {
                     return -1.0;
                 }
                 if p.is(pf::PERMANENT) {
@@ -1271,6 +1373,12 @@ impl Policy {
                     return if state.player(opp).hand.is_empty() { -1.0 } else { 7.0 + mv };
                 }
                 if p.is(pf::DRAW) {
+                    // "Discard your hand, then draw two cards": only a
+                    // hand smaller than what it draws. The card itself is
+                    // still in it.
+                    if pf::refill_of(&text()).is_some_and(|n| state.player(me).hand.len() > n) {
+                        return -1.0;
+                    }
                     if control && p.is(pf::FAST) && !payoff && state.player(me).lands_played_this_turn > 0 {
                         // At their end step it draws the same cards. Too
                         // late only for a land to play this turn, and
@@ -1297,7 +1405,7 @@ impl Policy {
                     let g = best_sweep(state, me, def, lands_of(state, me).1);
                     return if g >= 0.0 { 9.0 + g.min(4.0) } else { -1.0 };
                 }
-                if p.is(pf::PUMP | pf::PROTECT | pf::GRAVEYARD) {
+                if p.is(pf::PUMP | pf::PROTECT | pf::BLINK) || (p.is(pf::GRAVEYARD) && !p.is(pf::DRAW)) {
                     return -1.0;
                 }
                 if p.is(pf::DRAW) { 8.0 } else { 2.0 }
@@ -1321,7 +1429,7 @@ impl Policy {
                 }
                 // Removal on an attacker, before blocks.
                 let attacking: Vec<ObjId> = state.combat.as_ref().map(|c| c.attackers.iter().map(|a| a.id).collect()).unwrap_or_default();
-                let specs = spell_specs(def);
+                let specs = specs();
                 let best = attacking
                     .iter()
                     .filter(|id| specs.iter().any(|s| state.is_legal_target(me, *s, Target::Object(**id))))
@@ -1334,13 +1442,8 @@ impl Policy {
                     return -1.0;
                 }
                 // Shield what their spell is aimed at.
-                if p.is(pf::PROTECT) {
-                    let aimed = state
-                        .stack
-                        .last()
-                        .and_then(|t| state.objects.get(*t))
-                        .is_some_and(|o| o.targets.iter().any(|t| matches!(t, Target::Object(id) if state.objects.get(*id).is_some_and(|x| x.controller == me && x.zone == Zone::Battlefield))));
-                    return if aimed { 15.0 } else { -1.0 };
+                if p.is(pf::PROTECT | pf::BLINK) {
+                    return if aimed_at_ours(state, me) { 15.0 } else { -1.0 };
                 }
                 -1.0
             }
@@ -1524,6 +1627,9 @@ impl Policy {
                             if !own {
                                 return -50.0 - v;
                             }
+                            if p.is(pf::BLINK) {
+                                return blink_value(state, *id) + if aimed_at.contains(id) { 20.0 } else { 0.0 };
+                            }
                             if p.is(pf::SELF_BOUNCE) {
                                 // The cheapest thing to replay.
                                 return 3.0 - 0.2 * v;
@@ -1562,6 +1668,17 @@ impl Policy {
                         } else {
                             harm_value(state, me, p, Target::Object(*id))
                         }
+                    }
+                    // To cast it again: one there is a use and mana for.
+                    Zone::Graveyard if p.lends_flashback() && o.owner == me => {
+                        let main = state.active_player == me && matches!(state.step, Step::PrecombatMain | Step::PostcombatMain);
+                        let use_now = if pf::of(&state.pool, o.def).is(pf::COUNTER) && !main {
+                            20.0
+                        } else {
+                            Self::cast_score(state, me, if main { Timing::Main } else { Timing::TheirEnd }, false, false, o.def)
+                        };
+                        let paid = pf::cost_now(state, me, o.def) <= lands_of(state, me).1;
+                        0.1 * f64::from(state.mana_value(o)) + if paid { use_now.max(0.0) + 1.0 } else { 0.0 }
                     }
                     // A card in a graveyard: ours to get back, theirs to
                     // take away; the costlier the better either way.
@@ -2697,5 +2814,141 @@ mod tests {
         let state = e.state();
         let in_hand = state.player(A).hand.iter().filter(|id| state.name_of(**id) == "Island").count();
         assert_eq!(count(state, A, "Island") + in_hand, 4);
+    }
+
+    /// The position after turn 1 with the fast policy in both seats.
+    fn turn_1(setup: &str) -> Engine {
+        let mut e = position(&format!("{setup}\n  start turn 1 A precombat_main"));
+        play_turn(&mut e, &|_, _| None);
+        e
+    }
+
+    #[test]
+    fn a_blink_goes_to_a_creature_that_gains_by_entering_again() {
+        // Read as removal, Daydream was never cast.
+        let e = turn_1("  battlefield A: 3 \"Plains\", \"Grizzly Bears\", \"Llanowar Visionary\"\n  hand A: \"Cloudshift\"\n  library A: 10 \"Forest\"");
+        assert_eq!(e.state().player(A).library.len(), 9, "the Visionary drew a card");
+        // Nothing to gain: a vanilla creature, or the other side's.
+        let e = turn_1("  battlefield A: \"Plains\", \"Grizzly Bears\"\n  battlefield B: \"Llanowar Visionary\"\n  hand A: \"Daydream\"");
+        assert_eq!(e.state().player(A).hand.len(), 1);
+    }
+
+    #[test]
+    fn an_aura_that_removes_is_cast_for_what_it_removes() {
+        // Its own target is the creature it goes on, not what it exiles.
+        let e = turn_1("  battlefield A: 2 \"Plains\", \"Grizzly Bears\"\n  battlefield B: \"Colossal Dreadmaw\"\n  hand A: \"Sheltered by Ghosts\"");
+        assert_eq!(count(e.state(), A, "Sheltered by Ghosts"), 1);
+        assert_eq!(count(e.state(), B, "Colossal Dreadmaw"), 0);
+        // Not into an empty board.
+        let e = turn_1("  battlefield A: 2 \"Plains\", \"Grizzly Bears\"\n  battlefield B: \"Forest\"\n  hand A: \"Sheltered by Ghosts\"");
+        assert_eq!(e.state().player(A).hand.len(), 1);
+    }
+
+    #[test]
+    fn an_edict_is_worth_the_creature_they_would_give_up() {
+        for card in ["Strategic Betrayal", "Diabolic Edict"] {
+            let e = turn_1(&format!("  battlefield A: 2 \"Swamp\"\n  battlefield B: \"Colossal Dreadmaw\"\n  hand A: \"{card}\""));
+            assert_eq!(count(e.state(), B, "Colossal Dreadmaw"), 0, "{card}");
+            // With nothing to give up it stays in hand.
+            let e = turn_1(&format!("  battlefield A: 2 \"Swamp\"\n  battlefield B: \"Forest\"\n  hand A: \"{card}\""));
+            assert_eq!(e.state().player(A).hand.len(), 1, "{card}");
+        }
+        // Beside a 1/1 the Dreadmaw stays home safe, unless the text asks
+        // for the biggest.
+        let e = position("  battlefield B: \"Colossal Dreadmaw\", \"Eager Cadet\"");
+        let state = e.state();
+        let worth = |name: &str| state.permanents_of(B).find(|id| state.name_of(*id) == name).map(|id| eval::permanent_value(state, id)).expect("in play");
+        let harm = |name: &str| best_harm(state, A, &[], pf::of(&state.pool, state.pool.lookup(name).expect("card in pool")));
+        assert!(worth("Eager Cadet") < worth("Colossal Dreadmaw"));
+        assert_eq!(harm("Strategic Betrayal"), worth("Eager Cadet"));
+        assert_eq!(harm("Extract a Confession"), worth("Eager Cadet"));
+        assert_eq!(harm("Consume"), worth("Colossal Dreadmaw"));
+    }
+
+    #[test]
+    fn a_draw_spell_that_counts_the_graveyard_is_a_draw_spell() {
+        let e = turn_1("  battlefield A: 2 \"Island\"\n  hand A: \"Flow State\"\n  library A: 10 \"Island\"");
+        assert_eq!(e.state().player(A).library.len(), 9);
+    }
+
+    #[test]
+    fn a_modal_spell_is_cast_for_its_best_mode() {
+        // Theorix Charm: a counterspell, a removal spell or a card.
+        let charm = |theirs: &str| turn_1(&format!("  battlefield A: \"Island\", \"Swamp\"\n  battlefield B: {theirs}\n  hand A: \"Theorix Charm\"\n  library A: 10 \"Island\""));
+        let e = charm("\"Grizzly Bears\"");
+        assert_eq!(count(e.state(), B, "Grizzly Bears"), 0);
+        // On their turn: at a sorcery, not at a creature spell.
+        let answers = |spell: &str, lands: &str| {
+            let mut e = position(&format!(
+                "  battlefield A: 6 \"{lands}\"\n  battlefield B: \"Island\", \"Swamp\"\n  hand A: \"{spell}\"\n  hand B: \"Theorix Charm\"\n  library A: 10 \"{lands}\"\n  library B: 10 \"Island\"\n  start turn 1 A precombat_main"
+            ));
+            let countered = Cell::new(false);
+            play_turn(&mut e, &|s, d| {
+                if d.player == B && timing(s, B) == Timing::Respond && matches!(d.kind, DecisionKind::PriorityAction) {
+                    let c = Policy::new().choose(s, d);
+                    countered.set(countered.get() || matches!(d.options[c as usize], Choice::Cast(_)));
+                }
+                // Their mana is spent: nothing left to pay with.
+                None
+            });
+            countered.get()
+        };
+        assert!(!answers("Craw Wurm", "Forest"));
+        assert!(answers("Opportunity", "Island"));
+    }
+
+    #[test]
+    fn a_lent_flashback_goes_to_the_spell_there_is_mana_for() {
+        let setup = |lands: u32| format!("  battlefield A: {lands} \"Volcanic Island\"\n  hand A: \"Flashback\"\n  graveyard A: \"Divination\", \"Opportunity\"\n  library A: 20 \"Island\"");
+        let e = turn_1(&setup(4));
+        assert_eq!(e.state().player(A).library.len(), 18, "Divination again");
+        // Not without the mana for it.
+        let e = turn_1(&setup(3));
+        assert_eq!(e.state().player(A).hand.len(), 1);
+    }
+
+    #[test]
+    fn a_counterspell_that_reaches_triggers_saves_a_creature() {
+        let setup = |creature: &str| {
+            let mut e = position(&format!("  battlefield A: 4 \"Swamp\"\n  battlefield B: 2 \"Island\", \"Colossal Dreadmaw\"\n  hand A: \"{creature}\"\n  hand B: \"Spider-Sense\"\n  start turn 1 A precombat_main"));
+            play_turn(&mut e, &|_, _| None);
+            (count(e.state(), B, "Colossal Dreadmaw"), e.state().player(B).hand.len())
+        };
+        assert_eq!(setup("Ravenous Chupacabra"), (1, 0));
+    }
+
+    #[test]
+    fn a_hand_is_thrown_away_only_for_more_cards() {
+        let hand = |others: &str| {
+            let e = turn_1(&format!("  battlefield A: 2 \"Mountain\"\n  hand A: \"Hearth Elemental\"{others}\n  library A: 10 \"Mountain\""));
+            e.state().player(A).library.len()
+        };
+        assert_eq!(hand(""), 8, "nothing to lose");
+        assert_eq!(hand(", 3 \"Craw Wurm\""), 10);
+    }
+
+    #[test]
+    fn a_discard_after_a_draw_sees_the_cards_drawn() {
+        // Three lands on the table, a Dreadmaw in hand and three lands
+        // drawn: by the hand from before the draw a land was short and
+        // the Dreadmaw went.
+        let model = crate::strat::shipped();
+        for cards in [None, model] {
+            let mut e = position("  battlefield A: 3 \"Island\"\n  hand A: \"Catalog\", \"Wind Drake\"\n  library A: 20 \"Island\"\n  battlefield B: \"Forest\"\n  start turn 1 A precombat_main");
+            let cast = Cell::new(false);
+            play_turn(&mut e, &|s, d| {
+                if d.player == A && matches!(d.kind, DecisionKind::Discard) {
+                    let (settled, asked) = cards::after_draw(s, d).expect("two cards on offer are new");
+                    assert_eq!(settled.player(A).hand.len(), 3);
+                    assert_eq!(settled.player(A).library.len(), 18);
+                    assert!(asked.options.iter().all(|c| matches!(c, Choice::Discard { card, .. } if settled.player(A).hand.contains(card))));
+                    return Some(Policy { cards, ..Policy::new() }.choose(s, d));
+                }
+                if d.player == A { cast_first(d, &cast) } else { None }
+            });
+            assert!(cast.get());
+            let bin: Vec<&str> = e.state().player(A).graveyard.iter().map(|id| e.state().name_of(*id)).collect();
+            assert!(bin.contains(&"Island") && !bin.contains(&"Wind Drake"), "{bin:?}");
+        }
     }
 }

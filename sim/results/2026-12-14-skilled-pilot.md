@@ -1,5 +1,7 @@
 # Skilled pilot: calibration against public matchup results, 2026-12-14
 
+> **Correction, 2026-12-22.** Where this page sets the spell decks' share of games (about 37% to 38%) beside the public 48% and 54%, it compares games, every pairing alike, with matches weighted by how often a pairing is played. Like for like the simulator stood at about 24% (60 days) and 27% (30 days). Changes from one pilot to another are not affected. See `2026-12-22-review-fixes.md`.
+
 Exploratory. The question: with a pilot that mulligans, holds up interaction, blocks and sequences by rule and looks one turn ahead, do simulated matchup rates track MTGDecks' public matrix for the 17 Standard meta decks?
 
 ## Verdict

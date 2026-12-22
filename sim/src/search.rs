@@ -68,7 +68,7 @@ pub struct Config {
     pub turns: u32,
     /// Kinds of decision left to the policy alone, for checks of what the
     /// lookahead is worth where (`SKIP_*`).
-    pub skip: u8,
+    pub skip: u16,
     /// In a lookahead, the opponent's own turn is played by a pilot that
     /// looks ahead too (with this many deals), not by the policy alone.
     /// 0 is off.
@@ -84,22 +84,25 @@ pub struct Config {
     pub lone_attackers: bool,
 }
 
-pub const SKIP_ATTACKS: u8 = 1;
-pub const SKIP_BLOCKS: u8 = 2;
-pub const SKIP_PRIORITY: u8 = 4;
-pub const SKIP_LANDS: u8 = 8;
-pub const SKIP_INNER: u8 = 16;
+pub const SKIP_ATTACKS: u16 = 1;
+pub const SKIP_BLOCKS: u16 = 2;
+pub const SKIP_PRIORITY: u16 = 4;
+pub const SKIP_LANDS: u16 = 8;
+pub const SKIP_INNER: u16 = 16;
 /// Not a kind of decision: without the "this play, then keep the mana
 /// open" options at a priority decision (holding is all or nothing).
-pub const SKIP_THEN: u8 = 32;
+pub const SKIP_THEN: u16 = 32;
 /// Not a kind of decision: a land always comes before another play of the
 /// main phase, as the policy has it (`sooner`, and the plays `land` tries
 /// beside the lands).
-pub const SKIP_ORDER: u8 = 64;
+pub const SKIP_ORDER: u16 = 64;
 /// Not a kind of decision: the rule policy without what a deck's role
 /// adds to it (`Policy::no_role`), in the pilot's own decisions and in
 /// the players it imagines.
-pub const SKIP_ROLE: u8 = 128;
+pub const SKIP_ROLE: u16 = 128;
+/// Not a kind of decision: a spell is weighed with the first target or
+/// mode the policy would give it, and no other (`Skilled::aims`).
+pub const SKIP_AIMS: u16 = 256;
 
 /// What reads the position a lookahead ends in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -186,6 +189,10 @@ enum Cand {
     /// The option at this index, and nothing more at sorcery speed for
     /// the rest of the turn: a play with the rest of the mana kept open.
     Then(usize),
+    /// The option at this index with this answer to the first question it
+    /// asks (a target, a mode, X, a kicker), and with `hold` nothing more
+    /// at sorcery speed for the rest of the turn.
+    Aim { option: usize, answer: Choice, hold: bool },
     Attack(Vec<ObjId>),
     Block(Vec<(ObjId, ObjId)>),
 }
@@ -387,6 +394,16 @@ impl Skilled {
     /// decision `root`. False if it can't be done there.
     fn apply(sim: &mut Engine, root: &Decision, me: PlayerId, cand: &Cand) -> bool {
         match cand {
+            Cand::Aim { option, answer, .. } => {
+                if !Self::apply(sim, root, me, &Cand::Option(*option)) {
+                    return false;
+                }
+                let at = match sim.current() {
+                    StepResult::Decision(d) if d.player == me => d.options.iter().position(|c| c == answer),
+                    _ => None,
+                };
+                at.and_then(|k| u32::try_from(k).ok()).is_some_and(|k| sim.step(k).is_ok())
+            }
             Cand::Option(i) | Cand::Hold(i) | Cand::Then(i) => {
                 let want = &root.options[*i];
                 let at = match sim.current() {
@@ -456,7 +473,7 @@ impl Skilled {
                 if !Self::apply(&mut sim, root, me, cand) {
                     continue;
                 }
-                let hold = if matches!(cand, Cand::Hold(_) | Cand::Then(_)) { turn } else { self.policy.hold_turn };
+                let hold = if matches!(cand, Cand::Hold(_) | Cand::Then(_) | Cand::Aim { hold: true, .. }) { turn } else { self.policy.hold_turn };
                 let mut policies = [self.fresh(0), self.fresh(0)];
                 policies[me.index()] = self.fresh(hold);
                 // Every option of a deal meets the same imagined pilots.
@@ -498,6 +515,7 @@ impl Skilled {
                 Cand::Option(k) => d.describe_option(*k, state),
                 Cand::Hold(_) => "keep the mana open this turn".to_string(),
                 Cand::Then(k) => format!("{}, then keep the mana open", d.describe_option(*k, state)),
+                Cand::Aim { option, answer, hold } => format!("{} [{}]{}", d.describe_option(*option, state), answer.describe(state), if *hold { ", then keep the mana open" } else { "" }),
                 Cand::Attack(set) => if set.is_empty() { "no attack".to_string() } else { format!("attack with {}", name(set)) },
                 Cand::Block(set) => {
                     if set.is_empty() {
@@ -603,6 +621,21 @@ impl Skilled {
                 }
             }
         }
+        if self.cfg.skip & SKIP_AIMS == 0 {
+            let then = cands.iter().any(|c| matches!(c, Cand::Then(_)));
+            for (i, s, _) in &scored {
+                for answer in self.aims(engine, me, *i) {
+                    // Behind the play as the policy would aim it, so that
+                    // a tie leaves the aim to the policy.
+                    cands.push(Cand::Aim { option: *i, answer: answer.clone(), hold: false });
+                    prefer.push(*s - 0.6);
+                    if then {
+                        cands.push(Cand::Aim { option: *i, answer, hold: true });
+                        prefer.push(*s - 0.7);
+                    }
+                }
+            }
+        }
         #[cfg(test)]
         tests::SEEN.with(|seen| *seen.borrow_mut() = cands.clone());
         let values = self.evaluate(engine, d, &cands, self.cfg.samples);
@@ -611,14 +644,14 @@ impl Skilled {
         if !self.quiet && TALLY.load(Ordering::Relaxed) {
             let liked = self.policy_pick(state, d) as usize;
             let chosen = match &cands[k] {
-                Cand::Option(i) | Cand::Then(i) => Some(*i),
+                Cand::Option(i) | Cand::Then(i) | Cand::Aim { option: i, .. } => Some(*i),
                 _ => None,
             };
             let row = if chosen == Some(liked) {
                 Overrule { seat: me.index(), when, policy: String::new(), pick: String::new(), margin: 0.0 }
             } else {
                 let pick = match &cands[k] {
-                    Cand::Option(i) | Cand::Then(i) => d.options[*i].describe(state),
+                    Cand::Option(i) | Cand::Then(i) | Cand::Aim { option: i, .. } => d.options[*i].describe(state),
                     _ => "keep the mana open".to_string(),
                 };
                 // What the policy's choice scored, when it was among the
@@ -635,9 +668,34 @@ impl Skilled {
                 self.policy.hold_turn = state.turn_number;
                 u32::try_from(*i).ok()
             }
+            // Its target or mode is weighed again when it is asked for.
+            Cand::Aim { option, hold, .. } => {
+                if *hold {
+                    self.policy.hold_turn = state.turn_number;
+                }
+                u32::try_from(*option).ok()
+            }
             Cand::Option(i) => u32::try_from(*i).ok(),
             _ => None,
         }
+    }
+
+    /// Other answers than the policy's to the first question the option at
+    /// `i` asks: up to three targets, modes, X or a kicker. The policy may
+    /// aim a play badly, and the play is then turned down for its target:
+    /// each of these is weighed as a play of its own.
+    fn aims(&self, engine: &Engine, me: PlayerId, i: usize) -> Vec<Choice> {
+        let mut sim = engine.clone();
+        if u32::try_from(i).ok().is_none_or(|k| sim.step(k).is_err()) {
+            return Vec::new();
+        }
+        let StepResult::Decision(asked) = sim.current() else { return Vec::new() };
+        let kinds = matches!(asked.kind, DecisionKind::ChooseTarget { .. } | DecisionKind::ChooseMode { .. } | DecisionKind::ChooseX { .. } | DecisionKind::Kicker { .. });
+        if asked.player != me || asked.options.len() < 2 || !kinds {
+            return Vec::new();
+        }
+        let liked = self.policy_pick(sim.state(), asked) as usize;
+        Self::inner_options(sim.state(), asked, liked).into_iter().skip(1).map(|k| asked.options[k].clone()).filter(|c| *c != Choice::Done).take(3).collect()
     }
 
     /// Which land to play, where the hand offers different ones and the
@@ -1296,7 +1354,7 @@ mod tests {
 
     /// The default pilot's answer at the first decision of the position,
     /// with `skip` taken away from it.
-    fn answer(setup: &str, skip: u8) -> (Skilled, Engine, String) {
+    fn answer(setup: &str, skip: u16) -> (Skilled, Engine, String) {
         let engine = position(setup);
         let d = match engine.current() {
             StepResult::Decision(d) => d.clone(),
@@ -1395,7 +1453,7 @@ mod tests {
     /// The pilot's plays over its main phase from the position, with
     /// `skip` taken away from it, and whether it ends the phase holding
     /// its mana.
-    fn main_phase(setup: &str, skip: u8) -> (Vec<String>, bool) {
+    fn main_phase(setup: &str, skip: u16) -> (Vec<String>, bool) {
         let mut engine = position(setup);
         let turn = engine.state().turn_number;
         let mut p = Skilled::new(7, Config { skip, ..Config::default() });
@@ -1591,6 +1649,44 @@ mod tests {
             let mut e = position(setup);
             play_turn(&mut e, pilot);
             assert_eq!(count(e.state(), "Sandman, Shifting Scoundrel"), 1, "{pilot}");
+        }
+    }
+
+    /// A spell is weighed with other targets and modes than the policy's,
+    /// each as a play of its own.
+    #[test]
+    fn a_spell_is_weighed_with_each_of_its_targets() {
+        let setup = "  battlefield A: 2 \"Swamp\", \"Mountain\"\n  battlefield B: \"Colossal Dreadmaw\", \"Serra Angel\", \"Craw Wurm\"\n  hand A: \"Murder\"\n  start turn 1 A precombat_main";
+        let engine = position(setup);
+        let d = match engine.current() {
+            StepResult::Decision(d) => d.clone(),
+            other => panic!("no decision: {other:?}"),
+        };
+        let aims = |skip: u16| {
+            SEEN.with(|s| s.borrow_mut().clear());
+            Skilled::new(7, Config { skip, ..Config::default() }).priority(&engine, &d);
+            SEEN.with(|s| s.borrow().iter().filter_map(|c| if let Cand::Aim { answer, .. } = c { Some(answer.describe(engine.state())) } else { None }).collect::<std::collections::BTreeSet<_>>())
+        };
+        // Murder at one of the three is the policy's play; the other two
+        // are plays beside it. Never at a creature of its own.
+        let got = aims(0);
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert!(aims(SKIP_AIMS).is_empty());
+        // Each can be carried out: the creature named dies.
+        for answer in ["Colossal Dreadmaw", "Serra Angel", "Craw Wurm"] {
+            let id = engine.state().permanents_of(PlayerId(1)).find(|id| engine.state().name_of(*id) == answer).expect("in play");
+            let option = d.options.iter().position(|c| matches!(c, Choice::Cast(_))).expect("castable");
+            let mut sim = engine.clone();
+            assert!(Skilled::apply(&mut sim, &d, A, &Cand::Aim { option, answer: Choice::Target(Target::Object(id)), hold: false }));
+            for _ in 0..10 {
+                let StepResult::Decision(q) = sim.current() else { break };
+                if sim.state().stack.is_empty() && !matches!(q.kind, DecisionKind::ChooseTarget { .. }) && sim.state().player(A).hand.is_empty() {
+                    break;
+                }
+                let pass = q.options.iter().position(|c| *c == Choice::Pass).unwrap_or(0);
+                sim.step(u32::try_from(pass).expect("small")).expect("legal");
+            }
+            assert!(!sim.state().permanents_of(PlayerId(1)).any(|x| x == id), "{answer} survived");
         }
     }
 }

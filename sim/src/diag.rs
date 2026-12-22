@@ -494,6 +494,54 @@ pub fn usage(pool: &Arc<CardPool>, decks: [&DeckIn; 2], pilots: [&str; 2], base_
     }
 }
 
+/// A card of a deck that is hardly ever cast (`uncast`).
+pub struct Uncast {
+    pub deck: String,
+    pub card: String,
+    pub seen: u32,
+    pub cast: u32,
+}
+
+/// The nonland cards of each deck, and the other faces of its cards, that
+/// `pilot` casts at most `below` percent of the times it sees them, over
+/// `games` game 1s of every two decks. A copy seen is one that left the
+/// library, so a card cast at the usual rate stands near 50% or more.
+pub fn uncast(pool: &Arc<CardPool>, decks: &[DeckIn], pilot: &str, base_seed: u64, games: u32, below: f64) -> Vec<Uncast> {
+    let pairs: Vec<(usize, usize)> = (0..decks.len()).flat_map(|i| (i + 1..decks.len()).map(move |j| (i, j))).collect();
+    let played: Vec<(usize, usize, [DeckUse; 2])> = pairs
+        .into_par_iter()
+        .flat_map_iter(|(i, j)| (0..u64::from(games)).map(move |g| (i, j, g)))
+        .filter_map(|(i, j, g)| {
+            let play = || usage_game(pool, [&decks[i], &decks[j]], [pilot, pilot], base_seed + g, (g % 2) as usize);
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(play)).ok().flatten().map(|u| (i, j, u))
+        })
+        .collect();
+    let mut total: Vec<DeckUse> = vec![DeckUse::default(); decks.len()];
+    for (i, j, u) in &played {
+        merge(&mut total[*i], &u[0]);
+        merge(&mut total[*j], &u[1]);
+    }
+    let mut out = Vec::new();
+    for (deck, used) in decks.iter().zip(&total) {
+        let mut cards = deck.main.clone();
+        cards.sort_unstable_by_key(|r| r.0);
+        cards.dedup();
+        for r in cards {
+            let def = pool.get(r);
+            let seen = used.cards.get(&def.name).map_or(0, |c| c.seen);
+            let faces = def.faces.iter().map(|f| pool.get(*f));
+            for face in std::iter::once(def).chain(faces).filter(|d| !d.is_land()) {
+                let cast = used.cards.get(&face.name).map_or(0, |c| c.cast);
+                if f64::from(cast) <= below / 100.0 * f64::from(seen) {
+                    let card = if face.name == def.name { def.name.clone() } else { format!("{} ({})", face.name, def.name) };
+                    out.push(Uncast { deck: deck.name.clone(), card, seen, cast });
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Where the lookahead chose something else than the rule policy would
 /// have, per deck: the pairs seen most often. A pair that comes up again
 /// and again is a rule the policy lacks.

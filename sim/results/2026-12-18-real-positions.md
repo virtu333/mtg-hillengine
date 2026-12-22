@@ -1,5 +1,7 @@
 # Positions from a recorded team game (2026-12-18)
 
+> **Correction, 2026-12-22.** Where this page sets the spell decks' share of games (about 37% to 38%) beside the public 48% and 54%, it compares games, every pairing alike, with matches weighted by how often a pairing is played. Like for like the simulator stood at about 24% (60 days) and 27% (30 days). Changes from one pilot to another are not affected. See `2026-12-22-review-fixes.md`.
+
 Exploratory. One recorded match, so every number here is small. It says how often the pilot plays a turn the way a teammate played it, which is not the same as playing it well.
 
 ## Summary
