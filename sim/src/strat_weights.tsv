@@ -1,61 +1,61 @@
 # hillsim strategic model
-# Fitted by analysis/fit_strat.py (l2 1.0) to 84,763 positions of 5,942 games; 9,459 positions of 658 games held back.
+# Fitted by analysis/fit_strat.py (l2 1.0, a constant for each matchup, left out here) to 84,244 positions of 5,942 games; 9,439 positions of 658 games held back.
 # Games: hillsim strat-dump, the 11 development decks, 100 games each pairing, pilot skilled-noC (cards chosen by the rules),
-# 8% of own main-phase decisions at random, seed 2.
-# Held back: log loss 0.5352 (hand-set evaluation alone 0.5556), favoured side won 71.0%.
-# See sim/README.md, "The strategic model", and results/2026-12-15-fitted-evaluation.md.
-on turn	0.00645
-hand-set evaluation	1.73543
-my life	0.57426
-their life	-0.62053
-my creatures' worth	0.14065
-their creatures' worth	0.02521
-my other permanents' worth	-0.26113
-their other permanents' worth	0.32975
-my mana	1.56769
-their mana	-1.32398
-my spells in hand	0.83725
-their spells in hand	-0.68149
-my lands in hand	0.76560
-their lands in hand	-0.59034
-my graveyard's worth	-0.19754
-their graveyard's worth	0.23586
-share of my mana my hand can use next turn	0.44022
-share of their mana their hand can use next turn	-0.41573
-my lands short of my hand	0.18172
-their lands short of their hand	-0.07447
-my spare lands	-0.45910
-their spare lands	0.32987
-share of their life my attack takes	0.37829
-share of my life their attack takes	0.08227
-I have lethal damage on board	-0.19304
-they have lethal damage next turn	0.74568
-turns I am ahead in the race	0.01657
-my evasive power	0.18608
-their evasive power	-0.13879
-my removal with a target	-0.57003
-their removal with a target	0.55315
-my removal without a target	-0.59147
-their removal without a target	0.40344
-worth of what my removal kills	0.17775
-worth of what their removal kills	-0.23656
-my sweeper against their extra creatures	0.56741
-their sweeper against my extra creatures	-0.62243
-my counterspells	-0.05524
-their counterspell with the mana open	-0.18029
-their open mana with spells in hand	-0.16378
-my engines	0.20837
-their engines	-0.07181
-my loyalty	-0.10381
-their loyalty	-0.79192
-my creatures a sweeper of theirs would take	-2.28029
-their creatures a sweeper of mine would take	1.71504
-my threats kept in hand against their sweepers	-0.33507
-their threats kept in hand against my sweepers	0.28380
-my card draw in hand	-0.14002
-their card draw in hand	0.10367
-my edge in a long game	0.18227
-early turn	-0.03890
-I played first	0.24193
-my creatures	0.57918
-their creatures	-0.56733
+# 8% of own main-phase decisions at random, seed 2, on the build of 2026-12-22 before its review's fixes.
+# Held back: log loss 0.5347 with the constants, 0.5438 without (hand-set evaluation alone 0.5645), favoured side won 71.2% and 69.4%.
+# See sim/README.md, "The strategic model", and results/2026-12-22-review-fixes.md.
+on turn	0.22760
+hand-set evaluation	0.92195
+my life	0.85126
+their life	-0.88619
+my creatures' worth	0.12437
+their creatures' worth	-0.04462
+my other permanents' worth	0.08307
+their other permanents' worth	-0.00709
+my mana	1.81530
+their mana	-1.66949
+my spells in hand	0.89627
+their spells in hand	-0.71875
+my lands in hand	0.73026
+their lands in hand	-0.53843
+my graveyard's worth	0.27046
+their graveyard's worth	-0.25945
+share of my mana my hand can use next turn	0.43217
+share of their mana their hand can use next turn	-0.40915
+my lands short of my hand	-0.00949
+their lands short of their hand	0.08722
+my spare lands	-0.40937
+their spare lands	0.30668
+share of their life my attack takes	0.67706
+share of my life their attack takes	-0.03646
+I have lethal damage on board	0.39140
+they have lethal damage next turn	0.39833
+turns I am ahead in the race	0.03153
+my evasive power	0.79781
+their evasive power	-0.62965
+my removal with a target	-0.20337
+their removal with a target	-0.10484
+my removal without a target	-0.25080
+their removal without a target	0.08284
+worth of what my removal kills	0.12911
+worth of what their removal kills	-0.05812
+my sweeper against their extra creatures	0.75606
+their sweeper against my extra creatures	-0.69874
+my counterspells	-0.22694
+their counterspell with the mana open	-0.09983
+their open mana with spells in hand	-0.16628
+my engines	0.28908
+their engines	-0.14836
+my loyalty	0.15409
+their loyalty	-1.04796
+my creatures a sweeper of theirs would take	-1.47643
+their creatures a sweeper of mine would take	1.21997
+my threats kept in hand against their sweepers	0.34433
+their threats kept in hand against my sweepers	-0.36955
+my card draw in hand	0.12318
+their card draw in hand	-0.10485
+my edge in a long game	0.69630
+early turn	-0.23669
+I played first	0.08675
+my creatures	1.04159
+their creatures	-1.05770

@@ -73,6 +73,8 @@ pub const LENDS_FLASHBACK: u32 = 1 << 25;
 /// With `EDICT`: the creature given up is the biggest one, not one of the
 /// opponent's choice.
 pub const EDICT_BEST: u32 = 1 << 26;
+/// Removes by having one of its controller's creatures fight.
+pub const FIGHT: u32 = 1 << 27;
 /// What a spell can be cast for: a mode with none of these, beside one
 /// that has some, is a makeweight.
 pub const ROLES: u32 = COUNTER | REMOVAL | SWEEPER | DRAW | PUMP | PROTECT | DISCARD | BURN | GRAVEYARD | SELF_BOUNCE | SAC_OWN | BLINK;
@@ -85,8 +87,8 @@ pub struct Profile {
     /// when the text names no number, 99 when size doesn't matter (destroy,
     /// exile, return to hand).
     pub damage: u8,
-    /// What a pump adds to power and toughness for the turn; (0, 0) when
-    /// the card is no pump or the text gives no numbers.
+    /// What a pump adds to power and toughness for the turn, or what a
+    /// fight's own card adds to the fighter; (0, 0) when the card is neither or the text gives no numbers.
     pub pump: (i8, i8),
     /// What makes the card cheaper to cast than it reads (see `cost_now`).
     pub cheaper: Cheaper,
@@ -185,7 +187,7 @@ fn of_text(key: (u32, u32), text: &str) -> Profile {
         *m.borrow_mut().entry(key).or_insert_with(|| {
             let text = text.to_lowercase();
             let (flags, damage) = classify(&text);
-            let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
+            let pump = if flags & (PUMP | FIGHT) != 0 { pump_of(&text) } else { (0, 0) };
             Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0, mana: 0, again: 0, digs: 0, dig_cap: 0 }
         })
     })
@@ -229,7 +231,7 @@ fn build(def: &CardDef) -> Profile {
     // A permanent that happens to say "draw" or "destroy" in a triggered
     // ability is still cast as a permanent; the roles below steer spells.
     let mv = u8::try_from(def.mana_cost.mana_value().min(20)).unwrap_or(20);
-    let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
+    let pump = if flags & (PUMP | FIGHT) != 0 { pump_of(&text) } else { (0, 0) };
     let engine = if def.is_permanent_card() && !def.is_land() { engine_of(&text) } else { 0 };
     let mana = if flags & MANA != 0 { mana_made(&text) } else { 0 };
     let (digs, dig_cap) = digs_of(&text);
@@ -681,6 +683,11 @@ fn enters_line(line: &str) -> bool {
     let body = line.split_once(" — ").filter(|(_, rest)| rest.starts_with("when")).map_or(line, |(_, rest)| rest);
     let head = body.split(',').next().unwrap_or(body);
     let others = [" another ", " a ", " an ", " one or more ", " other "].iter().any(|w| head.contains(w));
+    // "If you cast it", "if it was kicked": not for a card put there by an
+    // effect.
+    if any(body, &["if you cast", "was cast", "was kicked"]) {
+        return false;
+    }
     head.starts_with("when") && !others && (head.ends_with(" enters") || head.contains(" enters or "))
 }
 
@@ -788,6 +795,9 @@ fn classify(text: &str) -> (u32, u8) {
         } else if let Some(n) = number_after(text, "target creature gets -") {
             damage = n;
         }
+    }
+    if any(text, &["fights target", "fights up to one"]) && !hard {
+        flags |= FIGHT;
     }
     if any(
         text,
@@ -1186,6 +1196,7 @@ mod tests {
         assert!(enters_line("when this creature enters, draw a card."));
         assert!(enters_line("wasp's sting — when the wondrous wasp enters, tap up to one target creature."));
         assert!(enters_line("whenever this creature enters or attacks, mill four cards."));
+        assert!(!enters_line("when sunderflock enters, if you cast it, return all non-elemental creatures to their owners' hands."));
         assert!(!enters_line("whenever another creature you control enters, you gain 1 life."));
         assert!(!enters_line("landfall — whenever a land you control enters, draw a card."));
         assert_eq!(refill_of("discard your hand, then draw two cards."), Some(2));

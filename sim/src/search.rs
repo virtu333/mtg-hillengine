@@ -199,6 +199,9 @@ enum Cand {
 
 pub struct Skilled {
     policy: Policy,
+    /// The answer that made a play the best one (`Cand::Aim`), given when
+    /// the play asks its first question.
+    aim: Option<Choice>,
     cfg: Config,
     seed: u64,
     /// An attack being declared one creature at a time: the turn and the
@@ -310,7 +313,7 @@ impl Skilled {
         let mut policy = Policy::new();
         policy.no_role = cfg.skip & SKIP_ROLE != 0;
         policy.lone_attackers = cfg.lone_attackers;
-        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
+        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, aim: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
     }
 
     /// A policy for a lookahead that chooses cards as this pilot does, so
@@ -621,7 +624,7 @@ impl Skilled {
                 }
             }
         }
-        if self.cfg.skip & SKIP_AIMS == 0 {
+        if self.cfg.skip & (SKIP_AIMS | SKIP_INNER) == 0 {
             let then = cands.iter().any(|c| matches!(c, Cand::Then(_)));
             for (i, s, _) in &scored {
                 for answer in self.aims(engine, me, *i) {
@@ -668,8 +671,8 @@ impl Skilled {
                 self.policy.hold_turn = state.turn_number;
                 u32::try_from(*i).ok()
             }
-            // Its target or mode is weighed again when it is asked for.
-            Cand::Aim { option, hold, .. } => {
+            Cand::Aim { option, answer, hold } => {
+                self.aim = Some(answer.clone());
                 if *hold {
                     self.policy.hold_turn = state.turn_number;
                 }
@@ -1229,6 +1232,14 @@ impl Agent for Skilled {
                 Cards::Rules => None,
                 Cards::File(path) => value::from_file(path, pool).and_then(Model::strat),
             };
+        }
+        // The target or mode a play was picked for.
+        if let Some(answer) = self.aim.take()
+            && d.kind != DecisionKind::PriorityAction
+            && let Some(c) = d.options.iter().position(|c| *c == answer).and_then(|i| u32::try_from(i).ok())
+        {
+            self.policy.note(d, c);
+            return c;
         }
         // The question asked with the land played (`sooner`) may have used
         // up the budget; its answer is still followed.

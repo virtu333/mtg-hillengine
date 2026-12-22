@@ -210,7 +210,8 @@ pub fn after_draw(state: &GameState, d: &Decision) -> Option<(GameState, Decisio
     // A card of the old hand that is not on offer has been discarded
     // already, unless the effect may be declined: then the offer is of
     // some kinds of card only ("a nonland card, or two cards").
-    let some_kinds = d.options.contains(&Choice::Done);
+    // So it is for "draw three cards, then discard one of them".
+    let some_kinds = d.options.contains(&Choice::Done) || effect(state).is_some_and(|text| ["discard one of them", "of them.", "of those cards"].iter().any(|w| text.contains(w)));
     for id in &state.player(me).hand {
         if !hand.contains(id) {
             if some_kinds {

@@ -39,8 +39,9 @@ def cells(path):
     out = {}
 
     def add(key, w, n):
-        w0, n0 = out.get(key, (0.0, 0))
-        out[key] = (w0 + w, n0 + n)
+        if key in out:
+            sys.exit(f'{path}: {key[0]} against {key[1]} is in it twice; give one run a report')
+        out[key] = (w, n)
 
     for s in json.load(open(path))['studies']:
         a, b = s['a']['name'], s['b']['name']
