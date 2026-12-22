@@ -7,6 +7,7 @@ Exploratory. A review of hillsim on 2026-12-21 found cards the pilot misreads, a
 - **The spell decks win about three more games in a hundred against the creature decks**: 37.4% to 40.4% of 6,000 games (+3.0, range +1.7 to +4.3), and 38.5% to 41.2% on 6,000 games from new deals (+2.8, +1.0 to +4.5). Earlier rounds of pilot changes moved this number by a point or less.
 - **Most of it is Azorius Momo** (+8.8 and +9.2), which has four Daydream that the rules never cast. 4c Control gains about 3.5 points on both sets of deals, Prowess and Reanimator 2 to 3. Dimir Midrange (+0.6, −1.6) and Spellementals (+0.3, +0.7) do not move.
 - **The gap to the public data is still large, and larger than we wrote before.** As matches, weighted like the public ones, the spell side goes from 24.5% to 27.3% (first deals) and from 27.1% to 30.4% (new deals). Public: 48.1% over 60 days, 53.9% over 30. The simulator's matchup rates stay out of deck choice.
+- **The held-out decks were scored once: closer than the last score, still far from passing.** Their gap to the public matchup rates is 21.6 points over 60 days and 19.7 over 30. The last held-out score (2026-12-15) was 24.2 and 21.9. That run predates later engine and pilot changes and these fixes were not run against a held-out "before", so the difference is not a measured effect of this round.
 
 ## What changed
 
@@ -38,6 +39,19 @@ Exploratory. A review of hillsim on 2026-12-21 found cards the pilot misreads, a
 **Targets** (`src/search.rs`). A play is weighed with up to three other targets, modes, X or kicker answers than the policy's, and keeps the one it was picked for. `skilled-noS` turns this off.
 
 **The headline** (`analysis/sides.py`). It now prints the spell side's match rate, weighted by the public number of matches, beside the public rate over the same pairings, and keeps the plain game rate for comparing pilots. Earlier pages carry a note.
+
+## Calibration
+
+All 17 decks, game 1, 100 games a pairing, final sources. Cells with 20 or more public matches. A pass needs an extra error of 7 or less, a corrected slope of 0.5 or more and the favourite right in 70% of clear cells.
+
+| Decks | Public data | Gap | Extra error | Calling every cell even | Corrected slope | Favourite right |
+| --- | --- | --- | --- | --- | --- | --- |
+| development | 60 days | 18.2 | 20.1 | 7.0 | 0.14 | 10 of 11 |
+| development | 30 days | 15.3 | 17.6 | 9.9 | 0.16 | 2 of 3 |
+| held out | 60 days | 21.6 | 23.4 | 8.4 | 0.04 | 6 of 8 |
+| held out | 30 days | 19.7 | 20.4 | 10.9 | 0.21 | 3 of 3 |
+
+Calling every matchup even is still closer to the public data than the simulator is, in all four rows. Before and after can be compared on the 30 spell-against-creature pairings of the first deals: the extra error there goes from 24.7 to 23.1 points over 60 days (21 cells) and from 32.2 to 28.4 over 30 (8 cells). The main cause is still not found.
 
 ## Test positions
 
