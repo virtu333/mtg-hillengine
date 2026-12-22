@@ -60,6 +60,24 @@ pub const LANDFALL: u32 = 1 << 20;
 /// A land that is sacrificed to fetch a basic land: two lands entering
 /// for one land drop, usually a turn slower.
 pub const FETCH: u32 = 1 << 21;
+/// Exiles one of its controller's creatures and returns it to the
+/// battlefield, for the ability it has on entering (Daydream).
+pub const BLINK: u32 = 1 << 22;
+/// The opponent gives up a creature of their own choice.
+pub const EDICT: u32 = 1 << 23;
+/// Does something when it enters the battlefield (a trigger of its own).
+pub const ENTERS: u32 = 1 << 24;
+/// Gives an instant or sorcery card in its controller's graveyard
+/// flashback for the turn.
+pub const LENDS_FLASHBACK: u32 = 1 << 25;
+/// With `EDICT`: the creature given up is the biggest one, not one of the
+/// opponent's choice.
+pub const EDICT_BEST: u32 = 1 << 26;
+/// Removes by having one of its controller's creatures fight.
+pub const FIGHT: u32 = 1 << 27;
+/// What a spell can be cast for: a mode with none of these, beside one
+/// that has some, is a makeweight.
+pub const ROLES: u32 = COUNTER | REMOVAL | SWEEPER | DRAW | PUMP | PROTECT | DISCARD | BURN | GRAVEYARD | SELF_BOUNCE | SAC_OWN | BLINK;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Profile {
@@ -69,8 +87,8 @@ pub struct Profile {
     /// when the text names no number, 99 when size doesn't matter (destroy,
     /// exile, return to hand).
     pub damage: u8,
-    /// What a pump adds to power and toughness for the turn; (0, 0) when
-    /// the card is no pump or the text gives no numbers.
+    /// What a pump adds to power and toughness for the turn, or what a
+    /// fight's own card adds to the fighter; (0, 0) when the card is neither or the text gives no numbers.
     pub pump: (i8, i8),
     /// What makes the card cheaper to cast than it reads (see `cost_now`).
     pub cheaper: Cheaper,
@@ -122,6 +140,12 @@ impl Profile {
     pub fn is(self, flag: u32) -> bool {
         self.flags & flag != 0
     }
+
+    /// Lets an instant or sorcery card of its controller's graveyard be
+    /// cast again this turn, and does nothing else (Flashback).
+    pub fn lends_flashback(self) -> bool {
+        self.is(LENDS_FLASHBACK)
+    }
 }
 
 thread_local! {
@@ -163,7 +187,7 @@ fn of_text(key: (u32, u32), text: &str) -> Profile {
         *m.borrow_mut().entry(key).or_insert_with(|| {
             let text = text.to_lowercase();
             let (flags, damage) = classify(&text);
-            let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
+            let pump = if flags & (PUMP | FIGHT) != 0 { pump_of(&text) } else { (0, 0) };
             Profile { flags, mv: 0, damage, pump, cheaper: Cheaper::No, engine: 0, mana: 0, again: 0, digs: 0, dig_cap: 0 }
         })
     })
@@ -192,6 +216,9 @@ fn build(def: &CardDef) -> Profile {
     if def.is_instant() || def.keywords.contains(Keyword::Flash) || text.lines().any(|l| l.trim() == "flash") {
         flags |= FAST;
     }
+    if def.is_permanent_card() && !def.is_land() && text.lines().any(enters_line) {
+        flags |= ENTERS;
+    }
     if def.keywords.contains(Keyword::Prowess) {
         flags |= SPELL_PAYOFF;
     }
@@ -204,7 +231,7 @@ fn build(def: &CardDef) -> Profile {
     // A permanent that happens to say "draw" or "destroy" in a triggered
     // ability is still cast as a permanent; the roles below steer spells.
     let mv = u8::try_from(def.mana_cost.mana_value().min(20)).unwrap_or(20);
-    let pump = if flags & PUMP != 0 { pump_of(&text) } else { (0, 0) };
+    let pump = if flags & (PUMP | FIGHT) != 0 { pump_of(&text) } else { (0, 0) };
     let engine = if def.is_permanent_card() && !def.is_land() { engine_of(&text) } else { 0 };
     let mana = if flags & MANA != 0 { mana_made(&text) } else { 0 };
     let (digs, dig_cap) = digs_of(&text);
@@ -649,6 +676,30 @@ pub fn finds_cards(def: &CardDef) -> bool {
     text.lines().any(|l| finds_line(l) && (!permanent || (l.starts_with("when ") && l.split(',').next().is_some_and(|head| head.ends_with(" enters")))))
 }
 
+/// Whether a (lowercase) line is a trigger of the card itself entering:
+/// "when this creature enters, ...", "whenever this creature enters or
+/// attacks, ...", also behind a name for the ability.
+fn enters_line(line: &str) -> bool {
+    let body = line.split_once(" — ").filter(|(_, rest)| rest.starts_with("when")).map_or(line, |(_, rest)| rest);
+    let head = body.split(',').next().unwrap_or(body);
+    let others = [" another ", " a ", " an ", " one or more ", " other "].iter().any(|w| head.contains(w));
+    // "If you cast it", "if it was kicked": not for a card put there by an
+    // effect.
+    if any(body, &["if you cast", "was cast", "was kicked"]) {
+        return false;
+    }
+    head.starts_with("when") && !others && (head.ends_with(" enters") || head.contains(" enters or "))
+}
+
+/// Cards drawn by a (lowercase) text that first discards the hand
+/// ("discard your hand, then draw two cards"). `None` for other texts,
+/// and where the text gives no number.
+pub fn refill_of(text: &str) -> Option<usize> {
+    let (_, after) = text.split_once("discard your hand")?;
+    let word = after.split_once("draw ")?.1.split(' ').next()?;
+    ["zero", "a", "two", "three", "four", "five", "six", "seven"].iter().position(|w| *w == word)
+}
+
 fn any(text: &str, needles: &[&str]) -> bool {
     needles.iter().any(|n| text.contains(n))
 }
@@ -658,6 +709,15 @@ fn number_after(text: &str, before: &str) -> Option<u8> {
     let at = text.find(before)? + before.len();
     let digits: String = text[at..].chars().take_while(char::is_ascii_digit).collect();
     digits.parse().ok()
+}
+
+/// Whether a (lowercase) line exiles one of its controller's creatures
+/// and returns it to the battlefield.
+fn blinks(line: &str) -> bool {
+    let taken = ["creature", "artifact or creature", "nonland permanent", "permanent"].iter().any(|what| {
+        ["exile target ", "exile up to one target ", "exile another target ", "exile up to one other target "].iter().any(|how| line.contains(&format!("{how}{what} you control")))
+    });
+    taken && line.split_once(" you control").is_some_and(|(_, after)| after.contains("return") && after.contains("to the battlefield"))
 }
 
 /// Roles and damage from lowercase rules text.
@@ -672,8 +732,30 @@ fn classify(text: &str) -> (u32, u8) {
     if graveyard_only {
         flags |= GRAVEYARD;
     }
-    let hard = any(
-        text,
+    if text.lines().any(|l| l.starts_with("target instant or sorcery card in your graveyard gains flashback")) {
+        flags |= LENDS_FLASHBACK;
+    }
+    // "Exile target creature you control" is no removal: one of our own
+    // comes back (Daydream), or pays for something.
+    let away = text.replace("exile target creature you control", "").replace("exile target artifact or creature you control", "").replace("exile target nonland permanent you control", "");
+    let edict = [
+        "target opponent exiles a creature",
+        "target opponent sacrifices a creature",
+        "target opponent sacrifices a nontoken creature",
+        "each opponent sacrifices a creature",
+        "each opponent sacrifices a nontoken creature",
+        "target player sacrifices a creature",
+    ]
+    .iter()
+    .find_map(|how| text.split_once(how));
+    if let Some((_, rest)) = edict {
+        flags |= EDICT;
+        if rest.split(['.', '\n']).next().is_some_and(|s| s.contains("with the greatest")) {
+            flags |= EDICT_BEST;
+        }
+    }
+    let hard = edict.is_some() || any(
+        &away,
         &[
             "destroy target",
             "destroy up to one target",
@@ -686,7 +768,6 @@ fn classify(text: &str) -> (u32, u8) {
             "return target spell or permanent",
             "return up to one other target nonland permanent",
             "return up to one target artifact or creature",
-            "target opponent exiles a creature",
         ],
     );
     let soft = any(
@@ -714,6 +795,9 @@ fn classify(text: &str) -> (u32, u8) {
         } else if let Some(n) = number_after(text, "target creature gets -") {
             damage = n;
         }
+    }
+    if any(text, &["fights target", "fights up to one"]) && !hard {
+        flags |= FIGHT;
     }
     if any(
         text,
@@ -762,8 +846,11 @@ fn classify(text: &str) -> (u32, u8) {
     if any(text, &["whenever you cast a noncreature spell", "whenever you cast an instant or sorcery spell"]) {
         flags |= SPELL_PAYOFF;
     }
-    if any(text, &["permanent you control to its owner's hand", "exile target creature you control, then return"]) {
+    if text.contains("permanent you control to its owner's hand") {
         flags |= SELF_BOUNCE | OWN_TARGET;
+    }
+    if text.lines().any(blinks) {
+        flags |= BLINK | OWN_TARGET;
     }
     if text.contains("enchant creature you control") || (text.contains("target creature you control") && !any(text, &["you don't control", "an opponent controls", "any other target"])) {
         flags |= OWN_TARGET;
@@ -1083,6 +1170,37 @@ mod tests {
         assert!(f & SAC_OWN != 0);
         let (f, _) = classify("landfall — whenever a land you control enters, put a +1/+1 counter on this creature.");
         assert!(f & LANDFALL != 0);
+    }
+
+    /// Texts that name one of our own creatures, or leave the choice to the
+    /// opponent, are not aimed like "destroy target creature".
+    #[test]
+    fn own_creatures_and_edicts_from_text() {
+        for (text, own) in [
+            ("exile target creature you control, then return that card to the battlefield under its owner's control with a +1/+1 counter on it.", true),
+            ("when this creature enters, exile up to one other target creature you control. return that card to the battlefield under its owner's control at the beginning of the next end step.", true),
+            ("exile target creature. return that card to the battlefield under its owner's control at the beginning of the next end step.", false),
+            ("exile target creature an opponent controls until this creature leaves the battlefield.", false),
+        ] {
+            let (f, _) = classify(text);
+            assert_eq!((f & BLINK != 0, f & REMOVAL != 0), (own, !own), "{text}");
+        }
+        // Both at once: one mode of each.
+        let (f, _) = classify("choose one or both —\n• exile target creature you don't control.\n• exile target creature you control, then return it to the battlefield under its owner's control.");
+        assert!(f & BLINK != 0 && f & REMOVAL != 0);
+        let (f, d) = classify("each opponent sacrifices a creature with the greatest mana value among creatures they control.");
+        assert!(f & (EDICT | EDICT_BEST | REMOVAL) == EDICT | EDICT_BEST | REMOVAL && d == 99);
+        // A payment is no edict, nor is what a sacrifice sets off.
+        assert_eq!(classify("sacrifice a creature: draw a card.").0 & EDICT, 0);
+        assert_eq!(classify("whenever an opponent sacrifices a creature, you gain 1 life.").0 & EDICT, 0);
+        assert!(enters_line("when this creature enters, draw a card."));
+        assert!(enters_line("wasp's sting — when the wondrous wasp enters, tap up to one target creature."));
+        assert!(enters_line("whenever this creature enters or attacks, mill four cards."));
+        assert!(!enters_line("when sunderflock enters, if you cast it, return all non-elemental creatures to their owners' hands."));
+        assert!(!enters_line("whenever another creature you control enters, you gain 1 life."));
+        assert!(!enters_line("landfall — whenever a land you control enters, draw a card."));
+        assert_eq!(refill_of("discard your hand, then draw two cards."), Some(2));
+        assert_eq!(refill_of("draw two cards."), None);
     }
 
     #[test]

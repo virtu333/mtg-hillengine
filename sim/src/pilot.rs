@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORW, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORWS, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -70,8 +70,9 @@ fn skilled(name: &str) -> Option<Config> {
             // Not kinds: Then (a play, then the mana kept open), Cards (by
             // the rules), Order (a play weighed before the land), Role
             // (what a control deck's rules add), W (attackers sent together
-            // at a planeswalker).
-            let letters = r.chars().take_while(|c| "ABPLITCORW".contains(*c)).count();
+            // at a planeswalker), S (a spell weighed with other targets
+            // than the policy's).
+            let letters = r.chars().take_while(|c| "ABPLITCORWS".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
@@ -92,6 +93,7 @@ fn skilled(name: &str) -> Option<Config> {
                     'T' => crate::search::SKIP_THEN,
                     'O' => crate::search::SKIP_ORDER,
                     'R' => crate::search::SKIP_ROLE,
+                    'S' => crate::search::SKIP_AIMS,
                     _ => crate::search::SKIP_INNER,
                 };
             }
@@ -144,7 +146,8 @@ fn skilled(name: &str) -> Option<Config> {
 /// before anything else, as the policy has it, and `R` leaves out what a
 /// deck's role adds to the policy (`skilled-fast-noR` for the policy
 /// alone). `W` sends an attacker at a planeswalker only where its own
-/// power removes it, as before 2026-12-18.
+/// power removes it, as before 2026-12-18. `S` weighs a spell only with
+/// the target or mode the policy would give it, as before 2026-12-22.
 /// `skilled-turnsN` looks N of its own turns ahead and `skilled-far` to
 /// the end of the game (about 15 times the cost). Neither played recorded
 /// turns more like the player did (`results/2026-12-18-real-positions.md`).
