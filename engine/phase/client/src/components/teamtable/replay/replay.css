@@ -58,8 +58,8 @@
   font-size: 13px;
   color: var(--tt-text-2);
 }
-/* The far hand, face up after the match: larger than a known card, without the gold "you've seen it" edge. */
-.tt .tt-back.tt-known.rv-open { width: 46px; height: 64px; margin-block: -5px; border-color: #0b120e; }
+/* The far hand, face up after the match: a known card without the gold "you've seen it" edge. */
+.tt .tt-back.tt-known.rv-open { border-color: #0b120e; }
 
 .rv-log { flex: none; width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--tt-line); background: rgba(15, 23, 19, 0.88); }
 .rv-log-head { display: flex; align-items: baseline; gap: 10px; padding: 14px 18px 10px; font-size: 14px; }

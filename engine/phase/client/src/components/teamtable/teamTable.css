@@ -250,7 +250,7 @@
 }
 .tt-back:not(.tt-known)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; rotate: 45deg; background: #d8b25a; }
 /* A card you know in their hand (revealed, looked at) lies face up; hover reads it. */
-.tt-back.tt-known { width: 40px; height: 56px; margin-block: -7px; overflow: hidden; background: #111; border: 1.5px solid var(--tt-gold); outline: 0; z-index: 1; }
+.tt-back.tt-known { overflow: hidden; background: #111; border: 1.5px solid var(--tt-gold); outline: 0; z-index: 1; }
 .tt-back.tt-known .tt-face { position: absolute; inset: 0; }
 .tt-back.tt-known .tt-face > *, .tt-back.tt-known .tt-face img { width: 100% !important; height: 100% !important; object-fit: cover; }
 
@@ -957,6 +957,7 @@ html[data-team-table] [data-board-choice-actions] button {
 
 .tt-perm-slot > .tt-coins, .tt-perm-slot > .tt-abil { top: 27px; }
 .tt-tapmark { position: absolute; left: -6px; bottom: -5px; z-index: 3; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: #cfc8bb; border: 1.5px solid #0e0f0e; color: #191a18; font-size: 12px; pointer-events: none; }
+.tt-fighting.tt-tapped .tt-perm-foot { padding-left: max(17px, calc(var(--cover, 0px) - 2px)); }
 .tt-perm-slot > .tt-mute { left: 6px; right: 6px; bottom: 6px; border-radius: 3px; }
 
 /* Borrowed: the owner's sleeve shows around the card (yours blue, theirs brown). */
