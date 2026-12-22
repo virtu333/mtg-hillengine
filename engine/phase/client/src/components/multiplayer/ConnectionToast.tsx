@@ -6,14 +6,15 @@ import type { Toast } from "../../stores/multiplayerStore";
 import { useMultiplayerStore } from "../../stores/multiplayerStore";
 
 interface ConnectionToastProps {
-  /** Invoked by the generic-toast Retry button. Only attached to the generic
-   * slot because the player-specific disconnect toasts have no equivalent
-   * user-initiated retry (reconnection is driven by the remote client). */
+  /** Invoked by the Retry button. Only a toast about this client's own
+   * connection has one: every other toast (a declined takeback, a refused
+   * request) reports on a game that is still running, and the player-specific
+   * disconnect toasts wait for the remote client. */
   onRetry?: () => void;
+  /** Invoked by the Settings button, on the same toasts as Retry. */
   onSettings?: () => void;
 }
 
-const GENERIC_KEY = "generic";
 const TICK_INTERVAL_MS = 500;
 
 function secondsRemaining(expiresAt: number): number {
@@ -62,8 +63,8 @@ export function ConnectionToast({ onRetry, onSettings }: ConnectionToastProps) {
           key={key}
           toast={toast}
           index={index}
-          onRetry={key === GENERIC_KEY ? onRetry : undefined}
-          onSettings={key === GENERIC_KEY ? onSettings : undefined}
+          onRetry={toast.connectionProblem ? onRetry : undefined}
+          onSettings={toast.connectionProblem ? onSettings : undefined}
           onDismiss={() => clearToast(key)}
         />
       ))}

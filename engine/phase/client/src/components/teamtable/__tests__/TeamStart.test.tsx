@@ -392,6 +392,16 @@ describe("team start page", () => {
       expect(startHosting).toHaveBeenCalledTimes(1);
     });
 
+    it("says why the server refused the game", async () => {
+      show("vs=teammate&match=bo3&lobby=L1&code=QWE123");
+      await act(async () => {});
+      expect(startHosting).toHaveBeenCalledTimes(1);
+      await act(async () => { useMultiplayerStore.setState({ hostingStatus: "idle", hostingFailure: "This deck isn't legal." }); });
+      expect(screen.getByRole("heading", { name: "Couldn't open the game" })).toBeInTheDocument();
+      expect(screen.getByText("This deck isn't legal.")).toBeInTheDocument();
+      useMultiplayerStore.setState({ hostingFailure: null });
+    });
+
     it("doesn't open the game after the player left the page", async () => {
       let connected: (v: unknown) => void = () => {};
       useMultiplayerStore.setState({ ensureSubscriptionSocket: () => new Promise((r) => { connected = r; }) as never });

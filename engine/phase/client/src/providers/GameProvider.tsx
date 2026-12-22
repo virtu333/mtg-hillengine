@@ -1679,7 +1679,7 @@ export function GameProvider({
         if (wsMode === "host" && !reconnectSession) {
           // Online play is entered by a join code or a saved session; with neither there is no game to attach to.
           useMultiplayerStore.getState().setConnectionStatus("disconnected");
-          useMultiplayerStore.getState().showToast(tRef.current("gameProvider.toasts.connectionFailed"));
+          useMultiplayerStore.getState().showToast(tRef.current("gameProvider.toasts.connectionFailed"), { connectionProblem: true });
           onWsEventRef.current?.({ type: "reconnectFailed" });
           return;
         }
@@ -1859,7 +1859,7 @@ export function GameProvider({
           }
           if (event.type === "error" || event.type === "reconnectFailed") {
             useMultiplayerStore.getState().setConnectionStatus("disconnected");
-            useMultiplayerStore.getState().showToast(tRef.current("gameProvider.toasts.connectionFailed"));
+            useMultiplayerStore.getState().showToast(tRef.current("gameProvider.toasts.connectionFailed"), { connectionProblem: true });
           }
           if (event.type === "operationFailed" && !onWsEventRef.current) {
             useMultiplayerStore.getState().showToast(event.message);
@@ -1904,7 +1904,7 @@ export function GameProvider({
             if (isDeckRejectedError(err)) {
               onWsEventRef.current?.({ type: "deckRejected", reason: err.message });
             } else {
-              useMultiplayerStore.getState().showToast(tRef.current("gameProvider.toasts.connectionFailed"));
+              useMultiplayerStore.getState().showToast(tRef.current("gameProvider.toasts.connectionFailed"), { connectionProblem: true });
             }
           });
         }
