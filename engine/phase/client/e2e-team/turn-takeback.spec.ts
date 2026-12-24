@@ -449,9 +449,8 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       await create(t, "Mountain", host.player, "Battlefield", 2);
       const [ritual] = await create(t, "Desperate Ritual", host.player, "Hand");
       await waitingOnAna(t);
-      const waiting = page.getByRole("button", { name: "Waiting for Ana" });
-      const box = (await waiting.boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // hover() waits for the button to stand still; the board may still be laying out the new cards.
+      await page.getByRole("button", { name: "Waiting for Ana" }).hover();
       await page.mouse.down();
       await page.waitForTimeout(800);
       await page.mouse.up();
