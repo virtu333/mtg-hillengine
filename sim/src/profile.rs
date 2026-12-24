@@ -1070,7 +1070,7 @@ mod tests {
 
     #[test]
     fn cards_that_may_find_a_card_to_play() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let finds = |name: &str| finds_cards(pool.get(pool.lookup(name).unwrap_or_else(|| panic!("{name} is a card"))));
         // A look at the top, a draw, a search for a card to hand.
         for name in ["Stock Up", "Opt", "Sleight of Hand", "Bushwhack", "Winternight Stories"] {
@@ -1135,7 +1135,7 @@ mod tests {
 
     #[test]
     fn a_verge_needs_its_land_type() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let get = |name: &str| pool.get(pool.lookup(name).expect("card in pool"));
         let (verge, island, canal) = (get("Riverpyre Verge"), get("Island"), get("Spirebluff Canal"));
         let both = land_colors(island) | land_colors(get("Mountain"));
@@ -1296,7 +1296,7 @@ mod tests {
         // An ability given to other permanents is not the card's own.
         assert_eq!(mana_made("creatures you control have \"{t}: add {c}{c}.\""), 1);
         // A mana rock counts for what it makes, a card that makes none for nothing.
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let of_name = |name: &str| of(&pool, pool.lookup(name).expect("card in pool"));
         assert_eq!(of_name("Tablet of Discovery").mana, 2);
         assert_eq!(of_name("Llanowar Elves").mana, 1);

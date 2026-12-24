@@ -7,7 +7,6 @@
 //! `UPDATE_SEAM=1 npm test -- seam` in workspace/, then run the other side.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -44,7 +43,7 @@ fn fixture_decks(pool: &antikythera_core::card::CardPool) -> (Library, Vec<DeckI
 
 #[test]
 fn seam_guides_from_the_workspace_plan_as_written() {
-    let pool = antikythera_dsl::builtin_pool();
+    let pool = crate::testing::pool();
     let (lib, decks) = fixture_decks(&pool);
     let (prowess, control) = (&decks[0], &decks[1]);
     let p = board::plan(&pool, &lib, Mode::Guides, board::DEFAULT_CORE_OUTS, prowess, control);
@@ -89,7 +88,7 @@ fn shape(v: &Value) -> Value {
 
 #[test]
 fn seam_report_keeps_the_shape_the_workspace_reads() {
-    let pool = Arc::new(antikythera_dsl::builtin_pool());
+    let pool = crate::testing::pool();
     let (lib, decks) = fixture_decks(&pool);
     let (a, b) = (Side { deck: &decks[0], pilot: "skilled-fast" }, Side { deck: &decks[1], pilot: "skilled-fast" });
     let plan = |me: &DeckIn, opp: &DeckIn| board::plan(&pool, &lib, Mode::Guides, board::DEFAULT_CORE_OUTS, me, opp);

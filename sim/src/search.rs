@@ -1264,7 +1264,6 @@ impl Agent for Skilled {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
-    use std::sync::Arc;
 
     use antikythera_core::turn::Step;
 
@@ -1279,7 +1278,7 @@ mod tests {
 
     /// The position a scenario's setup lines describe.
     fn position(setup: &str) -> Engine {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = format!("scenario \"lookahead\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("scenario parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
