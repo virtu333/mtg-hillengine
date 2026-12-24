@@ -9,16 +9,15 @@
 # Planechase, Archenemy, Horde, Conspiracy), matched by test name, unless the
 # PR changes that test's own file. The --full set keeps them; main runs it.
 #
-# Prints one line per cargo-nextest invocation: its package and target
-# arguments, a tab, and an optional filterset. No lines: nothing to test.
+# Prints one line per group of tests, which the workflow runs on a runner of
+# its own: cargo-nextest package and target arguments, a tab, and an optional
+# filterset. No lines: nothing to test.
 # Run from the repository root.
 set -euo pipefail
 
 PHASE=engine/phase
 CRATES=$PHASE/crates
 INTEGRATION=$CRATES/engine/tests/integration
-# One invocation per crate keeps the build's peak memory down.
-FULL_PACKAGES="phase-engine phase-parser phase-server server-core"
 
 # Test names (module path included) for formats the team doesn't play. We play
 # 1v1 Standard, Modern and Pioneer, Limited later. Monarch and initiative stay
@@ -29,9 +28,25 @@ PLAYED="not test(/$UNPLAYED/)"
 
 emit() { printf '%s\t%s\n' "$1" "$2"; }
 finish() { exit 0; }
+# Every engine test: the unit tests, then the integration targets by threes.
+# Three runners, so none has to compile all of the test binaries.
+engine_groups() {
+  local root list="" n=0
+  emit "-p phase-engine --lib --bins" "$1"
+  for root in "$INTEGRATION"/main.rs "$INTEGRATION"/shard_*.rs; do
+    case "$root" in
+      */main.rs) list="$list --test integration" ;;
+      *) root=${root##*/shard_}; list="$list --test integration_${root%.rs}" ;;
+    esac
+    n=$((n + 1))
+    if [ $((n % 3)) -eq 0 ]; then emit "-p phase-engine$list" "$1"; list=""; fi
+  done
+  if [ -n "$list" ]; then emit "-p phase-engine$list" "$1"; fi
+}
 # Every test of the full package set; on a pull request, only played formats.
 full() {
-  for p in $FULL_PACKAGES; do emit "-p $p" "${1:-}"; done
+  engine_groups "${1:-}"
+  emit "-p phase-parser -p phase-server -p server-core" "${1:-}"
   finish
 }
 
@@ -93,7 +108,7 @@ for f in "${changed[@]}"; do
 done
 
 if $engine_all; then
-  emit "-p phase-engine" "$PLAYED"
+  engine_groups "$PLAYED"
 elif $engine_lib || [ ${#targets[@]} -gt 0 ]; then
   args="-p phase-engine"
   $engine_lib && args="$args --lib"

@@ -9,7 +9,7 @@ Two Railway services run the vendored Phase engine (`engine/phase`) next to the 
 
 The images are built by `.github/workflows/phase-images.yml` on every push to `main` that touches `engine/phase/` or this folder, and can be run by hand from the Actions tab. The release WASM build needs more memory than Railway's builders reliably give, so it runs on GitHub and Railway only pulls the images. Card data, the server binaries and the release WASM build as parallel jobs with layer caching (see the comments in the workflow and `Dockerfile`). A change to the Rust sources takes about 45 minutes; a change that leaves them alone (client, deploy files) reuses all three and takes about 10. Pull requests build the images without pushing them.
 
-If a build warns that `crates/phase-ast/data/known-tokens.toml` (or `oracle-subtypes.json`) was regenerated, MTGJSON changed the token or subtype data. That build still ships matching images but rebuilds the server and WASM a second time (about 95 minutes). Commit the regenerated file (the run's `catalog` artifact) to get back to the fast path.
+If a build warns that `crates/phase-ast/data/known-tokens.toml` (or `oracle-subtypes.json`) is older than this week's MTGJSON, new token printings or creature types have been published. The images still match each other, because the card data, server and WASM all use the committed files. To pick up the new ones, run `engine/phase/scripts/gen-card-data.sh` (or take the run's `catalog` artifact) and commit the regenerated files.
 
 ## One-time setup
 

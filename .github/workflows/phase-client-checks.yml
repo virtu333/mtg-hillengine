@@ -39,12 +39,18 @@ defaults:
     working-directory: engine/phase/client
 
 jobs:
-  # One runner for the type check and all the tests: the work is a few minutes,
-  # and on busy days the wait for a free runner was far longer than the work
-  # (four test shards plus a type-check job each queued 15-55 minutes).
+  # Two runners, half the test files each; the first also type-checks. No more
+  # than two: the repository gets 20 runners at once, and when this used five
+  # (four test shards plus a type-check job), each queued 15-55 minutes on busy
+  # days for a few minutes of work.
   check:
+    name: check (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -58,4 +64,5 @@ jobs:
       # postinstall generates the protocol version module the tests import.
       - run: pnpm install --frozen-lockfile
       - run: pnpm run type-check
-      - run: pnpm exec vitest run --coverage.enabled=false
+        if: matrix.shard == 1
+      - run: pnpm exec vitest run --coverage.enabled=false --shard=${{ matrix.shard }}/2

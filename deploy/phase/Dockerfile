@@ -9,11 +9,12 @@
 # be cached on its own and built in parallel:
 #   mtgjson     MTGJSON downloads, refreshed weekly (MTGJSON_WEEK)
 #   carddata    card data from the oracle parser (Rust sources + mtgjson)
-#   server-bin  the server binaries (Rust sources only)
+#   server-bin  the game server (Rust sources only)
+#   decisions-bin  the decision-log exporter shipped with it (Rust sources only)
 #   wasm        the release WASM (Rust sources only)
 #   client      Vite bundle (client sources + card data + wasm)
-# A client-only change reuses the three Rust stages. CI builds carddata,
-# server-bin and wasm as parallel jobs (.github/workflows/phase-images.yml).
+# A client-only change reuses the four Rust stages. CI builds carddata,
+# server-bin, decisions-bin and wasm as parallel jobs (.github/workflows/phase-images.yml).
 # Locally, BuildKit also runs them in parallel; the release WASM link alone needs
 # about 12 GB, so give the builder plenty of memory or build one target at a time.
 
@@ -56,39 +57,40 @@ COPY data data
 COPY protocol protocol
 COPY fixtures fixtures
 
-# Card data matching this checkout's parser. gen-card-data.sh may also
-# regenerate the token and subtype catalogs in crates/phase-ast/data; they are
-# exported with the card data so CI can tell when they drift from the commit.
+# Card data matching this checkout's parser. gen-card-data.sh also regenerates
+# the token and subtype catalogs in crates/phase-ast/data from MTGJSON. All three
+# Rust builds embed the committed catalogs (PHASE_KEEP_EMBEDDED_CATALOG), so they
+# always match; the regenerated files are exported only so CI can say when the
+# commit has fallen behind.
 FROM rust-src AS carddata
 COPY scripts/gen-card-data.sh scripts/fetch-token-sets.sh scripts/
 COPY scripts/lib scripts/lib
 COPY --from=mtgjson /src/data/mtgjson data/mtgjson
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target,id=phase-target-tool \
-    MTGJSON_SKIP_REFRESH=1 ./scripts/gen-card-data.sh
+    PHASE_KEEP_EMBEDDED_CATALOG=1 MTGJSON_SKIP_REFRESH=1 ./scripts/gen-card-data.sh
 
 FROM scratch AS carddata-out
 COPY --from=carddata /src/client/public/ /public/
 COPY --from=carddata /src/crates/phase-ast/data/ /catalog/
 
-# The catalogs the server and WASM embed. CI replaces this stage with the
-# regenerated ones (--build-context catalog=...) when they drift from the commit,
-# so the binaries embed the same catalogs the card data was generated with.
-FROM scratch AS catalog
-COPY crates/phase-ast/data/ /
-
-FROM rust-src AS rust-build
-COPY --from=catalog / crates/phase-ast/data/
-
-FROM rust-build AS server-bin
+FROM rust-src AS server-bin
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target,id=phase-target-server \
-    cargo build -p phase-server --profile server-release --bin phase-server --bin phase-decisions \
- && cp target/server-release/phase-server target/server-release/phase-decisions /usr/local/bin/
+    cargo build -p phase-server --profile server-release --bin phase-server \
+ && cp target/server-release/phase-server /usr/local/bin/
+
+# On its own because each binary runs link-time optimization over the whole
+# engine (about 9 minutes on a CI runner); CI does the two side by side.
+FROM rust-src AS decisions-bin
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target,id=phase-target-server \
+    cargo build -p phase-server --profile server-release --bin phase-decisions \
+ && cp target/server-release/phase-decisions /usr/local/bin/
 
 # Release WASM. Two jobs: the engine and draft WASM crates link with full LTO,
 # and linking both at once peaked near 16 GB on a 4-core build.
-FROM rust-build AS wasm
+FROM rust-src AS wasm
 COPY scripts/build-wasm.sh scripts/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target,id=phase-target-wasm \
@@ -110,7 +112,7 @@ COPY --from=toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certi
 COPY --from=server-bin /usr/local/bin/phase-server /usr/local/bin/phase-server
 # Turns decision logs into training rows with this image's engine and card data:
 #   docker run --rm -v "$PWD:/w" --entrypoint phase-decisions <image> --cards /opt/phase/card-data.json /w/LOG.jsonl.gz
-COPY --from=server-bin /usr/local/bin/phase-decisions /usr/local/bin/phase-decisions
+COPY --from=decisions-bin /usr/local/bin/phase-decisions /usr/local/bin/phase-decisions
 COPY --from=carddata-out /public/card-data.json /opt/phase/card-data.json
 ARG PHASE_BUILD=local
 ENV PORT=9374 PHASE_DATA_DIR=/data RUST_LOG=info PHASE_BUILD=$PHASE_BUILD
