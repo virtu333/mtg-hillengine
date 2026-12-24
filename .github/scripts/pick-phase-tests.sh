@@ -53,7 +53,11 @@ full() {
 if [ "${1:-}" = "--full" ]; then full; fi
 
 base=$1 head=$2
-mapfile -t changed < <(git diff --name-only "$base...$head")
+# Read into a variable first, so a failed diff stops the script instead of
+# picking nothing. Without rename detection git needs no file contents, which
+# the workflow's checkout leaves out.
+diff=$(git diff --name-only --no-renames "$base...$head")
+mapfile -t changed <<< "$diff"
 
 engine_lib=false
 engine_all=false
@@ -75,6 +79,7 @@ target_of() {
 for f in "${changed[@]}"; do
   case "$f" in
     .github/workflows/phase-engine-tests.yml | .github/scripts/pick-phase-tests.sh | \
+      .github/scripts/run-phase-tests.py | \
       "$PHASE"/Cargo.toml | "$PHASE"/Cargo.lock | "$PHASE"/.cargo/* | \
       "$PHASE"/.config/nextest.toml | "$PHASE"/rust-toolchain.toml)
       full "$PLAYED" ;;

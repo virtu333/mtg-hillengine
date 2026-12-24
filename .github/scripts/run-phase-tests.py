@@ -11,10 +11,11 @@ spends about as long setting up (the token catalog, the card fixture) as
 testing, so 41,000 processes took an hour. This runs the same tests a batch at
 a time in one process, one test after another, with one batch per CPU core.
 
-A test that doesn't pass in its batch (failed, crashed, ran too long, or never
-got its turn because an earlier one crashed) is run again by cargo-nextest, in
-its own process with the `ci` profile's time limits, and that result counts. So
-a test passes or fails here exactly when it does under cargo-nextest.
+A test that doesn't pass in its batch (failed, crashed, ran past the time
+limit, or never got its turn because an earlier one crashed) is run again by
+cargo-nextest, in its own process with the `ci` profile's time limits, and that
+result counts. The one thing this can miss is a test that passes only because
+of something an earlier test in its process left behind.
 """
 
 import json
@@ -29,6 +30,8 @@ BATCH = 100
 # A batch normally takes seconds. One that hits this has a stuck test; its
 # unfinished tests go to cargo-nextest, whose limits name the culprit.
 BATCH_SECONDS = 600
+# The `ci` profile's limit for one test.
+TEST_SECONDS = 240
 # These need the whole machine or most of the time limit to themselves; the
 # `ci` profile in .config/nextest.toml has their settings.
 ALONE = re.compile(
@@ -56,14 +59,17 @@ def run_batch(suite, names):
     cmd = [suite["binary-path"], "--exact", "--test-threads=1",
            "-Zunstable-options", "--report-time", *names]
     try:
-        out = subprocess.run(cmd, cwd=suite["cwd"], env=env, stdin=subprocess.DEVNULL,
+        run = subprocess.run(cmd, cwd=suite["cwd"], env=env, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                             timeout=BATCH_SECONDS).stdout
+                             timeout=BATCH_SECONDS)
+        out, clean = run.stdout, run.returncode == 0
     except subprocess.TimeoutExpired as stuck:
-        out = stuck.stdout or b""
+        out, clean = stuck.stdout or b"", False
     passed, current = {}, None
     # A test that writes straight to stdout can push its "ok" to a later line.
     for line in out.decode(errors="replace").splitlines():
+        if line == "failures:":  # what follows repeats the failed tests' output
+            break
         started = RESULT.match(line)
         if started:
             current, line = started.groups()
@@ -71,7 +77,11 @@ def run_batch(suite, names):
         if current and done:
             passed[current] = float(done.group(1))
             current = None
-    return passed
+        elif re.match(r"(?:.*\s)?FAILED\b", line):
+            current = None
+    if not clean and len(passed) == len(names):
+        return {}  # every test passed but the process didn't: trust none of them
+    return {name: seconds for name, seconds in passed.items() if seconds < TEST_SECONDS}
 
 
 def main():
@@ -102,6 +112,8 @@ def main():
               f"({time.time() - started:.0f} s). Slowest:", flush=True)
         for (binary, name), seconds in sorted(times.items(), key=lambda t: -t[1])[:15]:
             print(f"  {seconds:7.1f} s  {binary} {name}")
+        if not expected and not filterset:
+            sys.exit(f"no tests found for {' '.join(args)}")
         if len(times) + len(again) != expected:
             sys.exit(f"counted {len(times)} + {len(again)} tests, expected {expected}")
         if again:

@@ -121,8 +121,8 @@ jobs:
         with:
           workspaces: engine/phase -> target
           shared-key: phase-engine-tests
-          # The cache holds only dependencies, which every group shares; the
-          # group that builds the server's saves the fullest set.
+          # The cache holds only dependencies. One group saves it for all: the
+          # one that builds the server, which has nearly every dependency.
           save-if: ${{ github.ref == 'refs/heads/main' && contains(matrix.group.name, 'phase-server') }}
       - uses: taiki-e/install-action@v2
         with:
