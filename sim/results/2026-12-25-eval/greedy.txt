@@ -1,0 +1,25 @@
+Scorecard for greedy (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Graded decisions: 36% (90 positions, 20 seeds each: 31 always, 3 sometimes, 56 never)
+  sequencing                        13 positions     46%
+  life as a resource                 5 positions     60%
+  mana and tempo                    10 positions     29%
+  card advantage                     8 positions     50%
+  threats and answers                9 positions     11%
+  card selection                    11 positions      9%
+  combat                            14 positions     50%
+  instant speed                      4 positions      0%
+  role and racing                    7 positions     65%
+  mulligans                          6 positions     33%
+  thinking in probabilities          2 positions     50%
+  information                        1 positions      0%
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs random          84.4%  (79.8 to 89.0)  270-50-0 in 320 games
+  vs greedy          52.5%  (46.9 to 58.1)  168-152-0 in 320 games
+  vs pilot           54.1%  (48.2 to 59.9)  173-147-0 in 320 games
+  vs skilled-fast    11.2%  (7.9 to 14.6)  36-284-0 in 320 games
+  vs skilled          6.2%  (3.5 to 9.0)  20-300-0 in 320 games
+  rating 277 (256 to 298); ladder: random 0, greedy 260, pilot 257, skilled-fast 598, skilled 744
+
+14 s

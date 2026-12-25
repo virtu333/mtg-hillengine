@@ -1,0 +1,25 @@
+Scorecard for pilot (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Graded decisions: 38% (90 positions, 20 seeds each: 33 always, 3 sometimes, 54 never)
+  sequencing                        13 positions     46%
+  life as a resource                 5 positions     60%
+  mana and tempo                    10 positions     29%
+  card advantage                     8 positions     50%
+  threats and answers                9 positions     11%
+  card selection                    11 positions      9%
+  combat                            14 positions     50%
+  instant speed                      4 positions      0%
+  role and racing                    7 positions     65%
+  mulligans                          6 positions     67%
+  thinking in probabilities          2 positions     50%
+  information                        1 positions      0%
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs random          82.2%  (77.3 to 87.1)  263-57-0 in 320 games
+  vs greedy          51.6%  (45.8 to 57.3)  165-155-0 in 320 games
+  vs pilot           53.1%  (47.4 to 58.9)  170-150-0 in 320 games
+  vs skilled-fast    10.3%  (6.9 to 13.7)  33-287-0 in 320 games
+  vs skilled          6.9%  (3.9 to 9.8)  22-298-0 in 320 games
+  rating 268 (247 to 289); ladder: random 0, greedy 260, pilot 257, skilled-fast 598, skilled 744
+
+14 s
