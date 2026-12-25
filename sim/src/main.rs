@@ -197,6 +197,10 @@ enum Cmd {
         /// Seconds to wait for the other seat before giving the call back.
         #[arg(long, default_value_t = 570)]
         wait: u64,
+        /// Refuse an answer that comes within this many milliseconds of the
+        /// decision it would answer: its player can't have read it.
+        #[arg(long, default_value_t = 1500)]
+        quick: u64,
         /// Print the seat's decisions so far as it saw them, and stop.
         #[arg(long)]
         review: bool,
@@ -672,7 +676,7 @@ fn real_main() -> Result<(), String> {
             play::play(&pool, [&loaded[0], &loaded[1]], &text, &o)?;
             return Ok(());
         }
-        Cmd::Duel { dir, seat, answers, note, wait, review, result, check, options, playouts, pilot } => {
+        Cmd::Duel { dir, seat, answers, note, wait, quick, review, result, check, options, playouts, pilot } => {
             if seat > 1 {
                 return Err("the seat is 0 or 1".into());
             }
@@ -682,7 +686,7 @@ fn real_main() -> Result<(), String> {
             } else if let Some(number) = check {
                 duel::check(&pool, &dir, seat, number, &options, playouts, &pilot)?;
             } else {
-                duel::seat(&pool, &dir, seat, &answers, &note, wait)?;
+                duel::seat(&pool, &dir, seat, &answers, &note, wait, quick)?;
             }
             return Ok(());
         }

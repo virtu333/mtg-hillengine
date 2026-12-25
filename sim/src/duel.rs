@@ -101,6 +101,8 @@ struct Game {
     record: Vec<Line>,
     /// Where the log stood at each seat's last answer to a shown decision.
     seen: [usize; 2],
+    /// The choices each seat's player has made, passes apart.
+    plays: [usize; 2],
     /// Lines of the file read so far, in bytes.
     read: usize,
     path: PathBuf,
@@ -125,20 +127,21 @@ impl Game {
             sideboards: decks.iter().map(|d| d.md.sideboard.clone()).collect(),
         };
         let engine = Engine::new(pool.clone(), &config);
-        Ok(Game { engine, decks, seed: setup.seed, record: Vec::new(), seen: [0, 0], read: 0, path: dir.join("record.jsonl"), names: HashMap::new() })
+        Ok(Game { engine, decks, seed: setup.seed, record: Vec::new(), seen: [0, 0], plays: [0, 0], read: 0, path: dir.join("record.jsonl"), names: HashMap::new() })
     }
 
     fn apply(&mut self, line: Line) -> Result<(), String> {
         let seat = usize::from(line.p);
-        let owner = match self.engine.current() {
+        let (owner, passes) = match self.engine.current() {
             StepResult::Over(_) => return Err("the record goes on after the game's end".into()),
-            StepResult::Decision(d) => d.player.index(),
+            StepResult::Decision(d) => (d.player.index(), d.options.get(line.c as usize) == Some(&Choice::Pass)),
         };
         if owner != seat {
             return Err(format!("record line {}: not seat {seat}'s decision", self.record.len() + 1));
         }
         if matches!(line.how, How::Asked | How::Chained) {
             self.seen[seat] = self.engine.state().log.len();
+            self.plays[seat] += usize::from(!passes);
         }
         self.engine.step(line.c).map_err(|e| format!("record line {}: {e}", self.record.len() + 1))?;
         self.record.push(line);
@@ -234,38 +237,53 @@ impl Game {
             last.push(format!("{whose} {}", l.trim_start()));
         }
         let _ = writeln!(out, "Decision {number} ({}). Options:", kind_text(d, &self.engine));
-        let texts = d.describe_options(state);
-        let mut said: Vec<&str> = Vec::new();
-        for (i, text) in texts.iter().enumerate() {
-            let twice = texts.iter().filter(|t| *t == text).count() > 1;
-            if twice && same_play(state, seat, &d.options[i]) {
-                if said.contains(&text.as_str()) {
-                    continue;
-                }
-                said.push(text);
+        for (i, text) in option_texts(state, seat, d).iter().enumerate() {
+            if let Some(text) = text {
+                let _ = writeln!(out, "  {}. {text}", i + 1);
             }
-            let ids = if twice && !same_play(state, seat, &d.options[i]) { which(state, seat, &d.options[i]) } else { String::new() };
-            // A mana ability in a few words.
-            let text = match (text.split_once(": {T}"), text.find("Add ")) {
-                (Some((name, _)), Some(add)) => {
-                    let cost = if text.contains("Pay 1 life") { ", 1 life" } else { "" };
-                    let only = if text.contains("Spend this mana only") { " (instants and sorceries only)" } else { "" };
-                    format!("{}: {}{cost}{only}", name.replace("activate ", "tap "), text[add..].split('.').next().unwrap_or(""))
-                }
-                _ => text.clone(),
-            };
-            let _ = writeln!(out, "  {}. {text}{ids}", i + 1);
         }
         out
     }
 }
 
+/// The options as they are shown: `None` for one as good as an option
+/// before it, and with their objects' numbers where two read the same.
+fn option_texts(state: &GameState, seat: PlayerId, d: &Decision) -> Vec<Option<String>> {
+    let texts = d.describe_options(state);
+    let mut said: Vec<&str> = Vec::new();
+    let mut out = Vec::new();
+    for (i, text) in texts.iter().enumerate() {
+        let twice = texts.iter().filter(|t| *t == text).count() > 1;
+        let mut ids = String::new();
+        if twice && same_play(state, seat, &d.options[i], text) {
+            if said.contains(&text.as_str()) {
+                out.push(None);
+                continue;
+            }
+            said.push(text);
+        } else if twice {
+            ids = which(state, seat, &d.options[i]);
+        }
+        // A mana ability in a few words.
+        let text = match (text.split_once(": {T}"), text.find("Add ")) {
+            (Some((name, _)), Some(add)) => {
+                let cost = if text.contains("Pay 1 life") { ", 1 life" } else { "" };
+                let only = if text.contains("Spend this mana only") { " (instants and sorceries only)" } else { "" };
+                format!("{}: {}{cost}{only}", name.replace("activate ", "tap "), text[add..].split('.').next().unwrap_or(""))
+            }
+            _ => text.clone(),
+        };
+        out.push(Some(text + &ids));
+    }
+    out
+}
+
 /// Whether an option is as good as another with the same text: the same
 /// card from the hand, or a permanent tapped for mana.
-fn same_play(state: &GameState, seat: PlayerId, c: &Choice) -> bool {
+fn same_play(state: &GameState, seat: PlayerId, c: &Choice, text: &str) -> bool {
     match c {
         Choice::Cast(id) | Choice::PlayLand(id) | Choice::Bottom(id) | Choice::Discard { card: id, .. } => state.player(seat).hand.contains(id),
-        Choice::Activate { source, .. } => state.def_of(*source).is_some_and(antikythera_core::card::CardDef::is_land),
+        Choice::Activate { source, .. } => text.contains("Add {") && state.def_of(*source).is_some_and(antikythera_core::card::CardDef::is_land),
         _ => false,
     }
 }
@@ -362,30 +380,37 @@ fn ended(until: Until, given: u32, state: &GameState, seat: PlayerId) -> bool {
     }
 }
 
+/// Whether the player should order these triggers: one doubles something
+/// and another differs from it.
+fn order_matters(state: &GameState, d: &Decision) -> bool {
+    let texts = d.describe_options(state);
+    matches!(d.kind, DecisionKind::OrderTriggers) && texts.iter().any(|t| *t != texts[0]) && state.pending_triggers.iter().any(|t| state.def_of(t.ability.source).is_some_and(|c| c.oracle_text.contains("double the")))
+}
+
 /// Whether the top of the stack is something a standing pass stops for.
 fn stops(state: &GameState, seat: PlayerId, all: bool) -> bool {
     let Some(top) = state.stack.last().and_then(|id| state.obj(*id)) else { return false };
     top.controller != seat && (all || !matches!(top.kind, ObjKind::Ability))
 }
 
-/// The option an answer word names: its number (from 1), or a part of its
-/// text (the first of equal texts).
-fn named(word: &str, options: &[String]) -> Option<usize> {
+/// The option an answer word names: its number (from 1), its text, or a
+/// part of the text of one option only.
+fn named(word: &str, options: &[Option<String>]) -> Option<usize> {
     if let Ok(n) = word.parse::<usize>() {
         return (1..=options.len()).contains(&n).then(|| n - 1);
     }
     let word = word.to_lowercase();
-    if let Some(i) = options.iter().position(|o| o.to_lowercase() == word) {
-        return Some(i);
+    let fits = |test: &dyn Fn(&str) -> bool| -> Vec<usize> { (0..options.len()).filter(|i| options[*i].as_ref().is_some_and(|o| test(&o.to_lowercase()))).collect() };
+    for hits in [fits(&|o| o == word), fits(&|o| o.contains(&word))] {
+        if let [one] = hits[..] {
+            return Some(one);
+        }
     }
-    let hits: Vec<usize> = (0..options.len()).filter(|i| options[*i].to_lowercase().contains(&word)).collect();
-    let first = *hits.first()?;
-    let plain = |i: usize| options[i].split_whitespace().filter(|w| !w.starts_with('#') && !w.starts_with("(#")).collect::<Vec<_>>().join(" ");
-    hits.iter().all(|i| plain(*i) == plain(first)).then_some(first)
+    None
 }
 
 /// A seat's call: answer with `words`, then wait for its next decision.
-pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note: &str, wait: u64) -> Result<(), String> {
+pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note: &str, wait: u64, quick: u64) -> Result<(), String> {
     let began = Instant::now();
     let seat = PlayerId(u8::try_from(me).unwrap_or(0));
     let kept_path = dir.join(format!("seat{me}.json"));
@@ -394,6 +419,13 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
     let mut pilot = pilot::by_name("skilled-fast", game.seed ^ (me as u64 + 1)).ok_or("unknown pilot")?;
     game.follow(usize::MAX)?;
     let mut queue: VecDeque<&String> = words.iter().collect();
+    // An answer sent with the call that showed the decision, or right
+    // behind it, was not given to this decision.
+    let age = std::fs::metadata(&kept_path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+    if !queue.is_empty() && age.is_some_and(|a| a < Duration::from_millis(quick)) {
+        println!("(Your answer was not used: it came before you can have read the decision it would answer. One call at a time.)");
+        queue.clear();
+    }
     if !queue.is_empty() && kept.shown != Some(game.record.len()) {
         println!("(Your answer was not used: you had no open decision.)");
         queue.clear();
@@ -437,8 +469,8 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
         let state = game.engine.state();
         let priority = matches!(d.kind, DecisionKind::PriorityAction);
         let pass = d.options.iter().position(|c| *c == Choice::Pass);
-        let theirs = game.record.iter().filter(|l| usize::from(l.p) != me && matches!(l.how, How::Asked | How::Chained)).count();
-        let options = d.describe_options(state);
+        let theirs = game.plays[1 - me];
+        let options = option_texts(state, seat, &d);
         let shown = kept.shown == Some(game.record.len());
         if let Some((until, given, _)) = kept.standing
             && ended(until, given, state, seat)
@@ -450,7 +482,7 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
         // What needs no player.
         let mut next = None;
         if !shown {
-            if automatic(&d, &game.engine) {
+            if automatic(&d, &game.engine) && !order_matters(state, &d) {
                 let c = if d.options.len() == 1 { 0 } else { pilot.choose_in(&game.engine, &d) as usize };
                 next = Some(line(c, How::Auto));
             } else if let (true, Some(pass)) = (priority, pass) {
@@ -482,8 +514,13 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
                 queue.pop_front();
                 continue;
             }
-            if let Some((until, all)) = standing(word) {
-                if let (true, Some(pass)) = (priority, pass) {
+            let sure = word.ends_with('!');
+            if let Some((until, all)) = standing(word.trim_end_matches('!')) {
+                let main = state.active_player == seat && matches!(state.step, Step::PrecombatMain | Step::PostcombatMain);
+                if main && !sure && d.options.iter().any(|c| matches!(c, Choice::PlayLand(_))) {
+                    println!("({word} not used: it is your main phase and you can still play a land. To pass all the same, give {word}!)");
+                    queue.clear();
+                } else if let (true, Some(pass)) = (priority, pass) {
                     // Given before the seat's own main phase, it ends there:
                     // it counts as given the turn before.
                     let early = state.active_player == seat && state.step < Step::PrecombatMain && !matches!(until, Until::This(_));
@@ -492,12 +529,14 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
                 }
             } else {
                 choice = named(word, &options);
-                if let Some(c) = choice {
+                if choice.is_some() {
                     if priority {
                         kept.hold = queue.get(1).is_some_and(|w| w.as_str() == "hold");
                     }
-                    if d.options[c] != Choice::Pass {
-                        kept.standing = if priority { None } else { kept.standing };
+                    // An answer at a priority decision takes a standing
+                    // pass's place, a single pass too.
+                    if priority {
+                        kept.standing = None;
                     }
                 }
             }
@@ -510,7 +549,9 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
                 save(&kept)?;
                 continue;
             }
-            println!("(Not used: {:?} names no single option here.)", queue.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / "));
+            if !queue.is_empty() {
+                println!("(Not used: {:?} names no single option here.)", queue.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / "));
+            }
             queue.clear();
         }
         let number = game.record.iter().filter(|l| usize::from(l.p) == me && matches!(l.how, How::Asked | How::Chained)).count() + 1;
@@ -661,7 +702,7 @@ mod tests {
                 s.spawn(move || {
                     let mut words: Vec<String> = Vec::new();
                     for _ in 0..3000 {
-                        seat(&pool, &dir, me, &words, "", 60).expect("plays");
+                        seat(&pool, &dir, me, &words, "", 60, 0).expect("plays");
                         let mut g = Game::open(&pool, &dir).expect("opens");
                         g.follow(usize::MAX).expect("replays");
                         if g.engine.is_over() {
@@ -677,7 +718,7 @@ mod tests {
         g.follow(usize::MAX).expect("replays");
         assert!(g.engine.is_over());
         let before = g.record.len();
-        seat(&pool, &dir, 0, &["1".into()], "", 1).expect("says the game is over");
+        seat(&pool, &dir, 0, &["1".into()], "", 1, 0).expect("says the game is over");
         let mut g = Game::open(&pool, &dir).expect("opens");
         g.follow(usize::MAX).expect("replays");
         assert_eq!(g.record.len(), before);
@@ -686,12 +727,13 @@ mod tests {
 
     #[test]
     fn an_answer_names_its_option() {
-        let o: Vec<String> = ["play Forest (#3)", "play Forest (#4)", "cast Llanowar Elves", "cast Elvish Mystic", "pass"].iter().map(|s| (*s).to_string()).collect();
+        let o: Vec<Option<String>> = ["target Forest (#3)", "target Forest (#4)", "cast Llanowar Elves", "cast Elvish Mystic", "pass"].iter().map(|s| Some((*s).to_string())).collect();
         assert_eq!(named("2", &o), Some(1));
-        assert_eq!(named("forest", &o), Some(0));
+        assert_eq!(named("forest", &o), None);
+        assert_eq!(named("#4", &o), Some(1));
         assert_eq!(named("cast", &o), None);
         assert_eq!(named("llanowar", &o), Some(2));
-        assert_eq!(named("pass", &["crack Fabled Passage".to_string(), "pass".to_string()]), Some(1));
+        assert_eq!(named("pass", &[Some("crack Fabled Passage".to_string()), Some("pass".to_string())]), Some(1));
         assert_eq!(named("9", &o), None);
         assert_eq!(named("0", &o), None);
     }
