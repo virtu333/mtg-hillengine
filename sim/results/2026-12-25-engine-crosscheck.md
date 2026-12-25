@@ -54,14 +54,17 @@ All are effects the position format does not record: lands turned into creatures
 - **Antikythera, restricted mana in the pool** (`engine/ability_mana.rs`): with Tablet of Discovery's restricted mana floating, a spell that also needed a mana ability with a cost (Great Hall of the Biblioplex's pay-1-life mana) was not offered. From the hand-played games of the calibration work. Scenarios: `m5/restricted-pool-with-ability-mana.scn` (4).
 - **Antikythera, automatic payment** (`engine/ability_mana.rs`, `engine/casting.rs`): Tablet of Discovery's "{T}: Add {R}{R}" paid one symbol and a land was tapped for the other. Payment now uses a tap-only ability that adds two or more mana when that taps fewer permanents. What is payable does not change. A second independent review found two bugs in the first version (a "spend only mana from creatures" spell paid by Sol Ring, a mana creature counted as convoking); both fixed and kept as scenarios. Scenarios: `m5/fewer-taps-payment.scn` (6).
 
-Whole Antikythera scenario corpus after the fixes: 26,907 passed, 0 failed. `harness/scenarios/standard`: 341 passed. Antikythera's and hillsim's own tests pass.
+- **Antikythera, payment choices** (`engine/casting.rs`, `engine/ability_mana.rs`): converge counts a colour that only Great Hall's pay-1-life mana makes, short of the last life; a converge payment still spares colours for the cards in hand; creatures and animated lands are the last sources tapped; a Treasure is not sacrificed for a colour a Restless land makes. A third independent review found four problems (a creature-mana-only spell paid by a land, a Treasure-mana spell losing its bonus, a second sacrifice source defeating the saving, converge sacrificing a creature); all fixed and kept as scenarios. Scenarios: `m5/payment-choices.scn` (11).
+- Measured by the calibration thread on 3,000 spell-versus-creature games, changes up to the Tablet payment: spell side 41.53% to 42.10% (+0.57 ± 0.41), all of it 4c Control (+3.6 points on 500 games).
+
+Whole Antikythera scenario corpus after the fixes 26,918 passed, 0 failed. `harness/scenarios/standard`: 341 passed. Antikythera's and hillsim's own tests pass.
 
 ## Open
 
 - Phase: Springleaf Drum tapping the source of the ability it pays for (above).
 - Phase: Fight with Fire's kicked half is read as the base target, so kicked it cannot go to a player (found by the review; a parser matter).
 - Antikythera: after a target is changed, every target of the spell is announced again, so ward on a target that stayed could trigger again (found by the review; not probed).
-- Antikythera automatic payment, from the hand-played games and not changed here: blue sources tapped while a counterspell is held, converge paid with fewer colours than available, a Treasure or an attacker tapped with lands untapped. The fewer-taps choice is also skipped for spells that record what was spent on them.
+- Antikythera automatic payment, not changed here: which creature Springleaf Drum taps, and colour sparing for lands that are not plain sources (Restless lands). A third review's open question: converge pays life down to 1 for extra colours.
 - The position format: plot, warp, adventure halves, solved Cases, used abilities, permanents that entered this turn, animated lands, impending. These account for nearly all remaining differences and hide whatever rules differences sit behind them.
 
 Scripts, deck lists and tallies: `/mnt/project-files/sim/engine-crosscheck/2026-12-25/`.
