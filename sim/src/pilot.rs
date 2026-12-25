@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORWS, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORWSVMK, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -72,7 +72,7 @@ fn skilled(name: &str) -> Option<Config> {
             // (what a control deck's rules add), W (attackers sent together
             // at a planeswalker), S (a spell weighed with other targets
             // than the policy's).
-            let letters = r.chars().take_while(|c| "ABPLITCORWS".contains(*c)).count();
+            let letters = r.chars().take_while(|c| "ABPLITCORWSVMK".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
@@ -94,6 +94,9 @@ fn skilled(name: &str) -> Option<Config> {
                     'O' => crate::search::SKIP_ORDER,
                     'R' => crate::search::SKIP_ROLE,
                     'S' => crate::search::SKIP_AIMS,
+                    'V' => crate::search::SKIP_VETO,
+                    'M' => crate::search::SKIP_HANDS,
+                    'K' => crate::search::SKIP_KILL,
                     _ => crate::search::SKIP_INNER,
                 };
             }

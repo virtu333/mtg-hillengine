@@ -21,6 +21,7 @@ mod train;
 mod value;
 mod matches;
 mod pilot;
+mod play;
 mod stats;
 mod strat;
 mod study;
@@ -137,6 +138,41 @@ enum Cmd {
         /// Also print what each lookahead of a skilled pilot weighed.
         #[arg(long)]
         explain: bool,
+    },
+    /// Play one seat of a game 1 by hand against a pilot, seeing only what
+    /// that seat may see. Each call replays the game with the answers in
+    /// the file and stops at the first decision without one.
+    Play {
+        #[arg(required = true, num_args = 2)]
+        decks: Vec<PathBuf>,
+        /// The deck played by hand: its file name without `.txt`.
+        #[arg(long)]
+        me: String,
+        /// The file of answers so far: option numbers (from 1) or `p` for
+        /// the pilot's own choice, `#` starts a note. A missing file is empty.
+        #[arg(long)]
+        answers: PathBuf,
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
+        pilot_for: Vec<String>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// The second game of the study pair with this seed, as in `trace`.
+        #[arg(long)]
+        second: bool,
+        #[arg(long)]
+        on_play: Option<usize>,
+        /// Write the decisions the deck's own pilot would have answered
+        /// differently to this file.
+        #[arg(long)]
+        shadow: Option<PathBuf>,
+        /// Print everything the seat has seen so far, not only what is new.
+        #[arg(long = "whole-log")]
+        whole_log: bool,
+        /// Print the cards of both lists with their text, and stop.
+        #[arg(long)]
+        oracle: bool,
     },
     /// Play game 1s between two decks and print what each deck's cards did
     /// (a diagnostic).
@@ -541,6 +577,18 @@ fn real_main() -> Result<(), String> {
             search::EXPLAIN.store(explain, std::sync::atomic::Ordering::Relaxed);
             let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
             diag::trace(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, second, on_play, verbose);
+            return Ok(());
+        }
+        Cmd::Play { decks, me, answers, pilot, pilot_for, seed, second, on_play, shadow, whole_log, oracle } => {
+            let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
+            if oracle {
+                play::oracle(&pool, &loaded);
+                return Ok(());
+            }
+            let me = loaded.iter().position(|d| d.name == me).ok_or_else(|| format!("--me: no deck named {me}"))?;
+            let text = std::fs::read_to_string(&answers).unwrap_or_default();
+            let o = play::Options { me, pilots: [&pilots[0], &pilots[1]], seed, second, on_play, shadow: shadow.as_deref(), whole_log };
+            play::play(&pool, [&loaded[0], &loaded[1]], &text, &o)?;
             return Ok(());
         }
         Cmd::Bench { decks, seed } => {
