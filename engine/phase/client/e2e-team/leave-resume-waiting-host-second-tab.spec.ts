@@ -3,7 +3,7 @@ import { test } from "@playwright/test";
 import { hostFromStart, openBrowserSeat } from "./harness/browser";
 import { expect, nextCode } from "./harness/game";
 import { ProtocolSeat, copies } from "./harness/seat";
-import { buildDataDir, startServer, type RunningServer } from "./harness/server";
+import { serveCards, startServer, type RunningServer } from "./harness/server";
 
 /*
  * Review 2026-12-18 (leave/resume), LR-02.
@@ -34,8 +34,7 @@ test("a host who plays a goldfish game in another tab while waiting gets the mat
       checkIns.push(String((route.request().postDataJSON() as { status?: string }).status));
       await route.fulfill({ json: { status: "open" } });
     });
-    const cards = `${buildDataDir()}/card-data.json`;
-    await seat.context.route("**/card-data.json", (route) => route.fulfill({ path: cards, contentType: "application/json" }));
+    await serveCards(seat.context, server);
 
     const waiting = seat.page;
     await hostFromStart(seat, code, "bo1");

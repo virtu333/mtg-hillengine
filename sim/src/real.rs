@@ -849,7 +849,7 @@ mod tests {
     use serde_json::{Value, json};
 
     fn pool() -> Arc<CardPool> {
-        Arc::new(antikythera_dsl::builtin_pool())
+        crate::testing::pool()
     }
 
     fn out_dir(name: &str) -> PathBuf {

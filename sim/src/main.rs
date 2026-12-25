@@ -30,6 +30,8 @@ mod study;
 mod trust;
 #[cfg(test)]
 mod seam;
+#[cfg(test)]
+mod testing;
 
 use std::path::PathBuf;
 use std::sync::Arc;

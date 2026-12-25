@@ -1857,7 +1857,7 @@ mod tests {
     /// seat to the plays its `want` lines name.
     #[test]
     fn a_recorded_turn_is_replayed_and_only_its_plays_pass() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = "position \"rec\" {\n  principle real\n  seat A\n  battlefield A: \"Mountain\", \"Hill Giant\"\n  battlefield B: \"Forest\", 2 \"Grizzly Bears\"\n  hand B: \"Forest\", \"Grizzly Bears\"\n  library B: 5 \"Forest\"\n  start turn 4 B upkeep\n  foe pass\n  foe as played\n  foe play \"Forest\" in precombat_main\n  foe cast \"Grizzly Bears\" in precombat_main\n  foe attack \"Grizzly Bears\"\n  want block \"Grizzly Bears\" with \"Hill Giant\"\n  only\n}\n";
         let p = parse(text, Path::new("x.pos")).expect("parses").remove(0);
         validate(&pool, std::slice::from_ref(&p)).expect("every name is a card");
@@ -1885,7 +1885,7 @@ mod tests {
     /// spell is never cast the rest of the script still happens.
     #[test]
     fn a_recorded_response_answers_its_spell_and_is_not_waited_for() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = "position \"resp\" {\n  principle real\n  battlefield A: 2 \"Forest\"\n  hand A: \"Grizzly Bears\"\n  battlefield B: 3 \"Island\", \"Mountain\"\n  hand B: \"Cancel\", \"Shock\"\n  start turn 3 A precombat_main\n  foe pass\n  foe as played\n  foe cast \"Cancel\" at \"Grizzly Bears\" in precombat_main after \"Grizzly Bears\"\n  foe cast \"Shock\" at player A in end\n  want cast \"Grizzly Bears\"\n  only\n}\n";
         let p = parse(text, Path::new("x.pos")).expect("parses").remove(0);
         let o = play(&pool, &p, &Seat::Guide, "skilled-fast", 1).expect("plays");
@@ -1905,7 +1905,7 @@ mod tests {
     /// the position wants it and the checks see that it did.
     #[test]
     fn the_guide_makes_the_wanted_play() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = "position \"burn\" {\n  principle racing\n  life B 2\n  battlefield A: \"Mountain\"\n  battlefield B: \"Grizzly Bears\"\n  hand A: \"Shock\"\n  start turn 3 A precombat_main\n  want cast \"Shock\" at player B\n  avoid cast \"Shock\" at \"Grizzly Bears\"\n  want win\n}\n";
         let p = parse(text, Path::new("x.pos")).expect("parses").remove(0);
         let o = play(&pool, &p, &Seat::Guide, "skilled-fast", 1).expect("plays");
@@ -1921,7 +1921,7 @@ mod tests {
     /// the ones open before the next untap step.
     #[test]
     fn names_targets_and_open_lands() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = "position \"p\" {\n  principle tempo\n  battlefield A: \"Hill Giant\", 4 \"Island\"\n  hand A: \"Inspiration\"\n  battlefield B: 2 \"Mountain\"\n  start turn 9 A precombat_main\n  until turn 10\n  foe pass\n  want attack \"Hill Giant\" at player B\n  avoid attack \"Hill Giant\" at player A\n  want cast \"Inspiration\" during B in end\n  avoid open 1\n}\n";
         let p = parse(text, Path::new("x.pos")).expect("parses");
         validate(&pool, &p).expect("names are cards");
@@ -1942,7 +1942,7 @@ mod tests {
     /// a seat that does the first has activated nothing.
     #[test]
     fn tapping_for_mana_is_not_an_activation() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let hall = "Great Hall of the Biblioplex";
         let text = format!(
             "position \"hall\" {{\n  principle combat\n  life A 6\n  battlefield A: 5 \"Island\", \"{hall}\"\n  library A: 10 \"Island\"\n  battlefield B: \"Sazh's Chocobo\" with 6 +1/+1\n  library B: 10 \"Forest\"\n  start turn 12 B precombat_main\n  foe pass\n  foe attack all\n  want activate \"{hall}\"\n  want block \"Sazh's Chocobo\" with \"{hall}\"\n  want alive\n}}\n"
@@ -2018,7 +2018,7 @@ mod tests {
     /// line refuses that card's offer, and a seat that pays is seen to.
     #[test]
     fn an_optional_payment_can_be_refused() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let foundry = "Sacred Foundry";
         let with = |lines: &str| {
             let text = format!(
@@ -2059,7 +2059,7 @@ mod tests {
     /// it plays the land first in each.
     #[test]
     fn the_default_pilot_puts_these_plays_before_its_land() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
         for name in ["Tablet of Discovery before the land, for the land it mills", "Warp before the first Passage trigger", "Crew before the land that doubles Worldwagon"] {
             let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
@@ -2115,7 +2115,7 @@ mod tests {
     #[test]
     fn a_control_deck_plays_by_its_role() {
         use crate::role::{self, Role};
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
         let find = |name: &str| all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
         let passes = |p: &Position, pilot: &'static str, seed: u64| {
@@ -2185,7 +2185,7 @@ mod tests {
     /// mana. And the sweeper's wait ends where the board would kill.
     #[test]
     fn the_control_rules_keep_to_their_limits() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let board = |battlefield: &str, hand: &str, lines: &str| {
             let text = format!(
                 "position \"limits\" {{\n  principle mana and tempo\n  battlefield A: {battlefield}\n  hand A: \"{hand}\"\n  library A: 14 \"Island\", 26 \"Cancel\"\n  battlefield B: 4 \"Forest\" tapped\n  library B: 20 \"Forest\"\n  start turn 10 B end\n  foe pass\n{lines}}}\n"
@@ -2234,7 +2234,7 @@ mod tests {
     /// breaks each of these.
     #[test]
     fn attackers_share_out_between_a_planeswalker_and_the_player() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
         for name in [
             "two small attackers together at the planeswalker",
@@ -2276,7 +2276,7 @@ mod tests {
     /// plays in each of them, on two seeds.
     #[test]
     fn shipped_positions_can_be_passed() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
         assert!(all.len() >= 50, "{} positions", all.len());
         validate(&pool, &all).expect("names are cards");
@@ -2290,7 +2290,7 @@ mod tests {
     /// strategic weights to what they are for.
     #[test]
     fn the_skilled_pilot_chooses_cards_by_the_board() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
         let names = ["Stock Up takes the sweeper when the board is lost without it", "Duress takes the sweeper when the board is winning"];
         let two: Vec<Position> = all.into_iter().filter(|p| names.contains(&p.name.as_str())).collect();

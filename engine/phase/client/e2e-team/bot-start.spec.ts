@@ -1,9 +1,9 @@
-import { test, type BrowserContext, type Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 
 import { openBrowserSeat, type BrowserSeat } from "./harness/browser";
 import { expect } from "./harness/game";
 import { copies } from "./harness/seat";
-import { buildDataDir, startServer, type RunningServer } from "./harness/server";
+import { serveCards, startServer, type RunningServer } from "./harness/server";
 
 /**
  * Starting a game against the bot from the workspace's Play link (outside
@@ -40,15 +40,9 @@ async function saveOwnDeck(page: Page, name: string, main: string[]): Promise<vo
   }, [name, JSON.stringify({ main: grouped(main), sideboard: [], format: "Standard" })] as const);
 }
 
-/** The browser's own engine reads the same cards the test server plays with. */
-async function serveCards(context: BrowserContext): Promise<void> {
-  const cards = `${buildDataDir()}/card-data.json`;
-  await context.route("**/card-data.json", (route) => route.fulfill({ path: cards, contentType: "application/json" }));
-}
-
 async function openSeat(browser: Parameters<typeof openBrowserSeat>[0], main: string[], sideboard: string[] = []): Promise<BrowserSeat> {
   const seat = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: { main, sideboard } });
-  await serveCards(seat.context);
+  await serveCards(seat.context, server);
   // A first page load so the seeded storage exists before the test adds to it.
   await seat.page.goto("/start?resume=1");
   return seat;

@@ -379,7 +379,7 @@ mod tests {
     /// the file's name.
     #[test]
     fn a_pilot_that_cannot_play_as_named_is_refused() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         for ok in ["skilled", "skilled-fast", "pilot", "greedy"] {
             assert_eq!(check(ok, &pool), Ok(()), "{ok}");
         }
@@ -399,7 +399,7 @@ mod tests {
     #[test]
     fn the_content_of_a_weights_file_is_in_a_study_id() {
         use crate::study::{Side, deck_from_text, sha_hex, study_id};
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         // A name without a file is its own identity.
         for name in ["skilled", "skilled-noC", "skilled-deep:6", "pilot", "greedy"] {
             assert_eq!(identity(name, &pool), name);

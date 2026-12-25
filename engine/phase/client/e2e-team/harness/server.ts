@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { BrowserContext } from "@playwright/test";
+
 /**
  * Runs the real phase-server (the team's game server) for the team E2E
  * suite, on a free port, with card data built from the engine's committed
@@ -32,7 +34,7 @@ export function serverBinary(): string {
  * by lowercase name. The card text is copied as is: some fields are u64s that
  * a JSON.parse round trip would round.
  */
-export function buildDataDir(): string {
+function buildDataDir(): string {
   const dir = mkdtempSync(join(tmpdir(), "phase-e2e-data-"));
   const entries: string[] = [];
   for (const name of readdirSync(FIXTURE).filter((n) => n.endsWith(".jsonl")).sort()) {
@@ -134,4 +136,9 @@ export async function startServer(env: Record<string, string> = {}): Promise<Run
       setTimeout(() => child.kill("SIGKILL"), 5_000).unref();
     }),
   };
+}
+
+/** The browser's own engine (bot and goldfish games) reads the same cards `server` plays with. */
+export async function serveCards(context: BrowserContext, server: RunningServer): Promise<void> {
+  await context.route("**/card-data.json", (route) => route.fulfill({ path: join(server.dataDir, "card-data.json"), contentType: "application/json" }));
 }

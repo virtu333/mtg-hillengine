@@ -1,9 +1,9 @@
-import { test, type BrowserContext, type Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 
 import { openBrowserSeat } from "./harness/browser";
 import { expect } from "./harness/game";
 import { copies } from "./harness/seat";
-import { buildDataDir, startServer, type RunningServer } from "./harness/server";
+import { serveCards, startServer, type RunningServer } from "./harness/server";
 
 /*
  * Whole-table review 2026-12-18, takebacks: Take back in a game on this
@@ -16,12 +16,6 @@ let server: RunningServer;
 test.beforeAll(async () => { server = await startServer(); });
 test.afterAll(async () => { await server?.stop(); });
 
-/** The browser's own engine reads the same cards the test server plays with. */
-async function serveCards(context: BrowserContext): Promise<void> {
-  const cards = `${buildDataDir()}/card-data.json`;
-  await context.route("**/card-data.json", (route) => route.fulfill({ path: cards, contentType: "application/json" }));
-}
-
 /** Where a local game stands, as the table shows it: the turn and the lit step. */
 async function position(page: Page): Promise<string> {
   const turn = (await page.locator(".tt-turn").first().textContent()) ?? "";
@@ -31,7 +25,7 @@ async function position(page: Page): Promise<string> {
 
 test("Take back after a land drop takes back the land, not the turn so far", async ({ browser }) => {
   const seat = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck });
-  await serveCards(seat.context);
+  await serveCards(seat.context, server);
   try {
     const { page } = seat;
     await page.goto(`/start?vs=goldfish&match=bo1&deck=${encodeURIComponent(seat.deckName)}`);
