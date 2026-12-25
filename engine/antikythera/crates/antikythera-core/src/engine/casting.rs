@@ -14181,7 +14181,7 @@ impl GameState {
         // A recorded payment reaches here through `pay_recorded`, which
         // says itself whether it ordered the sources.
         let ordered = self.spending.is_some();
-        self.pay_from_ordered(p, req, sources, exclude, spend, ordered);
+        self.pay_from_ordered(p, req, sources, exclude, spend, ordered, None);
     }
 
     /// `pay_from_spending`; `ordered`: the caller put `sources` in an
@@ -14194,12 +14194,17 @@ impl GameState {
         exclude: Option<ObjId>,
         spend: Option<PayFor>,
         ordered: bool,
+        planned: Option<crate::engine::ability_mana::AbilityPlan>,
     ) {
         // Riders count only for the spell this payment casts.
         if !self.spent_riders.is_empty() {
             self.spent_riders.clear();
         }
         self.spent_uncounterable = false;
+        if let Some(plan) = planned {
+            self.pay_with_abilities(p, plan);
+            return;
+        }
         let ps = self.player(p);
         if req.snow > 0 {
             let (plan, req, life) = self
@@ -14233,10 +14238,14 @@ impl GameState {
                     pool_unit_index(*id).is_none() && !plan[..*n].iter().any(|(o, _)| o == id)
                 })
                 .count();
+            // (Not where the caller put Treasures first for the spell's
+            // own text: `ordered`.)
             let sacrificed: SmallVec<[ObjId; 2]> = plan
                 .iter()
                 .map(|(id, _)| *id)
-                .filter(|id| pool_unit_index(*id).is_none() && self.sacrifices_for_mana(*id))
+                .filter(|id| {
+                    !ordered && pool_unit_index(*id).is_none() && self.sacrifices_for_mana(*id)
+                })
                 .collect();
             let ps = self.player(p);
             if let Some(mut wide) = self.fewer_taps_plan(
@@ -14453,6 +14462,8 @@ impl GameState {
         // Turn generic mana into the wanted colors, one at a time, while
         // the cost stays payable.
         let mut r = *req;
+        // The plan converge's extra color is paid by, when it takes one.
+        let mut light = None;
         let fits = |r: &ManaRequirement| resolve_payment(&sources, &pool, r, life).is_some();
         if fits(&r) {
             let wants: SmallVec<[(usize, u32); 5]> = if want.converge {
@@ -14487,15 +14498,18 @@ impl GameState {
                     let mut next = r;
                     next.generic -= 1;
                     next.colored[ci] += 1;
-                    if self.payable_spending(p, &sources, &pool, &next, spare, exclude, pay_for) {
+                    if let Some(plan) = self
+                        .light_ability_plan(p, &sources, &pool, &next, spare, exclude, pay_for)
+                    {
                         r = next;
+                        light = Some(plan);
                     }
                 }
             }
         }
         let pay_for = for_spell.then_some(PayFor::Spell(spell));
         let ordered = want.cave || want.snow || want.treasure > 0;
-        self.pay_from_ordered(p, &r, &sources, exclude, pay_for, ordered);
+        self.pay_from_ordered(p, &r, &sources, exclude, pay_for, ordered, light);
         if self.mana_from_watchers > 0 && for_spell {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {

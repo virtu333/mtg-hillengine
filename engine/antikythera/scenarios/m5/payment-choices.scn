@@ -73,3 +73,46 @@ scenario "payment: the Tablet plan still spares blue for the card in hand" {
   assert graveyard A contains "Opt"
   assert untapped "Mountain"
 }
+
+# Limits of those choices (found in review).
+
+scenario "payment: a creature-mana-only spell is not paid by a land to save a Goldhound" {
+  battlefield A: "Llanowar Elves", "Goldhound", "Restless Reef"
+  hand A: "Myr Superion"
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 end
+  assert battlefield A contains "Myr Superion"
+  assert battlefield A lacks "Goldhound"
+  assert untapped "Restless Reef"
+}
+
+scenario "payment: a spell that wants Treasure mana still spends the Treasure" {
+  battlefield A: "Island", "Treasure", "Restless Reef"
+  hand A: "Hired Hexblade"
+  library A: 5 "Island"
+  turn 1 A: cast "Hired Hexblade"
+  run_to turn 1 end
+  assert battlefield A contains "Hired Hexblade"
+  assert battlefield A lacks "Treasure"
+  assert life A 19
+}
+
+scenario "payment: with a Treasure and a Lotus Petal, Restless Reef still makes the black" {
+  battlefield A: "Island", "Treasure", "Lotus Petal", "Restless Reef"
+  hand A: "Baleful Strix"
+  turn 1 A: cast "Baleful Strix"
+  run_to turn 1 end
+  assert battlefield A contains "Baleful Strix"
+  assert battlefield A contains "Treasure"
+  assert battlefield A contains "Lotus Petal"
+}
+
+scenario "payment: converge doesn't sacrifice a creature for a color" {
+  battlefield A: 5 "Mountain", "Island", "Wild Cantor"
+  hand A: "Together as One"
+  library A: 8 "Island"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert battlefield A contains "Wild Cantor"
+  assert life B 18
+}

@@ -1303,6 +1303,46 @@ impl GameState {
         plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
     }
 
+    /// A payment of `req` that activates only mana abilities whose whole
+    /// cost is {T} or {T} and 1 life (Great Hall of the Biblioplex), for
+    /// converge reaching one more color: nothing is sacrificed, exiled or
+    /// paid mana for it.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn light_ability_plan(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+    ) -> Option<AbilityPlan> {
+        if req.snow > 0 {
+            return None;
+        }
+        let mut abilities = self.ability_mana(p, exclude, spend);
+        abilities.retain(|a| {
+            a.tap
+                && !a.sac
+                && !a.rest
+                && !a.exile
+                && a.life <= 1
+                && a.mill == 0
+                && a.cost.total() == 0
+                && a.remove.is_none()
+                && a.put.is_none()
+                && a.tap_other.is_none()
+        });
+        if abilities.is_empty() {
+            return None;
+        }
+        let base = self.mana_sources(p);
+        plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
+    }
+
     /// A payment of `req` that is better than the canonical plan (which
     /// taps `plain_taps` permanents and sacrifices `sacrificed` for mana)
     /// by activating mana abilities that cost only {T}, if there is one.
@@ -1342,7 +1382,11 @@ impl GameState {
         let base = self.mana_sources(p);
         // The payment's sources are every plain source: nothing confines
         // it to some of them, so a land that is no plain source may pay.
-        let unconfined = base.iter().all(|e| sources.contains(e));
+        // (A spell that spends only mana from some permanents, CR 106.6,
+        // has `sources` filtered to them: nothing else pays for it.)
+        let confined = matches!(spend, Some(PayFor::Spell(id))
+            if self.objects.get(id).is_some_and(|o| self.pool.get(o.def).spend_from.is_some()));
+        let unconfined = !confined && base.iter().all(|e| sources.contains(e));
         let mut abilities = self.ability_mana(p, exclude, spend);
         abilities.retain(|a| {
             let listed = sources.iter().any(|(id, _)| *id == a.id);
@@ -1373,7 +1417,7 @@ impl GameState {
             kept = sources
                 .iter()
                 .copied()
-                .filter(|(id, _)| !sacrificed.contains(id))
+                .filter(|(id, _)| !sacrificed.contains(id) && !self.sacrifices_for_mana(*id))
                 .collect();
             &kept[..]
         } else {
