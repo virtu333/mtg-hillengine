@@ -26,6 +26,10 @@ cd sim && cargo build --release
 
 **Faults.** For a program: the decisions it was asked and the answers that could not be used. A scorecard with more than a few faults measures the program's plumbing, not its play.
 
+`--against DECK...` splits the decks in two groups: each deck of `--decks` plays only the decks of `--against`, both ways round (spell decks against creature decks, say). The JSON lists every game (`game_list`: decks, seed, seat, result), so two players' scorecards on the same options compare deal by deal.
+
+With `HILLSIM_EVAL_LOG=FILE` set, each full game is also appended to FILE as it ends, so a run with a slow player can be read while it plays.
+
 The rule a scorecard follows:
 
 - Each ladder pilot and each pairing of decks has its own seeds, so no deal repeats inside a run. A run with the same `--seed` replays the same deals: give a program that remembers across runs another `--seed`.
@@ -90,7 +94,7 @@ python3 eval/players/desk.py next /tmp/desk                 # the open questions
 python3 eval/players/desk.py answer /tmp/desk g3=1     # answer; prints what is open next
 ```
 
-`--shard I/N` on `next` and `answer` gives each of N answerers its own games. Every question and answer is kept in `DIR/transcript.jsonl`. Give the answerer the two commands and nothing else: the position files name the wanted plays.
+`--shard I/N` on `next` and `answer` gives each of N answerers its own games, and `--game NAME` one game. Every question and answer is kept in `DIR/transcript.jsonl`. Give the answerer the two commands and nothing else: the position files name the wanted plays.
 
 The first trial (2026-12-25, Claude subagents, one pass over the 90 positions, and eight full games for Fable against `skilled`) is in `results/2026-12-25-eval.md`.
 
