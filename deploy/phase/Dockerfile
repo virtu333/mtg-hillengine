@@ -88,6 +88,14 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build -p phase-server --profile server-release --bin phase-decisions \
  && cp target/server-release/phase-decisions /usr/local/bin/
 
+# Each Rust stage's result on its own. CI builds these on separate runners and
+# hands the files to the image build as contexts of the same names
+# (--build-context server-out=...), which then replace these stages.
+FROM scratch AS server-out
+COPY --from=server-bin /usr/local/bin/phase-server /
+FROM scratch AS decisions-out
+COPY --from=decisions-bin /usr/local/bin/phase-decisions /
+
 # Release WASM. Two jobs: the engine and draft WASM crates link with full LTO,
 # and linking both at once peaked near 16 GB on a 4-core build.
 FROM rust-src AS wasm
@@ -96,11 +104,14 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target,id=phase-target-wasm \
     CARGO_BUILD_JOBS=2 ./scripts/build-wasm.sh release
 
+FROM scratch AS wasm-out
+COPY --from=wasm /src/client/src/wasm/ /
+
 # Vite bundle. card-data.json in client/public gets bundled.
 FROM toolchain AS client
 COPY . .
 COPY --from=carddata-out /public/ client/public/
-COPY --from=wasm /src/client/src/wasm/ client/src/wasm/
+COPY --from=wasm-out / client/src/wasm/
 # build-selfhost-web.sh builds the WASM first; it is already built in the wasm stage.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     printf '#!/bin/sh\necho "WASM: prebuilt in the wasm stage"\n' > scripts/build-wasm.sh \
@@ -109,10 +120,10 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 FROM debian:bookworm-slim AS server
 LABEL org.opencontainers.image.source=https://github.com/virtu333/mtg-hillengine
 COPY --from=toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=server-bin /usr/local/bin/phase-server /usr/local/bin/phase-server
+COPY --chmod=0755 --from=server-out /phase-server /usr/local/bin/phase-server
 # Turns decision logs into training rows with this image's engine and card data:
 #   docker run --rm -v "$PWD:/w" --entrypoint phase-decisions <image> --cards /opt/phase/card-data.json /w/LOG.jsonl.gz
-COPY --from=decisions-bin /usr/local/bin/phase-decisions /usr/local/bin/phase-decisions
+COPY --chmod=0755 --from=decisions-out /phase-decisions /usr/local/bin/phase-decisions
 COPY --from=carddata-out /public/card-data.json /opt/phase/card-data.json
 ARG PHASE_BUILD=local
 ENV PORT=9374 PHASE_DATA_DIR=/data RUST_LOG=info PHASE_BUILD=$PHASE_BUILD

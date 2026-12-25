@@ -8,9 +8,10 @@
 #   server-bin     the game server
 #   decisions-bin  the decision-log exporter the server image also carries
 #   wasm           release WASM
-# Their layers go to the GitHub Actions cache, so `images` only assembles and
-# pushes, and a change that leaves the Rust sources alone (client, deploy files)
-# reuses all four.
+# Each keeps its layers in the GitHub Actions cache, so a change that leaves the
+# Rust sources alone (client, deploy files) reuses all four. `images` gets their
+# results as artifacts and only assembles and pushes. (It used to look for them
+# in the four caches, and when BuildKit missed one it compiled it again.)
 name: Phase images
 
 on:
@@ -73,9 +74,6 @@ jobs:
   carddata:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    outputs:
-      # The images job passes the same week, so it hits this job's cache across a week boundary.
-      week: ${{ steps.week.outputs.week }}
     steps:
       - uses: actions/checkout@v4
       - name: Add swap
@@ -87,9 +85,7 @@ jobs:
           free -h
       - uses: docker/setup-buildx-action@v3
       - name: MTGJSON week
-        id: week
         run: |
-          echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
           echo "MTGJSON_WEEK=$(date -u +%G-W%V)" >> "$GITHUB_ENV"
       - name: Build carddata-out
         uses: docker/build-push-action@v6
@@ -99,7 +95,6 @@ jobs:
           build-contexts: deploy=deploy/phase
           target: carddata-out
           build-args: MTGJSON_WEEK=${{ env.MTGJSON_WEEK }}
-          # Exported to check the catalogs; the images job takes the card data from the cache.
           outputs: type=local,dest=out
           cache-from: type=gha,scope=carddata-out
           cache-to: type=gha,scope=carddata-out,mode=max
@@ -120,6 +115,12 @@ jobs:
           name: catalog
           path: out/catalog/
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carddata-out
+          path: out/
+          compression-level: 1
+          retention-days: 1
 
   rust:
     name: ${{ matrix.target }}
@@ -128,7 +129,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        target: [server-bin, decisions-bin, wasm]
+        target: [server, decisions, wasm]
     steps:
       - uses: actions/checkout@v4
       - name: Add swap
@@ -145,11 +146,16 @@ jobs:
           context: engine/phase
           file: deploy/phase/Dockerfile
           build-contexts: deploy=deploy/phase
-          target: ${{ matrix.target }}
-          # Only fills the cache; the images job takes the result from it.
-          outputs: type=cacheonly
-          cache-from: type=gha,scope=${{ matrix.target }}
-          cache-to: type=gha,scope=${{ matrix.target }},mode=max
+          target: ${{ matrix.target }}-out
+          outputs: type=local,dest=out
+          cache-from: type=gha,scope=${{ matrix.target }}-out
+          cache-to: type=gha,scope=${{ matrix.target }}-out,mode=max
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}-out
+          path: out/
+          if-no-files-found: error
+          retention-days: 1
 
   images:
     needs: [carddata, rust]
@@ -164,42 +170,41 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: MTGJSON week
-        run: echo "MTGJSON_WEEK=${{ needs.carddata.outputs.week }}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-out'
+          path: built
       - name: Build and push phase-server
         uses: docker/build-push-action@v6
         with:
           context: engine/phase
           file: deploy/phase/Dockerfile
-          build-contexts: deploy=deploy/phase
+          build-contexts: |
+            deploy=deploy/phase
+            carddata-out=built/carddata-out
+            server-out=built/server-out
+            decisions-out=built/decisions-out
           target: server
           # PHASE_BUILD is recorded in decision logs, so a log is replayed with the image that played it.
-          build-args: |
-            MTGJSON_WEEK=${{ env.MTGJSON_WEEK }}
-            PHASE_BUILD=${{ github.sha }}
+          build-args: PHASE_BUILD=${{ github.sha }}
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ env.IMAGE_BASE }}-server:latest,${{ env.IMAGE_BASE }}-server:${{ github.sha }}
-          cache-from: |
-            type=gha,scope=carddata-out
-            type=gha,scope=server-bin
-            type=gha,scope=decisions-bin
       - name: Build and push phase-web
         uses: docker/build-push-action@v6
         with:
           context: engine/phase
           file: deploy/phase/Dockerfile
-          build-contexts: deploy=deploy/phase
+          build-contexts: |
+            deploy=deploy/phase
+            carddata-out=built/carddata-out
+            wasm-out=built/wasm-out
           target: web
           # The live image, whose recent builds' files the new one keeps serving.
           build-args: |
-            MTGJSON_WEEK=${{ env.MTGJSON_WEEK }}
             PREVIOUS_WEB_IMAGE=${{ env.IMAGE_BASE }}-web:latest
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ env.IMAGE_BASE }}-web:latest,${{ env.IMAGE_BASE }}-web:${{ github.sha }}
-          cache-from: |
-            type=gha,scope=carddata-out
-            type=gha,scope=wasm
-            type=gha,scope=client
+          cache-from: type=gha,scope=client
           cache-to: type=gha,scope=client
       - name: Redeploy on Railway
         env:
