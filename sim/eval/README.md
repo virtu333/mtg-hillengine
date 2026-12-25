@@ -41,11 +41,11 @@ The public positions were written while the skilled pilot was being built, and i
 
 | Player | Graded decisions | vs skilled-fast | vs skilled | Rating |
 | --- | --- | --- | --- | --- |
-| random | 34% | 2% | 1% | 16 |
-| greedy | 36% | 11% | 6% | 277 |
-| pilot | 38% | 10% | 7% | 268 |
-| skilled-fast | 72% | 49% | 29% | 614 |
-| skilled | 85% | 73% | 52% | 772 |
+| random | 34% | 2% | 0% | -5 |
+| greedy | 36% | 16% | 7% | 264 |
+| pilot | 38% | 16% | 7% | 261 |
+| skilled-fast | 72% | 48% | 28% | 576 |
+| skilled | 85% | 73% | 54% | 748 |
 
 A random player passes a third of the positions, because many only ask the seat not to do something. Read a decisions score against that floor.
 

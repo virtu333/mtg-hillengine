@@ -16,10 +16,10 @@ Graded decisions: 38% (90 positions, 20 seeds each: 33 always, 3 sometimes, 54 n
 
 Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
   vs random          82.2%  (77.3 to 87.1)  263-57-0 in 320 games
-  vs greedy          51.6%  (45.8 to 57.3)  165-155-0 in 320 games
-  vs pilot           53.1%  (47.4 to 58.9)  170-150-0 in 320 games
-  vs skilled-fast    10.3%  (6.9 to 13.7)  33-287-0 in 320 games
-  vs skilled          6.9%  (3.9 to 9.8)  22-298-0 in 320 games
-  rating 268 (247 to 289); ladder: random 0, greedy 260, pilot 257, skilled-fast 598, skilled 744
+  vs greedy          48.4%  (42.8 to 54.1)  155-165-0 in 320 games
+  vs pilot           48.8%  (43.5 to 54.0)  156-164-0 in 320 games
+  vs skilled-fast    15.6%  (11.6 to 19.6)  49-269-2 in 320 games
+  vs skilled          6.9%  (4.1 to 9.7)  22-298-0 in 320 games
+  rating 261 (240 to 282); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
 
 14 s
