@@ -120,6 +120,9 @@ pub struct Versus {
     pub rate: Interval,
     /// The same on each deck the player piloted.
     pub by_deck: Vec<(String, u32, f64)>,
+    /// Every game, in the order of its pairing, seed pair and seat.
+    #[serde(rename = "game_list")]
+    pub games_played: Vec<GameLine>,
     #[serde(skip)]
     pair_scores: Vec<f64>,
 }
@@ -165,15 +168,33 @@ struct Cell {
     b: usize,
 }
 
+/// One game of a scorecard, for comparing two players deal by deal.
+#[derive(Serialize, Clone, Debug)]
+pub struct GameLine {
+    /// The deck the player piloted, and the one it faced.
+    pub deck: String,
+    pub against: String,
+    pub seed: u64,
+    /// The player's seat, 0 or 1.
+    pub seat: u8,
+    /// `win`, `loss`, `draw`, `unfinished` or `error`, for the player.
+    pub end: &'static str,
+}
+
 /// `player` against each of `opponents`: every ordered pair of decks, the
-/// player on the first, `pairs` seat-swapped seed pairs.
-pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &[DeckIn], pairs: u32, seed: u64) -> Vec<Versus> {
+/// player on the first, `pairs` seat-swapped seed pairs. With `split`
+/// above 0 the first `split` decks are one group and the rest another,
+/// and only a deck of one against a deck of the other is played (both
+/// ways round).
+pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &[DeckIn], split: usize, pairs: u32, seed: u64) -> Vec<Versus> {
     let n = decks.len();
     let mut cells = Vec::new();
     for o in 0..opponents.len() {
         for a in 0..n {
             for b in 0..n {
-                cells.push(Cell { opponent: o, a, b });
+                if split == 0 || (a < split) != (b < split) {
+                    cells.push(Cell { opponent: o, a, b });
+                }
             }
         }
     }
@@ -192,6 +213,13 @@ pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &
             } else {
                 game(pool, [&decks[cell.b], &decks[cell.a]], [&opponents[cell.opponent], player], 1, s)
             };
+            // A run with a slow player can be read while it plays.
+            if let Ok(path) = std::env::var("HILLSIM_EVAL_LOG") {
+                use std::io::Write as _;
+                if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+                    let _ = writeln!(f, "{}", serde_json::json!({"player": player, "opponent": opponents[cell.opponent], "deck": decks[cell.a].name, "against": decks[cell.b].name, "seed": s, "seat": seat, "end": format!("{end:?}")}));
+                }
+            }
             (c, k, end)
         })
         .collect();
@@ -199,7 +227,7 @@ pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &
         .iter()
         .enumerate()
         .map(|(o, name)| {
-            let mut v = Versus { opponent: name.clone(), games: 0, wins: 0, losses: 0, draws: 0, unfinished: 0, errors: 0, rate: Interval::default(), by_deck: Vec::new(), pair_scores: Vec::new() };
+            let mut v = Versus { opponent: name.clone(), games: 0, wins: 0, losses: 0, draws: 0, unfinished: 0, errors: 0, rate: Interval::default(), by_deck: Vec::new(), games_played: Vec::new(), pair_scores: Vec::new() };
             let mut deck_scores: Vec<(f64, u32)> = vec![(0.0, 0); n];
             let score = |e: End| match e {
                 End::Win => Some(1.0),
@@ -211,8 +239,21 @@ pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &
                 let of: Vec<&(usize, u64, End)> = ends.iter().filter(|(cc, _, _)| *cc == c).collect();
                 for pair in 0..u64::from(pairs) {
                     let two: Vec<Option<f64>> = of.iter().filter(|(_, k, _)| k / 2 == pair).map(|(_, _, e)| score(*e)).collect();
-                    for (_, _, e) in of.iter().filter(|(_, k, _)| k / 2 == pair) {
+                    for (_, k, e) in of.iter().filter(|(_, k, _)| k / 2 == pair) {
                         v.games += 1;
+                        v.games_played.push(GameLine {
+                            deck: decks[cell.a].name.clone(),
+                            against: decks[cell.b].name.clone(),
+                            seed: seed + ((cell.opponent as u64) << 30) + (((cell.a * n + cell.b) as u64) << 20) + pair,
+                            seat: (k % 2) as u8,
+                            end: match e {
+                                End::Win => "win",
+                                End::Loss => "loss",
+                                End::Draw => "draw",
+                                End::Unfinished => "unfinished",
+                                End::Error => "error",
+                            },
+                        });
                         match e {
                             End::Win => v.wins += 1,
                             End::Loss => v.losses += 1,
@@ -326,7 +367,7 @@ pub fn fit_ladder(pool: &Arc<CardPool>, ladder: &[String], decks: &[DeckIn], pai
         if later.is_empty() {
             continue;
         }
-        for (k, v) in versus(pool, &ladder[i], &later, decks, pairs, seed).into_iter().enumerate() {
+        for (k, v) in versus(pool, &ladder[i], &later, decks, 0, pairs, seed).into_iter().enumerate() {
             let j = i + 1 + k;
             let g = f64::from(v.wins + v.losses + v.draws);
             let w = f64::from(v.wins) + 0.5 * f64::from(v.draws);
@@ -416,6 +457,8 @@ pub struct Options<'a> {
     pub foe: &'a str,
     pub seeds: u32,
     pub decks: &'a [DeckIn],
+    /// Above 0: the first `split` decks only play the others (`versus`).
+    pub split: usize,
     pub ladder: &'a [String],
     pub ladder_file: Option<&'a Path>,
     pub pairs: u32,
@@ -523,7 +566,7 @@ pub fn run(pool: &Arc<CardPool>, o: &Options) -> Result<Scorecard, String> {
     let matches = if o.pairs == 0 || o.ladder.is_empty() || o.decks.is_empty() {
         None
     } else {
-        let versus = versus(pool, o.player, o.ladder, o.decks, o.pairs, o.seed);
+        let versus = versus(pool, o.player, o.ladder, o.decks, o.split, o.pairs, o.seed);
         let rating = match o.ladder_file {
             None => None,
             Some(path) => {
@@ -603,7 +646,7 @@ mod tests {
     use super::*;
 
     fn v(opponent: &str, wins: u32, losses: u32) -> Versus {
-        Versus { opponent: opponent.into(), games: wins + losses, wins, losses, draws: 0, unfinished: 0, errors: 0, rate: Interval::default(), by_deck: Vec::new(), pair_scores: Vec::new() }
+        Versus { opponent: opponent.into(), games: wins + losses, wins, losses, draws: 0, unfinished: 0, errors: 0, rate: Interval::default(), by_deck: Vec::new(), games_played: Vec::new(), pair_scores: Vec::new() }
     }
 
     #[test]
@@ -653,20 +696,20 @@ mod tests {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let decks = decks(&pool, &["mono-green-landfall", "izzet-prowess"]);
         let ladder = vec!["greedy".to_string()];
-        let first = versus(&pool, "first", &ladder, &decks, 1, 7);
+        let first = versus(&pool, "first", &ladder, &decks, 0, 1, 7);
         assert_eq!(first[0].games, 8);
         assert_eq!(first[0].errors + first[0].unfinished, 0);
-        let zero = versus(&pool, "ext:while read line; do echo '{\"choice\": 0}'; done", &ladder, &decks, 1, 7);
+        let zero = versus(&pool, "ext:while read line; do echo '{\"choice\": 0}'; done", &ladder, &decks, 0, 1, 7);
         assert_eq!(record(&zero), record(&first));
         let before = ext::counts().1;
         for bad in ["ext:while read line; do echo nonsense; done", "ext:while read line; do echo '{\"choice\": 9999}'; done", "ext:true"] {
-            let got = versus(&pool, bad, &ladder, &decks, 1, 7);
+            let got = versus(&pool, bad, &ladder, &decks, 0, 1, 7);
             assert_eq!(record(&got), record(&first), "{bad}");
         }
         assert!(ext::counts().1 >= before + 24, "faults were not counted");
         // A line printed before any question (a banner) is thrown away
         // and counted; the answers after it still go to their questions.
-        let banner = versus(&pool, "ext:echo hello; while read line; do echo '{\"choice\": 0}'; done", &ladder, &decks, 1, 7);
+        let banner = versus(&pool, "ext:echo hello; while read line; do echo '{\"choice\": 0}'; done", &ladder, &decks, 0, 1, 7);
         assert_eq!(record(&banner), record(&first));
     }
 
@@ -674,15 +717,15 @@ mod tests {
     fn a_player_as_good_as_its_opponent_scores_about_half() {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let decks = decks(&pool, &["mono-green-landfall", "izzet-prowess"]);
-        let v = versus(&pool, "greedy", &["greedy".to_string()], &decks, 25, 1);
+        let v = versus(&pool, "greedy", &["greedy".to_string()], &decks, 0, 25, 1);
         assert_eq!(v[0].games, 200);
         assert!(v[0].rate.p > 0.38 && v[0].rate.p < 0.62, "{:?}", v[0].rate);
         // The same call plays the same games.
-        assert_eq!(record(&v), record(&versus(&pool, "greedy", &["greedy".to_string()], &decks, 25, 1)));
+        assert_eq!(record(&v), record(&versus(&pool, "greedy", &["greedy".to_string()], &decks, 0, 25, 1)));
     }
 
     fn options<'a>(player: &'a str, held: &'a [PathBuf], round: Option<&'a str>, decks: &'a [DeckIn], ladder: &'a [String]) -> Options<'a> {
-        Options { player, positions: &[], recorded: &[], held, round, foe: "greedy", seeds: 1, decks, ladder, ladder_file: None, pairs: 0, seed: 1 }
+        Options { player, positions: &[], recorded: &[], held, round, foe: "greedy", seeds: 1, decks, split: 0, ladder, ladder_file: None, pairs: 0, seed: 1 }
     }
 
     #[test]
@@ -709,6 +752,19 @@ mod tests {
         assert!(run(&pool, &options("first", &held, Some("r1"), &[], &[])).is_ok());
         assert!(run(&pool, &options("greedy", &held, Some("r2"), &[], &[])).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn split_decks_only_play_across_the_split_and_both_ways_round() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let decks = decks(&pool, &["izzet-prowess", "mono-green-landfall", "selesnya-landfall"]);
+        let v = versus(&pool, "greedy", &["greedy".to_string()], &decks, 1, 1, 1);
+        let mut cells: Vec<(String, String)> = v[0].games_played.iter().map(|g| (g.deck.clone(), g.against.clone())).collect();
+        cells.dedup();
+        assert_eq!(cells.len(), 4, "{cells:?}");
+        assert!(cells.iter().all(|(a, b)| (a == "izzet-prowess") != (b == "izzet-prowess")));
+        assert_eq!(v[0].games, 8);
+        assert_eq!(v[0].games_played.iter().filter(|g| g.end == "win").count() as u32, v[0].wins);
     }
 
     #[test]

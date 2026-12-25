@@ -304,6 +304,10 @@ enum Cmd {
         /// decks of `../harness/decks/meta-2026-12-14`.
         #[arg(long, num_args = 1..)]
         decks: Vec<PathBuf>,
+        /// A second group of decks: each deck of `--decks` then plays only
+        /// these, both ways round, and no deck plays its own group.
+        #[arg(long, num_args = 1..)]
+        against: Vec<PathBuf>,
         /// The pilots the player faces.
         #[arg(long, value_delimiter = ',', default_value = "random,greedy,pilot,skilled-fast,skilled")]
         ladder: Vec<String>,
@@ -620,7 +624,7 @@ fn real_main() -> Result<(), String> {
             }
             return Ok(());
         }
-        Cmd::Eval { player, positions, recorded, held, round, foe, seeds, decks, ladder, ladder_file, pairs, no_positions, fit_ladder, seed, out, threads } => {
+        Cmd::Eval { player, positions, recorded, held, round, foe, seeds, decks, against, ladder, ladder_file, pairs, no_positions, fit_ladder, seed, out, threads } => {
             if let Some(n) = threads {
                 rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
             }
@@ -628,7 +632,8 @@ fn real_main() -> Result<(), String> {
             let paths: Vec<PathBuf> = if pairs == 0 && !fit_ladder {
                 Vec::new()
             } else if decks.is_empty() { scorecard::DECKS.iter().map(|d| PathBuf::from(format!("../harness/decks/meta-2026-12-14/{d}.txt"))).collect() } else { decks };
-            let loaded: Vec<study::DeckIn> = paths.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            let split = if against.is_empty() { 0 } else { paths.len() };
+            let loaded: Vec<study::DeckIn> = paths.iter().chain(&against).map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
             if fit_ladder {
                 for p in &ladder {
                     pilot::check(p, &pool)?;
@@ -650,6 +655,7 @@ fn real_main() -> Result<(), String> {
                 foe: &foe,
                 seeds,
                 decks: &loaded,
+                split,
                 ladder: &ladder,
                 ladder_file: ladder_file.exists().then_some(ladder_file.as_path()),
                 pairs,
