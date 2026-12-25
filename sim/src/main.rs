@@ -21,6 +21,7 @@ mod train;
 mod value;
 mod matches;
 mod pilot;
+mod play;
 mod stats;
 mod strat;
 mod study;
@@ -137,6 +138,41 @@ enum Cmd {
         /// Also print what each lookahead of a skilled pilot weighed.
         #[arg(long)]
         explain: bool,
+    },
+    /// Play one seat of a game 1 by hand against a pilot, seeing only what
+    /// that seat may see. Each call replays the game with the answers in
+    /// the file and stops at the first decision without one.
+    Play {
+        #[arg(required = true, num_args = 2)]
+        decks: Vec<PathBuf>,
+        /// The deck played by hand: its file name without `.txt`.
+        #[arg(long)]
+        me: String,
+        /// The file of answers so far: option numbers (from 1) or `p` for
+        /// the pilot's own choice, `#` starts a note. A missing file is empty.
+        #[arg(long)]
+        answers: PathBuf,
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
+        pilot_for: Vec<String>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// The second game of the study pair with this seed, as in `trace`.
+        #[arg(long)]
+        second: bool,
+        #[arg(long)]
+        on_play: Option<usize>,
+        /// Write the decisions the deck's own pilot would have answered
+        /// differently to this file.
+        #[arg(long)]
+        shadow: Option<PathBuf>,
+        /// Print everything the seat has seen so far, not only what is new.
+        #[arg(long = "whole-log")]
+        whole_log: bool,
+        /// Print the cards of both lists with their text, and stop.
+        #[arg(long)]
+        oracle: bool,
     },
     /// Play game 1s between two decks and print what each deck's cards did
     /// (a diagnostic).
@@ -304,6 +340,10 @@ enum Cmd {
         /// decks of `../harness/decks/meta-2026-12-14`.
         #[arg(long, num_args = 1..)]
         decks: Vec<PathBuf>,
+        /// A second group of decks: each deck of `--decks` then plays only
+        /// these, both ways round, and no deck plays its own group.
+        #[arg(long, num_args = 1..)]
+        against: Vec<PathBuf>,
         /// The pilots the player faces.
         #[arg(long, value_delimiter = ',', default_value = "random,greedy,pilot,skilled-fast,skilled")]
         ladder: Vec<String>,
@@ -539,6 +579,18 @@ fn real_main() -> Result<(), String> {
             diag::trace(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, second, on_play, verbose);
             return Ok(());
         }
+        Cmd::Play { decks, me, answers, pilot, pilot_for, seed, second, on_play, shadow, whole_log, oracle } => {
+            let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
+            if oracle {
+                play::oracle(&pool, &loaded);
+                return Ok(());
+            }
+            let me = loaded.iter().position(|d| d.name == me).ok_or_else(|| format!("--me: no deck named {me}"))?;
+            let text = std::fs::read_to_string(&answers).unwrap_or_default();
+            let o = play::Options { me, pilots: [&pilots[0], &pilots[1]], seed, second, on_play, shadow: shadow.as_deref(), whole_log };
+            play::play(&pool, [&loaded[0], &loaded[1]], &text, &o)?;
+            return Ok(());
+        }
         Cmd::Bench { decks, seed } => {
             let (pool, loaded, _) = diag_setup(&decks, "pilot", &[])?;
             diag::bench(&pool, [&loaded[0], &loaded[1]], seed);
@@ -620,7 +672,7 @@ fn real_main() -> Result<(), String> {
             }
             return Ok(());
         }
-        Cmd::Eval { player, positions, recorded, held, round, foe, seeds, decks, ladder, ladder_file, pairs, no_positions, fit_ladder, seed, out, threads } => {
+        Cmd::Eval { player, positions, recorded, held, round, foe, seeds, decks, against, ladder, ladder_file, pairs, no_positions, fit_ladder, seed, out, threads } => {
             if let Some(n) = threads {
                 rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
             }
@@ -628,7 +680,8 @@ fn real_main() -> Result<(), String> {
             let paths: Vec<PathBuf> = if pairs == 0 && !fit_ladder {
                 Vec::new()
             } else if decks.is_empty() { scorecard::DECKS.iter().map(|d| PathBuf::from(format!("../harness/decks/meta-2026-12-14/{d}.txt"))).collect() } else { decks };
-            let loaded: Vec<study::DeckIn> = paths.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            let split = if against.is_empty() { 0 } else { paths.len() };
+            let loaded: Vec<study::DeckIn> = paths.iter().chain(&against).map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
             if fit_ladder {
                 for p in &ladder {
                     pilot::check(p, &pool)?;
@@ -650,6 +703,7 @@ fn real_main() -> Result<(), String> {
                 foe: &foe,
                 seeds,
                 decks: &loaded,
+                split,
                 ladder: &ladder,
                 ladder_file: ladder_file.exists().then_some(ladder_file.as_path()),
                 pairs,
