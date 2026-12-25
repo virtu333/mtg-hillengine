@@ -8,6 +8,7 @@ mod board;
 mod cards;
 mod compare;
 mod diag;
+mod duel;
 mod eval;
 mod ext;
 mod policy;
@@ -177,6 +178,41 @@ enum Cmd {
         /// Print the cards of both lists with their text, and stop.
         #[arg(long)]
         oracle: bool,
+    },
+    /// Play one game from both seats by hand, each seat by its own player
+    /// that sees only what its seat may see. DIR holds `game.json`
+    /// (`{"decks": [SEAT0, SEAT1], "seed": N, "on_play": 0 or 1}`) and the
+    /// record of the game. A seat's call answers its open decision and
+    /// returns with its next one.
+    Duel {
+        dir: PathBuf,
+        /// The seat, 0 or 1.
+        seat: usize,
+        /// The answers: an option's number or part of its text, a standing
+        /// pass (pt pc pa pb pm pe om oc oa oe pn, with + to stop for
+        /// abilities too), or `hold` after an answer.
+        answers: Vec<String>,
+        #[arg(long, default_value = "")]
+        note: String,
+        /// Seconds to wait for the other seat before giving the call back.
+        #[arg(long, default_value_t = 570)]
+        wait: u64,
+        /// Print the seat's decisions so far as it saw them, and stop.
+        #[arg(long)]
+        review: bool,
+        /// With --review, say how the game ended.
+        #[arg(long)]
+        result: bool,
+        /// Play this decision (numbered as in --review) out with a pilot in
+        /// both seats, once for each of --options, and print the win rates.
+        #[arg(long)]
+        check: Option<usize>,
+        #[arg(long, value_delimiter = ',')]
+        options: Vec<usize>,
+        #[arg(long, default_value_t = 200)]
+        playouts: u64,
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
     },
     /// Play game 1s between two decks and print what each deck's cards did
     /// (a diagnostic).
@@ -634,6 +670,20 @@ fn real_main() -> Result<(), String> {
             let text = std::fs::read_to_string(&answers).unwrap_or_default();
             let o = play::Options { me, pilots: [&pilots[0], &pilots[1]], seed, second, on_play, shadow: shadow.as_deref(), whole_log };
             play::play(&pool, [&loaded[0], &loaded[1]], &text, &o)?;
+            return Ok(());
+        }
+        Cmd::Duel { dir, seat, answers, note, wait, review, result, check, options, playouts, pilot } => {
+            if seat > 1 {
+                return Err("the seat is 0 or 1".into());
+            }
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            if review {
+                duel::review(&pool, &dir, seat, result)?;
+            } else if let Some(number) = check {
+                duel::check(&pool, &dir, seat, number, &options, playouts, &pilot)?;
+            } else {
+                duel::seat(&pool, &dir, seat, &answers, &note, wait)?;
+            }
             return Ok(());
         }
         Cmd::Bench { decks, seed } => {
