@@ -16385,6 +16385,8 @@ mod hosted_takeback_tests {
     const EARTHQUAKE: &str =
         "Earthquake deals X damage to each creature without flying and each player.";
     const NO_PREVIOUS: &str = "There is no previous action of yours to take back";
+    const OUTSIDE_PLAY: &str =
+        "Takebacks are only for plays during the game, not opening hands or sideboarding";
     const NOT_ASKED: &str = "Only the players asked to approve this takeback may respond";
 
     fn add_bolt(scenario: &mut GameScenario, owner: PlayerId) -> ObjectId {
@@ -16955,7 +16957,7 @@ mod hosted_takeback_tests {
             state.waiting_for,
             WaitingFor::BetweenGamesSideboard { .. }
         ));
-        assert_eq!(request(P0, &[P1]), rejected(NO_PREVIOUS));
+        assert_eq!(request(P0, &[P1]), rejected(OUTSIDE_PLAY));
     }
 
     /// W10
@@ -17077,8 +17079,8 @@ mod hosted_takeback_tests {
         assert_eq!(pending_takeback_inner(), None);
     }
 
-    /// W14: the host's resumed stack automation ends game 1; the ledger observes it,
-    /// so P0's first game-2 action is a takeback point.
+    /// W14: the host's resumed stack automation ends game 1. P0's sideboard submission in the
+    /// next game is no play, so it can't be taken back and stays submitted.
     #[test]
     fn resumed_stack_automation_is_observed() {
         let presentation = host(duel_ai_ready());
@@ -17107,13 +17109,10 @@ mod hosted_takeback_tests {
             installed().waiting_for,
             WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P1)
         ));
-        assert_eq!(
-            request(P0, &[P1]),
-            resolved(TakebackResolution::Approved, None)
-        );
+        assert_eq!(request(P0, &[P1]), rejected(OUTSIDE_PLAY));
         assert!(matches!(
             installed().waiting_for,
-            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if !pending.iter().any(|e| e.player == P0)
         ));
     }
 }
