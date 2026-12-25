@@ -19,6 +19,7 @@ DIR/transcript.jsonl.
 import hashlib
 import json
 import os
+import select
 import sys
 import time
 
@@ -33,23 +34,48 @@ def write_atomic(path, text):
 def seat(d):
     os.makedirs(os.path.join(d, "open"), exist_ok=True)
     os.makedirs(os.path.join(d, "answers"), exist_ok=True)
-    n = 0
-    for line in sys.stdin:
+    def forget(game):
+        for folder in ("open", "answers"):
+            try:
+                os.remove(os.path.join(d, folder, game + ".json"))
+            except OSError:
+                pass
+
+    fresh = True
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            break
         msg = json.loads(line)
         game = msg["game"]
         q = os.path.join(d, "open", game + ".json")
         a = os.path.join(d, "answers", game + ".json")
         if msg["type"] == "over":
             break
-        n += 1
-        msg["n"] = n
+        if fresh:
+            # Nothing an earlier run left under this game's name is ours.
+            forget(game)
+            fresh = False
         write_atomic(q, json.dumps(msg))
-        while not os.path.exists(a):
-            time.sleep(0.05)
-        with open(a) as f:
-            answer = json.load(f)
-        os.remove(a)
+        answer = None
+        while answer is None:
+            # hillsim says nothing more until it is answered, unless it
+            # gave up on this seat: then its line, or the end of input.
+            if select.select([sys.stdin], [], [], 0.05)[0]:
+                forget(game)
+                return
+            if os.path.exists(a):
+                try:
+                    with open(a) as f:
+                        got = json.load(f)
+                except (OSError, ValueError):
+                    continue
+                if got.get("n") == msg["n"]:
+                    answer = got
+                else:
+                    os.remove(a)
         os.remove(q)
+        os.remove(a)
         with open(os.path.join(d, "transcript.jsonl"), "a") as f:
             f.write(json.dumps({"question": msg, "answer": answer}) + "\n")
         print(json.dumps({"choice": answer["choice"]}), flush=True)
@@ -145,11 +171,12 @@ def main():
                 print("no open question for game %s" % game)
                 continue
             with open(q) as f:
-                options = len(json.load(f)["options"])
+                question = json.load(f)
+            options = len(question["options"])
             if not 0 <= int(choice) < options:
                 print("game %s has options 0 to %d" % (game, options - 1))
                 continue
-            write_atomic(os.path.join(d, "answers", game + ".json"), json.dumps({"choice": int(choice)}))
+            write_atomic(os.path.join(d, "answers", game + ".json"), json.dumps({"choice": int(choice), "n": question["n"]}))
         time.sleep(0.5)
         next_(d, shard, wait, limit)
     else:

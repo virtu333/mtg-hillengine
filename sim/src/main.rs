@@ -633,7 +633,7 @@ fn real_main() -> Result<(), String> {
                 for p in &ladder {
                     pilot::check(p, &pool)?;
                 }
-                let file = scorecard::fit_ladder(&pool, &ladder, &loaded, pairs, seed);
+                let file = scorecard::fit_ladder(&pool, &ladder, &loaded, pairs, seed)?;
                 scorecard::print_ladder(&file);
                 let text = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
                 std::fs::write(&ladder_file, text + "\n").map_err(|e| format!("{}: {e}", ladder_file.display()))?;

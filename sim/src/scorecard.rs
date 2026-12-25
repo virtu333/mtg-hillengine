@@ -166,8 +166,7 @@ struct Cell {
 }
 
 /// `player` against each of `opponents`: every ordered pair of decks, the
-/// player on the first, `pairs` seat-swapped seed pairs. The same seeds
-/// against every opponent.
+/// player on the first, `pairs` seat-swapped seed pairs.
 pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &[DeckIn], pairs: u32, seed: u64) -> Vec<Versus> {
     let n = decks.len();
     let mut cells = Vec::new();
@@ -183,9 +182,10 @@ pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &
         .par_iter()
         .map(|&(c, k)| {
             let cell = &cells[c];
-            // A pairing of decks has its own run of seeds, the same against
-            // every opponent.
-            let s = seed + (((cell.a * n + cell.b) as u64) << 20) + k / 2;
+            // Each opponent and each pairing of decks has its own run of
+            // seeds: a player that remembers a game learns nothing about
+            // the deals of another.
+            let s = seed + ((cell.opponent as u64) << 30) + (((cell.a * n + cell.b) as u64) << 20) + k / 2;
             let seat = (k % 2) as usize;
             let end = if seat == 0 {
                 game(pool, [&decks[cell.a], &decks[cell.b]], [player, &opponents[cell.opponent]], 0, s)
@@ -244,7 +244,7 @@ pub fn versus(pool: &Arc<CardPool>, player: &str, opponents: &[String], decks: &
 fn fit_round_robin(wins: &[Vec<f64>], games: &[Vec<f64>]) -> Vec<f64> {
     let n = wins.len();
     let mut r = vec![0.0f64; n];
-    for _ in 0..2000 {
+    for _ in 0..20_000 {
         let mut next = r.clone();
         for i in 1..n {
             // Newton step on the log-likelihood in r[i].
@@ -311,7 +311,10 @@ fn fit_player(versus: &[Versus], ladder: &[(String, f64)]) -> Option<(f64, f64)>
 }
 
 /// Play the ladder's round robin and fit its ratings.
-pub fn fit_ladder(pool: &Arc<CardPool>, ladder: &[String], decks: &[DeckIn], pairs: u32, seed: u64) -> LadderFile {
+pub fn fit_ladder(pool: &Arc<CardPool>, ladder: &[String], decks: &[DeckIn], pairs: u32, seed: u64) -> Result<LadderFile, String> {
+    if pairs == 0 || ladder.len() < 2 || decks.is_empty() {
+        return Err("fitting a ladder needs --pairs above 0, two or more pilots and a deck".into());
+    }
     let n = ladder.len();
     let mut wins = vec![vec![0.0; n]; n];
     let mut games = vec![vec![0.0; n]; n];
@@ -331,11 +334,14 @@ pub fn fit_ladder(pool: &Arc<CardPool>, ladder: &[String], decks: &[DeckIn], pai
             wins[j][i] = g - w;
             games[i][j] = g;
             games[j][i] = g;
-            rates.push((ladder[i].clone(), ladder[j].clone(), if g > 0.0 { w / g } else { f64::NAN }, v.games));
+            if g <= 0.0 {
+                return Err(format!("{} against {} finished no game: no ladder was written", ladder[i], ladder[j]));
+            }
+            rates.push((ladder[i].clone(), ladder[j].clone(), w / g, v.games));
         }
     }
     let r = fit_round_robin(&wins, &games);
-    LadderFile { engine: ENGINE_REV.to_string(), decks: decks.iter().map(|d| d.name.clone()).collect(), pairs, seed, ratings: ladder.iter().cloned().zip(r).collect(), rates }
+    Ok(LadderFile { engine: ENGINE_REV.to_string(), decks: decks.iter().map(|d| d.name.clone()).collect(), pairs, seed, ratings: ladder.iter().cloned().zip(r).collect(), rates })
 }
 
 #[derive(Serialize)]
@@ -428,7 +434,16 @@ struct HeldLine {
     round: String,
     identity: String,
     positions: usize,
+    /// Not a number in the line written as a scoring starts.
+    #[serde(deserialize_with = "nan_if_null")]
     score: f64,
+    /// False in the line written as a scoring starts.
+    #[serde(default)]
+    done: bool,
+}
+
+fn nan_if_null<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    Ok(Option::<f64>::deserialize(d)?.unwrap_or(f64::NAN))
 }
 
 fn ledger_path(held: &[PathBuf]) -> PathBuf {
@@ -445,7 +460,8 @@ fn held_allowed(held: &[PathBuf], round: &str, identity: &str) -> Result<(), Str
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
         let l: HeldLine = serde_json::from_str(line).map_err(|e| format!("{}: {e}", path.display()))?;
         if l.round == round && l.identity == identity {
-            return Err(format!("{identity} was already scored on these held-out positions in round \"{round}\" ({:.0}%, {}): once a round", l.score, path.display()));
+            let what = if l.done { format!("{:.0}%", l.score) } else { "a scoring that was started".to_string() };
+            return Err(format!("{identity} was already scored on these held-out positions in round \"{round}\" ({what}, {}): once a round", path.display()));
         }
     }
     Ok(())
@@ -463,8 +479,10 @@ pub fn run(pool: &Arc<CardPool>, o: &Options) -> Result<Scorecard, String> {
             return Err(format!("{} is held out for calibration: an eval plays development decks only", d.name));
         }
     }
-    let decks_in_pairing = (o.decks.len() * o.decks.len()) as u64;
-    if o.seed.saturating_add(decks_in_pairing << 20) >= SEED_LIMIT {
+    if o.decks.len() > 16 || o.ladder.len() > 512 {
+        return Err("an eval takes at most 16 decks and 512 ladder pilots".into());
+    }
+    if o.seed.saturating_add(1 << 39) >= SEED_LIMIT {
         return Err(format!("--seed is too high: an eval's seeds stay below {SEED_LIMIT}, apart from training seeds"));
     }
     let identity = pilot::identity(o.player, pool);
@@ -480,14 +498,24 @@ pub fn run(pool: &Arc<CardPool>, o: &Options) -> Result<Scorecard, String> {
         None
     } else {
         let round = o.round.ok_or("--held needs --round NAME: held-out positions are scored once a round")?;
+        let same = |a: &PathBuf, b: &PathBuf| a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y || x.starts_with(&y) || y.starts_with(&x));
+        if o.held.iter().any(|h| o.positions.iter().chain(o.recorded).any(|p| same(h, p))) {
+            return Err("held-out positions can't also be given as --positions or --recorded: those print each position".into());
+        }
         held_allowed(o.held, round, &identity)?;
+        // The scoring is written down before it starts: a player has seen
+        // the positions once it has played them, whether or not the run
+        // finished. The score is appended after it.
+        let append = |line: &HeldLine| -> Result<(), String> {
+            use std::io::Write as _;
+            let path = ledger_path(o.held);
+            let text = serde_json::to_string(line).map_err(|e| e.to_string())?;
+            let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            writeln!(f, "{text}").map_err(|e| format!("{}: {e}", path.display()))
+        };
+        append(&HeldLine { round: round.to_string(), identity: identity.clone(), positions: 0, score: f64::NAN, done: false })?;
         let d = graded(o.held, false)?.expect("paths given");
-        let line = serde_json::to_string(&HeldLine { round: round.to_string(), identity: identity.clone(), positions: d.positions, score: d.score }).map_err(|e| e.to_string())?;
-        let path = ledger_path(o.held);
-        let mut text = std::fs::read_to_string(&path).unwrap_or_default();
-        text.push_str(&line);
-        text.push('\n');
-        std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        append(&HeldLine { round: round.to_string(), identity: identity.clone(), positions: d.positions, score: d.score, done: true })?;
         Some(d)
     };
     let decisions = graded(o.positions, true)?;
@@ -636,6 +664,10 @@ mod tests {
             assert_eq!(record(&got), record(&first), "{bad}");
         }
         assert!(ext::counts().1 >= before + 24, "faults were not counted");
+        // A line printed before any question (a banner) is thrown away
+        // and counted; the answers after it still go to their questions.
+        let banner = versus(&pool, "ext:echo hello; while read line; do echo '{\"choice\": 0}'; done", &ladder, &decks, 1, 7);
+        assert_eq!(record(&banner), record(&first));
     }
 
     #[test]
@@ -667,6 +699,12 @@ mod tests {
         assert!(d.positions > 0 && d.rows.is_empty());
         let again = run(&pool, &options("greedy", &held, Some("r1"), &[], &[])).err().unwrap();
         assert!(again.contains("once a round"), "{again}");
+        // A scoring that was started counts, finished or not.
+        std::fs::write(dir.join("eval-ledger.jsonl"), "{\"round\":\"r9\",\"identity\":\"greedy\",\"positions\":0,\"score\":null,\"done\":false}\n").unwrap();
+        assert!(run(&pool, &options("greedy", &held, Some("r9"), &[], &[])).is_err());
+        let mut both = options("first", &held, Some("r9"), &[], &[]);
+        both.positions = &held;
+        assert!(run(&pool, &both).is_err(), "held positions given as --positions too");
         // Another player, or the next round, may be scored.
         assert!(run(&pool, &options("first", &held, Some("r1"), &[], &[])).is_ok());
         assert!(run(&pool, &options("greedy", &held, Some("r2"), &[], &[])).is_ok());

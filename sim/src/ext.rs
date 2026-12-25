@@ -16,6 +16,7 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::process::CommandExt;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, channel};
@@ -113,6 +114,8 @@ struct Link {
 pub struct Ext {
     command: String,
     game: String,
+    /// Questions this game's program has been sent.
+    asked: u64,
     link: Option<Link>,
     /// Set once the program failed to start or stopped answering: every
     /// later decision of the game is a fault.
@@ -124,17 +127,17 @@ pub struct Ext {
 }
 
 impl Ext {
-    /// The game's name to the program is a count of this run's games and
-    /// a part of the seed: it says nothing about the position or the decks,
-    /// and no two games of a run share it.
-    pub fn new(command: &str, seed: u64) -> Ext {
+    /// The game's name to the program is a count of this run's games: it
+    /// says nothing about the position, the decks or the seed, and no two
+    /// games of a run share it.
+    pub fn new(command: &str, _seed: u64) -> Ext {
         let n = GAMES.fetch_add(1, Ordering::Relaxed);
-        Ext { command: command.to_string(), game: format!("g{n}x{:04x}", seed & 0xffff), link: None, dead: false, started: false, log_from: 0, told: BTreeSet::new() }
+        Ext { command: command.to_string(), game: format!("g{n}"), asked: 0, link: None, dead: false, started: false, log_from: 0, told: BTreeSet::new() }
     }
 
     fn start(&mut self) {
         self.started = true;
-        let spawned = Command::new("sh").arg("-c").arg(&self.command).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn();
+        let spawned = Command::new("sh").arg("-c").arg(&self.command).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).process_group(0).spawn();
         let Ok(mut child) = spawned else {
             eprintln!("hillsim: could not start the external player `{}`", self.command);
             self.dead = true;
@@ -204,6 +207,7 @@ impl Ext {
             "type": "decision",
             "protocol": PROTOCOL,
             "game": self.game,
+            "n": self.asked,
             "you": format!("P{}", viewer.0 + 1),
             "turn": state.turn_number,
             "step": format!("{:?}", state.step),
@@ -220,6 +224,16 @@ impl Ext {
     /// The program's answer, or `None` for a fault.
     fn ask(&mut self, message: &Value, options: usize) -> Option<ChoiceId> {
         let link = self.link.as_mut()?;
+        // A line that came before its question answers nothing. Left in
+        // place it would be read as this question's answer, and every
+        // later answer would be one question late.
+        let mut early = false;
+        while link.lines.try_recv().is_ok() {
+            early = true;
+        }
+        if early {
+            FAULTS.fetch_add(1, Ordering::Relaxed);
+        }
         if writeln!(link.stdin, "{message}").and_then(|()| link.stdin.flush()).is_err() {
             self.dead = true;
             return None;
@@ -231,6 +245,11 @@ impl Ext {
             return None;
         };
         let v: Value = serde_json::from_str(&line).ok()?;
+        // An answer may say which question it is for; one for another
+        // question is not used.
+        if v.get("n").is_some_and(|n| n.as_u64() != message["n"].as_u64()) {
+            return None;
+        }
         let i = usize::try_from(v.get("choice")?.as_u64()?).ok()?;
         (i < options).then(|| u32::try_from(i).unwrap_or(0))
     }
@@ -248,6 +267,7 @@ impl Agent for Ext {
         let answer = if self.dead {
             None
         } else {
+            self.asked += 1;
             let message = self.message(state, d);
             self.ask(&message, d.options.len())
         };
@@ -272,6 +292,9 @@ impl Drop for Ext {
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
+            // The command runs under a shell in a process group of its own:
+            // stop the whole group, or the shell's child would live on.
+            let _ = Command::new("kill").args(["-9", "--", &format!("-{}", link.child.id())]).stderr(Stdio::null()).status();
             let _ = link.child.kill();
             let _ = link.child.wait();
         }
