@@ -80,11 +80,16 @@ def deck_cards(paths):
 class Data:
     """Decisions from one or more output directories of `hillsim selfplay`."""
 
-    def __init__(self, dirs, sizes):
+    def __init__(self, dirs, sizes, cards=None):
         ng, ni, nn_ = sizes["ng"], sizes["ni"], sizes["nn"]
         dec, g, elem, opt, ref = [], [], [], [], []
         base = 0
         for d in dirs:
+            with open(os.path.join(d, "meta.json")) as f:
+                count = json.load(f).get("cards")
+            # Cards are written by number: the table has to be the same build's.
+            if cards is not None and count is not None and count != cards:
+                raise SystemExit(f"{d} was written with {count} cards, the card table has {cards}: write the table again (hillsim selfplay --cards)")
             x = np.fromfile(os.path.join(d, "dec.bin"), dtype=DEC)
             # Games of different directories must not share a number.
             x["game"] += base
@@ -260,7 +265,7 @@ DIMS = dict(emb=16, elem=64, hidden=256, opt=128, opt2=64)
 
 def imitate(args):
     cards = Cards(args.cards)
-    data = Data(args.data, cards.sizes)
+    data = Data(args.data, cards.sizes, len(cards.names))
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
     net = Net.load(args.start, cards) if args.start else Net(cards, deck_cards(args.decks), DIMS)
@@ -272,6 +277,8 @@ def imitate(args):
     print(f"{len(data)} decisions, {len(test)} held back; {sum(p.numel() for p in net.parameters())} weights", flush=True)
     opt = torch.optim.Adam(net.parameters(), lr=args.lr)
     steps = args.epochs * (len(train) // args.batch)
+    if steps == 0:
+        raise SystemExit(f"{len(train)} decisions are fewer than one batch of {args.batch}")
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.05)
 
     def losses(idx):
@@ -303,7 +310,7 @@ def imitate(args):
             sched.step()
             step += 1
             if step % 200 == 0:
-                print(f"step {step}/{steps} policy {float(policy):.4f} value {float(value):.4f} {time.time() - start:.0f}s", flush=True)
+                print(f"step {step}/{steps} policy {policy.item():.4f} value {value.item():.4f} {time.time() - start:.0f}s", flush=True)
         p, v, same = check()
         print(f"epoch {epoch + 1}: held-back policy loss {p:.4f}, value error {v:.4f}, same choice {same * 100:.1f}%", flush=True)
         net.save(args.out)
@@ -333,7 +340,7 @@ def advantages(dec, lam):
 
 def ppo_update(net, opt, data, args, rng):
     dec = data.dec
-    use = np.flatnonzero(dec["flags"] & 1 == 1)
+    use = np.flatnonzero((dec["flags"] & 1 == 1) & np.isfinite(dec["logp"]))
     adv, target = advantages(dec, args.lam)
     a = adv[use]
     adv = (adv - a.mean()) / (a.std() + 1e-6)
@@ -355,11 +362,15 @@ def ppo_update(net, opt, data, args, rng):
             entropy = -torch.zeros(b["n"]).index_add_(0, b["o_dec"], lp.exp() * lp).mean()
             vloss = F.mse_loss(torch.tanh(value), torch.from_numpy(target[idx]).clamp(-1, 1))
             loss = policy + args.value_weight * vloss - args.entropy * entropy
+            if not torch.isfinite(loss):
+                raise SystemExit("the loss is not a number; the weights of the last round are kept")
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step()
-            stats.append((float(policy), float(vloss), float(entropy), float((old - new).mean())))
+            stats.append((policy.item(), vloss.item(), entropy.item(), (old - new).mean().item()))
+    if not stats:
+        raise SystemExit("too few decisions for one batch")
     return np.mean(stats, axis=0)
 
 
@@ -404,7 +415,7 @@ def selfplay(args):
         t1 = time.time()
         with open(os.path.join(out, "meta.json")) as f:
             meta = json.load(f)
-        data = Data([out], cards.sizes)
+        data = Data([out], cards.sizes, len(cards.names))
         stats = ppo_update(net, opt, data, args, rng)
         results = {}
         for r in meta["results"]:
@@ -429,7 +440,7 @@ def selfplay(args):
 def parity(args):
     cards = Cards(args.cards)
     net = Net.load(args.weights, cards)
-    data = Data([args.data], cards.sizes)
+    data = Data([args.data], cards.sizes, len(cards.names))
     count = min(200, len(data))
     b = batch(data, np.arange(count))
     with torch.no_grad():

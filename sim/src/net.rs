@@ -312,8 +312,13 @@ impl Builder<'_> {
             return *n;
         }
         let Some(o) = self.state.objects.get(id) else { return NONE };
-        let mine = o.owner == self.me;
-        if !(mine || self.state.visible_to(self.me, id) || self.state.knows(self.me, id)) {
+        // A card of the seat's own that an option names from its library
+        // (a search, a look at the top cards) is one it is looking at: the
+        // engine offers only what the decider may see, and a choice in the
+        // middle of an action is shown against the state before it, where
+        // the card is not yet marked as seen.
+        let own_library = o.owner == self.me && o.zone == antikythera_core::state::Zone::Library;
+        if !(own_library || self.state.visible_to(self.me, id) || self.state.knows(self.me, id)) {
             return NONE;
         }
         self.push(G_OTHER, id, false)
@@ -755,10 +760,20 @@ impl Model {
         if at != body.len() {
             return Err(format!("{path}: longer than its sizes say"));
         }
+        if d.emb == 0 || d.elem == 0 || d.hidden == 0 || d.opt == 0 || d.opt2 == 0 {
+            return Err(format!("{path}: a layer of no size"));
+        }
+        // A card is known by the name of its definition, the last card of
+        // a name: the rule train.py reads `cards.json` by.
+        let rows: std::collections::HashMap<&str, usize> = head.vocab.iter().enumerate().map(|(i, n)| (n.as_str(), i + 1)).collect();
+        let mut last: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+        for i in 0..pool.len() {
+            last.insert(pool.get(CardRef(i as u32)).name.as_str(), i);
+        }
         let mut row = vec![0usize; pool.len()];
-        for (i, name) in head.vocab.iter().enumerate() {
-            if let Some(card) = pool.lookup(name) {
-                row[card.0 as usize] = i + 1;
+        for (name, i) in last {
+            if let Some(r) = rows.get(name) {
+                row[i] = *r;
             }
         }
         let mut card_part = vec![0.0f32; pool.len() * d.elem];
@@ -923,7 +938,9 @@ impl NetAgent {
         let pick = if self.sample {
             self.rng = mix(self.rng);
             let mut r = (self.rng >> 40) as f32 / (1u64 << 24) as f32 * total;
-            let mut pick = exp.len() - 1;
+            // Rounding can leave `r` past the last option: then the
+            // likeliest one, never one with no chance.
+            let mut pick = exp.iter().enumerate().fold((0, f32::MIN), |best, (i, x)| if *x > best.1 { (i, *x) } else { best }).0;
             for (i, x) in exp.iter().enumerate() {
                 if r < *x {
                     pick = i;
@@ -935,7 +952,7 @@ impl NetAgent {
         } else {
             exp.iter().enumerate().fold((0, f32::MIN), |best, (i, x)| if *x > best.1 { (i, *x) } else { best }).0
         };
-        Act { choice: pick as ChoiceId, logp: (exp[pick] / total).ln(), value: s.value }
+        Act { choice: pick as ChoiceId, logp: (exp[pick] / total).ln().max(-30.0), value: s.value }
     }
 }
 

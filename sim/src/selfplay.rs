@@ -176,7 +176,6 @@ fn play(pool: &Arc<CardPool>, o: &Options, job: &Job) -> Option<Played> {
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut engine = Engine::new(pool.clone(), &config);
         let mut seats = [seat(names[0], mix(job.seed ^ 1)), seat(names[1], mix(job.seed ^ 2))];
-        let mut labels: Option<[Box<dyn Agent>; 2]> = o.label.map(|l| [pilot::by_name(l, mix(job.seed ^ 3)).expect("pilot checked"), pilot::by_name(l, mix(job.seed ^ 4)).expect("pilot checked")]);
         let mut streams = Streams::default();
         let mut rng = mix(job.seed ^ 0x6b65_6570);
         let mut steps = 0u32;
@@ -203,8 +202,15 @@ fn play(pool: &Arc<CardPool>, o: &Options, job: &Job) -> Option<Played> {
             };
             rng = mix(rng);
             if written && rng % 100 < u64::from(o.keep) && (choice as usize) < net::MAX_OPTS {
-                let label = match labels.as_mut() {
-                    Some(l) => u8::try_from(l[p].choose_in(&engine, &d)).ok().filter(|c| usize::from(*c) < net::MAX_OPTS).unwrap_or(net::NONE),
+                // A pilot new at each decision: one kept through the game
+                // would answer from plans (a target for the spell it would
+                // have cast, the rest of its attack) that the game, which
+                // follows the learner, never played.
+                let label = match o.label {
+                    Some(l) => {
+                        let mut pilot = pilot::by_name(l, mix(job.seed ^ u64::from(steps) << 8 ^ 3)).expect("pilot checked");
+                        u8::try_from(pilot.choose_in(&engine, &d)).ok().filter(|c| usize::from(*c) < net::MAX_OPTS).unwrap_or(net::NONE)
+                    }
                     None => net::NONE,
                 };
                 let row = Row { game: job.game, seat: p as u8, chosen: choice as u8, label, deck: job.ids[p], other: job.ids[1 - p], logp, value, turn: engine.state().turn_number.min(255) as u8, net: by_net };
@@ -288,6 +294,7 @@ pub fn run(pool: &Arc<CardPool>, decks: &[DeckIn], o: &Options, out: &Path) -> R
         "keep": o.keep,
         "cap": o.cap,
         "decks": decks.iter().map(|d| d.name.clone()).collect::<Vec<_>>(),
+        "cards": pool.len(),
         "decisions_played": decisions,
         "decisions_written": written,
         "sizes": {"dec": DEC, "g": net::NG, "elem": ELEM, "opt": OPT, "ni": net::NI, "nn": net::NN},
