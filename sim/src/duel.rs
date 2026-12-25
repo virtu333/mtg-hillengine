@@ -522,6 +522,8 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
             let sure = word.ends_with('!');
             if let Some((until, all)) = standing(word.trim_end_matches('!')) {
                 let main = state.active_player == seat && matches!(state.step, Step::PrecombatMain | Step::PostcombatMain);
+                // Up to the second main phase the land can still be played.
+                let main = main && !(state.step == Step::PrecombatMain && matches!(until, Until::This(Some(to)) if to <= Step::PostcombatMain));
                 if main && !sure && d.options.iter().any(|c| matches!(c, Choice::PlayLand(_))) {
                     let _ = writeln!(out, "({word} not used: it is your main phase and you can still play a land. To pass all the same, give {word}!)");
                     queue.clear();
