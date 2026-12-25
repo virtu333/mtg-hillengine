@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N, net:WEIGHTS, net-look:WEIGHTS (checks: skilled-noABPLITCORWSVMK, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N, net:WEIGHTS, net-look:WEIGHTS, net-look@deals=N,turns=N,options=N:WEIGHTS, timed:PILOT (checks: skilled-noABPLITCORWSVMK, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -160,6 +160,10 @@ fn skilled(name: &str) -> Option<Config> {
 /// decisions in a lookahead looked ahead at as well. The nested ones cost
 /// 10 to 60 times as much a game.
 pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
+    // Any pilot with a clock on it (`timed:`).
+    if let Some(inner) = name.strip_prefix("timed:") {
+        return by_name(inner, seed).map(|agent| Box::new(Timed { name: inner.to_string(), agent }) as Box<dyn Agent>);
+    }
     // The learned player (`net`).
     if crate::net::parse(name).is_some() {
         return crate::net::NetAgent::by_name(name, seed).map(|a| Box::new(a) as Box<dyn Agent>);
@@ -183,6 +187,9 @@ pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
 /// pilot that fell back to the hand-set evaluation would still be reported
 /// under the file's name.
 pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
+    if let Some(inner) = name.strip_prefix("timed:") {
+        return check(inner, pool);
+    }
     if crate::net::parse(name).is_some() {
         return crate::net::check(name, pool).map_err(|e| format!("pilot {name}: {e}"));
     }
@@ -213,6 +220,9 @@ pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
 /// studies by the pilots a report names) would take the new results for
 /// an update of the old. A name without a file is its own identity.
 pub fn identity(name: &str, pool: &CardPool) -> String {
+    if let Some(inner) = name.strip_prefix("timed:") {
+        return identity(inner, pool);
+    }
     let mut key = name.to_string();
     if crate::net::parse(name).is_some() {
         key.push_str(" weights ");
@@ -470,4 +480,57 @@ mod tests {
         assert!(skilled("skilled-nested").is_none() && skilled("skilful").is_none() && skilled("skilled:0").is_none());
         assert!(by_name("skilled-noA", 1).is_some() && by_name("pilot", 1).is_some() && by_name("nobody", 1).is_none());
     }
+}
+
+/// Time spent choosing, by pilot name: seconds, decisions with a choice,
+/// and games. `timed:PILOT` plays as PILOT and adds to this.
+fn clock() -> &'static std::sync::Mutex<std::collections::BTreeMap<String, (f64, u64, u64)>> {
+    static CLOCK: std::sync::OnceLock<std::sync::Mutex<std::collections::BTreeMap<String, (f64, u64, u64)>>> = std::sync::OnceLock::new();
+    CLOCK.get_or_init(Default::default)
+}
+
+/// `timed:PILOT`: PILOT, with the time of each of its decisions kept.
+/// The time is this thread's wall clock, so it is a core's time as long as
+/// the games have a core each.
+struct Timed {
+    name: String,
+    agent: Box<dyn Agent>,
+}
+
+impl Timed {
+    fn add(&self, seconds: f64, decisions: u64, games: u64) {
+        let mut clock = clock().lock().expect("clock");
+        let row = clock.entry(self.name.clone()).or_default();
+        row.0 += seconds;
+        row.1 += decisions;
+        row.2 += games;
+    }
+}
+
+impl Agent for Timed {
+    fn choose(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        let start = std::time::Instant::now();
+        let choice = self.agent.choose(state, d);
+        self.add(start.elapsed().as_secs_f64(), u64::from(d.options.len() > 1), 0);
+        choice
+    }
+
+    fn choose_in(&mut self, engine: &antikythera_core::engine::Engine, d: &Decision) -> ChoiceId {
+        let start = std::time::Instant::now();
+        let choice = self.agent.choose_in(engine, d);
+        self.add(start.elapsed().as_secs_f64(), u64::from(d.options.len() > 1), 0);
+        choice
+    }
+}
+
+impl Drop for Timed {
+    fn drop(&mut self) {
+        self.add(0.0, 0, 1);
+    }
+}
+
+/// One line for each timed pilot, or nothing.
+pub fn timings() -> String {
+    let clock = clock().lock().expect("clock");
+    clock.iter().map(|(name, (seconds, decisions, games))| format!("time {name}: {:.2} ms a decision with a choice, {:.3} core-s a game ({seconds:.3} s, {decisions} decisions, {games} games)\n", 1000.0 * seconds / (*decisions).max(1) as f64, seconds / (*games).max(1) as f64)).collect()
 }

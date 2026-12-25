@@ -1,0 +1,12 @@
+{
+ "net-look:wide/net-0060.bin": {
+  "seconds": 162.614,
+  "decisions": 199337,
+  "games": 2420
+ },
+ "skilled": {
+  "seconds": 531.7500000000002,
+  "decisions": 208032,
+  "games": 2420
+ }
+}

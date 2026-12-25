@@ -540,6 +540,8 @@ fn main() {
         eprintln!("hillsim: {e}");
         std::process::exit(1);
     }
+    // `timed:PILOT` seats report what their decisions cost.
+    print!("{}", pilot::timings());
 }
 
 fn real_main() -> Result<(), String> {

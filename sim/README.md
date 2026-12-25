@@ -168,6 +168,8 @@ On those two decks the network alone is about two points under `skilled` at a th
 
 `data/net-eleven-2026-12-25.bin` is the same network trained on all eleven development decks (`results/2026-12-25-selfplay-eleven.md`). Across those decks it wins 40% against `skilled` alone and 45% with its lookahead (`skilled-fast` 25%); on the held-out decks it plays at `skilled-fast`'s level. Use the two-deck weights for those two decks and these for anything else.
 
+The lookahead's size goes in the name: `net-look@options=4,chance=1,sure=100,budget=1000:FILE` looks at every decision and at up to four options the network gives 1% or more (also `deals=`, `turns=`). That setting is about three points better than plain `net-look:` at about half of `skilled`'s time a decision. `timed:PILOT` plays as PILOT and prints the time its decisions took; `train/score.py --timed` does it for both sides.
+
 ## Calibration
 
 `analysis/calibrate.py OUTSIDE REPORT... [--set dev|held|all]` scores a report against the public matchup matrix in `data/` (several reports of the same pilots on different seeds are pooled). It reports, over the cells with at least 20 public matches:
