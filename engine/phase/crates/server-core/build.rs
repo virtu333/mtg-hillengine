@@ -19,11 +19,22 @@ fn main() {
 
     println!("cargo:rustc-env=PHASE_BUILD_COMMIT={commit}");
 
-    // Rebuild when HEAD moves (new commit, branch switch, rebase).
-    // The .git/ path is workspace-relative; crates/server-core/build.rs sits two levels deep.
-    println!("cargo:rerun-if-changed=../../.git/HEAD");
-    println!("cargo:rerun-if-changed=../../.git/refs/heads");
-    // After `git gc`, refs migrate into packed-refs. Watch that too so the
-    // short-SHA stays current in long-running dev environments.
-    println!("cargo:rerun-if-changed=../../.git/packed-refs");
+    // Rebuild when HEAD moves (new commit, branch switch, rebase). Git says where
+    // these live: this workspace can sit inside a larger repository, and Cargo
+    // reruns the script on every build when it watches a file that doesn't exist.
+    // `packed-refs` is where refs go after `git gc`.
+    println!("cargo:rerun-if-changed=build.rs");
+    for file in ["HEAD", "refs/heads", "packed-refs"] {
+        let path = Command::new("git")
+            .args(["rev-parse", "--git-path", file])
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .and_then(|out| String::from_utf8(out.stdout).ok());
+        if let Some(path) = path.as_deref().map(str::trim) {
+            if std::path::Path::new(path).exists() {
+                println!("cargo:rerun-if-changed={path}");
+            }
+        }
+    }
 }

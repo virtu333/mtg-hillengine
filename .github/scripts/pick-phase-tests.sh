@@ -28,18 +28,20 @@ PLAYED="not test(/$UNPLAYED/)"
 
 emit() { printf '%s\t%s\n' "$1" "$2"; }
 finish() { exit 0; }
-# Every engine test: the unit tests, then the integration targets by threes.
-# Three runners, so none has to compile all of the test binaries.
+# Every engine test: the unit tests, the `integration` target in three parts
+# (it holds the infinite-loop tests, more than half of the suite's time), then
+# the shard targets in pairs. Each group builds and runs in about 15 minutes.
 engine_groups() {
-  local root list="" n=0
+  local root part list="" n=0
   emit "-p phase-engine --lib --bins" "$1"
-  for root in "$INTEGRATION"/main.rs "$INTEGRATION"/shard_*.rs; do
-    case "$root" in
-      */main.rs) list="$list --test integration" ;;
-      *) root=${root##*/shard_}; list="$list --test integration_${root%.rs}" ;;
-    esac
+  for part in 1 2 3; do
+    emit "-p phase-engine --test integration --partition hash:$part/3" "$1"
+  done
+  for root in "$INTEGRATION"/shard_*.rs; do
+    root=${root##*/shard_}
+    list="$list --test integration_${root%.rs}"
     n=$((n + 1))
-    if [ $((n % 3)) -eq 0 ]; then emit "-p phase-engine$list" "$1"; list=""; fi
+    if [ $((n % 2)) -eq 0 ]; then emit "-p phase-engine$list" "$1"; list=""; fi
   done
   if [ -n "$list" ]; then emit "-p phase-engine$list" "$1"; fi
 }

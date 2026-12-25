@@ -14,7 +14,7 @@
 # set without the unplayed formats.
 #
 # The picker prints one line per group of tests, and each group gets its own
-# runner: four for the full set, usually one for a pull request. Tests run in
+# runner: seven for the full set, usually one for a pull request. Tests run in
 # batches that share a process (.github/scripts/run-phase-tests.py).
 name: Phase engine tests
 
@@ -82,7 +82,7 @@ jobs:
           cat "$RUNNER_TEMP/runs.tsv"
           # One matrix entry per line: a short name and the line itself.
           jq -cRn '[inputs | {
-              name: (split("\t")[0] | gsub("--test |-p |--"; "")),
+              name: (split("\t")[0] | gsub("--test |--partition hash:|-p |--"; "")),
               run: .
             }] | "groups=\(.)"' -r "$RUNNER_TEMP/runs.tsv" >> "$GITHUB_OUTPUT"
 
