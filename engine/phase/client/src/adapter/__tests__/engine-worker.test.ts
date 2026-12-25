@@ -23,6 +23,7 @@ const wasm = vi.hoisted(() => ({
   resume_restored_game_state: vi.fn(),
   resume_multiplayer_host_state: vi.fn(),
   load_card_database: vi.fn(),
+  load_validated_card_database: vi.fn(),
   initialize_draft_match_game: vi.fn(),
   initialize_draft_match_host_game: vi.fn(),
   classify_deck_js: vi.fn(),
@@ -598,6 +599,64 @@ describe("engine worker — card-data loading", () => {
       message: expect.stringContaining("(503)"),
     });
     expect(wasm.load_card_database).not.toHaveBeenCalled();
+  });
+
+  describe("card data the build already validated", () => {
+    const pool = '{"forest":{}}';
+    const sha256 = "249c5ca56e30cd93d36b3a00e86bff769636a21e3e3c9885f3ec5d36033234b7";
+    const served = (body: string) => new Response(body);
+
+    beforeEach(() => {
+      vi.stubGlobal("__CARD_DATA_VALIDATED_SHA256__", sha256);
+      wasm.load_card_database.mockReturnValue(1);
+      wasm.load_validated_card_database.mockReturnValue(1);
+    });
+
+    afterEach(() => {
+      vi.stubGlobal("__CARD_DATA_VALIDATED_SHA256__", "");
+    });
+
+    it("skips the second check only for exactly those bytes", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => served(pool)));
+      await send({ type: "loadCardDbFromUrl", id: 2101 });
+
+      expect(responseTo(2101)).toEqual({ type: "result", id: 2101, data: 1 });
+      expect(wasm.load_card_database).not.toHaveBeenCalled();
+      const [bytes, hash] = wasm.load_validated_card_database.mock.calls[0]!;
+      expect(new TextDecoder().decode(bytes as Uint8Array)).toBe(pool);
+      expect(hash).toBe(sha256);
+
+      wasm.load_validated_card_database.mockClear();
+      vi.stubGlobal("fetch", vi.fn(async () => served('{"swamp":{}}')));
+      await send({ type: "loadCardDbFromUrl", id: 2102 });
+
+      expect(wasm.load_card_database).toHaveBeenCalledOnce();
+      expect(wasm.load_validated_card_database).not.toHaveBeenCalled();
+    });
+
+    it("downloads once when the engine start asked for the card data", async () => {
+      const fetchCards = vi.fn(async () => served(pool));
+      vi.stubGlobal("fetch", fetchCards);
+
+      await send({ type: "init", id: 2103, prefetchCardData: true });
+      await send({ type: "loadCardDbFromUrl", id: 2104 });
+
+      expect(fetchCards).toHaveBeenCalledOnce();
+      expect(responseTo(2104)).toEqual({ type: "result", id: 2104, data: 1 });
+    });
+
+    it("asks again when the early download failed, and does not fail the engine start", async () => {
+      const fetchCards = vi.fn(async () => served(pool));
+      fetchCards.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      vi.stubGlobal("fetch", fetchCards);
+
+      await send({ type: "init", id: 2105, prefetchCardData: true });
+      expect(responseTo(2105)).toMatchObject({ type: "result", id: 2105 });
+      await send({ type: "loadCardDbFromUrl", id: 2106 });
+
+      expect(fetchCards).toHaveBeenCalledTimes(2);
+      expect(responseTo(2106)).toEqual({ type: "result", id: 2106, data: 1 });
+    });
   });
 
   it("loads the bytes a loadCardDb request carries", async () => {

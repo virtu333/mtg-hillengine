@@ -151,10 +151,15 @@ fn every_loader_yields_the_same_database() {
     let cached = CardDatabase::from_integration_fixture_cached().unwrap();
     let production =
         CardDatabase::from_export_bytes(integration_fixture::json().unwrap().into_bytes()).unwrap();
+    let validated = CardDatabase::from_validated_export_bytes(
+        integration_fixture::json().unwrap().into_bytes(),
+    )
+    .unwrap();
     for (label, db) in [
         ("first-read", &first_read),
         ("cached", &cached),
         ("production", &production),
+        ("validated", &validated),
     ] {
         assert_eq!(db.typed_face_count(), 0, "{label}");
     }
@@ -180,6 +185,7 @@ fn every_loader_yields_the_same_database() {
         ("first-read", &first_read),
         ("cached", &cached),
         ("production", &production),
+        ("validated", &validated),
     ] {
         assert!(
             walk(db) == expected,
@@ -235,6 +241,42 @@ fn a_schema_invalid_record_fails_the_load_naming_its_key() {
             "the eager loader also refuses {export}"
         );
     }
+}
+
+/// The validated loader leaves rulings unread at load; every reader still sees them, and
+/// reading a card's rulings does not type its face.
+#[test]
+fn the_validated_loader_serves_every_card_s_rulings_and_legalities() {
+    let eager = CardDatabase::from_integration_fixture().unwrap();
+    let validated = CardDatabase::from_validated_export_bytes(
+        integration_fixture::json().unwrap().into_bytes(),
+    )
+    .unwrap();
+    let names: Vec<String> = eager.card_names().to_vec();
+    let with_rulings = names
+        .iter()
+        .filter(|name| !eager.rulings_for(name).is_empty())
+        .count();
+    assert!(with_rulings > 100, "the fixture carries rulings");
+    for name in &names {
+        assert_eq!(
+            validated.rulings_for(name),
+            eager.rulings_for(name),
+            "{name}"
+        );
+        assert_eq!(
+            validated.get_legalities(name),
+            eager.get_legalities(name),
+            "{name}"
+        );
+        assert_eq!(
+            validated.printings_for(name),
+            eager.printings_for(name),
+            "{name}"
+        );
+    }
+    assert!(validated.rulings_for("no such card").is_empty());
+    assert_eq!(validated.typed_face_count(), 0);
 }
 
 #[test]

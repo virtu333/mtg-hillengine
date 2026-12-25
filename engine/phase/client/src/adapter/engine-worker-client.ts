@@ -283,9 +283,11 @@ export class EngineWorkerClient {
     });
   }
 
-  async initialize(): Promise<void> {
+  /** `prefetchCardData` starts the card-data download beside the engine's own, for a caller
+   *  that will ask for `loadCardDbFromUrl` next. */
+  async initialize({ prefetchCardData = false } = {}): Promise<void> {
     await this.request<null>(
-      { type: "init" },
+      { type: "init", prefetchCardData },
       ENGINE_INITIALIZATION_TIMEOUT_MS,
       "reject",
     );

@@ -434,6 +434,12 @@ export class WasmAdapter
   }
 
   async initialize(): Promise<void> {
+    return this.start({ prefetchCardData: true });
+  }
+
+  /** Every use but the state codec reads the card database soon after the engine starts, so its
+   *  download starts with the engine's instead of after it. */
+  private async start(options: { prefetchCardData: boolean }): Promise<void> {
     this.disposed = false;
     this.registerDiagnostics();
     if (this.initialized) return;
@@ -443,7 +449,7 @@ export class WasmAdapter
       let candidateEngine: EngineWorkerClient | null = null;
       try {
         candidateEngine = new EngineWorkerClient();
-        await candidateEngine.initialize();
+        await candidateEngine.initialize(options);
         if (this.lifecycleGeneration !== generation) {
           throw new AdapterError(
             AdapterErrorCode.NOT_INITIALIZED,
@@ -1822,11 +1828,11 @@ export class WasmAdapter
     if (startup === "ifReady") {
       if (this.disposed) return null;
       if (!this.initialized) {
-        void this.initialize().catch(() => undefined);
+        void this.start({ prefetchCardData: false }).catch(() => undefined);
         return null;
       }
     } else {
-      await this.initialize();
+      await this.start({ prefetchCardData: false });
     }
     if (this.disposed) return null;
     const generation = this.lifecycleGeneration;

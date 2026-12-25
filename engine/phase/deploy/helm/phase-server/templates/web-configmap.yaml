@@ -38,6 +38,28 @@ data:
       error_log /dev/stderr;
       sendfile on;
 
+      # The build ships a Brotli copy (.br) of every large file: about half of what gzip gives for
+      # the card data and a third less for the engine. nginx has no Brotli module here, so the copy
+      # is picked by name: $br_suffix is ".br" for a browser that takes Brotli, and once try_files
+      # has settled on a file, $served_encoding says whether it was that copy. volatile: both
+      # maps below must see the final $uri, not the requested one.
+      map $http_accept_encoding $br_suffix {
+        default "";
+        "~*\bbr\b" ".br";
+      }
+      map $uri $served_encoding {
+        volatile;
+        default "";
+        "~\.br$" "br";
+      }
+      # card-data-<hash>.json never changes; the unhashed stand-in for a hash this image no longer
+      # keeps does.
+      map $uri $card_data_cache {
+        volatile;
+        default "public, max-age=0, must-revalidate";
+        "~^/card-data-[0-9a-f]+\.json(\.br)?$" "public, max-age=31536000, immutable";
+      }
+
       server {
         # 0.0.0.0, unlike the logs sidecar's loopback bind: this one is the
         # public site. Unprivileged image, so the port must be >1024.
@@ -76,6 +98,30 @@ data:
           add_header Cache-Control "public, max-age=31536000, immutable" always;
         }
 
+        # The three large kinds, as Brotli where the browser takes it. Each sets the type itself,
+        # because the served file may end in .br.
+        location ~ ^/assets/.+\.js$ {
+          types { application/javascript js br; }
+          try_files $uri$br_suffix $uri =404;
+          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Content-Encoding $served_encoding;
+          add_header Vary Accept-Encoding always;
+        }
+        location ~ ^/assets/.+\.css$ {
+          types { text/css css br; }
+          try_files $uri$br_suffix $uri =404;
+          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Content-Encoding $served_encoding;
+          add_header Vary Accept-Encoding always;
+        }
+        location ~ ^/assets/.+\.wasm$ {
+          types { application/wasm wasm br; }
+          try_files $uri$br_suffix $uri =404;
+          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Content-Encoding $served_encoding;
+          add_header Vary Accept-Encoding always;
+        }
+
         # Card data. Builds ask for card-data-<hash>.json; builds from before
         # that ask for plain /card-data.json. A browser whose service worker
         # still runs a build older than the files the image keeps would
@@ -83,8 +129,11 @@ data:
         # Give it the current card data instead, never HTML. Same block as
         # client/deploy/phase-web/nginx.conf (tests/assert-web-image-defaults.sh).
         location ~ ^/card-data(-[0-9a-f]+)?\.json$ {
-          try_files $uri /card-data.json =404;
-          add_header Cache-Control "public, max-age=0, must-revalidate" always;
+          types { application/json json br; }
+          try_files $uri$br_suffix $uri /card-data.json =404;
+          add_header Cache-Control $card_data_cache always;
+          add_header Content-Encoding $served_encoding;
+          add_header Vary Accept-Encoding always;
         }
 
         # Entry points that decide which bundle the user lands on. A stale copy
