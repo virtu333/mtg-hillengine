@@ -9418,8 +9418,9 @@ impl GameState {
                 } else {
                     // CR 605.3a: one whose cost doesn't tap it may tap for
                     // mana toward that cost (a land paying to become a
-                    // creature).
-                    self.payable(p, sources, &pool, &req, life, None)
+                    // creature), unless the cost sacrifices or exiles it.
+                    let own = ab.cost.spends_source().then_some(id);
+                    self.payable(p, sources, &pool, &req, life, own)
                 };
                 if !payable {
                     continue;
@@ -10610,14 +10611,14 @@ impl GameState {
                     s.retain(|(id, _)| *id != source);
                 }
                 if a.cost.waterbend || a.cost.convoke {
-                    let own = a.cost.tap.then_some(source);
+                    let own = a.cost.spends_source().then_some(source);
                     s.extend(self.cost_tap_helpers(caster, &a.cost, u32::MAX, own));
                 }
                 s
             }
             None => self.spell_sources(spell),
         };
-        let exclude = ability.and_then(|(source, a)| a.cost.tap.then_some(source));
+        let exclude = ability.and_then(|(source, a)| a.cost.spends_source().then_some(source));
         let pool = self.player(caster).mana_pool;
         // "X target creatures": X can't exceed the creatures there are to
         // target (CR 601.2c).
@@ -11977,7 +11978,7 @@ impl GameState {
         }
         // The source's own mana abilities pay too unless its {T} is part of
         // this cost (CR 605.3a).
-        let own = ab.cost.tap.then_some(sa.source);
+        let own = ab.cost.spends_source().then_some(sa.source);
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
             // The permanents tapped for the cost may have taken mana the
@@ -14890,7 +14891,7 @@ impl GameState {
                 {
                     self.reduce_for_target(p, sa.source, ab, t, &mut req);
                 }
-                let own = ab.cost.tap.then_some(sa.source);
+                let own = ab.cost.spends_source().then_some(sa.source);
                 (req, self.ability_sources(p, sa.source, ab), own, false)
             }
             _ => (

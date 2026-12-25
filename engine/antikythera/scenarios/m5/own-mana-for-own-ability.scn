@@ -66,3 +66,26 @@ scenario "own mana: a cost with {T} is paid by the other lands" {
   run_to turn 1 begin_combat
   assert graveyard A contains "Treasure Vault"
 }
+
+# A source its own cost sacrifices pays no mana toward that cost: Tinder
+# Wall is not sacrificed once for {R}{R} and once more for "{R}, Sacrifice".
+scenario "Tinder Wall alone can't pay for its own sacrifice ability" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Tinder Wall"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Tinder Wall"
+  illegal turn 1 declare_blockers B: activate "Tinder Wall" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Tinder Wall with a Mountain pays {R} and is sacrificed" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Tinder Wall", "Mountain"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Tinder Wall"
+  turn 1 declare_blockers B: activate "Tinder Wall" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Tinder Wall"
+}
