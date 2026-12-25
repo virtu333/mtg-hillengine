@@ -276,7 +276,9 @@ impl GameState {
     }
 
     /// The activated mana abilities of `p`'s permanents (other than
-    /// `exclude`, the source of an ability being paid for) that payment
+    /// `exclude`, the source of an ability being paid for whose own {T} is
+    /// part of that cost; any other source may tap for mana toward its own
+    /// ability, CR 605.3a) that payment
     /// may activate now; those whose mana is restricted only where
     /// `spend` allows it.
     pub(super) fn ability_mana(

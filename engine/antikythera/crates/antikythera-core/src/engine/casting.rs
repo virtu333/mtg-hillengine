@@ -9416,7 +9416,10 @@ impl GameState {
                     let rest: Sources = sources.iter().filter(|(s, _)| *s != id).copied().collect();
                     self.payable_spending_gone(p, &rest, &pool, &req, life, Some(id), &[id], None)
                 } else {
-                    self.payable(p, sources, &pool, &req, life, Some(id))
+                    // CR 605.3a: one whose cost doesn't tap it may tap for
+                    // mana toward that cost (a land paying to become a
+                    // creature).
+                    self.payable(p, sources, &pool, &req, life, None)
                 };
                 if !payable {
                     continue;
@@ -10614,7 +10617,7 @@ impl GameState {
             }
             None => self.spell_sources(spell),
         };
-        let exclude = ability.map(|(source, _)| source);
+        let exclude = ability.and_then(|(source, a)| a.cost.tap.then_some(source));
         let pool = self.player(caster).mana_pool;
         // "X target creatures": X can't exceed the creatures there are to
         // target (CR 601.2c).
@@ -11962,26 +11965,22 @@ impl GameState {
         if ab.cost.waterbend || ab.cost.convoke {
             sources.extend(self.cost_tap_helpers(controller, &ab.cost, req.generic, None));
         }
+        // The source's own mana abilities pay too unless its {T} is part of
+        // this cost (CR 605.3a).
+        let own = ab.cost.tap.then_some(sa.source);
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
             // The permanents tapped for the cost may have taken mana the
             // announcement counted on: then any way.
             let ps = self.player(controller);
-            if !self.payable(
-                controller,
-                &sources,
-                &ps.mana_pool,
-                &req,
-                ps.life,
-                Some(sa.source),
-            ) {
+            if !self.payable(controller, &sources, &ps.mana_pool, &req, ps.life, own) {
                 req.life_symbols = None;
             }
         }
         if let Some(want) = self.activation_spent_use(ab) {
-            self.pay_recorded(obj, controller, &req, &sources, want, Some(sa.source));
+            self.pay_recorded(obj, controller, &req, &sources, want, own);
         } else {
-            self.pay_from(controller, &req, &sources, Some(sa.source));
+            self.pay_from(controller, &req, &sources, own);
         }
         if ab.is_equip() {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
@@ -12561,7 +12560,7 @@ impl GameState {
     /// Whether `p` could pay `req` from `sources` and `pool`: the
     /// canonical plan (`payment_plan_from`), else one that activates
     /// `p`'s mana abilities (all but `exclude`'s, the source of an ability
-    /// being paid for; see `ability_mana`). `pay_from` pays the same way.
+    /// being paid for whose cost taps it; see `ability_mana`). `pay_from` pays the same way.
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
     pub(super) fn payable(
@@ -14042,8 +14041,8 @@ impl GameState {
     /// spent, and the plan taps a source only once the pool can't cover
     /// that part of the cost, so all the mana it makes is spent here and
     /// none is left in the pool to be spent on something else.
-    /// `exclude` is the source of an ability being paid for, whose own
-    /// mana abilities are not activated (see `payable`).
+    /// `exclude` is the source of an ability being paid for whose cost
+    /// taps it: its own mana abilities are not activated (see `payable`).
     pub(super) fn pay_from(
         &mut self,
         p: PlayerId,
@@ -14302,7 +14301,8 @@ impl GameState {
         exclude: Option<ObjId>,
     ) {
         let outer = self.spending.replace(crate::state::SpentMana::default());
-        if self.mana_from_watchers > 0 && exclude.is_none() {
+        let for_spell = self.objects[spell].kind != ObjKind::Ability;
+        if self.mana_from_watchers > 0 && for_spell {
             self.cast_sources.clear();
         }
         let ps = self.player(p);
@@ -14369,10 +14369,9 @@ impl GameState {
                 }
             }
         }
-        // A spell's payment (no ability source to exclude).
-        let pay_for = exclude.is_none().then_some(PayFor::Spell(spell));
+        let pay_for = for_spell.then_some(PayFor::Spell(spell));
         self.pay_from_spending(p, &r, &sources, exclude, pay_for);
-        if self.mana_from_watchers > 0 && exclude.is_none() {
+        if self.mana_from_watchers > 0 && for_spell {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {
                     e.0 = spell;
@@ -14869,7 +14868,7 @@ impl GameState {
     /// payable, fewest first.
     pub(super) fn phyrexian_options(&self, spell: ObjId, sacrifice: Option<ObjId>) -> Vec<u32> {
         let p = self.objects[spell].controller;
-        let (req, sources, exclude) = match self.objects[spell].ability {
+        let (req, sources, exclude, for_spell) = match self.objects[spell].ability {
             // An activated ability's cost (CR 602.2b), as it will be paid.
             Some(sa) if self.objects[spell].kind == ObjKind::Ability => {
                 let AbilityDef::Activated(ab) = self.pool.ability(sa.ability) else {
@@ -14881,12 +14880,14 @@ impl GameState {
                 {
                     self.reduce_for_target(p, sa.source, ab, t, &mut req);
                 }
-                (req, self.ability_sources(p, sa.source, ab), Some(sa.source))
+                let own = ab.cost.tap.then_some(sa.source);
+                (req, self.ability_sources(p, sa.source, ab), own, false)
             }
             _ => (
                 self.cast_requirements(spell, sacrifice),
                 self.spell_sources(spell),
                 None,
+                true,
             ),
         };
         let ps = self.player(p);
@@ -14898,7 +14899,7 @@ impl GameState {
                 };
                 // A spell's payment (no ability source): restricted mana
                 // abilities may pay (`payable_spending`).
-                let spend = exclude.is_none().then_some(PayFor::Spell(spell));
+                let spend = for_spell.then_some(PayFor::Spell(spell));
                 self.payable_spending(p, &sources, &ps.mana_pool, &r, ps.life, exclude, spend)
             })
             .collect()

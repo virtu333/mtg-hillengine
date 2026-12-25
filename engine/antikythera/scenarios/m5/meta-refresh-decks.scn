@@ -1,0 +1,206 @@
+# Cards of the four decks the 2026-12-21 metagame refresh added (Gruul Leyline
+# Aggro, Izzet Aggro, Jeskai Momo, 4c Reanimator) that had no scenario, and
+# pairs of their cards that meet in play. The same situations are tested on
+# the team table's engine in
+# engine/phase/crates/engine/tests/integration/team_matchup_meta_refresh.rs.
+
+scenario "blossoming defense: +2/+2 and hexproof" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Blossoming Defense"
+  hand B: "Shock"
+  turn 1 A: cast "Blossoming Defense" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "leyline of resonance: Blossoming Defense on your creature is copied" {
+  battlefield A: "Leyline of Resonance", "Grizzly Bears", "Forest"
+  hand A: "Blossoming Defense"
+  turn 1 A: cast "Blossoming Defense" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 6
+  assert toughness "Grizzly Bears" 6
+}
+
+scenario "leyline of resonance: Might of the Meek and its copy each draw" {
+  battlefield A: "Leyline of Resonance", "Grizzly Bears", "Mountain"
+  hand A: "Might of the Meek"
+  turn 1 A: cast "Might of the Meek" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 2
+  assert power "Grizzly Bears" 2
+}
+
+scenario "leyline of resonance: a spell at an opponent's creature is not copied" {
+  battlefield A: "Leyline of Resonance", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+}
+
+scenario "might of the meek: +1/+0 with a Mouse" {
+  battlefield A: "Heartfire Hero", "Grizzly Bears", "Mountain"
+  hand A: "Might of the Meek"
+  turn 1 A: cast "Might of the Meek" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 3
+  assert hand A count 1
+}
+
+scenario "ojer axonil: Razorkin Needlehead's trigger deals 4" {
+  battlefield A: "Ojer Axonil, Deepest Might", "Razorkin Needlehead"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert life B 16
+}
+
+scenario "scorching shot: 5 damage to a creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Scorching Shot"
+  turn 1 A: cast "Scorching Shot" targeting "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert damage "Colossal Dreadmaw" 5
+}
+
+scenario "scorching shot: not at a player" {
+  battlefield A: 2 "Mountain"
+  hand A: "Scorching Shot"
+  illegal turn 1 A: cast "Scorching Shot" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "stormkeld vanguard: a creature with power 2 can't block it" {
+  battlefield A: "Stormkeld Vanguard"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Stormkeld Vanguard"
+  illegal turn 1 B: block "Stormkeld Vanguard" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "stormkeld vanguard: a creature with power 3 can block it" {
+  battlefield A: "Stormkeld Vanguard"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Stormkeld Vanguard"
+  turn 1 B: block "Stormkeld Vanguard" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "bear down: destroys an artifact, then the Vanguard is cast from exile" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Rod of Ruin"
+  hand A: "Stormkeld Vanguard"
+  turn 1 A: cast "Bear Down" targeting "Rod of Ruin"
+  turn 1 A: wait
+  turn 1 A: cast "Stormkeld Vanguard"
+  run_to turn 1 end
+  assert graveyard B contains "Rod of Ruin"
+  assert battlefield A contains "Stormkeld Vanguard"
+}
+
+scenario "formidable speaker: discard, then search for a creature card" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker", "Shock"
+  library A: "Forest", "Hill Giant", "Forest"
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "formidable speaker: declining the discard finds nothing" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker", "Shock"
+  library A: "Forest", "Hill Giant", "Forest"
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: decline "Formidable Speaker"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert hand A count 1
+}
+
+scenario "formidable speaker: untaps another permanent" {
+  battlefield A: "Formidable Speaker", 2 "Forest", "Hill Giant" tapped
+  turn 1 A: activate "Formidable Speaker" targeting "Hill Giant"
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+  assert tapped "Formidable Speaker"
+}
+
+scenario "elektra: enters and destroys a creature with power 3 or less" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", "Colossal Dreadmaw"
+  hand A: "Elektra, Daughter of the Hand"
+  turn 1 A: cast "Elektra, Daughter of the Hand"
+  turn 1 A: trigger "Elektra, Daughter of the Hand" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Colossal Dreadmaw"
+}
+
+scenario "elektra: power 4 or more is not a target" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", "Colossal Dreadmaw"
+  hand A: "Elektra, Daughter of the Hand"
+  turn 1 A: cast "Elektra, Daughter of the Hand"
+  illegal turn 1 A: trigger "Elektra, Daughter of the Hand" targeting "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert battlefield B contains "Colossal Dreadmaw"
+}
+
+scenario "elektra: sneaked in for an unblocked attacker, tapped and attacking" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Elektra, Daughter of the Hand"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Elektra, Daughter of the Hand" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert tapped "Elektra, Daughter of the Hand"
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "awaken the honored dead: chapter I destroys a nonland permanent" {
+  battlefield A: "Swamp", "Forest", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Awaken the Honored Dead"
+  turn 1 A: cast "Awaken the Honored Dead"
+  turn 1 A: trigger "Awaken the Honored Dead" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "awaken the honored dead: chapter II mills three" {
+  battlefield A: "Awaken the Honored Dead" with 1 lore
+  library A: "Forest", "Shock", "Hill Giant", "Grizzly Bears", "Forest", "Forest"
+  start turn 3 A
+  run_to turn 3 end
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}
+
+scenario "awaken the honored dead: chapter III discards to return a creature card" {
+  battlefield A: "Awaken the Honored Dead" with 2 lore
+  graveyard A: "Hill Giant", "Shock"
+  hand A: "Mountain"
+  library A: "Forest", "Forest", "Forest"
+  start turn 3 A
+  run_to turn 3 end
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Awaken the Honored Dead"
+}
