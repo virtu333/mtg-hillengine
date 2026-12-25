@@ -1595,18 +1595,33 @@ pub fn load_card_database(card_data: Vec<u8>) -> Result<u32, JsValue> {
     install_card_database(card_data).map_err(|message| JsValue::from_str(&message))
 }
 
+/// [`load_card_database`] for the export this build shipped: the caller has checked that
+/// `card_data`'s SHA-256 is `sha256`, the digest recorded at build time for an export that
+/// `card-data-validate` accepted. Records are then not validated again here, which is most of
+/// the cost of a load; each is read when a game first needs it.
+#[wasm_bindgen]
+pub fn load_validated_card_database(card_data: Vec<u8>, sha256: String) -> Result<u32, JsValue> {
+    let db = CardDatabase::from_validated_export_bytes(card_data)
+        .map_err(|error| JsValue::from_str(&format!("Failed to parse card database: {error}")))?;
+    Ok(set_card_database(db, sha256))
+}
+
 /// Load `card_data` through the production loader and install it; on failure, return the
 /// message the export throws and leave the installed database unchanged.
 fn install_card_database(card_data: Vec<u8>) -> Result<u32, String> {
     let card_data_sha256 = decision_recording::card_data_sha256(&card_data);
     let db = CardDatabase::from_export_bytes(card_data)
         .map_err(|error| format!("Failed to parse card database: {error}"))?;
+    Ok(set_card_database(db, card_data_sha256))
+}
+
+fn set_card_database(db: CardDatabase, card_data_sha256: String) -> u32 {
     decision_recording::note_card_data(card_data_sha256);
     let count = db.card_count() as u32;
     CARD_DB.with(|cell| {
         *cell.borrow_mut() = Some(std::sync::Arc::new(db));
     });
-    Ok(count)
+    count
 }
 
 #[cfg(test)]
@@ -16370,6 +16385,8 @@ mod hosted_takeback_tests {
     const EARTHQUAKE: &str =
         "Earthquake deals X damage to each creature without flying and each player.";
     const NO_PREVIOUS: &str = "There is no previous action of yours to take back";
+    const OUTSIDE_PLAY: &str =
+        "Takebacks are only for plays during the game, not opening hands or sideboarding";
     const NOT_ASKED: &str = "Only the players asked to approve this takeback may respond";
 
     fn add_bolt(scenario: &mut GameScenario, owner: PlayerId) -> ObjectId {
@@ -16940,7 +16957,7 @@ mod hosted_takeback_tests {
             state.waiting_for,
             WaitingFor::BetweenGamesSideboard { .. }
         ));
-        assert_eq!(request(P0, &[P1]), rejected(NO_PREVIOUS));
+        assert_eq!(request(P0, &[P1]), rejected(OUTSIDE_PLAY));
     }
 
     /// W10
@@ -17062,8 +17079,8 @@ mod hosted_takeback_tests {
         assert_eq!(pending_takeback_inner(), None);
     }
 
-    /// W14: the host's resumed stack automation ends game 1; the ledger observes it,
-    /// so P0's first game-2 action is a takeback point.
+    /// W14: the host's resumed stack automation ends game 1. P0's sideboard submission in the
+    /// next game is no play, so it can't be taken back and stays submitted.
     #[test]
     fn resumed_stack_automation_is_observed() {
         let presentation = host(duel_ai_ready());
@@ -17092,13 +17109,10 @@ mod hosted_takeback_tests {
             installed().waiting_for,
             WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P1)
         ));
-        assert_eq!(
-            request(P0, &[P1]),
-            resolved(TakebackResolution::Approved, None)
-        );
+        assert_eq!(request(P0, &[P1]), rejected(OUTSIDE_PLAY));
         assert!(matches!(
             installed().waiting_for,
-            WaitingFor::BetweenGamesSideboard { ref pending, .. } if pending.iter().any(|e| e.player == P0)
+            WaitingFor::BetweenGamesSideboard { ref pending, .. } if !pending.iter().any(|e| e.player == P0)
         ));
     }
 }

@@ -69,6 +69,32 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); });
 
+describe("submission at the team table", () => {
+  const saved = window.__PHASE_CONFIG__;
+  beforeEach(() => { window.__PHASE_CONFIG__ = { teamMode: "1" }; });
+  afterEach(() => { window.__PHASE_CONFIG__ = saved; });
+
+  it("starts without reading the printings catalog, since the table shows no foil", async () => {
+    const deck: ParsedDeck = { main: [{ name: "Forest", count: 2 }], sideboard: [{ name: "Opt", count: 1 }] };
+    const submitted = await submitParsedDeck(deck);
+
+    expect(submitted.main_deck).toEqual(["Forest", "Forest"]);
+    expect(io.face).not.toHaveBeenCalled();
+    expect(io.printings).not.toHaveBeenCalled();
+    expect(io.canonical).not.toHaveBeenCalled();
+  });
+
+  it("still sends the printing a list or an art choice names", async () => {
+    expect((await submitParsedDeck(separateSources())).printings).toEqual([
+      row("main_deck", "Forest", 2, A), row("main_deck", "Forest", 3, B),
+    ]);
+    usePreferencesStore.setState({ artOverrides: { Opt: pin(C) } });
+    expect((await submitParsedDeck({ main: [{ name: "Opt", count: 1 }], sideboard: [] })).printings)
+      .toEqual([row("main_deck", "Opt", 1, C)]);
+    expect(io.resolveFinishes).not.toHaveBeenCalled();
+  });
+});
+
 describe("finish submission", () => {
   const witness: PrintingEntry = {
     ...A, id: "39704000-65d3-4d39-849e-a3b617376bbc",

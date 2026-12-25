@@ -49,6 +49,7 @@ import init, {
   resume_restored_game_state,
   resume_multiplayer_host_state,
   load_card_database,
+  load_validated_card_database,
   load_combo_table,
   build_ai_card_subset,
   evaluate_deck_compatibility_js,
@@ -131,7 +132,7 @@ function readLocalSnapshot(viewerId: number, position?: LocalGamePosition): Loca
 }
 
 type EngineRequest =
-  | { type: "init"; id: number }
+  | { type: "init"; id: number; prefetchCardData?: boolean }
   | { type: "loadCardDb"; id: number; cardData: Uint8Array }
   | {
       type: "initializeGame";
@@ -314,6 +315,32 @@ function ensureComboTable(): Promise<ComboTableLoadOutcome> {
   return comboTablePromise;
 }
 
+/** Card data as downloaded. `validatedSha256` is set only when these are, byte for byte, the
+ *  card data this build validated, so the engine need not check every record again. */
+interface FetchedCardData {
+  bytes: Uint8Array<ArrayBuffer>;
+  validatedSha256: string | null;
+}
+
+/** Card data requested while the engine itself still downloads (see the "init" message). */
+let cardDataPrefetch: Promise<FetchedCardData> | null = null;
+
+async function fetchCardData(): Promise<FetchedCardData> {
+  const resp = await fetch(__CARD_DATA_URL__);
+  if (!resp.ok) throw new Error(`Failed to load card-data.json (${resp.status})`);
+  const bytes = new Uint8Array(await resp.arrayBuffer());
+  return { bytes, validatedSha256: await matchesValidatedBuild(bytes) };
+}
+
+async function matchesValidatedBuild(bytes: Uint8Array<ArrayBuffer>): Promise<string | null> {
+  const expected = __CARD_DATA_VALIDATED_SHA256__;
+  // `crypto.subtle` is missing outside a secure context; the full check then runs.
+  if (!expected || !globalThis.crypto?.subtle) return null;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex === expected ? hex : null;
+}
+
 function respond(msg: EngineResponse): void {
   self.postMessage(msg);
 }
@@ -366,6 +393,11 @@ self.onmessage = async (e: MessageEvent<EngineRequest>) => {
   try {
     switch (msg.type) {
       case "init": {
+        if (msg.prefetchCardData) {
+          cardDataPrefetch = fetchCardData();
+          // A failed prefetch is retried by the load that needs it.
+          cardDataPrefetch.catch(() => {});
+        }
         if (__ENGINE_WASM_URL__) {
           await init({ module_or_path: __ENGINE_WASM_URL__ });
         } else {
@@ -384,14 +416,14 @@ self.onmessage = async (e: MessageEvent<EngineRequest>) => {
       }
 
       case "loadCardDbFromUrl": {
-        const resp = await fetch(__CARD_DATA_URL__);
-        if (!resp.ok)
-          throw new Error(
-            `Failed to load card-data.json (${resp.status})`,
-          );
+        const prefetched = cardDataPrefetch;
+        cardDataPrefetch = null;
+        const cardData = await (prefetched?.catch(() => fetchCardData()) ?? fetchCardData());
         // Bytes, never text: the bridge copies them into WASM memory, where they become the
         // database's backing text, and nothing here keeps the buffer past the call.
-        const count = load_card_database(new Uint8Array(await resp.arrayBuffer()));
+        const count = cardData.validatedSha256
+          ? load_validated_card_database(cardData.bytes, cardData.validatedSha256)
+          : load_card_database(cardData.bytes);
         if (count <= 0) throw new Error("Failed to load card-data.json (no cards loaded)");
         cardDbLoaded = true;
         result(msg.id, count);
