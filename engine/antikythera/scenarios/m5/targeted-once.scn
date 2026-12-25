@@ -1,0 +1,24 @@
+# A spell that targets the same permanent with two of its targets makes it
+# "become the target" once: ward is charged once (CR 702.21a), and an ability
+# that triggers on being targeted triggers once.
+
+scenario "Jeskai Revelation on a ward creature twice: ward is paid once" {
+  battlefield A: 5 "Island", "Mountain", "Plains"
+  battlefield B: "Amalia Benavides Aguirre"
+  hand A: "Jeskai Revelation"
+  turn 1 A: cast "Jeskai Revelation" targeting "Amalia Benavides Aguirre", "Amalia Benavides Aguirre"
+  run_to turn 1 end
+  assert life A 21
+  assert hand B contains "Amalia Benavides Aguirre"
+  assert battlefield A contains 2 "Monk"
+}
+
+scenario "Jeskai Revelation on a ward creature and its controller: ward is paid once" {
+  battlefield A: 5 "Island", "Mountain", "Plains"
+  battlefield B: "Amalia Benavides Aguirre"
+  hand A: "Jeskai Revelation"
+  turn 1 A: cast "Jeskai Revelation" targeting "Amalia Benavides Aguirre", player B
+  run_to turn 1 end
+  assert life A 21
+  assert life B 16
+}

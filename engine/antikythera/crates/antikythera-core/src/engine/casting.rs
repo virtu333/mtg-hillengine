@@ -11493,8 +11493,11 @@ impl GameState {
                     Target::Object(_) => None,
                 })
                 .collect();
-            for player in players {
-                self.emit(Event::PlayerTargeted { player, by: obj });
+            // One event a player, however many of the targets that player is.
+            for (n, player) in players.iter().copied().enumerate() {
+                if !players[..n].contains(&player) {
+                    self.emit(Event::PlayerTargeted { player, by: obj });
+                }
             }
         }
         let targets: SmallVec<[ObjId; 2]> = self.objects[obj]
@@ -11506,7 +11509,14 @@ impl GameState {
                 Target::Player(_) => None,
             })
             .collect();
-        for target in targets {
+        // A spell or ability that targets the same object more than once
+        // (Jeskai Revelation returning a permanent and damaging it) makes it
+        // "become the target" once: ward (CR 702.21a), heroic and valiant
+        // trigger once for that spell, not once for each "target" in its text.
+        for (n, target) in targets.iter().copied().enumerate() {
+            if targets[..n].contains(&target) {
+                continue;
+            }
             self.emit(Event::Targeted { target, by: obj });
             // Valiant: the first time each turn its controller targets it
             // (the trigger above saw it unrecorded).
