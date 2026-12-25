@@ -1002,7 +1002,7 @@ pub fn additional_cost_instead_spell_has_legal_targets(
     // (requires_additional_cost_declaration_before_targets), which is the same for
     // Kicker and for queue-synthesized costs. A context-ref override ("that
     // permanent" / "that creature" = ParentTarget, e.g. bargained Torch the Tower,
-    // kicked Firebending Lesson or Rite of Replication) does NOT broaden: it declares
+    // kicked Firebending Lesson or Burst Lightning) does NOT broaden: it declares
     // no target of its own and inherits the base clause's target requirement, so the
     // spell still needs a legal target for the base clause. Without this gate the
     // paid projection builds no slots and a kicker spell would be reported castable
