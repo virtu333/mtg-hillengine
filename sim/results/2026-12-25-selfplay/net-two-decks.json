@@ -1,0 +1,127 @@
+{
+  "tool": "hillsim 0.1.0",
+  "engine": "379cc8f0c8626524bd03873c6d1ce43c67ad2f3c",
+  "player": "net:data/net-2026-12-25.bin",
+  "identity": "net:data/net-2026-12-25.bin weights 8d5f01e455df",
+  "matches": {
+    "decks": [
+      "mono-green-landfall",
+      "dimir-midrange"
+    ],
+    "pairs": 40,
+    "seed": 1,
+    "versus": [
+      {
+        "opponent": "pilot",
+        "games": 320,
+        "wins": 305,
+        "losses": 15,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.953125,
+          "lo": 0.9304714034572708,
+          "hi": 0.9757785965427292
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            160,
+            94.375
+          ],
+          [
+            "dimir-midrange",
+            160,
+            96.25
+          ]
+        ]
+      },
+      {
+        "opponent": "skilled-fast",
+        "games": 320,
+        "wins": 214,
+        "losses": 106,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.66875,
+          "lo": 0.622047782802152,
+          "hi": 0.7154522171978479
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            160,
+            67.5
+          ],
+          [
+            "dimir-midrange",
+            160,
+            66.25
+          ]
+        ]
+      },
+      {
+        "opponent": "skilled",
+        "games": 320,
+        "wins": 169,
+        "losses": 151,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.528125,
+          "lo": 0.47581101481072524,
+          "hi": 0.5804389851892746
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            160,
+            58.125
+          ],
+          [
+            "dimir-midrange",
+            160,
+            47.5
+          ]
+        ]
+      }
+    ],
+    "rating": {
+      "elo": 742.1044712894624,
+      "lo": 715.5712978547978,
+      "hi": 768.637644724127,
+      "ladder": [
+        [
+          "random",
+          0.0
+        ],
+        [
+          "greedy",
+          258.38019533483475
+        ],
+        [
+          "pilot",
+          254.14228557745184
+        ],
+        [
+          "skilled-fast",
+          593.6735857033124
+        ],
+        [
+          "skilled",
+          739.796616381613
+        ]
+      ],
+      "note": "the ladder was rated on other decks (mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control): read the rating as rough"
+    }
+  },
+  "faults": {
+    "asked": 0,
+    "faults": 0
+  },
+  "seconds": 14.215431518
+}

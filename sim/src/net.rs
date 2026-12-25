@@ -36,7 +36,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use antikythera_agents::Agent;
+use antikythera_agents::{ActivationGuard, Agent};
 use antikythera_core::card::{CardPool, CardRef, CounterKind, Keyword};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
 use antikythera_core::engine::Engine;
@@ -934,6 +934,12 @@ pub struct NetAgent {
     model: Arc<Model>,
     mode: Mode,
     rng: u64,
+    /// Stops a free ability from being repeated without end, as for the
+    /// stock agents: with cards it never trained on, the network can
+    /// score "activate" highest every time it is asked.
+    guard: ActivationGuard,
+    /// Lookaheads made this game.
+    looks: u32,
 }
 
 /// Options weighed in a lookahead: those the network gives at least
@@ -946,10 +952,15 @@ const LOOK_CHANCE: f32 = 0.08;
 const LOOK_SURE: f32 = 0.92;
 /// Decisions after which an imagined game is scored where it stands.
 const LOOK_CAP: u32 = 400;
+/// Lookaheads a game; past that the network plays alone. A game on the
+/// training decks takes about 40; one that does not end (seen with decks
+/// it never trained on) would otherwise look ahead at tens of thousands
+/// of decisions.
+const LOOK_BUDGET: u32 = 300;
 
 impl NetAgent {
     pub fn new(model: Arc<Model>, mode: Mode, seed: u64) -> Self {
-        NetAgent { model, mode, rng: mix(seed ^ 0x6e65_74) }
+        NetAgent { model, mode, rng: mix(seed ^ 0x6e65_74), guard: ActivationGuard::default(), looks: 0 }
     }
 
     /// A pilot by name, once `check` has read the file. `None` for a name
@@ -995,7 +1006,7 @@ impl NetAgent {
     /// look: a decision in the middle of an event, which can't be dealt
     /// afresh, or one the network is sure of.
     fn look(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
-        if engine.mid_decision() {
+        if engine.mid_decision() || self.looks >= LOOK_BUDGET {
             return None;
         }
         let me = d.player;
@@ -1010,6 +1021,7 @@ impl NetAgent {
         if cands.len() < 2 || cands[0].1 >= LOOK_SURE {
             return None;
         }
+        self.looks += 1;
         let stop_turn = state.turn_number + if state.active_player == me { 2 } else { 1 };
         let mut sums = vec![0.0f32; cands.len()];
         let mut counts = vec![0u32; cands.len()];
@@ -1047,6 +1059,7 @@ impl NetAgent {
     /// Play `sim` on with the network in both seats until `stop_turn`
     /// begins or the game ends; the result for `me`, from -1 to 1.
     fn imagine(&self, mut sim: Engine, me: PlayerId, stop_turn: u32) -> f32 {
+        let mut guard = ActivationGuard::default();
         for _ in 0..LOOK_CAP {
             let d = match sim.current() {
                 StepResult::Over(GameResult::Win { winner }) => return if *winner == me { 1.0 } else { -1.0 },
@@ -1061,7 +1074,10 @@ impl NetAgent {
                 if at_stop {
                     return if d.player == me { s.value } else { -s.value };
                 }
-                s.logits.iter().enumerate().fold((0, f32::MIN), |best, (i, x)| if *x > best.1 { (i, *x) } else { best }).0 as ChoiceId
+                let state = sim.state();
+                let c = s.logits.iter().enumerate().filter(|(i, _)| guard.allows(state, &d.options[*i])).fold((0, f32::MIN), |best, (i, x)| if *x > best.1 { (i, *x) } else { best }).0;
+                guard.note(&d.options[c]);
+                c as ChoiceId
             };
             if sim.step(c).is_err() {
                 return 0.0;
@@ -1089,12 +1105,17 @@ impl Agent for NetAgent {
         if d.options.len() < 2 {
             return 0;
         }
-        if self.mode == Mode::Look
-            && let Some(c) = self.look(engine, d)
-        {
-            return c;
+        let state = engine.state();
+        let looked = if self.mode == Mode::Look { self.look(engine, d) } else { None };
+        let mut c = looked.unwrap_or_else(|| self.act(&encode(state, d)).choice);
+        if !self.guard.allows(state, &d.options[c as usize]) {
+            // The best-scored option that is still allowed.
+            let s = self.model.forward(&encode(state, d));
+            let guard = &mut self.guard;
+            c = s.logits.iter().enumerate().filter(|(i, _)| guard.allows(state, &d.options[*i])).fold((0, f32::MIN), |best, (i, x)| if *x > best.1 { (i, *x) } else { best }).0 as ChoiceId;
         }
-        self.act(&encode(engine.state(), d)).choice
+        self.guard.note(&d.options[c as usize]);
+        c
     }
 }
 
