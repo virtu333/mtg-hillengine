@@ -419,7 +419,7 @@ def selfplay(args):
         against += args.against
         out = os.path.join(args.work, "games")
         shutil.rmtree(out, ignore_errors=True)
-        cmd = [args.hillsim, "selfplay", *args.decks, "--learner", f"net-sample:{current}", "--games", str(args.games), "--seed", str(args.seed * 100000 + it), "--out", out]
+        cmd = [args.hillsim, "selfplay", *args.decks, "--learner", f"net-sample:{current}", "--games", str(args.games), "--seed", str(args.seed * 100000 + it), "--cap", str(args.cap), "--out", out]
         for a in against:
             cmd += ["--against", a]
         if args.label:
@@ -493,6 +493,7 @@ def main():
     a.add_argument("--games", type=int, default=2000)
     a.add_argument("--iterations", type=int, default=100000)
     a.add_argument("--minutes", type=float, default=60)
+    a.add_argument("--cap", type=int, default=2500, help="decisions after which a game is left unfinished")
     a.add_argument("--every", type=int, default=10, help="keep the weights of every Nth round")
     a.add_argument("--epochs", type=int, default=2)
     a.add_argument("--batch", type=int, default=4096)
