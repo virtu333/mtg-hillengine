@@ -155,7 +155,9 @@ test.describe("starting a game against the bot", () => {
       const next = await activeGame(page);
       expect(next?.id).not.toBe(mine?.id);
       expect(next?.difficulty).toBe(mine?.difficulty);
-      expect(next?.aiSeats).toEqual([{ difficulty: mine?.aiSeats?.[0]?.difficulty, deckId: mine?.aiSeats?.[0]?.deckId }]);
+      // The save gains the dealt deck's name once the game has started.
+      expect(next?.aiSeats).toHaveLength(1);
+      expect(next?.aiSeats?.[0]).toMatchObject({ difficulty: mine?.aiSeats?.[0]?.difficulty, deckId: mine?.aiSeats?.[0]?.deckId });
       await reachOpeningHand(page);
     } finally {
       await seat.context.close();
