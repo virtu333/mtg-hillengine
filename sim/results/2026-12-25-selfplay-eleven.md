@@ -91,22 +91,45 @@ It fails every instant-speed position (0 of 4) and most card-selection ones (36%
 
 One thing tried and dropped: since `skilled` was still the stronger player, it was asked what it would do at every decision of the network's own games and the network was moved towards that. After four rounds the network was worse on the same unseen seeds (33.1% from 36.6%), and worse against its own earlier versions in training games, so those rounds were thrown away. Why is not established; the pilot is built fresh for each such question and so answers without what it keeps through a game.
 
+## Longer, and larger
+
+Two follow-up runs, to see whether training time or the network's size is what holds it under `skilled`. Same recipe, same recorded games for the start, same engine and pilots as above.
+
+- **Longer.** The network above trained on for 30 more rounds, to 110 (220,000 games).
+- **Larger.** A network with every layer twice as wide (1.27 million weights against 338,000; `train.py imitate --wide 2`) from the same 16,000 recorded games (the same choice as `skilled` on 90.4% of held-back decisions against 90.0%), then 60 rounds.
+
+Win rate against `skilled` on the same 4,840 unseen games as the table above (`--pairs 20 --seed 41`), about plus or minus 1.4; rows of one seed are paired, so differences between rows are a little tighter than that.
+
+| Network | Rounds | Alone | With lookahead |
+| --- | --- | --- | --- |
+| 338,000 weights | 30 | 37.3% | 43.2% |
+| 338,000 weights | 60 | 40.1% | 43.8% |
+| 338,000 weights | 80 | 40.2% | 44.8% |
+| 338,000 weights | 110 | 41.2% | 44.7% |
+| 1.27 million weights | 30 | 39.1% | 44.2% |
+| 1.27 million weights | 60 | 41.1% | 45.0% |
+
+Neither is the limit by itself. The larger network is a point or two ahead of the smaller one at the same number of games, and reaches at 60 rounds what the smaller one reaches at 110. More rounds add about a point alone from 60 to 110. With the lookahead every row from 60 rounds on sits between 43.8 and 45.0%: the policy gets a little better and the lookahead's result does not move, so what caps `net-look:` here is the lookahead itself (three deals, the network's value at the next turn) and not the policy under it.
+
+What these runs cannot tell apart from "the method stops here": the two-deck network had about 69,000 games for each of its four pairings; these have about 1,800 for each of 121. Thirty more rounds is not the forty times more it would take to match that.
+
+The larger network costs about four times as much a game in training (a round of 2,000 games takes about 2.5 minutes on four cores against 80 seconds). Its weights are not in the repository: it is not better than the committed ones by more than noise. They are in the project's shared folder (`selfplay/eleven/wide/`), with the 110-round weights of the smaller one.
+
 ## What this does not show
 
-- That more of the same gets there. In training games it gained about four points over the last 50 rounds and had not levelled off.
-- Whether the network's size is the limit. It has 338,000 weights for eleven decks; nothing larger was tried.
+- That much more of the same gets there. Thirty more rounds and a network four times the size each added a point or two (above); a run forty times longer was not tried.
 - Anything about best-of-three or sideboarding: game 1 only.
 - Play against people. `skilled` is the yardstick here and it does not pass calibration against public results.
 
 ## What would be next
 
-- The same run for much longer, and a larger network beside it, to see which one closes the 12 points lost against the two-deck specialist.
-- A lookahead with more deals where the cost allows: `net-look:` costs little more than the network alone in these games (its budget is 300 looks a game).
+- A better lookahead, since that is what caps `net-look:`: more deals, a longer horizon, and a value trained for it. `net-look:` costs little more than the network alone in these games (its budget is 300 looks a game), so there is room.
+- Fewer pairings per network (one network per deck, or per archetype), since the two-deck one reached `skilled`.
 - Positions for what it fails: instant-speed play and card selection.
 
 ## Files
 
-Weights `data/net-eleven-2026-12-25.bin`. Reports and training logs in `2026-12-25-selfplay-eleven/`. Checkpoints of every fifth round are in the project's shared folder under `selfplay/eleven/`.
+Weights `data/net-eleven-2026-12-25.bin`. Reports and training logs in `2026-12-25-selfplay-eleven/` (`longer-larger.json` holds the rows of the last table). Checkpoints of every fifth round are in the project's shared folder under `selfplay/eleven/`.
 
 ```
 hillsim run A.txt B.txt --unit game1 --pilot-for A=net-look:data/net-eleven-2026-12-25.bin
