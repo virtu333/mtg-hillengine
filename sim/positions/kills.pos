@@ -26,3 +26,20 @@ position "Three pumps on the creature they can't block" {
   avoid cast "Pompous Battlemage"
   want life B <= 0
 }
+
+position "A win they blocked is not finished with the cards that were for it" {
+  principle role and racing
+  source Independent review of the search for a win, 2026-12-25 (Izzet Prowess against Boros Momo, seed 5, turn 6)
+  why Two Full Bores, an attack in the air and Burn Together (the other half of Callous Sell-Sword) after combat are 24 damage against 21 life if Sage of the Skies does not block. It blocks. Burn Together then sacrifices the only creature for damage that does not win.
+  life B 21
+  battlefield A: 2 "Steam Vents", "Mountain", "Riverpyre Verge", "Slickshot Show-Off"
+  hand A: 2 "Full Bore", "Callous Sell-Sword"
+  rest A: ../../harness/decks/meta-2026-12-14/izzet-prowess.txt
+  battlefield B: 4 "Plains", "Sage of the Skies"
+  rest B: ../../harness/decks/meta-2026-12-14/boros-momo.txt
+  start turn 7 A precombat_main
+  until turn 8
+  foe pass
+  foe block "Slickshot Show-Off" with "Sage of the Skies"
+  avoid cast "Burn Together" at player B
+}

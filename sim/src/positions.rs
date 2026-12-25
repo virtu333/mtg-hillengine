@@ -2092,6 +2092,21 @@ mod tests {
         assert_eq!(without, 0, "without the search the kill was found on {without} of 6 seeds");
     }
 
+    /// A line that wins only if they don't block is dropped when they do:
+    /// the pilot does not go on to sacrifice its creature for damage that
+    /// no longer wins.
+    #[test]
+    fn a_kill_the_other_player_blocked_is_given_up() {
+        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let all = load(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("positions")]).expect("positions load");
+        let name = "A win they blocked is not finished with the cards that were for it";
+        let p = all.iter().find(|p| p.name == name).unwrap_or_else(|| panic!("no position {name}"));
+        // The lookahead takes the 13 damage for its own sake on about one
+        // seed in twenty; following the dead line did it on every seed.
+        let kept = (1..=8).filter(|seed| broken(p, &play(&pool, p, &Seat::Pilot("skilled"), "skilled", *seed).expect("plays")).is_empty()).count();
+        assert!(kept >= 6, "the creature was kept on {kept} of 8 seeds");
+    }
+
     /// A control deck plays by its role's rules (`policy.rs`, `control`)
     /// and another deck does not. The rule policy alone makes each of
     /// these plays, and none of them without the role (`-noR`). The

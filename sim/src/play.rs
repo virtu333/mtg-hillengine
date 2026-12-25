@@ -165,6 +165,9 @@ pub fn play(pool: &Arc<CardPool>, decks: [&DeckIn; 2], answers_text: &str, o: &O
         pilot::by_name(pilots[0], agent_seeds[0]).ok_or("unknown pilot")?,
         pilot::by_name(pilots[1], agent_seeds[1]).ok_or("unknown pilot")?,
     ];
+    // The shadow list asks a pilot of its own, so that asking changes
+    // nothing in the game played.
+    let mut shadower = pilot::by_name(pilots[me], agent_seeds[me]).ok_or("unknown pilot")?;
     let mut used = 0usize;
     // Where the log stood at the seat's last answered decision.
     let mut seen = 0usize;
@@ -229,6 +232,9 @@ pub fn play(pool: &Arc<CardPool>, decks: [&DeckIn; 2], answers_text: &str, o: &O
                 for (i, text) in d.describe_options(state).iter().enumerate() {
                     println!("  {}. {text}", i + 1);
                 }
+                if let Some(path) = o.shadow {
+                    std::fs::write(path, &shadow).map_err(|e| format!("{}: {e}", path.display()))?;
+                }
                 return Ok(Played::Asked(used));
             };
             used += 1;
@@ -249,7 +255,7 @@ pub fn play(pool: &Arc<CardPool>, decks: [&DeckIn; 2], answers_text: &str, o: &O
                     }
                     let c = u32::try_from(*n - 1).unwrap_or(0);
                     if o.shadow.is_some() {
-                        let theirs = agents[me].choose_in(&engine, &d);
+                        let theirs = shadower.choose_in(&engine, &d);
                         if theirs != c {
                             let state = engine.state();
                             let _ = writeln!(

@@ -216,6 +216,8 @@ pub struct Skilled {
     aim: Option<Choice>,
     /// The rest of a line found to win this turn, first choice first.
     kill: std::collections::VecDeque<Choice>,
+    /// The turn the line was found in and the deal it was found on.
+    kill_at: (u32, u64),
     cfg: Config,
     seed: u64,
     /// An attack being declared one creature at a time: the turn and the
@@ -330,7 +332,7 @@ impl Skilled {
         policy.no_role = cfg.skip & SKIP_ROLE != 0;
         policy.old_hands = cfg.skip & SKIP_HANDS != 0;
         policy.lone_attackers = cfg.lone_attackers;
-        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, aim: None, kill: std::collections::VecDeque::new(), looks: 0, model: None, quiet: false, peeking: false, planned: None }
+        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, aim: None, kill: std::collections::VecDeque::new(), kill_at: (0, 0), looks: 0, model: None, quiet: false, peeking: false, planned: None }
     }
 
     /// A policy for a lookahead that chooses cards as this pilot does, so
@@ -1021,10 +1023,18 @@ impl Skilled {
             self.kill.clear();
             return None;
         }
-        // A line found earlier in the turn is followed while it fits.
-        if let Some(next) = self.kill.pop_front() {
-            if let Some(i) = d.options.iter().position(|c| *c == next) {
-                return u32::try_from(i).ok();
+        // A line found earlier in the turn is followed while it still
+        // wins from here: the opponent may have blocked or answered in a
+        // way the search did not expect, and the rest of the line is then
+        // cards spent on nothing.
+        if !self.kill.is_empty() {
+            let (turn, seed) = self.kill_at;
+            let mut sim = engine.clone();
+            sim.determinize(me, seed);
+            if turn == state.turn_number && self.kill_holds(sim, me, turn) {
+                if let Some(i) = self.kill.pop_front().and_then(|next| d.options.iter().position(|c| *c == next)) {
+                    return u32::try_from(i).ok();
+                }
             }
             self.kill.clear();
         }
@@ -1049,8 +1059,46 @@ impl Skilled {
             return None;
         }
         self.kill = line.into();
+        self.kill_at = (state.turn_number, seed);
         let first = self.kill.pop_front()?;
         d.options.iter().position(|c| *c == first).and_then(|i| u32::try_from(i).ok())
+    }
+
+    /// What the search has the other player do: pass priority, and block
+    /// and choose as the rule policy would.
+    fn kill_foe(foe: &mut Policy, state: &GameState, d: &Decision) -> usize {
+        match (d.kind, d.options.iter().position(|c| *c == Choice::Pass)) {
+            (DecisionKind::PriorityAction, Some(pass)) => pass,
+            _ => foe.choose(state, d) as usize,
+        }
+    }
+
+    /// Whether the rest of the line found still wins from this position.
+    fn kill_holds(&self, mut sim: Engine, me: PlayerId, turn: u32) -> bool {
+        let mut foe = self.fresh(0);
+        let mut rest = self.kill.iter();
+        for _ in 0..KILL_NODES {
+            let d = match sim.current() {
+                StepResult::Over(GameResult::Win { winner }) => return *winner == me,
+                StepResult::Over(_) => return false,
+                StepResult::Decision(d) => d.clone(),
+            };
+            let state = sim.state();
+            if state.turn_number != turn {
+                return false;
+            }
+            let i = if d.options.len() == 1 {
+                Some(0)
+            } else if d.player != me {
+                Some(Self::kill_foe(&mut foe, state, &d))
+            } else {
+                rest.next().and_then(|next| d.options.iter().position(|c| c == next))
+            };
+            if i.and_then(|i| u32::try_from(i).ok()).is_none_or(|k| sim.step(k).is_err()) {
+                return false;
+            }
+        }
+        false
     }
 
     /// Depth-first over the pilot's own choices this turn: whether some
@@ -1079,10 +1127,7 @@ impl Skilled {
             if d.options.len() == 1 {
                 tries.push(0);
             } else if d.player != me {
-                tries.push(match (d.kind, pass) {
-                    (DecisionKind::PriorityAction, Some(pass)) => pass,
-                    _ => foe.choose(state, &d) as usize,
-                });
+                tries.push(Self::kill_foe(&mut foe, state, &d));
             } else {
                 match d.kind {
                     DecisionKind::PriorityAction => {
