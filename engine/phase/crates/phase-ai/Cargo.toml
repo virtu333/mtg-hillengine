@@ -46,6 +46,11 @@ name = "ai-duel"
 # per-game budget, the elimination ledger, the paired seed schedule and the outcome classifier.
 path = "src/bin/ai_duel.rs"
 
+# Fork: head-to-head games between two bot settings (policy ablation).
+[[bin]]
+name = "ai-ablate"
+path = "src/bin/ai_ablate.rs"
+
 [[bin]]
 name = "ai-tune"
 path = "src/bin/ai_tune.rs"

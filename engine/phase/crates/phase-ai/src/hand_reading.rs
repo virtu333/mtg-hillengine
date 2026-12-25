@@ -131,9 +131,28 @@ pub struct LabelOptions {
     pub strength: Option<f32>,
     pub samples: u32,
     pub closed_lists: bool,
+    /// Policies named by `off=A,B` (measurement only; unknown names are
+    /// reported by [`LabelOptions::unknown_policies`]).
+    pub policies_off: crate::policies::registry::PolicyMask,
+    /// Measurement overrides of the preset (`crate::label_overrides`).
+    pub overrides: crate::label_overrides::Overrides,
 }
 
 impl LabelOptions {
+    /// Names in a label's `off=` list that no registered policy has.
+    pub fn unknown_policies(label: &str) -> Vec<String> {
+        let registry = crate::policies::registry::PolicyRegistry::shared();
+        label
+            .split('+')
+            .skip(1)
+            .filter_map(|part| part.split_once('='))
+            .filter(|(key, _)| key.trim() == "off")
+            .flat_map(|(_, value)| value.split(','))
+            .filter(|name| !name.trim().is_empty() && registry.policy_named(name).is_none())
+            .map(|name| name.trim().to_string())
+            .collect()
+    }
+
     pub fn parse(label: &str) -> Self {
         let mut options = Self::default();
         for part in label.split('+').skip(1) {
@@ -151,7 +170,13 @@ impl LabelOptions {
                 }
                 "k" => options.samples = value.trim().parse().unwrap_or(0),
                 "lists" => options.closed_lists = value.trim() == "closed",
-                _ => {}
+                "off" => {
+                    let registry = crate::policies::registry::PolicyRegistry::shared();
+                    for id in value.split(',').filter_map(|n| registry.policy_named(n)) {
+                        options.policies_off = options.policies_off.with(id);
+                    }
+                }
+                other => options.overrides.set(other, value.trim()),
             }
         }
         options
@@ -164,6 +189,9 @@ impl LabelOptions {
         config: crate::config::AiConfig,
         closed: Option<Arc<Vec<CandidateList>>>,
     ) -> crate::config::AiConfig {
+        let mut config = config;
+        config.policies_off = self.policies_off;
+        self.overrides.apply(&mut config);
         let Some(strength) = self.strength else {
             return config;
         };

@@ -190,6 +190,34 @@ pub enum PolicyId {
     RevealUntilNameChoice,
 }
 
+/// Fork: a set of policies, for switching them off in a measurement
+/// ([`crate::config::AiConfig::policies_off`]). Empty in every shipped preset.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PolicyMask(u128);
+
+impl PolicyMask {
+    pub const EMPTY: Self = Self(0);
+
+    pub fn with(self, id: PolicyId) -> Self {
+        Self(self.0 | Self::bit(id))
+    }
+
+    pub fn contains(self, id: PolicyId) -> bool {
+        self.0 & Self::bit(id) != 0
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    fn bit(id: PolicyId) -> u128 {
+        // `PolicyId` is fieldless, so the cast is its declaration index. The
+        // `policy_mask_holds_every_registered_policy` test fails before a
+        // 129th variant could shift out of the mask.
+        1u128 << (id as u32)
+    }
+}
+
 /// Coarse routing kind for a candidate decision. Each policy declares which
 /// kinds it fires for; the registry pre-builds a `HashMap<DecisionKind,
 /// Vec<usize>>` and only invokes the relevant policies per candidate.
@@ -550,6 +578,9 @@ impl PolicyRegistry {
         for &idx in indices {
             let policy = &self.policies[idx];
             let policy_id = policy.id();
+            if ctx.config.policies_off.contains(policy_id) {
+                continue;
+            }
             let Some(activation) = policy.activation(session_features, ctx.state, ctx.ai_player)
             else {
                 continue;
@@ -597,6 +628,9 @@ impl PolicyRegistry {
                     PolicyVerdict::score(delta * activation as f64, reason)
                 }
             };
+            if super::stats::enabled() {
+                super::stats::record(policy_id, ctx.search_depth, &scaled);
+            }
             out.push((policy_id, scaled));
         }
         out
@@ -637,6 +671,18 @@ impl PolicyRegistry {
             }
         }
         score
+    }
+
+    /// Fork: the id of every registered policy, in registration order.
+    pub fn policy_ids(&self) -> impl Iterator<Item = PolicyId> + '_ {
+        self.policies.iter().map(|policy| policy.id())
+    }
+
+    /// Fork: the registered policy whose `Debug` name is `name`, ignoring
+    /// case, for the `off=` option of an AI label.
+    pub fn policy_named(&self, name: &str) -> Option<PolicyId> {
+        self.policy_ids()
+            .find(|id| format!("{id:?}").eq_ignore_ascii_case(name.trim()))
     }
 
     /// Returns `true` if any registered policy has the given `PolicyId`.

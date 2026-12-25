@@ -28,6 +28,7 @@ pub mod features;
 pub mod goldfish;
 pub mod hand_reading;
 pub mod harness_combo_table;
+pub mod label_overrides;
 pub mod mana_colors;
 pub(crate) mod manland;
 pub mod plan;

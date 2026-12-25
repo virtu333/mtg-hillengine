@@ -1416,6 +1416,86 @@ pub const UNTUNED_POLICY_PENALTY_FIELDS: &[(&str, &str)] = &[
     ),
 ];
 
+/// Fork: how the search treats the parts of one play and what a leaf counts.
+///
+/// Each field is a way two lines that should score alike used to score apart;
+/// `ai-ablate` measures them one at a time with the label option `x=`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LookaheadConfig {
+    /// CR 601.2a-f: choosing modes, targets and X is part of casting one
+    /// spell, so those steps cost the search no depth (paying already costs
+    /// none).
+    pub cast_steps: CastSteps,
+    /// What a leaf does with a stack that is not empty.
+    pub leaf_stack: LeafStack,
+    /// Whether a leaf counts effects that end with the turn.
+    pub leaf_effects: LeafEffects,
+    /// What a leaf knows about a permanent beyond its type and size.
+    pub board_worth: BoardWorth,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoardWorth {
+    /// The fitted features alone: a count of noncreature permanents, and
+    /// creatures by power and toughness.
+    Counted,
+    /// Adds `eval::permanent_worth_differential`.
+    Priced,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastSteps {
+    /// Every choice made while casting spends a ply.
+    Counted,
+    /// A cast is one move, whatever it asks on the way.
+    Free,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LeafStack {
+    /// Resolve only while every player's one option is to pass.
+    ForcedOnly,
+    /// CR 608.1: value the position as the stack resolves with nobody
+    /// responding beyond the search's depth.
+    Settled,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LeafEffects {
+    /// Power, toughness and abilities as they are now.
+    AsIs,
+    /// CR 514.2: "until end of turn" effects are gone at cleanup, so the
+    /// board is valued without them; what they add to this turn's attack is
+    /// still counted.
+    Lasting,
+}
+
+impl LookaheadConfig {
+    /// Upstream's behaviour.
+    pub const UPSTREAM: Self = Self {
+        cast_steps: CastSteps::Counted,
+        leaf_stack: LeafStack::ForcedOnly,
+        leaf_effects: LeafEffects::AsIs,
+        board_worth: BoardWorth::Counted,
+    };
+
+    /// `x=` value: comma-separated `freecast`, `settle`, `lasting`, `worth`,
+    /// or `none`.
+    pub fn from_names(names: &str) -> Self {
+        let mut config = Self::UPSTREAM;
+        for name in names.split(',') {
+            match name.trim() {
+                "freecast" => config.cast_steps = CastSteps::Free,
+                "settle" => config.leaf_stack = LeafStack::Settled,
+                "lasting" => config.leaf_effects = LeafEffects::Lasting,
+                "worth" => config.board_worth = BoardWorth::Priced,
+                _ => {}
+            }
+        }
+        config
+    }
+}
+
 /// Full AI configuration combining difficulty, search, and evaluation settings.
 #[derive(Debug, Clone)]
 pub struct AiConfig {
@@ -1441,6 +1521,11 @@ pub struct AiConfig {
     /// at the start of each decision when `hand_reading` is on; never set by
     /// callers.
     pub belief: Option<std::sync::Arc<crate::hand_reading::Belief>>,
+    /// Fork: tactical policies the registry skips, to measure what each one
+    /// adds (`ai-ablate`, label option `off=`). Empty in every preset.
+    pub policies_off: crate::policies::registry::PolicyMask,
+    /// Fork: see [`LookaheadConfig`].
+    pub lookahead: LookaheadConfig,
     /// Number of players in the game (used for search budget scaling).
     pub player_count: u8,
 }
@@ -1667,6 +1752,8 @@ pub fn create_config(difficulty: AiDifficulty, platform: Platform) -> AiConfig {
         player_count: 2,
         hand_reading: None,
         belief: None,
+        policies_off: crate::policies::registry::PolicyMask::EMPTY,
+        lookahead: LookaheadConfig::UPSTREAM,
     };
 
     // WASM platform constraints: reduce search budgets. AI computation runs in

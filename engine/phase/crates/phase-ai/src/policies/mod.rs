@@ -75,6 +75,7 @@ mod separate_piles_timing;
 mod spellskite_priority;
 mod spellslinger_casting;
 pub(crate) mod stack_awareness;
+pub mod stats;
 pub(crate) mod strategy_helpers;
 mod sweeper_timing;
 mod synergy_casting;

@@ -11,6 +11,7 @@ use engine::ai_support::{
 };
 use engine::game::engine::apply_as_current_for_simulation;
 use engine::game::players;
+use engine::types::ability::Duration;
 use engine::types::actions::GameAction;
 use engine::types::counter::{has_positive_counters, positive_counter_entries};
 use engine::types::display_only::rules_projection;
@@ -21,7 +22,7 @@ use serde::Serialize;
 
 use crate::card_hints::should_play_now_with_facts;
 use crate::cast_facts::cast_facts_for_action;
-use crate::config::{AiConfig, OpponentModel};
+use crate::config::{AiConfig, BoardWorth, CastSteps, LeafEffects, LeafStack, OpponentModel};
 use crate::eval::{
     evaluate_for_planner, evaluate_state, strategic_intent, threat_level, StrategicIntent,
 };
@@ -453,6 +454,17 @@ mod search_children_tests {
             }
         }
     }
+}
+
+/// Free steps one rollout may take, so a cast that keeps asking cannot run
+/// without spending depth.
+const MAX_FREE_ROLLOUT_STEPS: u32 = 6;
+
+/// Fork, CR 601.2a-f: a spell or ability is being announced and the game is
+/// waiting on one of the choices that come before its payment (modes, targets,
+/// X, optional costs). Payment itself is `classify_payment_continuation`'s.
+fn announcing_cast(state: &GameState) -> bool {
+    state.waiting_for.pending_cast_ref().is_some()
 }
 
 /// Whether a leaf `state` is not yet quiet: something is on the stack, or a
@@ -1156,6 +1168,10 @@ enum QuiesceStep {
 enum QuiescePolicy {
     ForcedActions,
     PassUntilStackSettles,
+    /// Fork: `ForcedActions`, and a player with priority over a stack that is
+    /// not empty passes (CR 117.4), so the leaf is the position once the stack
+    /// has resolved.
+    SettleStack,
 }
 
 pub struct PlannerServices<'a> {
@@ -1693,7 +1709,10 @@ impl<'a> PlannerServices<'a> {
         if let Some(&cached) = self.eval_cache.get(&hash) {
             return cached;
         }
-        let value = self.evaluate_with_strategy(state);
+        let value = match self.lasting_view(state) {
+            Some((lasting, attack_credit)) => self.evaluate_with_strategy(&lasting) + attack_credit,
+            None => self.evaluate_with_strategy(state),
+        };
         if self.eval_cache.len() < 256 {
             self.eval_cache.insert(hash, value);
         }
@@ -1821,7 +1840,26 @@ impl<'a> PlannerServices<'a> {
         let card_adv =
             crate::card_advantage::differential(state, self.ai_player) * weights.card_advantage;
 
-        tactical + synergy + zones + card_adv + self.threat_adjustment(state)
+        tactical
+            + synergy
+            + zones
+            + card_adv
+            + self.threat_adjustment(state)
+            + self.permanent_worth(state)
+    }
+
+    /// Fork: `eval::permanent_worth_differential` when the config asks for it.
+    fn permanent_worth(&self, state: &GameState) -> f64 {
+        match self.config.lookahead.board_worth {
+            BoardWorth::Counted => 0.0,
+            BoardWorth::Priced => {
+                if matches!(state.waiting_for, WaitingFor::GameOver { .. }) {
+                    return 0.0;
+                }
+                let weights = self.context.adjusted_weights.for_turn(state.turn_number);
+                crate::eval::permanent_worth_differential(state, self.ai_player, weights)
+            }
+        }
     }
 
     /// Adjust evaluation based on opponent threat probabilities.
@@ -1938,7 +1976,11 @@ impl<'a> PlannerServices<'a> {
         node: Option<SearchNodeId>,
         state: &'s GameState,
     ) -> QuiesceCursor<'s> {
-        self.quiesce_with_policy(node, state, QuiescePolicy::ForcedActions)
+        let policy = match self.config.lookahead.leaf_stack {
+            LeafStack::ForcedOnly => QuiescePolicy::ForcedActions,
+            LeafStack::Settled => QuiescePolicy::SettleStack,
+        };
+        self.quiesce_with_policy(node, state, policy)
     }
 
     fn quiesce_with_policy<'s>(
@@ -1968,6 +2010,20 @@ impl<'a> PlannerServices<'a> {
 
             if matches!(cursor.state().waiting_for, WaitingFor::GameOver { .. }) {
                 break;
+            }
+
+            if policy == QuiescePolicy::SettleStack
+                && matches!(cursor.state().waiting_for, WaitingFor::Priority { .. })
+                && !cursor.state().stack.is_empty()
+            {
+                // CR 117.4 + CR 608.1: Consecutive passes resolve the top stack object.
+                match self.quiesce_step(node, &mut cursor, GameAction::PassPriority) {
+                    QuiesceStep::Advanced(next) => {
+                        node = next;
+                        continue;
+                    }
+                    QuiesceStep::Failed => break,
+                }
             }
 
             if policy == QuiescePolicy::PassUntilStackSettles
@@ -2118,12 +2174,57 @@ impl<'a> PlannerServices<'a> {
     /// tracked; `node`, when given, must identify `state`.
     fn quiesced_leaf_eval_at(&mut self, node: Option<SearchNodeId>, state: &GameState) -> f64 {
         if !needs_quiescence(state) || self.deadline.expired() {
-            let value = self.evaluate_for_planner(state);
-            return self.reduce_utility(state, &value);
+            return self.leaf_utility(state);
         }
         let quiesced = self.quiesce_at(node, state);
-        let value = self.evaluate_for_planner(quiesced.state());
-        self.reduce_utility(quiesced.state(), &value)
+        self.leaf_utility(quiesced.state())
+    }
+
+    /// The planner's value of a quiet `state`.
+    fn leaf_utility(&self, state: &GameState) -> f64 {
+        match self.lasting_view(state) {
+            Some((lasting, attack_credit)) => {
+                let mut value = self.evaluate_for_planner(&lasting);
+                value.value += attack_credit + self.permanent_worth(&lasting);
+                self.reduce_utility(&lasting, &value)
+            }
+            None => {
+                let mut value = self.evaluate_for_planner(state);
+                value.value += self.permanent_worth(state);
+                self.reduce_utility(state, &value)
+            }
+        }
+    }
+
+    /// Fork, CR 514.2: `state` without its "until end of turn" effects, when
+    /// it has any and the config asks for it, and what those effects add to
+    /// the attack still to come this turn (in evaluation points), which the
+    /// lasting board would otherwise lose.
+    ///
+    /// A pump spell's power is gone at cleanup; a leaf that counted it as
+    /// board made every pump look like a permanent gain, and a line that
+    /// reached the next turn look worse than one cut off in this one.
+    fn lasting_view(&self, state: &GameState) -> Option<(GameState, f64)> {
+        if self.config.lookahead.leaf_effects != LeafEffects::Lasting
+            || matches!(state.waiting_for, WaitingFor::GameOver { .. })
+            || !state
+                .transient_continuous_effects
+                .iter()
+                .any(|effect| effect.duration == Duration::UntilEndOfTurn)
+        {
+            return None;
+        }
+        let mut lasting = state.clone();
+        engine::game::layers::prune_end_of_turn_effects(&mut lasting);
+        engine::game::layers::flush_layers(&mut lasting);
+        let opponents = players::opponents(state, self.ai_player).len();
+        let credit = |position: &GameState| {
+            crate::tap_cost::pending_attack_damage(position, self.ai_player)
+                .life_differential(opponents)
+        };
+        let weights = self.context.adjusted_weights.for_turn(state.turn_number);
+        let attack_credit = (credit(state) - credit(&lasting)) * weights.life;
+        Some((lasting, attack_credit))
     }
 
     pub fn tactical_score(
@@ -2329,6 +2430,18 @@ impl<'a> PlannerServices<'a> {
         state: &GameState,
         depth: u32,
     ) -> f64 {
+        self.rollout_estimate_from(node, state, depth, 0)
+    }
+
+    /// [`PlannerServices::rollout_estimate_at`] after `free_steps` steps that
+    /// cost no depth.
+    fn rollout_estimate_from(
+        &mut self,
+        node: Option<SearchNodeId>,
+        state: &GameState,
+        depth: u32,
+        mut free_steps: u32,
+    ) -> f64 {
         // CR-agnostic: if the wall-clock budget is blown, short-circuit to the
         // cheap leaf evaluator rather than descending further. Without this
         // bail, rollout recursion ignores `time_budget_ms` entirely.
@@ -2396,6 +2509,17 @@ impl<'a> PlannerServices<'a> {
             return self.quiesced_leaf_eval_at(node, state);
         }
         let is_maximizing = rollout_player == self.ai_player;
+        // Fork, CR 601.2a-f: a choice made while casting does not spend the
+        // rollout's depth; `MAX_FREE_ROLLOUT_STEPS` bounds the chain.
+        let child_depth = if self.config.lookahead.cast_steps == CastSteps::Free
+            && announcing_cast(state)
+            && free_steps < MAX_FREE_ROLLOUT_STEPS
+        {
+            free_steps += 1;
+            depth
+        } else {
+            depth - 1
+        };
         let best_prior = continuations
             .iter()
             .map(|(prior, _, _)| *prior)
@@ -2403,7 +2527,7 @@ impl<'a> PlannerServices<'a> {
         continuations
             .into_iter()
             .map(|(prior, child, sim)| {
-                self.rollout_estimate_at(child, &sim, depth - 1)
+                self.rollout_estimate_from(child, &sim, child_depth, free_steps)
                     + sibling_tiebreak(prior, best_prior, is_maximizing)
             })
             .reduce(|best, value| {
@@ -2633,7 +2757,15 @@ impl BeamContinuationPlanner {
             PaymentContinuationState::NotAffiliated
             | PaymentContinuationState::UnsupportedAffiliated(_) => false,
         };
-        let child_depth = if free_payment_step { depth } else { depth - 1 };
+        // Fork, CR 601.2a-f: the choices a cast asks for before it is paid
+        // (modes, targets, X) are part of the same move as the payment.
+        let free_cast_step =
+            services.config.lookahead.cast_steps == CastSteps::Free && announcing_cast(state);
+        let child_depth = if free_payment_step || free_cast_step {
+            depth
+        } else {
+            depth - 1
+        };
         let mut ranked = rank_prepared_candidates(
             candidates,
             // Interior beam node: `search_value` is always entered ≥1 ply below
