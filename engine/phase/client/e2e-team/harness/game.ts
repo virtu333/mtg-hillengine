@@ -59,6 +59,9 @@ export async function raceSecondClick(
       window.addEventListener("pointerup", () => race.presses.push(performance.now()), true);
     }, shown);
   }
+  // The first click is a real answer, not one carried over from the prompt before: the table drops
+  // any click this soon after a prompt shows, and the caller may have seen this one just now.
+  await page.waitForTimeout(PROMPT_SETTLE_MS + 50);
   const start = Date.now();
   await page.mouse.move(x, y);
   await page.mouse.down({ clickCount: 1 });

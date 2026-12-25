@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { GameObject, ManaType, ManaUnit, ObjectId, PlayerId } from "../../adapter/types.ts";
@@ -33,11 +33,17 @@ interface PlateProps {
   hasPriority: boolean;
   /** It is this player's turn: a dot before the name, in the turn's colour. */
   turn?: boolean;
+  /** The far player's hand, beside the name. */
+  hand?: ReactNode;
+  /** The cards of that hand you can see, by name. */
+  open?: ReactNode;
 }
 
 /** Life total, name and one line under it. The life circle is the player's target. */
-export function Plate({ playerId, name, sub, top, near, hasPriority, turn = false }: PlateProps) {
+export function Plate({ playerId, name, sub, top, near, hasPriority, turn = false, hand, open }: PlateProps) {
   const life = useGameStore((s) => s.gameState?.players[playerId]?.life);
+  // The ring around the total is full at the starting life the engine reports.
+  const startingLife = useGameStore((s) => s.gameState?.derived?.starting_life?.[String(playerId)] ?? s.gameState?.format_config?.starting_life ?? 20);
   const poison = useGameStore((s) => s.gameState?.players[playerId]?.poison_counters ?? 0);
   const energy = useGameStore((s) => s.gameState?.players[playerId]?.energy ?? 0);
   const playerCounters = useGameStore((s) => s.gameState?.players[playerId]?.player_counters);
@@ -70,12 +76,12 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
   const fresh = usePromptClickGuard();
   const ring = targetable || targeted ? "tt-tgt" : hasPriority ? "tt-ring" : "";
   return (
-    <div className="tt-plate" style={{ top }}>
+    <div className={near ? "tt-plate" : "tt-plate tt-plate-far"} style={{ top }}>
       <button
         type="button"
         className={`tt-life ${ring}`}
         data-motion-anchor={`life:${playerId}`}
-        style={{ background: near ? "#1e2c4a" : "#3a2a1c", cursor: targetable ? "pointer" : "default" }}
+        style={{ ["--life" as string]: Math.max(0, Math.min(1, (life ?? 0) / startingLife)), cursor: targetable ? "pointer" : "default" }}
         aria-label={targetable ? `Target ${name}` : `${name}: ${life} life`}
         onClick={(event) => {
           if (!fresh(event)) return;
@@ -83,7 +89,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
           else if (targetable) void dispatchAction({ type: "ChooseTarget", data: { target: { Player: playerId } } });
         }}
       >
-        {life}
+        <span>{life}</span>
       </button>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <span className="tt-name">
@@ -91,12 +97,17 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
           {name}
         </span>
         <span className="tt-sub">
-          {[sub, ...counters].filter(Boolean).join(" · ")}
+          {[sub, ...(near ? counters : [])].filter(Boolean).join(" · ")}
         </span>
       </div>
-      <PlayerMarks playerId={playerId} />
-      {/* Floating mana, so a pool kept between spells or triggers stays in view. */}
-      <FloatingMana playerId={playerId} />
+      {hand}
+      <div className="tt-plate-more">
+        {open}
+        {!near && counters.length > 0 && <span className="tt-sub tt-plate-counters">{counters.join(" · ")}</span>}
+        <PlayerMarks playerId={playerId} />
+        {/* Floating mana, so a pool kept between spells or triggers stays in view. */}
+        <FloatingMana playerId={playerId} />
+      </div>
     </div>
   );
 }

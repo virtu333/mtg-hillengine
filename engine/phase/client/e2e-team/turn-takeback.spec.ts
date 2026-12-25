@@ -58,7 +58,8 @@ function plate(page: Page, name: string) {
 async function expectTurnShown(page: Page, side: "mine" | "theirs"): Promise<void> {
   await expect(page.locator(".tt-turn").first()).toHaveAttribute("data-turn", side);
   await expect(page.locator(".tt-strip").first()).toHaveAttribute("data-turn", side);
-  await expect(page.locator(".tt-strip .tt-stp.cur").first()).toHaveCSS("background-color", side === "mine" ? GOLD : THEIR_BLUE);
+  // The current step is underlined in the colour of whose turn it is.
+  await expect.poll(() => page.locator(".tt-strip .tt-stp.cur").first().evaluate((el) => getComputedStyle(el, "::after").backgroundColor)).toBe(side === "mine" ? GOLD : THEIR_BLUE);
 }
 
 const GOLD = "rgb(242, 193, 78)";

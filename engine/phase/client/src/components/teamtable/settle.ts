@@ -1,5 +1,7 @@
 import { useRef } from "react";
 
+import type { ObjectId } from "../../adapter/types.ts";
+
 /**
  * A press on a card that moved this recently is dropped: the player was
  * already committed to the click when the row slid a different card (or a
@@ -7,7 +9,7 @@ import { useRef } from "react";
  */
 export const SETTLE_MS = 300;
 
-/** One card or pile in a row, with where its left edge is drawn. */
+/** One card or pile in a row, with where the part of it that shows begins. */
 export interface Placed {
   /** What the player aims at: a card's id, or a pile's name and tapped state. */
   key: string;
@@ -53,6 +55,26 @@ export function useMovedAt(placed: readonly Placed[]): ReadonlyMap<string, numbe
     stampMoves(memory.current, placed, performance.now());
   }
   return memory.current.movedAt;
+}
+
+/** What the player last pressed: the card or pile, tapped or not. */
+interface LastPress {
+  ids: readonly ObjectId[];
+  tapped: boolean;
+}
+let lastPress: LastPress | null = null;
+
+export function rememberPress(ids: readonly ObjectId[], tapped: boolean): void {
+  lastPress = { ids, tapped };
+}
+
+/**
+ * Pressing the same pile again is aimed at it, wherever it slid: tapping one
+ * land of a pile recentres the row, and the next click takes the next land.
+ * The land that click tapped is now in another pile, so it doesn't count.
+ */
+export function pressedLast(ids: readonly ObjectId[], tapped: boolean): boolean {
+  return lastPress !== null && lastPress.tapped === tapped && ids.some((id) => lastPress!.ids.includes(id));
 }
 
 /** True when a press at `now` should be dropped because the card just moved. */

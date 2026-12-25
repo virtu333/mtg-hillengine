@@ -3,7 +3,11 @@
  * boards: felt, plain cards, one gold accent for "you / now / chosen".
  * Everything is scoped under .tt so Phase's own styles are untouched.
  */
+@font-face { font-family: "Fraunces Table"; src: url("./fonts/fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Fraunces Table"; src: url("./fonts/fraunces-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
 .tt {
+  /* Numbers and names on the table itself: life, P/T, piles, card names, whose turn. */
+  --tt-serif: "Fraunces Table", Georgia, serif;
   --tt-felt-0: #24362c;
   --tt-felt-1: #1a271f;
   --tt-felt-2: #16211b;
@@ -24,7 +28,8 @@
   --tt-violet: #8a7fb8;
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* Not "hidden": that still scrolls when something under it takes focus. */
+  overflow: clip;
   font-family: Inter, system-ui, sans-serif;
   color: var(--tt-text);
   background: radial-gradient(ellipse at 50% 48%, var(--tt-felt-0) 0%, var(--tt-felt-1) 70%, var(--tt-felt-2) 100%);
@@ -75,26 +80,25 @@
   height: 100%;
   object-fit: cover;
 }
-.tt-sm { width: 78px; height: 109px; }
 .tt-md { width: 100px; height: 140px; }
 .tt-hd { width: 130px; height: 182px; }
 .tt-lg { width: 168px; height: 235px; }
 .tt-xl { width: 220px; height: 308px; }
-.tt-sm.tt-tapped { transform: rotate(90deg); margin: 0 15px; }
-.tt-md.tt-tapped { transform: rotate(90deg); margin: 0 20px; }
-.tt-tapped .tt-chip { top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
-.tt-tapped .tt-cnt { bottom: auto; top: 50%; left: -14px; transform: translateY(-50%) rotate(-90deg); }
-/* Badges read upright on a tapped card; P/T stays at the visual bottom right. */
-.tt-tapped .tt-pt { rotate: -90deg; bottom: auto; top: 4px; right: -8px; }
-.tt-tapped .tt-ctr { rotate: -90deg; }
+/* A permanent: as large as its row allows (tableLayout.ts). */
+.tt-perm-slot { width: var(--tw); height: var(--th); border-radius: 9px; }
+.tt-perm-slot .tt-face { border-radius: 9px; }
+/* Tapped: it leans and goes quiet, but never while it attacks or blocks. */
+.tt-tapped:not(.tt-fighting) { transform: rotate(9deg); }
+.tt-tapped:not(.tt-fighting) .tt-face { filter: brightness(0.62) saturate(0.7); }
 
 .tt-can { box-shadow: 0 0 0 2px var(--tt-blue), 0 2px 5px rgba(0, 0, 0, 0.5); }
 .tt-tgt { box-shadow: 0 0 0 3px var(--tt-gold), 0 0 18px rgba(242, 193, 78, 0.45); }
 .tt-pick { box-shadow: 0 0 0 3px var(--tt-gold); }
 .tt-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
 .tt-src { box-shadow: 0 0 0 3px var(--tt-gold); }
-.tt-atk { box-shadow: 0 0 0 3px var(--tt-orange); }
-.tt-up { translate: 0 -18px; }
+.tt-atk { box-shadow: 0 0 0 2.5px var(--tt-orange), 0 6px 16px rgba(0, 0, 0, 0.5); }
+/* The attacker or blocker you are choosing for right now. */
+.tt-atk.tt-pick { box-shadow: 0 0 0 3px var(--tt-gold), 0 6px 16px rgba(0, 0, 0, 0.5); }
 .tt-down { translate: 0 18px; }
 .tt-dim { opacity: 0.38; }
 .tt-ghost {
@@ -195,31 +199,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tt-tapped .tt-tags { rotate: -90deg; left: -20%; right: -20%; bottom: 40%; }
-/* Keywords the card has now but wasn't printed with. */
-.tt-kw {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 38%;
-  padding: 2px 5px;
-  border-radius: 5px;
-  background: rgba(13, 13, 13, 0.85);
-  border: 1px solid #6c7bd0;
-  color: #dfe3ff;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  z-index: 2;
-}
-.tt-tapped .tt-kw { rotate: -90deg; left: -20%; right: -20%; top: 44%; }
-/* Your attacking or blocking card sits close to the step strip: its label goes underneath. */
-.tt-up:not(.tt-tapped) .tt-chip { top: auto; bottom: -12px; }
 .tt-dmg {
   position: absolute;
   right: -8px;
@@ -251,64 +230,75 @@
   white-space: nowrap;
   z-index: 3;
 }
+/* A card back: green felt with a gold line and a gold lozenge. */
+.tt-back, .tt-lib, .tt-m-flyer.tt-m-back {
+  background: radial-gradient(ellipse 34% 40% at 50% 50%, transparent 92%, rgba(201, 161, 74, 0.75) 94% 99%, transparent 100%), radial-gradient(ellipse at 50% 40%, #29473a, #15261d);
+  border: 1.5px solid #0b120e;
+  outline: 1px solid rgba(201, 161, 74, 0.28);
+}
+/* The opponent's hand: a small fan of backs beside their name. */
+.tt-ohand { flex: 1 1 0; min-width: 60px; padding-right: 16px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 16px); align-items: center; }
 .tt-back {
-  width: 90px;
-  height: 126px;
-  border-radius: 6px;
-  background: #3a2a1c;
-  border: 5px solid #17120d;
+  position: relative;
   box-sizing: border-box;
-  flex: none;
+  width: 30px;
+  height: 42px;
+  border-radius: 4px;
+  outline-offset: -3px;
+  rotate: calc(var(--n, 0) * 3deg);
+  translate: 0 calc(var(--n, 0) * var(--n, 0) * 0.5px);
 }
+.tt-back:not(.tt-known)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; rotate: 45deg; background: #d8b25a; }
+/* A card you know in their hand (revealed, looked at) lies face up; hover reads it. */
+.tt-back.tt-known { overflow: hidden; background: #111; border: 1.5px solid var(--tt-gold); outline: 0; z-index: 1; }
+.tt-back.tt-known .tt-face { position: absolute; inset: 0; }
+.tt-back.tt-known .tt-face > *, .tt-back.tt-known .tt-face img { width: 100% !important; height: 100% !important; object-fit: cover; }
 
-/* A card you know in the opponent's hand (revealed, looked at): the top of its
-   face shows below the edge with its name; hover drops the whole card into view. */
-.tt-back.tt-known { position: relative; overflow: hidden; background: #111; border: 2px solid var(--tt-gold); z-index: 1; }
-.tt-back.tt-known .tt-face { position: absolute; inset: 0; transform: translateY(62px); }
-.tt-back.tt-known > span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 2px 4px;
-  background: rgba(10, 14, 12, 0.82);
-  color: var(--tt-text);
-  font-size: 10px;
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* ── Permanents ────────────────────────────────────────── */
+/* A small whole card: black border, a frame in its colors, name, art, foot
+   (PermanentFace.tsx). Sized by its own width, so a copy in flight still fits. */
+.tt-perm { box-sizing: border-box; display: flex; flex-direction: column; padding: 4px; background: #0e0f0e; container-type: inline-size; }
+.tt-perm::before { content: ""; position: absolute; inset: 4px; border-radius: 5px; background: var(--frame); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+.tt-perm > * { position: relative; }
+.tt-perm-name, .tt-perm-foot { flex: none; border-radius: 4px; background: linear-gradient(180deg, var(--plate), color-mix(in srgb, var(--plate) 86%, #4b4f49)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #191a18; }
+.tt-perm-name { height: 17px; margin: 2px 2px 0; padding: 0 3px 0 max(4px, calc(var(--cover, 0px) - 3px)); display: flex; align-items: center; font-family: var(--tt-serif); font-weight: 650; line-height: 17px; letter-spacing: -0.015em; text-align: left; }
+/* A long name gets smaller before it is cut. --len is its number of letters. */
+.tt-perm-name { font-size: clamp(7.4px, calc((100cqw - 15px - max(4px, var(--cover, 0px) - 3px)) / var(--len) * 1.96), 11.5px); }
+.tt-perm-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-perm-art { flex: 1; min-height: 0; margin: 1px 5px 5px; overflow: hidden; background: #0d0d0d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65); }
+.tt-perm-footed .tt-perm-art { margin-bottom: 0; }
+.tt-perm-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+/* A token's image is its whole card: show the art part of it. */
+.tt-card .tt-perm-token img, .tt-m-flyer .tt-perm-token img { height: auto; margin-top: -16%; }
+.tt-perm-foot { height: 13px; margin: 1px 2px 2px; padding: 0 5px 0 max(5px, calc(var(--cover, 0px) - 2px)); display: flex; align-items: center; gap: 4px; font-size: 11px; }
+@container (min-width: 118px) {
+  .tt-perm-name { height: 20px; line-height: 20px; font-size: clamp(9px, calc((100cqw - 20px - max(4px, var(--cover, 0px) - 3px)) / var(--len) * 1.92), 13px); }
+  .tt-perm-foot { height: 16px; font-size: 13px; gap: 6px; }
 }
-.tt-back.tt-known:hover { transform: translateY(62px); z-index: 25; }
-.tt-back.tt-known:hover .tt-face { transform: none; }
-.tt-back.tt-known:hover > span { display: none; }
+/* P/T and the pile count sit in the foot, like a printed card's. */
+.tt-perm-slot > .tt-pt { right: 9px; bottom: 1px; min-width: 34px; box-sizing: border-box; padding: 0 6px; border: 1.5px solid #0e0f0e; border-radius: 6px; background: linear-gradient(180deg, #fbf6e8, #e2d9c2); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); font-family: var(--tt-serif); font-size: 15px; font-weight: 650; line-height: 20px; text-align: center; }
+.tt-perm-slot > .tt-cnt { left: auto; right: 9px; bottom: 2px; transform: none; box-sizing: border-box; min-width: 26px; padding: 0 5px; border: 0; border-radius: 6px; background: #0e0f0e; color: #f1ead9; font-size: 13px; line-height: 18px; text-align: center; }
+.tt-perm-slot:has(.tt-perm:not(.tt-perm-footed)) > .tt-cnt { right: 11px; bottom: 11px; border-radius: 4px; }
 
 /* ── Rows ──────────────────────────────────────────────── */
-.tt-row {
-  position: absolute;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
-.tt-row > * + * { margin-left: var(--tt-gap, 10px); }
-/* A tapped card's side margins make room for its rotated width; the row's gap
-   (negative when crowded) still applies before it. */
-.tt-row > * + .tt-sm.tt-tapped { margin-left: calc(var(--tt-gap, 10px) + 15px); }
-.tt-row > * + .tt-md.tt-tapped { margin-left: calc(var(--tt-gap, 10px) + 20px); }
+/* Every card is placed by tableLayout.ts; nothing here moves one sideways. */
+.tt-row { position: absolute; }
+.tt-row > * { position: absolute; }
+.tt-seam { position: absolute; height: 1px; background: linear-gradient(90deg, transparent, rgba(233, 232, 228, 0.13) 12%, rgba(233, 232, 228, 0.13) 88%, transparent); }
+/* A fight is on: the creatures left out of it go quiet. */
+.tt-field-fight .tt-seam { opacity: 0; }
+.tt-field-fight .tt-front > :not(.tt-fighting):not(.tt-can):not(.tt-tgt):not(.tt-pick):not(.tt-ghost):not(:hover):not(:has(> .tt-can, > .tt-tgt, > .tt-pick)) { opacity: 0.72; }
 /* In a crowded row each card sits under the one to its left, so P/T and
    counters on the right edge stay in view; the hovered card comes forward.
    It stays under prompts (.tt-scrim, 34): above them, a card under the pointer
    kept its hover, drew over the prompt's cards and took their clicks. */
-.tt-row > .tt-card:hover, .tt-row > .tt-host:hover { z-index: 33 !important; }
-/* Only a crowded card's right part shows, so its counters, marks and gained
-   keywords move into that part. A tapped card's right is its top edge. */
-.tt-crowd .tt-card:not(.tt-tapped) .tt-ctr { left: auto; right: -4px; }
-.tt-crowd .tt-card:not(.tt-tapped) .tt-tags { left: auto; width: calc(100% + var(--tt-gap, 0px) - 4px); align-items: flex-end; }
-.tt-crowd .tt-card:not(.tt-tapped) .tt-kw { left: auto; width: calc(100% + var(--tt-gap, 0px) - 18px); }
-.tt-crowd .tt-tapped .tt-tags { bottom: auto; top: 3px; }
-/* A permanent with Auras or Equipment: they sit behind it, peeking out. */
-.tt-host { position: relative; flex: none; display: flex; }
+.tt-row > .tt-card:hover, .tt-row > .tt-host:hover { z-index: 33 !important; --cover: 0px !important; }
+/* Only a crowded card's right part shows, so its counters and marks move into
+   that part. */
+.tt-crowd .tt-card .tt-ctr { left: auto; right: -4px; }
+.tt-crowd .tt-card .tt-tags { left: auto; width: calc(100% + var(--tt-gap, 0px) - 4px); align-items: flex-end; }
+/* A permanent with Auras or Equipment: they sit behind it, their names showing above it. */
+.tt-host { width: var(--tw); height: var(--th); transition: translate 0.12s ease-out, opacity 0.12s ease-out; }
 .tt-host > .tt-card:last-child { z-index: 1; }
 
 /* ── Hand ──────────────────────────────────────────────── */
@@ -323,7 +313,11 @@
   pointer-events: none;
 }
 .tt-hand > * { pointer-events: auto; }
-.tt-hand .tt-card { margin-right: var(--tt-hand-overlap, -34px); }
+/* Held in a loose fan (Hand.tsx sets each card's turn); a raised card stands straight. */
+.tt-hand .tt-card { margin-right: var(--tt-hand-overlap, -34px); rotate: var(--turn, 0deg); translate: 0 var(--sink, 0); transform-origin: 50% 100%; border-radius: 8px; box-shadow: -3px 2px 10px rgba(0, 0, 0, 0.45); transition: transform 0.12s ease-out, rotate 0.12s ease-out, translate 0.12s ease-out, box-shadow 0.12s ease-out, opacity 0.12s ease-out; }
+.tt-hand .tt-card .tt-face { border-radius: 8px; }
+.tt-hand .tt-card.tt-can { box-shadow: 0 -3px 0 var(--tt-blue), 0 -8px 18px -4px rgba(111, 168, 255, 0.55), -3px 2px 10px rgba(0, 0, 0, 0.45); }
+.tt-hand .tt-card:hover, .tt-hand .tt-card:focus-visible, .tt-hand .tt-card.tt-sel { rotate: 0deg; }
 .tt-hand .tt-card:hover,
 .tt-hand .tt-card:focus-visible { transform: translateY(-120px); z-index: 5; }
 .tt-hand .tt-card.tt-sel { transform: translateY(-150px); z-index: 6; box-shadow: 0 0 0 3px var(--tt-gold), 0 10px 24px rgba(0, 0, 0, 0.55); }
@@ -336,15 +330,17 @@
   content: "";
   position: absolute;
   left: 0;
-  /* Only under the part of the card left showing, so the next card in a
-     crowded hand still takes the pointer. */
+  /* Only the part of the card left showing, so the next card in a crowded
+     hand still takes the pointer. */
   right: calc(0px - var(--tt-hand-overlap, -34px));
-  top: 100%;
+  top: 0;
   height: 0;
 }
+/* Exactly where the card lay, turn included. */
 .tt-hand .tt-card:hover::after,
-.tt-hand .tt-card:focus-visible::after { height: 120px; }
-.tt-hand .tt-card.tt-sel::after { height: 150px; }
+.tt-hand .tt-card:focus-visible::after,
+.tt-hand .tt-card.tt-sel::after { height: 100%; rotate: var(--turn, 0deg); transform-origin: 65px 100%; translate: 0 120px; }
+.tt-hand .tt-card.tt-sel::after { translate: 0 150px; }
 
 /* ── Plates and piles ─────────────────────────────────── */
 .tt-plate { position: absolute; left: 24px; display: flex; align-items: center; gap: 12px; }
@@ -356,38 +352,70 @@
 /* A delayed trigger the player is waiting on (a Pact's payment). */
 .tt-pwait { max-width: 150px; height: 40px; padding: 2px 6px; border-radius: 6px; border: 1px dashed #8a7a4a; background: #111; color: #f1e6c8; font-size: 10px; font-weight: 600; line-height: 1.2; text-align: left; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
 .tt-pwait > b { font-weight: 600; color: var(--tt-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The life total in a ring that empties from 20. */
 .tt-life {
-  width: 60px;
-  height: 60px;
+  position: relative;
+  flex: none;
+  width: 66px;
+  height: 66px;
+  margin: -3px 0 -3px -3px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
-  font-weight: 700;
+  font-family: var(--tt-serif);
+  font-size: 29px;
+  font-weight: 600;
+  color: #f3ecd9;
+  background: radial-gradient(circle at 50% 38%, #26392f, #121b16 72%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
   border: 0;
   padding: 0;
 }
-.tt-life.tt-ring { box-shadow: 0 0 0 3px var(--tt-gold); }
-.tt-life.tt-tgt { cursor: pointer; }
-.tt-name { font-size: 15px; font-weight: 600; }
+.tt-life::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(#d8c79a calc(var(--life, 1) * 360deg), rgba(233, 232, 228, 0.13) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.tt-life.tt-ring { box-shadow: 0 0 0 2px var(--tt-felt-1), 0 0 0 4px var(--tt-gold), 0 0 16px rgba(242, 193, 78, 0.3); }
+.tt-life.tt-tgt { box-shadow: 0 0 0 3px var(--tt-gold), 0 0 18px rgba(242, 193, 78, 0.5); cursor: pointer; }
+.tt-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+/* Across the table the hand sits beside the name, so a long name gives way,
+   and what sits on that player goes under their piles. */
+.tt-plate-far { width: 258px; }
+.tt-plate-far .tt-name, .tt-plate-far .tt-sub { max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-plate-more { display: flex; align-items: center; gap: 12px; }
+.tt-plate-far .tt-plate-counters { max-width: none; white-space: normal; }
+/* Cards of theirs you can see: the tops of small cards, two by two. */
+.tt-open { flex: none; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 4px; }
+.tt-open > span { min-width: 0; padding: 2px; border-radius: 4px; background: var(--frame); box-shadow: 0 0 0 1px #0e0f0e, 0 1px 3px rgba(0, 0, 0, 0.5); }
+.tt-open b { display: block; padding: 0 4px; border-radius: 2.5px; background: var(--plate); color: #191a18; font-family: var(--tt-serif); font-size: 11px; font-weight: 650; line-height: 15px; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-plate-far .tt-plate-more { position: absolute; left: 0; top: 166px; flex-wrap: wrap; width: 240px; }
 .tt-sub { font-size: 12px; color: var(--tt-muted); }
 .tt-piles { position: absolute; left: 24px; display: flex; gap: 10px; }
 .tt-lib {
   width: 58px;
   height: 81px;
   border-radius: 5px;
-  background: #3a2a1c;
-  border: 4px solid #17120d;
+  outline-offset: -4px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-family: var(--tt-serif);
+  font-size: 17px;
   font-weight: 600;
+  color: #efe6cf;
+  text-shadow: 0 1px 3px #0b120e, 0 0 6px #0b120e;
 }
 /* A known library top lies face up; the count sits on it. Dashed gold: only you see it. */
-.tt-lib.tt-lib-top { position: relative; padding: 0; overflow: hidden; background: #111; border: 2px solid var(--tt-line-2); }
+.tt-lib.tt-lib-top { position: relative; padding: 0; overflow: hidden; background: #111; border: 2px solid var(--tt-line-2); outline: 0; }
 .tt-lib.tt-lib-top.tt-private { border: 2px dashed var(--tt-gold); }
 .tt-lib.tt-lib-top .tt-face { position: absolute; inset: 0; }
 .tt-lib.tt-lib-top > span {
@@ -420,48 +448,55 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-family: var(--tt-serif);
+  font-size: 17px;
   font-weight: 600;
   text-shadow: 0 1px 3px #000;
 }
-.tt-gy > span i { font-style: normal; font-size: 10px; font-weight: 500; color: #c9c2e8; letter-spacing: 0.04em; }
+.tt-gy > span i { font-family: Inter, system-ui, sans-serif; font-style: normal; font-size: 10px; font-weight: 500; color: #c9c2e8; letter-spacing: 0.04em; }
 
 /* ── Step strip ───────────────────────────────────────── */
-.tt-strip { display: flex; gap: 2px; white-space: nowrap; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 99px; padding: 3px; }
-.tt-stp { position: relative; font: inherit; font-size: 13px; padding: 6px 11px; color: #8fa398; border-radius: 99px; background: transparent; border: 0; cursor: default; }
+/* The steps in one quiet line along the top; the current one is underlined. */
+.tt-steps { position: absolute; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.tt-strip { display: flex; white-space: nowrap; }
+.tt-stp { position: relative; font: inherit; font-size: 12.5px; padding: 5px 9px; color: #93a79c; border-radius: 6px; background: transparent; border: 0; cursor: default; transition: background-color 0.08s ease-out, color 0.08s ease-out; }
+/* Beginning, main, combat, main, end: a little air between the parts of a turn. */
+.tt-stp[data-step="PreCombatMain"], .tt-stp[data-step="BeginCombat"], .tt-stp[data-step="PostCombatMain"], .tt-stp[data-step="End"] { margin-left: 15px; }
 button.tt-stp:not(:disabled) { cursor: pointer; }
 button.tt-stp:not(:disabled):not(.cur):hover { background: rgba(255, 255, 255, 0.06); color: var(--tt-text); }
 /* A one-turn stop: ringed until its turn ends. */
 .tt-stp.once { color: var(--tt-text); box-shadow: inset 0 0 0 1.5px var(--tt-text); }
-.tt-stp.cur { background: var(--tt-text); color: #17181c; font-weight: 600; }
-.tt-dot { position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--tt-gold); }
-/* Stop arrows: gold above a step for your turn, blue below it for the opponent's. */
-.tt-arw { position: absolute; left: 50%; width: 0; height: 0; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; pointer-events: none; }
-.tt-arw.up { top: -8px; border-top: 7px solid var(--tt-gold); }
-.tt-arw.dn { bottom: -8px; border-bottom: 7px solid var(--tt-their); }
-.tt-arw-key { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
-.tt-arw-key.up { border-top: 7px solid var(--tt-gold); }
-.tt-arw-key.dn { border-bottom: 7px solid var(--tt-their); }
-.tt-stp { transition: background-color 0.08s ease-out, color 0.08s ease-out; }
+.tt-stp.cur { color: var(--tt-text); font-weight: 600; }
+.tt-stp.cur::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 0; height: 2px; border-radius: 1px; background: var(--tt-gold); }
+.tt-strip[data-turn="theirs"] .tt-stp.cur::after { background: var(--tt-their); }
+.tt-steps > .tt-pill { height: 28px; padding: 0 10px; border-color: transparent; background: transparent; font-size: 12.5px; color: #93a79c; }
+.tt-steps > .tt-pill:hover { color: var(--tt-text); }
+/* Saved stops: a gold dot over a step for your turn, a blue one for theirs. */
+.tt-arw { position: absolute; left: 50%; top: -1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; pointer-events: none; }
+.tt-arw.up { background: var(--tt-gold); }
+.tt-arw.dn { background: var(--tt-their); }
+.tt-arw.up:has(+ .dn) { margin-left: -6px; }
+.tt-arw.up + .dn { margin-left: 1px; }
+.tt-arw-key { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.tt-arw-key.up { background: var(--tt-gold); }
+.tt-arw-key.dn { background: var(--tt-their); }
 
 /* Whose turn: the label with a dot, the lit step and the active player's name
    dot in gold on your turn, blue on theirs. */
 .tt-turnline { position: absolute; left: 24px; width: 240px; display: flex; flex-direction: column; gap: 2px; }
-.tt-turn { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--tt-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-turn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--tt-serif); font-style: italic; font-size: 17px; font-weight: 500; color: var(--tt-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-storm { font-size: 12px; color: var(--tt-muted); padding-left: 18px; }
 .tt-turn::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tt-gold); }
 .tt-turn[data-turn="theirs"]::before { background: var(--tt-their); }
-.tt-strip[data-turn="mine"] .tt-stp.cur { background: var(--tt-gold); }
-.tt-strip[data-turn="theirs"] .tt-stp.cur { background: var(--tt-their); }
 .tt-turn-dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--tt-gold); vertical-align: 1px; }
 .tt-turn-dot[data-turn="theirs"] { background: var(--tt-their); }
 /* A new turn: its name in the middle of the table for a moment. */
-.tt-banner { position: absolute; left: 50%; transform: translateX(-50%); padding: 14px 34px; border-radius: 99px; background: var(--tt-text); color: #17181c; font-size: 22px; font-weight: 600; z-index: 25; pointer-events: none; white-space: nowrap; animation: tt-banner 1.1s ease both; }
+.tt-banner { position: absolute; left: 50%; transform: translateX(-50%); padding: 14px 34px; border-radius: 99px; background: var(--tt-text); color: #17181c; font-family: var(--tt-serif); font-style: italic; font-size: 26px; font-weight: 500; z-index: 25; pointer-events: none; white-space: nowrap; animation: tt-banner 1.1s ease both; }
 @keyframes tt-banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ── Buttons, pills, menus ────────────────────────────── */
 .tt-btn { height: 52px; min-width: 170px; padding: 0 26px; border-radius: 26px; border: 0; font-size: 16px; font-weight: 600; }
-.tt-go { background: var(--tt-gold); color: #17181c; }
+.tt-go { background: linear-gradient(180deg, #f7d27a, #e2ac3b); color: #17181c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35); }
 /* Paying by hand: the mana still owed, beside Pay. */
 .tt-owed { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; vertical-align: middle; }
 .tt-idle { background: #2b3a32; color: var(--tt-muted); cursor: default !important; }
@@ -582,6 +617,12 @@ html[data-team-table] .emote-bar { display: none; }
    dimming (legal targets already carry a gold ring) and takes the table's
    panel and button look. */
 html[data-team-table] [role="dialog"]:has([data-targeting-prompt]) > .bg-black\/30 { display: none; }
+/* It sits just above your hand with its buttons under it, clear of the steps
+   and of the names of everything you could target. */
+html[data-team-table] [data-board-choice-actions] { bottom: 18% !important; }
+html[data-team-table] [data-targeting-prompt] { top: auto !important; bottom: calc(18% + 42px); }
+/* The sandbox notice: a line in the corner, not a bar over the steps. */
+html[data-team-table] [data-sandbox-banner] { top: auto; bottom: 0; right: auto; padding: 0 10px; background: transparent; box-shadow: none; color: var(--color-amber-600, #d97706); font-size: 9px; line-height: 15px; }
 html[data-team-table] [data-targeting-prompt] > div:first-child {
   background: #0f1713;
   border-radius: 18px;
@@ -841,13 +882,13 @@ html[data-team-table] [data-board-choice-actions] button {
 @keyframes tt-sweep { 0% { transform: translateX(0); } 55%, 100% { transform: translateX(420%); } }
 
 /* Effects over the art, clipped to the card. */
-.tt-fxw { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; pointer-events: none; z-index: 1; }
+.tt-fxw { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 1; }
 
 /* Leaves at the end of the turn: a violet edge with a slow glint, violet mist over the art. */
 .tt-glint {
   position: absolute;
   inset: -3px;
-  border-radius: 7px;
+  border-radius: 12px;
   padding: 2.5px;
   z-index: 2;
   pointer-events: none;
@@ -892,7 +933,7 @@ html[data-team-table] [data-board-choice-actions] button {
   animation: tt-sweep 5s ease-in-out infinite;
 }
 /* Edges: pale for hexproof, tinted for protection, steel for indestructible. */
-.tt-edge { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 1; }
+.tt-edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; }
 .tt-shield { box-shadow: 0 0 0 1.5px rgba(190, 235, 255, 0.55), 0 0 12px rgba(160, 220, 255, 0.35); }
 .tt-shield.tt-pro-red { box-shadow: 0 0 0 1.5px rgba(255, 160, 140, 0.6), 0 0 12px rgba(255, 120, 100, 0.35); }
 .tt-shield.tt-pro-white { box-shadow: 0 0 0 1.5px rgba(255, 246, 216, 0.6), 0 0 12px rgba(255, 240, 200, 0.35); }
@@ -914,12 +955,17 @@ html[data-team-table] [data-board-choice-actions] button {
   background: repeating-linear-gradient(135deg, rgba(12, 12, 12, 0.8) 0 6px, rgba(12, 12, 12, 0.68) 6px 12px);
 }
 
+.tt-perm-slot > .tt-coins, .tt-perm-slot > .tt-abil { top: 27px; }
+.tt-tapmark { position: absolute; left: -6px; bottom: -5px; z-index: 3; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: #cfc8bb; border: 1.5px solid #0e0f0e; color: #191a18; font-size: 12px; pointer-events: none; }
+.tt-fighting.tt-tapped .tt-perm-foot { padding-left: max(17px, calc(var(--cover, 0px) - 2px)); }
+.tt-perm-slot > .tt-mute { left: 6px; right: 6px; bottom: 6px; border-radius: 3px; }
+
 /* Borrowed: the owner's sleeve shows around the card (yours blue, theirs brown). */
 .tt-borrowed { isolation: isolate; }
 .tt-sleeve {
   position: absolute;
   inset: -5px;
-  border-radius: 8px;
+  border-radius: 14px;
   z-index: -1;
   pointer-events: none;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -950,7 +996,8 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-pt.tt-brief { box-shadow: var(--tt-brief-ring); }
 .tt-pt:has(.fup, .fdown) { padding: 1px 3px; }
 .tt-pt.tt-big { font-size: 18px; line-height: 22px; right: -10px; bottom: -10px; padding: 2px 3px; box-shadow: var(--tt-brief-ring), 0 3px 8px rgba(0, 0, 0, 0.55); }
-.tt-tapped .tt-pt.tt-big { top: 2px; right: -12px; }
+.tt-perm-slot > .tt-pt.tt-big { right: 2px; bottom: -4px; padding: 1px 5px; font-size: 19px; line-height: 24px; }
+.tt-perm-slot > .tt-pt:has(.fup, .fdown) { padding: 0 3px; }
 /* Not a creature right now (a Vehicle nobody crewed): its numbers fade. */
 .tt-pt.tt-pt-dim { opacity: 0.45; }
 
@@ -1028,14 +1075,9 @@ html[data-team-table] [data-board-choice-actions] button {
 }
 .tt-abc-cost { padding: 0 6px 0 4px; }
 .tt-abc.tt-brief { box-shadow: var(--tt-brief-ring), 0 2px 3px rgba(0, 0, 0, 0.6); }
-/* Coins stay upright on a tapped card, clear of the P/T pill (its top-right
-   corner on screen is the card's top-left). */
-.tt-tapped .tt-coin, .tt-tapped .tt-abc { rotate: -90deg; }
-.tt-tapped .tt-abil { top: 50px; }
-.tt-tapped .tt-dmg { top: -10px; right: auto; left: -10px; rotate: -90deg; }
 /* A crowded card shows only its right part: its counter coins move there. */
-.tt-crowd .tt-card:not(.tt-tapped) .tt-coins { left: auto; right: -8px; }
-.tt-crowd .tt-card:not(.tt-tapped) .tt-coins + .tt-abil { top: auto; bottom: 26px; }
+.tt-crowd .tt-card .tt-coins { left: auto; right: -8px; }
+.tt-crowd .tt-card .tt-coins + .tt-abil { top: auto; bottom: 26px; }
 
 /* Piles: real copies fanned to the right under the top card, up to three. */
 .tt-pile { isolation: isolate; }
@@ -1043,34 +1085,32 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-und {
   position: absolute;
   inset: 0;
-  border-radius: 5px;
+  border-radius: 9px;
   z-index: -1;
   background: #111;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   transition: translate 0.12s ease-out;
 }
 .tt-und .tt-face { filter: brightness(0.78); }
-.tt-row > .tt-pile { margin-right: var(--tt-fan, 0px); }
-.tt-row > .tt-sm.tt-tapped.tt-pile { margin-right: calc(15px + var(--tt-fan, 0px)); }
-.tt-row > .tt-md.tt-tapped.tt-pile { margin-right: calc(20px + var(--tt-fan, 0px)); }
 .tt-pile .tt-cnt { z-index: 4; }
 /* While you pay, the lands that will tap lift with a teal ring: the whole
    pile, or the copies of it that will tap. */
-.tt-row > .tt-sm.tt-pay { translate: 0 -12px; }
+.tt-row > .tt-perm-slot.tt-pay { translate: 0 -12px; }
 .tt-pay .tt-und, .tt-und.tt-und-pay { box-shadow: 0 0 0 3px var(--tt-teal); }
 .tt-und.tt-und-pay { translate: 0 -12px; }
 /* The highlight ring, drawn again above the card's own states. */
-.tt-card-ring { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 2; box-shadow: inherit; }
+.tt-card-ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; box-shadow: inherit; }
 
 /* Below full motion nothing moves; the edges stay. */
 .tt:not([data-motion="full"]) .tt-glint { animation: none; background: rgba(176, 166, 226, 0.9); }
 .tt:not([data-motion="full"]) .tt-mist { animation: none; }
 .tt:not([data-motion="full"]) .tt-sheen { display: none; }
 
-/* A hand card dragged over the table: the drop zone between the hands. */
+/* A hand card dragged over the table: the drop zone between the hands, over
+   every permanent and creature in combat (up to 29). */
 .tt-drop {
   position: absolute;
-  z-index: 18;
+  z-index: 31;
   display: flex;
   align-items: center;
   justify-content: center;
