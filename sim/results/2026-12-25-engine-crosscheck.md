@@ -51,13 +51,17 @@ All are effects the position format does not record: lands turned into creatures
 - **Antikythera, targeted once** (`engine/casting.rs`): one "becomes the target" event for each object and each player a spell or ability targets. Scenarios: `m5/targeted-once.scn` (2).
 - **Phase, kicker target** (`game/ability_utils.rs`): the castability fallback for paid "instead" costs now asks, for kicker as it already did for other additional costs, that the kicked text declares a target of its own. Tests: Firebending Lesson with and without a creature, kicked and unkicked. Shards `integration_3`, `_4`, `_5` (16,020 tests), the kicker tests of the main shard and of the engine library pass.
 
-Whole Antikythera scenario corpus after the fixes: 26,897 passed, 0 failed. `harness/scenarios/standard`: 341 passed.
+- **Antikythera, restricted mana in the pool** (`engine/ability_mana.rs`): with Tablet of Discovery's restricted mana floating, a spell that also needed a mana ability with a cost (Great Hall of the Biblioplex's pay-1-life mana) was not offered. From the hand-played games of the calibration work. Scenarios: `m5/restricted-pool-with-ability-mana.scn` (4).
+- **Antikythera, automatic payment** (`engine/ability_mana.rs`, `engine/casting.rs`): Tablet of Discovery's "{T}: Add {R}{R}" paid one symbol and a land was tapped for the other. Payment now uses a tap-only ability that adds two or more mana when that taps fewer permanents. What is payable does not change. A second independent review found two bugs in the first version (a "spend only mana from creatures" spell paid by Sol Ring, a mana creature counted as convoking); both fixed and kept as scenarios. Scenarios: `m5/fewer-taps-payment.scn` (6).
+
+Whole Antikythera scenario corpus after the fixes: 26,907 passed, 0 failed. `harness/scenarios/standard`: 341 passed. Antikythera's and hillsim's own tests pass.
 
 ## Open
 
 - Phase: Springleaf Drum tapping the source of the ability it pays for (above).
 - Phase: Fight with Fire's kicked half is read as the base target, so kicked it cannot go to a player (found by the review; a parser matter).
 - Antikythera: after a target is changed, every target of the spell is announced again, so ward on a target that stayed could trigger again (found by the review; not probed).
+- Antikythera automatic payment, from the hand-played games and not changed here: blue sources tapped while a counterspell is held, converge paid with fewer colours than available, a Treasure or an attacker tapped with lands untapped. The fewer-taps choice is also skipped for spells that record what was spent on them.
 - The position format: plot, warp, adventure halves, solved Cases, used abilities, permanents that entered this turn, animated lands, impending. These account for nearly all remaining differences and hide whatever rules differences sit behind them.
 
 Scripts, deck lists and tallies: `/mnt/project-files/sim/engine-crosscheck/2026-12-25/`.

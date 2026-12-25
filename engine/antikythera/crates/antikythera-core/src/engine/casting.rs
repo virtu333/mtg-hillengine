@@ -14190,9 +14190,13 @@ impl GameState {
         };
         // Fewer permanents where a {T}-only ability adds two or more mana.
         if self.ability_mana_possible() {
+            // Permanents, not mana: a land that taps for two is one.
             let taps = plan
                 .iter()
-                .filter(|(id, _)| pool_unit_index(*id).is_none())
+                .enumerate()
+                .filter(|(n, (id, _))| {
+                    pool_unit_index(*id).is_none() && !plan[..*n].iter().any(|(o, _)| o == id)
+                })
                 .count();
             let ps = self.player(p);
             if let Some(wide) = self.fewer_taps_plan(

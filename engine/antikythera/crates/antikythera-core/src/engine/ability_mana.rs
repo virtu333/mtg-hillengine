@@ -1327,9 +1327,17 @@ impl GameState {
         if req.snow > 0 || plain_taps < 2 {
             return None;
         }
+        // Only a permanent the payment may already tap for mana: one of
+        // `sources` (a "spend only mana produced by creatures" spell has
+        // them filtered) that is a plain mana source, not a convoke helper
+        // or a creature with no other mana ability, which the cast would
+        // record as having convoked.
+        let base = self.mana_sources(p);
         let mut abilities = self.ability_mana(p, exclude, spend);
         abilities.retain(|a| {
             a.tap
+                && sources.iter().any(|(id, _)| *id == a.id)
+                && base.iter().any(|(id, _)| *id == a.id)
                 && a.out.len() >= 2
                 && !a.sac
                 && !a.rest
@@ -1344,7 +1352,6 @@ impl GameState {
         if abilities.is_empty() {
             return None;
         }
-        let base = self.mana_sources(p);
         let plan = plan_with_abilities(sources, &base, pool, req, life, &abilities, true)?;
         (!plan.acts.is_empty() && permanents_used(&plan) < plain_taps).then_some(plan)
     }

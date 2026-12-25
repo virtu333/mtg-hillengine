@@ -36,3 +36,35 @@ scenario "fewer taps: a two-mana instant is paid by the Tablet alone" {
   assert untapped oldest "Mountain"
   assert untapped newest "Mountain"
 }
+
+# Only a source the payment may use anyway: a spell that spends only mana
+# from creatures or basic lands is not paid by Sol Ring's {C}{C}.
+scenario "fewer taps: Myr Superion is paid by the two Elves, not Sol Ring" {
+  battlefield A: 2 "Llanowar Elves", "Sol Ring"
+  hand A: "Myr Superion"
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 end
+  assert battlefield A contains "Myr Superion"
+  assert untapped "Sol Ring"
+}
+
+scenario "fewer taps: Imperiosaur is paid by four basic lands, not Sol Ring" {
+  battlefield A: 4 "Forest", "Sol Ring"
+  hand A: "Imperiosaur"
+  turn 1 A: cast "Imperiosaur"
+  run_to turn 1 end
+  assert battlefield A contains "Imperiosaur"
+  assert untapped "Sol Ring"
+}
+
+# A creature whose only mana ability adds several mana still convokes: it
+# is not tapped for mana instead and then counted as a convoker.
+scenario "fewer taps: Llanowar Tribe and Grizzly Bears both convoke Venerated Loxodon" {
+  battlefield A: 3 "Plains", "Llanowar Tribe", "Grizzly Bears"
+  hand A: "Venerated Loxodon"
+  turn 1 A: cast "Venerated Loxodon"
+  run_to turn 1 end
+  assert counters "Llanowar Tribe" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Grizzly Bears"
+}
