@@ -1,0 +1,25 @@
+Scorecard for net:data/net-eleven-2026-12-25.bin weights 7f2e0cff0e38 (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Graded decisions: 53% (92 positions, 20 seeds each: 49 always, 0 sometimes, 43 never)
+  sequencing                        13 positions     62%
+  life as a resource                 5 positions     40%
+  mana and tempo                    10 positions     60%
+  card advantage                     8 positions     75%
+  threats and answers                9 positions     78%
+  card selection                    11 positions     36%
+  combat                            14 positions     43%
+  instant speed                      4 positions      0%
+  role and racing                    9 positions     56%
+  mulligans                          6 positions     67%
+  thinking in probabilities          2 positions     50%
+  information                        1 positions      0%
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs random          99.1%  (98.0 to 100.0)  317-3-0 in 320 games
+  vs greedy          90.6%  (87.1 to 94.1)  290-30-0 in 320 games
+  vs pilot           89.4%  (86.0 to 92.8)  286-34-0 in 320 games
+  vs skilled-fast    63.8%  (58.2 to 69.5)  204-115-0 in 320 games, 1 unfinished, 0 broke
+  vs skilled         42.8%  (37.5 to 48.2)  137-183-0 in 320 games
+  rating 679 (656 to 703); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
+
+22 s
