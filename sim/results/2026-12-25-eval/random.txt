@@ -1,0 +1,25 @@
+Scorecard for random (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Graded decisions: 34% (90 positions, 20 seeds each: 5 always, 63 sometimes, 22 never)
+  sequencing                        13 positions     43%
+  life as a resource                 5 positions     37%
+  mana and tempo                    10 positions     28%
+  card advantage                     8 positions     44%
+  threats and answers                9 positions     42%
+  card selection                    11 positions     30%
+  combat                            14 positions     22%
+  instant speed                      4 positions     20%
+  role and racing                    7 positions     48%
+  mulligans                          6 positions     33%
+  thinking in probabilities          2 positions     28%
+  information                        1 positions     15%
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs random          50.3%  (44.8 to 55.8)  161-159-0 in 320 games
+  vs greedy          20.9%  (16.0 to 25.9)  67-253-0 in 320 games
+  vs pilot           15.6%  (11.2 to 20.1)  50-270-0 in 320 games
+  vs skilled-fast     2.3%  (0.7 to 4.0)  7-312-1 in 320 games
+  vs skilled          0.3%  (0.0 to 0.9)  1-319-0 in 320 games
+  rating -5 (-30 to 20); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
+
+11 s
