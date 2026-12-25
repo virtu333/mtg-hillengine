@@ -115,6 +115,38 @@ What these runs cannot tell apart from "the method stops here": the two-deck net
 
 The larger network costs about four times as much a game in training (a round of 2,000 games takes about 2.5 minutes on four cores against 80 seconds). Its weights are not in the repository: it is not better than the committed ones by more than noise. They are in the project's shared folder (`selfplay/eleven/wide/`), with the 110-round weights of the smaller one.
 
+## A wider lookahead, with both sides timed
+
+The lookahead's size can be set in the pilot's name (`net-look@options=4,chance=1,sure=100:FILE`), and `timed:PILOT` keeps the time a pilot spends choosing (`train/score.py --timed`). All rows use the larger network at 60 rounds, against `skilled`, on 2,420 of the unseen games above (`--pairs 10 --seed 41`), about plus or minus 2; the rows are paired. Time is per decision that has a choice, on one core of this machine with all four busy; `skilled` took 2.0 to 2.6 ms in these runs.
+
+| Player | Win rate against `skilled` | Time a decision |
+| --- | --- | --- |
+| `net:` the network alone | 41.8% | 0.05 ms |
+| `net-look:` as trained with (3 options the network gives 8% or more, 3 deals, not where it is 92% sure) | 45.7% | 0.8 ms |
+| the same with 8 deals | 46.2% | 1.4 ms |
+| the same looking two of its turns ahead | 45.7% | 1.4 ms |
+| 8 deals and two turns | 46.5% | 3.0 ms |
+| 5 options of 3% or more, 6 deals, not where 97% sure | 47.4% | 1.5 ms |
+| 4 options of 1% or more, 3 deals, at every decision | 48.8% | 1.1 ms |
+| 6 options whatever their chance, 1 deal, at every decision | 46.8% | 1.5 ms |
+| 6 options whatever their chance, 2 deals, at every decision | 49.6% | 3.0 ms |
+| 6 options whatever their chance, 3 deals, at every decision | 52.3% | 5.7 ms |
+| 4 options whatever their chance, 6 deals, at every decision | 52.8% | 7.8 ms |
+| `skilled` | 50% | 2.2 ms |
+| `skilled:12` (three times the deals) | 51.1% | 4.5 ms |
+| `skilled-deep` (a turn further) | 44.3% | 3.5 ms |
+
+More deals and a longer horizon do nothing. What moves it is where it looks: at every decision, and at options the network itself gives almost no chance. The lookahead used so far skipped any decision the network was 92% sure of and any option under 8%, and the network is sure of itself nearly everywhere (its entropy in training is 0.07), so that lookahead could only choose among plays the network already liked. That is also the teacher the networks above were trained towards, which is a likely reason training levelled off; it was not tested.
+
+Read with time: at about half of `skilled`'s time the learned player is a point under it; at about the same time it is level; with two to three times the time it is two to three points over, and `skilled` given twice the time gains one point. So this is a player about as good as `skilled` for the same thinking, not one that beats it.
+
+Two of these again on other seeds (`--seed 44`, 2,420 games each):
+
+- The 6-option, 3-deal setting played directly against `skilled:12`, the nearest in thinking time (`--reference skilled:12`): 51.6%, at 5.1 ms a decision against 4.5 ms.
+- The 4-option setting against `skilled`: 48.1%, at 1.2 ms against 2.6 ms.
+
+Score files and times are in `2026-12-25-selfplay-eleven/lookahead/`. The weights used are the larger network's 60-round ones, kept in the project's shared folder (`selfplay/eleven/wide/net-0060.bin`), not in the repository.
+
 ## What this does not show
 
 - That much more of the same gets there. Thirty more rounds and a network four times the size each added a point or two (above); a run forty times longer was not tried.
@@ -123,7 +155,7 @@ The larger network costs about four times as much a game in training (a round of
 
 ## What would be next
 
-- A better lookahead, since that is what caps `net-look:`: more deals, a longer horizon, and a value trained for it. `net-look:` costs little more than the network alone in these games (its budget is 300 looks a game), so there is room.
+- Training towards the wider lookahead (`--label net-look@options=4,chance=1,sure=100:CURRENT`), since the lookahead the networks were trained towards could not show them a play they did not already like.
 - Fewer pairings per network (one network per deck, or per archetype), since the two-deck one reached `skilled`.
 - Positions for what it fails: instant-speed play and card selection.
 

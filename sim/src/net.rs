@@ -899,7 +899,58 @@ pub enum Mode {
     /// An option drawn by the scores.
     Sample,
     /// The option that does best in a short lookahead (`NetAgent::look`).
-    Look,
+    Look(Look),
+}
+
+/// The size of a lookahead. `net-look:FILE` is the default; a name can set
+/// any of them, as in `net-look@deals=6,turns=2:FILE`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Look {
+    /// Options weighed: those the network gives at least `chance` percent,
+    /// at most this many.
+    pub options: u32,
+    /// Deals of the hidden cards each option is played on.
+    pub deals: u32,
+    /// How far an imagined game runs: to the start of this seat's next
+    /// turn (1), the one after (2), and so on.
+    pub turns: u32,
+    pub chance: u32,
+    /// No lookahead where the network gives one option this percent or more.
+    pub sure: u32,
+    /// Lookaheads a game; past that the network plays alone. A game on the
+    /// training decks takes about 40 at the default size; one that does
+    /// not end (seen with decks it never trained on) would otherwise look
+    /// ahead at tens of thousands of decisions.
+    pub budget: u32,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Look { options: 3, deals: 3, turns: 1, chance: 8, sure: 92, budget: 300 }
+    }
+}
+
+impl Look {
+    /// `deals=6,turns=2`: the default with those changed. `None` for a
+    /// name it does not know or a size of zero.
+    fn parse(text: &str) -> Option<Look> {
+        let mut look = Look::default();
+        for part in text.split(',') {
+            let (key, value) = part.split_once('=')?;
+            let value: u32 = value.parse().ok()?;
+            let slot = match key {
+                "options" => &mut look.options,
+                "deals" => &mut look.deals,
+                "turns" => &mut look.turns,
+                "chance" => &mut look.chance,
+                "sure" => &mut look.sure,
+                "budget" => &mut look.budget,
+                _ => return None,
+            };
+            *slot = value;
+        }
+        (look.options >= 2 && look.deals >= 1 && look.turns >= 1 && look.sure <= 100).then_some(look)
+    }
 }
 
 /// `net:FILE`, `net-sample:FILE` and `net-look:FILE`: the file and how
@@ -909,8 +960,11 @@ pub fn parse(name: &str) -> Option<(&str, Mode)> {
         (path, Mode::Best)
     } else if let Some(path) = name.strip_prefix("net-sample:") {
         (path, Mode::Sample)
+    } else if let Some(path) = name.strip_prefix("net-look:") {
+        (path, Mode::Look(Look::default()))
     } else {
-        (name.strip_prefix("net-look:")?, Mode::Look)
+        let (size, path) = name.strip_prefix("net-look@")?.split_once(':')?;
+        (path, Mode::Look(Look::parse(size)?))
     };
     (!path.is_empty()).then_some((path, mode))
 }
@@ -942,21 +996,9 @@ pub struct NetAgent {
     looks: u32,
 }
 
-/// Options weighed in a lookahead: those the network gives at least
-/// `LOOK_CHANCE`, at most `LOOK_OPTIONS` of them, each on `LOOK_DEALS`
-/// deals of the hidden cards. No lookahead where the network gives one
-/// option `LOOK_SURE` or more.
-const LOOK_OPTIONS: usize = 3;
-const LOOK_DEALS: u32 = 3;
-const LOOK_CHANCE: f32 = 0.08;
-const LOOK_SURE: f32 = 0.92;
-/// Decisions after which an imagined game is scored where it stands.
+/// Decisions, for each turn of its horizon, after which an imagined game
+/// is scored where it stands.
 const LOOK_CAP: u32 = 400;
-/// Lookaheads a game; past that the network plays alone. A game on the
-/// training decks takes about 40; one that does not end (seen with decks
-/// it never trained on) would otherwise look ahead at tens of thousands
-/// of decisions.
-const LOOK_BUDGET: u32 = 300;
 
 impl NetAgent {
     pub fn new(model: Arc<Model>, mode: Mode, seed: u64) -> Self {
@@ -1005,8 +1047,8 @@ impl NetAgent {
     /// score. Every option meets the same deals. `None` where it does not
     /// look: a decision in the middle of an event, which can't be dealt
     /// afresh, or one the network is sure of.
-    fn look(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
-        if engine.mid_decision() || self.looks >= LOOK_BUDGET {
+    fn look(&mut self, size: Look, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        if engine.mid_decision() || self.looks >= size.budget {
             return None;
         }
         let me = d.player;
@@ -1015,13 +1057,13 @@ impl NetAgent {
         let max = s.logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         let exp: Vec<f32> = s.logits.iter().map(|l| (l - max).exp()).collect();
         let total: f32 = exp.iter().sum();
-        let mut cands: Vec<(usize, f32)> = exp.iter().enumerate().map(|(i, x)| (i, x / total)).filter(|(_, p)| *p >= LOOK_CHANCE).collect();
+        let mut cands: Vec<(usize, f32)> = exp.iter().enumerate().map(|(i, x)| (i, x / total)).filter(|(_, p)| *p * 100.0 >= size.chance as f32).collect();
         cands.sort_by(|a, b| b.1.total_cmp(&a.1));
-        cands.truncate(LOOK_OPTIONS);
-        if cands.len() < 2 || cands[0].1 >= LOOK_SURE {
+        cands.truncate(size.options as usize);
+        if cands.len() < 2 || cands[0].1 * 100.0 >= size.sure as f32 {
             return None;
         }
-        let stop_turn = state.turn_number + if state.active_player == me { 2 } else { 1 };
+        let stop_turn = state.turn_number + if state.active_player == me { 2 } else { 1 } + 2 * (size.turns - 1);
         // An option the guard would refuse is not worth a look.
         cands.retain(|(i, _)| self.guard.allows(state, &d.options[*i]));
         if cands.len() < 2 {
@@ -1030,7 +1072,7 @@ impl NetAgent {
         self.looks += 1;
         let mut sums = vec![0.0f32; cands.len()];
         let mut deals = 0u32;
-        for _ in 0..LOOK_DEALS {
+        for _ in 0..size.deals {
             self.rng = mix(self.rng);
             let mut base = engine.clone();
             base.determinize(me, self.rng);
@@ -1050,7 +1092,7 @@ impl NetAgent {
                 if sim.step(c as ChoiceId).is_err() {
                     break;
                 }
-                values.push(self.imagine(sim, me, stop_turn));
+                values.push(self.imagine(sim, me, stop_turn, LOOK_CAP * size.turns));
             }
             if values.len() == cands.len() {
                 for (k, v) in values.into_iter().enumerate() {
@@ -1075,9 +1117,9 @@ impl NetAgent {
 
     /// Play `sim` on with the network in both seats until `stop_turn`
     /// begins or the game ends; the result for `me`, from -1 to 1.
-    fn imagine(&self, mut sim: Engine, me: PlayerId, stop_turn: u32) -> f32 {
+    fn imagine(&self, mut sim: Engine, me: PlayerId, stop_turn: u32, cap: u32) -> f32 {
         let mut guard = ActivationGuard::default();
-        for _ in 0..LOOK_CAP {
+        for _ in 0..cap {
             let d = match sim.current() {
                 StepResult::Over(GameResult::Win { winner }) => return if *winner == me { 1.0 } else { -1.0 },
                 StepResult::Over(GameResult::Draw) => return 0.0,
@@ -1123,7 +1165,7 @@ impl Agent for NetAgent {
             return 0;
         }
         let state = engine.state();
-        let looked = if self.mode == Mode::Look { self.look(engine, d) } else { None };
+        let looked = if let Mode::Look(size) = self.mode { self.look(size, engine, d) } else { None };
         let mut c = looked.unwrap_or_else(|| self.act(&encode(state, d)).choice);
         if !self.guard.allows(state, &d.options[c as usize]) {
             // The best-scored option that is still allowed.
@@ -1220,10 +1262,20 @@ pub mod tests {
     /// with one of the options it was given, the same way from the same
     /// seed, and a file written for another encoding is refused.
     #[test]
+    fn a_lookahead_name_sets_its_size_or_is_refused() {
+        assert_eq!(parse("net-look:w.bin"), Some(("w.bin", Mode::Look(Look::default()))));
+        let sized = Look { deals: 6, turns: 2, ..Look::default() };
+        assert_eq!(parse("net-look@deals=6,turns=2:w.bin"), Some(("w.bin", Mode::Look(sized))));
+        for bad in ["net-look@deals=0:w.bin", "net-look@depth=2:w.bin", "net-look@deals:w.bin", "net-look@deals=2", "net-look@options=1:w.bin", "net-look@:w.bin"] {
+            assert_eq!(parse(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
     fn the_network_pilot_plays_whole_games() {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let path = made_up_weights("plays");
-        for name in [format!("net:{path}"), format!("net-sample:{path}"), format!("net-look:{path}")] {
+        for name in [format!("net:{path}"), format!("net-sample:{path}"), format!("net-look:{path}"), format!("net-look@deals=2,turns=2,options=4:{path}")] {
             crate::pilot::check(&name, &pool).unwrap();
             assert!(crate::pilot::identity(&name, &pool).contains(" weights "));
             let decks: Vec<_> = DECKS.iter().map(|p| crate::study::load_deck(&pool, std::path::Path::new(p)).unwrap()).collect();

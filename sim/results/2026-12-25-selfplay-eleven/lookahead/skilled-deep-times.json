@@ -1,0 +1,12 @@
+{
+ "skilled": {
+  "seconds": 479.81299999999993,
+  "decisions": 221456,
+  "games": 2420
+ },
+ "skilled-deep": {
+  "seconds": 743.8329999999999,
+  "decisions": 213315,
+  "games": 2420
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "net-look@deals=8,turns=2:wide/net-0060.bin": {
+  "seconds": 755.0760000000002,
+  "decisions": 251253,
+  "games": 2420
+ },
+ "skilled": {
+  "seconds": 454.77300000000014,
+  "decisions": 207951,
+  "games": 2420
+ }
+}
