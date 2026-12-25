@@ -1021,34 +1021,51 @@ impl NetAgent {
         if cands.len() < 2 || cands[0].1 >= LOOK_SURE {
             return None;
         }
-        self.looks += 1;
         let stop_turn = state.turn_number + if state.active_player == me { 2 } else { 1 };
+        // An option the guard would refuse is not worth a look.
+        cands.retain(|(i, _)| self.guard.allows(state, &d.options[*i]));
+        if cands.len() < 2 {
+            return None;
+        }
+        self.looks += 1;
         let mut sums = vec![0.0f32; cands.len()];
-        let mut counts = vec![0u32; cands.len()];
+        let mut deals = 0u32;
         for _ in 0..LOOK_DEALS {
             self.rng = mix(self.rng);
             let mut base = engine.clone();
             base.determinize(me, self.rng);
             let StepResult::Decision(root) = base.current() else { continue };
+            if root.player != me || std::mem::discriminant(&root.kind) != std::mem::discriminant(&d.kind) {
+                continue;
+            }
             let root = root.clone();
-            for (k, (i, _)) in cands.iter().enumerate() {
-                // The deal lists the options again: find this one in it.
-                let Some(c) = root.options.iter().position(|c| *c == d.options[*i]) else { continue };
+            // A deal counts only when every option can be played in it, so
+            // that all of them are scored on the same deals. An option can
+            // go missing when it names a card this seat knows but the deal
+            // moved (the top of a library it may look at).
+            let mut values = Vec::with_capacity(cands.len());
+            for (i, _) in &cands {
+                let Some(c) = root.options.iter().position(|c| *c == d.options[*i]) else { break };
                 let mut sim = base.clone();
                 if sim.step(c as ChoiceId).is_err() {
-                    continue;
+                    break;
                 }
-                sums[k] += self.imagine(sim, me, stop_turn);
-                counts[k] += 1;
+                values.push(self.imagine(sim, me, stop_turn));
             }
+            if values.len() == cands.len() {
+                for (k, v) in values.into_iter().enumerate() {
+                    sums[k] += v;
+                }
+                deals += 1;
+            }
+        }
+        if deals == 0 {
+            return None;
         }
         let mut best: Option<(usize, f32)> = None;
         for (k, (i, _)) in cands.iter().enumerate() {
-            if counts[k] == 0 {
-                continue;
-            }
-            let v = sums[k] / counts[k] as f32;
-            // First come the options the network likes more: a tie stays with them.
+            let v = sums[k] / deals as f32;
+            // First come the options the network likes more: a near tie stays with them.
             if best.is_none_or(|(_, top)| v > top + 0.02) {
                 best = Some((*i, v));
             }
