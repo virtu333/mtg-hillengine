@@ -161,6 +161,28 @@ describe("AI proposal controller", () => {
       expect(await pausedFor(PASS, [{}] as unknown as GameState["stack"])).toBeGreaterThan(200);
     });
 
+    it("hurries each new prompt, but retries a refused pass at the full pause", async () => {
+      const start = Date.now();
+      const acted: number[] = [];
+      dispatchAiActionProposal.mockImplementation(async () => {
+        acted.push(Date.now() - start);
+        return { status: "stale" };
+      });
+      storeState.adapter = { getAiActionProposal: vi.fn(async () => proposal(PASS)) };
+      const controller = createAIController({ seats: [{ playerId: 1, difficulty: "Medium" }] });
+      controller.start();
+      await vi.advanceTimersByTimeAsync(1_150);
+      expect(acted).toEqual([200, 1_100]);
+
+      const next = priorityState();
+      storeState.gameState = next;
+      storeState.waitingFor = next.waiting_for;
+      storeSubscriber?.();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(acted).toEqual([200, 1_100, 1_350]);
+      controller.dispose();
+    });
+
     it("does not pass after the prompt it was answering is gone", async () => {
       dispatchAiActionProposal.mockResolvedValue({ status: "applied" });
       storeState.adapter = { getAiActionProposal: vi.fn(async () => proposal(PASS)) };

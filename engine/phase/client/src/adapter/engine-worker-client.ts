@@ -131,6 +131,8 @@ const ENGINE_REQUEST_TIMEOUT_MS = 60_000;
  * WasmAdapter dispose the stalled worker and activate its main-thread fallback.
  */
 const ENGINE_INITIALIZATION_TIMEOUT_MS = 30_000;
+/** The same deadline when the card data downloads beside the engine and takes part of its bandwidth. */
+const ENGINE_INITIALIZATION_WITH_CARD_DATA_TIMEOUT_MS = 60_000;
 const MALFORMED_ACTION_REJECTION_MESSAGE = "The engine rejected that action.";
 
 type RequestTimeoutBehavior = "notify" | "reject";
@@ -288,7 +290,7 @@ export class EngineWorkerClient {
   async initialize({ prefetchCardData = false } = {}): Promise<void> {
     await this.request<null>(
       { type: "init", prefetchCardData },
-      ENGINE_INITIALIZATION_TIMEOUT_MS,
+      prefetchCardData ? ENGINE_INITIALIZATION_WITH_CARD_DATA_TIMEOUT_MS : ENGINE_INITIALIZATION_TIMEOUT_MS,
       "reject",
     );
   }

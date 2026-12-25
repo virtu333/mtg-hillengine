@@ -52,6 +52,8 @@ data:
         default "";
         "~\.br$" "br";
       }
+      # Long lifetimes are sent without "always", so never with an error: a browser would keep a 500
+      # from a moment when the sign-in check was down for a year.
       # card-data-<hash>.json never changes; the unhashed stand-in for a hash this image no longer
       # keeps does.
       map $uri $card_data_cache {
@@ -95,7 +97,7 @@ data:
         # client/deploy/cloudflare-pages/_headers.
         location /assets/ {
           try_files $uri =404;
-          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Cache-Control "public, max-age=31536000, immutable";
         }
 
         # The three large kinds, as Brotli where the browser takes it. Each sets the type itself,
@@ -103,21 +105,21 @@ data:
         location ~ ^/assets/.+\.js$ {
           types { application/javascript js br; }
           try_files $uri$br_suffix $uri =404;
-          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Cache-Control "public, max-age=31536000, immutable";
           add_header Content-Encoding $served_encoding;
           add_header Vary Accept-Encoding always;
         }
         location ~ ^/assets/.+\.css$ {
           types { text/css css br; }
           try_files $uri$br_suffix $uri =404;
-          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Cache-Control "public, max-age=31536000, immutable";
           add_header Content-Encoding $served_encoding;
           add_header Vary Accept-Encoding always;
         }
         location ~ ^/assets/.+\.wasm$ {
           types { application/wasm wasm br; }
           try_files $uri$br_suffix $uri =404;
-          add_header Cache-Control "public, max-age=31536000, immutable" always;
+          add_header Cache-Control "public, max-age=31536000, immutable";
           add_header Content-Encoding $served_encoding;
           add_header Vary Accept-Encoding always;
         }
@@ -131,7 +133,7 @@ data:
         location ~ ^/card-data(-[0-9a-f]+)?\.json$ {
           types { application/json json br; }
           try_files $uri$br_suffix $uri /card-data.json =404;
-          add_header Cache-Control $card_data_cache always;
+          add_header Cache-Control $card_data_cache;
           add_header Content-Encoding $served_encoding;
           add_header Vary Accept-Encoding always;
         }
