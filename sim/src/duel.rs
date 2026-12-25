@@ -15,7 +15,7 @@ use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use antikythera_agents::Agent;
@@ -410,7 +410,8 @@ fn named(word: &str, options: &[Option<String>]) -> Option<usize> {
 }
 
 /// A seat's call: answer with `words`, then wait for its next decision.
-pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note: &str, wait: u64, quick: u64) -> Result<(), String> {
+pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note: &str, wait: u64, quick: u64, dropped: &dyn Fn() -> bool) -> Result<String, String> {
+    let mut out = String::new();
     let began = Instant::now();
     let seat = PlayerId(u8::try_from(me).unwrap_or(0));
     let kept_path = dir.join(format!("seat{me}.json"));
@@ -423,11 +424,11 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
     // behind it, was not given to this decision.
     let age = std::fs::metadata(&kept_path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
     if !queue.is_empty() && age.is_some_and(|a| a < Duration::from_millis(quick)) {
-        println!("(Your answer was not used: it came before you can have read the decision it would answer. One call at a time.)");
+        let _ = writeln!(out, "(Your answer was not used: it came before you can have read the decision it would answer. One call at a time.)");
         queue.clear();
     }
     if !queue.is_empty() && kept.shown != Some(game.record.len()) {
-        println!("(Your answer was not used: you had no open decision.)");
+        let _ = writeln!(out, "(Your answer was not used: you had no open decision.)");
         queue.clear();
     }
     let mut note = note.to_string();
@@ -436,32 +437,36 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
     // answer was given: a chained answer is for the same turn, undisturbed.
     let mut answered = (0u32, 0usize);
     loop {
+        // Another call of this seat has taken over.
+        if dropped() {
+            return Ok(out);
+        }
         game.follow(usize::MAX)?;
         let save = |k: &Kept| std::fs::write(&kept_path, serde_json::to_string(k).unwrap_or_default()).map_err(|e| e.to_string());
         let d = match game.engine.current() {
             StepResult::Over(r) => {
                 let state = game.engine.state();
                 for t in game.news(seat) {
-                    println!("  {t}");
+                    let _ = writeln!(out, "  {t}");
                 }
-                println!("GAME OVER on turn {}: {}.", state.turn_number, match r {
+                let _ = writeln!(out, "GAME OVER on turn {}: {}.", state.turn_number, match r {
                     GameResult::Win { winner } if *winner == seat => "you WIN",
                     GameResult::Win { .. } => "you LOSE",
                     GameResult::Draw => "a draw",
                 });
-                return Ok(());
+                return Ok(out);
             }
             StepResult::Decision(d) => d.clone(),
         };
         if game.record.len() >= MAX_DECISIONS as usize {
-            println!("GAME OVER: no result (decision cap).");
-            return Ok(());
+            let _ = writeln!(out, "GAME OVER: no result (decision cap).");
+            return Ok(out);
         }
         if d.player != seat {
             save(&kept)?;
             if began.elapsed() > Duration::from_secs(wait) {
-                println!("STILL WAITING for the opponent. Run the same command again with no answer.");
-                return Ok(());
+                let _ = writeln!(out, "STILL WAITING for the opponent. Run the same command again with no answer.");
+                return Ok(out);
             }
             std::thread::sleep(Duration::from_millis(100));
             continue;
@@ -503,7 +508,7 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
         }
         // The call's answers.
         if !queue.is_empty() && !first && answered != (state.turn_number, theirs) {
-            println!("(Not used, the game had moved on: {})", queue.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / "));
+            let _ = writeln!(out, "(Not used, the game had moved on: {})", queue.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / "));
             queue.clear();
         }
         if let Some(word) = queue.front().copied() {
@@ -518,7 +523,7 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
             if let Some((until, all)) = standing(word.trim_end_matches('!')) {
                 let main = state.active_player == seat && matches!(state.step, Step::PrecombatMain | Step::PostcombatMain);
                 if main && !sure && d.options.iter().any(|c| matches!(c, Choice::PlayLand(_))) {
-                    println!("({word} not used: it is your main phase and you can still play a land. To pass all the same, give {word}!)");
+                    let _ = writeln!(out, "({word} not used: it is your main phase and you can still play a land. To pass all the same, give {word}!)");
                     queue.clear();
                 } else if let (true, Some(pass)) = (priority, pass) {
                     // Given before the seat's own main phase, it ends there:
@@ -550,7 +555,7 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
                 continue;
             }
             if !queue.is_empty() {
-                println!("(Not used: {:?} names no single option here.)", queue.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / "));
+                let _ = writeln!(out, "(Not used: {:?} names no single option here.)", queue.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / "));
             }
             queue.clear();
         }
@@ -565,8 +570,56 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
         kept.board = board;
         kept.shown = Some(game.record.len());
         save(&kept)?;
-        print!("{text}");
-        return Ok(());
+        out += &text;
+        return Ok(out);
+    }
+}
+
+/// A seat's call as a file, `seatK.ask`; the answer goes to `seatK.said`.
+#[derive(Deserialize)]
+struct Call {
+    id: String,
+    words: Vec<String>,
+    #[serde(default)]
+    note: String,
+}
+
+/// Serve the calls of every game directory under `games` from one process:
+/// the card pool takes a gigabyte to build, too much for each waiting
+/// seat. A seat's new call takes the place of one still waiting.
+pub fn serve(pool: &Arc<CardPool>, games: &Path, wait: u64) -> Result<(), String> {
+    let latest: Arc<Mutex<HashMap<PathBuf, String>>> = Arc::default();
+    loop {
+        for entry in std::fs::read_dir(games).map_err(|e| e.to_string())?.flatten() {
+            for me in 0..2 {
+                let ask = entry.path().join(format!("seat{me}.ask"));
+                let Ok(text) = std::fs::read_to_string(&ask) else { continue };
+                let _ = std::fs::remove_file(&ask);
+                let Ok(call) = serde_json::from_str::<Call>(&text) else { continue };
+                let (pool, dir, latest, games) = (pool.clone(), entry.path(), latest.clone(), latest.clone());
+                let key = dir.join(me.to_string());
+                if let Ok(mut l) = games.lock() {
+                    l.insert(key.clone(), call.id.clone());
+                }
+                std::thread::spawn(move || {
+                    let id = call.id.clone();
+                    let dropped = || latest.lock().is_ok_and(|l| l.get(&key) != Some(&id));
+                    // The call before may be in the middle of a choice.
+                    std::thread::sleep(Duration::from_millis(250));
+                    let text = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| seat(&pool, &dir, me, &call.words, &call.note, wait, 1500, &dropped))) {
+                        Ok(Ok(text)) => text,
+                        Ok(Err(e)) => format!("ERROR: {e}"),
+                        Err(_) => "ERROR: the engine stopped".to_string(),
+                    };
+                    if !dropped() {
+                        let part = dir.join(format!("seat{me}.part"));
+                        let _ = std::fs::write(&part, format!("{}\n{text}", call.id));
+                        let _ = std::fs::rename(&part, dir.join(format!("seat{me}.said")));
+                    }
+                });
+            }
+        }
+        std::thread::sleep(Duration::from_millis(50));
     }
 }
 
@@ -702,7 +755,7 @@ mod tests {
                 s.spawn(move || {
                     let mut words: Vec<String> = Vec::new();
                     for _ in 0..3000 {
-                        seat(&pool, &dir, me, &words, "", 60, 0).expect("plays");
+                        seat(&pool, &dir, me, &words, "", 60, 0, &|| false).expect("plays");
                         let mut g = Game::open(&pool, &dir).expect("opens");
                         g.follow(usize::MAX).expect("replays");
                         if g.engine.is_over() {
@@ -718,7 +771,7 @@ mod tests {
         g.follow(usize::MAX).expect("replays");
         assert!(g.engine.is_over());
         let before = g.record.len();
-        seat(&pool, &dir, 0, &["1".into()], "", 1, 0).expect("says the game is over");
+        seat(&pool, &dir, 0, &["1".into()], "", 1, 0, &|| false).expect("says the game is over");
         let mut g = Game::open(&pool, &dir).expect("opens");
         g.follow(usize::MAX).expect("replays");
         assert_eq!(g.record.len(), before);

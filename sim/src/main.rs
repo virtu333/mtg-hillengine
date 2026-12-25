@@ -201,6 +201,10 @@ enum Cmd {
         /// decision it would answer: its player can't have read it.
         #[arg(long, default_value_t = 1500)]
         quick: u64,
+        /// Serve the calls of every game directory under DIR, left there as
+        /// `seatK.ask` files, until stopped.
+        #[arg(long)]
+        serve: bool,
         /// Print the seat's decisions so far as it saw them, and stop.
         #[arg(long)]
         review: bool,
@@ -676,17 +680,19 @@ fn real_main() -> Result<(), String> {
             play::play(&pool, [&loaded[0], &loaded[1]], &text, &o)?;
             return Ok(());
         }
-        Cmd::Duel { dir, seat, answers, note, wait, quick, review, result, check, options, playouts, pilot } => {
+        Cmd::Duel { dir, seat, answers, note, wait, quick, serve, review, result, check, options, playouts, pilot } => {
             if seat > 1 {
                 return Err("the seat is 0 or 1".into());
             }
             let pool = Arc::new(antikythera_dsl::builtin_pool());
-            if review {
+            if serve {
+                duel::serve(&pool, &dir, wait)?;
+            } else if review {
                 duel::review(&pool, &dir, seat, result)?;
             } else if let Some(number) = check {
                 duel::check(&pool, &dir, seat, number, &options, playouts, &pilot)?;
             } else {
-                duel::seat(&pool, &dir, seat, &answers, &note, wait, quick)?;
+                print!("{}", duel::seat(&pool, &dir, seat, &answers, &note, wait, quick, &|| false)?);
             }
             return Ok(());
         }
