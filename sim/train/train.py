@@ -10,7 +10,9 @@ are laid out on disk). This script only runs the network on them:
     train.py selfplay --hillsim BIN --start W.bin --cards DIR --decks DECK...
                       --work DIR --keep DIR
         self-play: the network plays itself (and a few fixed pilots), and
-        is moved towards the choices that won (PPO)
+        is moved towards the choices that won (PPO); with
+        --label net-look:CURRENT also towards what its own lookahead
+        would have chosen
     train.py parity   --weights W.bin --data DIR --cards DIR
         the scores for the first decisions of DIR, to compare with
         `hillsim selfplay --parity W.bin --out DIR`
@@ -362,6 +364,12 @@ def ppo_update(net, opt, data, args, rng):
             entropy = -torch.zeros(b["n"]).index_add_(0, b["o_dec"], lp.exp() * lp).mean()
             vloss = F.mse_loss(torch.tanh(value), torch.from_numpy(target[idx]).clamp(-1, 1))
             loss = policy + args.value_weight * vloss - args.entropy * entropy
+            # Where a pilot was asked what it would have done, also move
+            # towards its answer.
+            labelled = torch.from_numpy(dec["label"][idx] != NONE)
+            if args.label_weight > 0 and bool(labelled.any()):
+                at = b["o_base"] + torch.from_numpy(np.where(dec["label"][idx] != NONE, dec["label"][idx], 0).astype(np.int64))
+                loss = loss - args.label_weight * lp[at][labelled].mean()
             if not torch.isfinite(loss):
                 raise SystemExit("the loss is not a number; the weights of the last round are kept")
             opt.zero_grad()
@@ -411,6 +419,8 @@ def selfplay(args):
         cmd = [args.hillsim, "selfplay", *args.decks, "--learner", f"net-sample:{current}", "--games", str(args.games), "--seed", str(args.seed * 100000 + it), "--out", out]
         for a in against:
             cmd += ["--against", a]
+        if args.label:
+            cmd += ["--label", args.label.replace("CURRENT", current)]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         t1 = time.time()
         with open(os.path.join(out, "meta.json")) as f:
@@ -488,6 +498,8 @@ def main():
     a.add_argument("--clip", type=float, default=0.2)
     a.add_argument("--entropy", type=float, default=0.003)
     a.add_argument("--value-weight", type=float, default=0.5)
+    a.add_argument("--label", help="a pilot asked at every decision what it would do, which the network is also moved towards; CURRENT in the name is the weights of the round (net-look:CURRENT: its own lookahead)")
+    a.add_argument("--label-weight", type=float, default=1.0)
     a.add_argument("--seed", type=int, default=1)
     a.set_defaults(run=selfplay)
     a = sub.add_parser("parity")
