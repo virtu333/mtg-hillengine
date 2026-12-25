@@ -10,8 +10,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::context::SearchDepth;
-use super::registry::{PolicyId, PolicyVerdict};
+use crate::policies::context::SearchDepth;
+use crate::policies::registry::{PolicyId, PolicyVerdict};
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 

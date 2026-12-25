@@ -198,6 +198,24 @@ impl Default for ArchetypeMultipliers {
 }
 
 impl ArchetypeMultipliers {
+    /// Fork: no deck type changes a weight. Not a preset; `ai-ablate` plays
+    /// it against the hand-set table with the label option `arch=flat`.
+    ///
+    /// The table in [`ArchetypeMultipliers::default`] sits on top of weights
+    /// fitted to recorded games and bends them hard: a creature-light deck
+    /// classed as combo counts a card in hand 2.5 times and every board
+    /// feature by half, so one card in hand outweighs three small opposing
+    /// creatures. Over 360 games the flat table won 52.2% (within noise, no
+    /// deck worse), and it changes the result of four existing search tests,
+    /// so it waits for a closer look.
+    pub const FLAT: Self = Self {
+        aggro: [1.0; 9],
+        midrange: [1.0; 9],
+        control: [1.0; 9],
+        combo: [1.0; 9],
+        ramp: [1.0; 9],
+    };
+
     /// Get the 9-element multiplier array for a given archetype.
     pub fn for_archetype(&self, archetype: DeckArchetype) -> &[f64; 9] {
         match archetype {

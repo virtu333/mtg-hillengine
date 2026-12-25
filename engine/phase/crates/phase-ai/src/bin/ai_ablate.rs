@@ -55,8 +55,9 @@ use phase_ai::config::{
     create_config_for_players, AiConfig, AiDifficulty, Platform, ACCEPTED_DIFFICULTY_LABELS,
 };
 use phase_ai::hand_reading::LabelOptions;
+use phase_ai::label_overrides::Overrides;
 use phase_ai::policies::registry::{PolicyMask, PolicyRegistry};
-use phase_ai::policies::stats::{self, PolicyCounts};
+use phase_ai::policy_stats::{self as stats, PolicyCounts};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
 
@@ -122,6 +123,22 @@ fn config_for(label: &str, platform: Platform) -> Result<AiConfig, String> {
         return Err(format!(
             "{label}: the difficulty is one of {}",
             ACCEPTED_DIFFICULTY_LABELS.join(", ")
+        ));
+    }
+    let unread: Vec<&str> = label
+        .split('+')
+        .skip(1)
+        .map(str::trim)
+        .filter(|part| match part.split_once('=') {
+            Some(("read" | "k" | "lists" | "off", _)) => false,
+            Some((key, value)) => !Overrides::reads(key.trim(), value.trim()),
+            None => true,
+        })
+        .collect();
+    if !unread.is_empty() {
+        return Err(format!(
+            "{label}: no such option or value: {}",
+            unread.join(", ")
         ));
     }
     let all_off = label
@@ -287,41 +304,12 @@ fn play(
             played.transcript.push_str(&turn_header(&state));
         }
         let scores = if keep_transcript && explain {
-            let traced = std::env::var("ABL_TRACE")
-                .ok()
-                .is_some_and(|spec| spec == format!("{}:{}", state.turn_number, actor.0));
-            if traced {
-                eprintln!(
-                    "=== decision T{} seat {} {:?}",
-                    state.turn_number, actor.0, state.phase
-                );
-            }
-            phase_ai::dbgtrace::ON.store(
-                traced && std::env::var("ABL_PROBE").is_err(),
-                std::sync::atomic::Ordering::Relaxed,
-            );
             let mut scores =
                 phase_ai::search::score_candidates(&state, actor, &configs[&PlayerId(actor.0)]);
-            phase_ai::dbgtrace::ON.store(false, std::sync::atomic::Ordering::Relaxed);
-            if traced {
-                if let Ok(label) = std::env::var("ABL_PROBE") {
-                    let probe = config_for(&label, Platform::Wasm).unwrap().into_measurement(seed);
-                    let mut other = phase_ai::search::score_candidates(&state, actor, &probe);
-                    other.sort_by(|a, b| b.1.total_cmp(&a.1));
-                    eprintln!("--- probe {label}");
-                    for (action, score) in other.iter().take(6) {
-                        let text: String = format!("{action:?}").chars().take(90).collect();
-                        eprintln!("   {score:9.2} {text}");
-                    }
-                    eprintln!("--- as played");
-                    scores.sort_by(|a, b| b.1.total_cmp(&a.1));
-                    for (action, score) in scores.iter().take(6) {
-                        let text: String = format!("{action:?}").chars().take(90).collect();
-                        eprintln!("   {score:9.2} {text}");
-                    }
-                }
-            }
             scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+            // What the policies said while scoring for the transcript is not
+            // part of the decision counted below.
+            stats::take();
             scores
         } else {
             Vec::new()
@@ -520,7 +508,9 @@ fn main() -> ExitCode {
     let mut queue = Vec::new();
     for index in 0..seeds {
         for decks in &pairs {
-            for first in 0..2 {
+            // A deck against itself has one seating, not two.
+            let seatings = if decks[0] == decks[1] { 1 } else { 2 };
+            for first in 0..seatings {
                 for treated in 0..2 {
                     queue.push(Job {
                         decks: *decks,
@@ -752,5 +742,42 @@ mod tests {
             .expect("plain")
             .policies_off
             .is_empty());
+    }
+
+    /// The baseline of a measurement is spelled with these keys, so a key
+    /// that silently did nothing would compare a setting with itself.
+    #[test]
+    fn a_label_can_spell_the_bot_before_this_change() {
+        use phase_ai::config::{DamageClock, ForcedMoves};
+        use phase_ai::deck_profile::ArchetypeMultipliers;
+
+        let now = config_for("Medium+read=standard", Platform::Wasm).expect("plain");
+        assert_eq!(now.damage_clock, DamageClock::Priced);
+        assert_eq!(now.forced_moves, ForcedMoves::Charged);
+        let before = config_for("Medium+read=standard+clock=off", Platform::Wasm).expect("keys");
+        assert_eq!(before.damage_clock, DamageClock::Ignored);
+        assert_eq!(now.temperature, before.temperature);
+        for mistyped in [
+            "Medium+clock=of",
+            "Medium+tmp=0.3",
+            "Medium+nodes=many",
+            "Medium+temp=-1",
+        ] {
+            assert!(config_for(mistyped, Platform::Wasm).is_err(), "{mistyped}");
+        }
+        assert!(config_for("Medium+read=standard+off=all", Platform::Wasm).is_ok());
+        let tried =
+            config_for("Medium+temp=0.3+forced=free", Platform::Wasm).expect("measuring keys");
+        assert_eq!(tried.temperature, 0.3);
+        assert_eq!(tried.forced_moves, ForcedMoves::Free);
+        assert_eq!(now.search.max_nodes, before.search.max_nodes);
+        let flat = config_for("Medium+arch=flat", Platform::Wasm).expect("arch");
+        assert_eq!(flat.archetype_multipliers.combo, [1.0; 9]);
+        assert_eq!(
+            now.archetype_multipliers.combo,
+            ArchetypeMultipliers::default().combo
+        );
+        let wider = config_for("Medium+nodes=48+depth=3", Platform::Wasm).expect("search keys");
+        assert_eq!((wider.search.max_nodes, wider.search.max_depth), (48, 3));
     }
 }

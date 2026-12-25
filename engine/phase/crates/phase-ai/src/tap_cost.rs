@@ -28,6 +28,7 @@
 //! pricing converts damage through the evaluator's own learned weights: life
 //! over hand size. The evaluator prices it at its life weight directly.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use engine::game::combat::{
@@ -290,7 +291,8 @@ fn damage_through(
 /// theirs still to come: every creature with power counts, tapped or newly
 /// arrived (CR 502.3 untaps it, CR 302.6 lets it attack by then), against the
 /// opposing creatures untapped now, which are the ones that stay untapped
-/// until their controller's own untap step.
+/// until their controller's own untap step. The caller passes a state without
+/// this turn's marked damage and combat ([`as_a_later_turn_meets_it`]).
 fn standing_attack_damage(state: &GameState, player: PlayerId) -> AttackDamage {
     let attackers: Vec<ObjectId> = state
         .battlefield
@@ -328,6 +330,38 @@ fn clock_pressure(damage: f64, life: i32) -> f64 {
     share * share
 }
 
+/// The board as an attack on a later turn meets it. CR 514.2: damage marked
+/// on a permanent is removed in the cleanup step, so every creature is at its
+/// full toughness; without this a burn spell that can't kill its target would
+/// look like it took the target out of the race. CR 702.7b: who has already
+/// dealt first-strike damage is a fact about this combat's damage steps and
+/// says nothing about the next combat. The state is copied only when a
+/// permanent has damage marked or a first-strike damage step has been dealt.
+fn as_a_later_turn_meets_it(state: &GameState) -> Cow<'_, GameState> {
+    let damaged = |id: &ObjectId| {
+        state
+            .objects
+            .get(id)
+            .is_some_and(|obj| obj.damage_marked > 0)
+    };
+    let struck_first = state
+        .combat
+        .as_ref()
+        .is_some_and(|combat| combat.first_strike_done);
+    if !struck_first && !state.battlefield.iter().any(damaged) {
+        return Cow::Borrowed(state);
+    }
+    let mut later = state.clone();
+    let ids: Vec<ObjectId> = later.battlefield.iter().copied().filter(damaged).collect();
+    for id in ids {
+        if let Some(obj) = later.objects.get_mut(&id) {
+            obj.damage_marked = 0;
+        }
+    }
+    later.combat = None;
+    Cow::Owned(later)
+}
+
 /// Fork: the race, from `player`'s side, in evaluation points. The linear
 /// life feature reads 1 life against four attackers as slightly behind; this
 /// adds how much of each side's life the other side's standing attack takes
@@ -339,6 +373,7 @@ pub(crate) fn damage_clock_differential(state: &GameState, player: PlayerId) -> 
         return 0.0;
     }
     let life_of = |id: PlayerId| state.players.get(id.0 as usize).map_or(0, |p| p.life);
+    let state = &*as_a_later_turn_meets_it(state);
     let mine = standing_attack_damage(state, player).to_opponents;
     let on_them = clock_pressure(mine, lowest_life(state, &opponents));
     let theirs: f64 = opponents
@@ -1521,5 +1556,41 @@ mod tests {
         });
         assert_eq!(runner.state().players[1].life, 13);
         assert_eq!(worth(runner.state()), 0.0);
+    }
+    /// CR 514.2: 2 damage marked on a 4/4 is gone before its next attack, so
+    /// it doesn't turn a 2/2 into a blocker that kills it. Dave's Torch the
+    /// Tower at a 4/4 it can't kill looked like it had stopped the attack.
+    #[test]
+    fn marked_damage_does_not_slow_the_race() {
+        let (mut state, ids) = board(Phase::PreCombatMain, &[(4, 4, None)], &[(2, 2)]);
+        let healthy = damage_clock_differential(&state, P1);
+        assert!(healthy < 0.0, "a 4/4 is coming at P1: {healthy}");
+        state
+            .objects
+            .get_mut(&ids[0])
+            .expect("attacker")
+            .damage_marked = 2;
+        assert_eq!(damage_clock_differential(&state, P1), healthy);
+    }
+    /// CR 702.7b: between this combat's two damage steps a first striker has
+    /// no damage left to deal in it. It still attacks next turn.
+    #[test]
+    fn a_first_striker_mid_combat_still_counts_in_the_race() {
+        let (mut state, ids) = board(
+            Phase::PreCombatMain,
+            &[(4, 4, Some(Keyword::FirstStrike))],
+            &[],
+        );
+        let before_combat = damage_clock_differential(&state, P1);
+        assert!(
+            before_combat < 0.0,
+            "a 4/4 is coming at P1: {before_combat}"
+        );
+        state.combat = Some(CombatState {
+            first_strike_done: true,
+            first_strike_participants: Some(ids.iter().copied().collect()),
+            ..CombatState::default()
+        });
+        assert_eq!(damage_clock_differential(&state, P1), before_combat);
     }
 }

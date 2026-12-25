@@ -628,8 +628,8 @@ impl PolicyRegistry {
                     PolicyVerdict::score(delta * activation as f64, reason)
                 }
             };
-            if super::stats::enabled() {
-                super::stats::record(policy_id, ctx.search_depth, &scaled);
+            if crate::policy_stats::enabled() {
+                crate::policy_stats::record(policy_id, ctx.search_depth, &scaled);
             }
             out.push((policy_id, scaled));
         }
@@ -785,6 +785,25 @@ mod shared_invariant_tests {
     use engine::types::actions::GameAction;
     use engine::types::game_state::{GameState, WaitingFor};
     use engine::types::identifiers::{CardId, ObjectId};
+
+    /// Two policies sharing a bit, or one past the mask's width, would switch
+    /// each other off in a measurement.
+    #[test]
+    fn policy_mask_holds_every_registered_policy() {
+        let registry = PolicyRegistry::default();
+        let ids: Vec<PolicyId> = registry.policy_ids().collect();
+        let mut seen = PolicyMask::EMPTY;
+        for &id in &ids {
+            assert!((id as u32) < u128::BITS, "{id:?} is past the mask");
+            let alone = PolicyMask::EMPTY.with(id);
+            for &other in &ids {
+                assert_eq!(alone.contains(other), other == id, "{id:?} / {other:?}");
+            }
+            seen = seen.with(id);
+        }
+        assert!(ids.iter().all(|&id| seen.contains(id)));
+        assert!(PolicyMask::EMPTY.is_empty() && !seen.is_empty());
+    }
 
     #[test]
     fn default_registry_contains_combo_line_progress() {

@@ -3756,11 +3756,11 @@ fn a_draw_on_the_ais_own_main_phase_is_not_held() {
 /// A deck of spells (P0) on its own main phase of turn 10 at `life`, holding a board wipe
 /// its four Plains pay for and five cards it can't cast, across from four 2/1 creatures.
 fn board_wipe_against_four_attackers(life: i32) -> (GameRunner, ObjectId) {
+    use engine::game::deck_loading::DeckEntry;
     use engine::types::card::CardFace;
     use engine::types::card_type::CardType;
     use engine::types::game_state::PlayerDeckPool;
     use engine::types::mana::{ManaCost, ManaCostShard};
-    use engine::game::deck_loading::DeckEntry;
 
     let mut scenario = GameScenario::new();
     scenario.at_phase(Phase::PreCombatMain);

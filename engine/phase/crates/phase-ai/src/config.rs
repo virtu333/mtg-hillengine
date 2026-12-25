@@ -1416,83 +1416,30 @@ pub const UNTUNED_POLICY_PENALTY_FIELDS: &[(&str, &str)] = &[
     ),
 ];
 
-/// Fork: how the search treats the parts of one play and what a leaf counts.
-///
-/// Each field is a way two lines that should score alike used to score apart;
-/// `ai-ablate` measures them one at a time with the label option `x=`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LookaheadConfig {
-    /// CR 601.2a-f: choosing modes, targets and X is part of casting one
-    /// spell, so those steps cost the search no depth (paying already costs
-    /// none).
-    pub cast_steps: CastSteps,
-    /// What a leaf does with a stack that is not empty.
-    pub leaf_stack: LeafStack,
-    /// Whether a leaf counts effects that end with the turn.
-    pub leaf_effects: LeafEffects,
-    /// Whether a leaf prices the attack each side has standing on the board.
-    pub damage_clock: DamageClock,
-}
-
+/// Fork: whether the evaluation prices the attack each side has standing on
+/// the board (`tap_cost::damage_clock_differential`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DamageClock {
-    /// Life counts the same at 20 and at 1, whatever is across the table.
+    /// Upstream: life counts the same at 20 and at 1, whatever is across the
+    /// table. Kept to measure the term (`ai-ablate`, label option `clock=off`).
     Ignored,
-    /// Adds `tap_cost::damage_clock_differential`.
+    /// Every preset.
     Priced,
 }
 
+/// Fork: what a search node with a single legal move costs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CastSteps {
-    /// Every choice made while casting spends a ply.
-    Counted,
-    /// A cast is one move, whatever it asks on the way.
+pub enum ForcedMoves {
+    /// Every preset: a ply, like any move.
+    Charged,
+    /// Not a preset; a measuring switch (`ai-ablate`, label option
+    /// `forced=free`). No depth and no node while a spell or ability is still
+    /// on the stack or its resolution waits on a prompt. Passing priority to
+    /// let an ability resolve, or taking the only card a search found, is not
+    /// a decision, and charging for it ends a line such as "crack the fetch
+    /// land, then cast with its mana" before the cast. It lets one line see
+    /// further than its siblings, which flips four existing search tests.
     Free,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LeafStack {
-    /// Resolve only while every player's one option is to pass.
-    ForcedOnly,
-    /// CR 608.1: value the position as the stack resolves with nobody
-    /// responding beyond the search's depth.
-    Settled,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LeafEffects {
-    /// Power, toughness and abilities as they are now.
-    AsIs,
-    /// CR 514.2: "until end of turn" effects are gone at cleanup, so the
-    /// board is valued without them; what they add to this turn's attack is
-    /// still counted.
-    Lasting,
-}
-
-impl LookaheadConfig {
-    /// Upstream's behaviour.
-    pub const UPSTREAM: Self = Self {
-        cast_steps: CastSteps::Counted,
-        leaf_stack: LeafStack::ForcedOnly,
-        leaf_effects: LeafEffects::AsIs,
-        damage_clock: DamageClock::Ignored,
-    };
-
-    /// `x=` value: comma-separated `freecast`, `settle`, `lasting`, `worth`,
-    /// or `none`.
-    pub fn from_names(names: &str) -> Self {
-        let mut config = Self::UPSTREAM;
-        for name in names.split(',') {
-            match name.trim() {
-                "freecast" => config.cast_steps = CastSteps::Free,
-                "settle" => config.leaf_stack = LeafStack::Settled,
-                "lasting" => config.leaf_effects = LeafEffects::Lasting,
-                "clock" => config.damage_clock = DamageClock::Priced,
-                _ => {}
-            }
-        }
-        config
-    }
 }
 
 /// Full AI configuration combining difficulty, search, and evaluation settings.
@@ -1523,8 +1470,10 @@ pub struct AiConfig {
     /// Fork: tactical policies the registry skips, to measure what each one
     /// adds (`ai-ablate`, label option `off=`). Empty in every preset.
     pub policies_off: crate::policies::registry::PolicyMask,
-    /// Fork: see [`LookaheadConfig`].
-    pub lookahead: LookaheadConfig,
+    /// Fork: see [`DamageClock`].
+    pub damage_clock: DamageClock,
+    /// Fork: see [`ForcedMoves`].
+    pub forced_moves: ForcedMoves,
     /// Number of players in the game (used for search budget scaling).
     pub player_count: u8,
 }
@@ -1752,7 +1701,8 @@ pub fn create_config(difficulty: AiDifficulty, platform: Platform) -> AiConfig {
         hand_reading: None,
         belief: None,
         policies_off: crate::policies::registry::PolicyMask::EMPTY,
-        lookahead: LookaheadConfig::UPSTREAM,
+        damage_clock: DamageClock::Priced,
+        forced_moves: ForcedMoves::Charged,
     };
 
     // WASM platform constraints: reduce search budgets. AI computation runs in
