@@ -87,6 +87,10 @@ async function benStartsBears(t: Table, opts: { landFirst?: boolean } = {}): Pro
   await create(t, "Forest", t.me, "Battlefield", 3);
   await create(t, "Grizzly Bears", t.me, "Hand");
   await host.until("Ben's priority", () => host.waitingSeat() === t.me);
+  // The new card slides the hand over, and the table drops a click on a card that
+  // just moved: count the waits below from when Ben's own table shows it.
+  const bears = page.locator(".tt-hand").getByRole("button", { name: "Grizzly Bears" });
+  await expect(bears).toBeVisible();
   if (opts.landFirst) {
     await page.waitForTimeout(900);
     await page.locator(".tt-hand").getByRole("button", { name: "Forest" }).first().click();
@@ -97,7 +101,6 @@ async function benStartsBears(t: Table, opts: { landFirst?: boolean } = {}): Pro
     await host.until("Ben's land", () => bensLands(t) === 4);
     await host.until("Ben's priority after the land", () => host.waitingSeat() === t.me && host.state?.waiting_for.type === "Priority");
   }
-  const bears = page.locator(".tt-hand").getByRole("button", { name: "Grizzly Bears" });
   await expect(bears).toBeVisible();
   await page.waitForTimeout(500);
   await bears.click();
