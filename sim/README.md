@@ -39,6 +39,10 @@ With the team password set on the server, `export TEAM_PASSWORD=...` before `sim
 
 The skilled pilot costs about 0.4 core-seconds a game, so close to a core-second a best-of-three match. Every pairing, control and replay check of a run shares one pool of threads, one game or match a task, so cores don't wait at the end of one study for its slowest game. On a 4-core cloud box, the 11 development decks as single games at 50 pairs without controls take about 5.3 minutes (5,500 games; 7.2 before the speed-up of 2026-12-15), and as best-of-three matches at 30 pairs about 8.5 minutes (3,300 matches; 12.2 before). All 17 meta decks took 40 minutes as single games at 50 pairs with 400-game controls and 47 as best-of-three matches at 30 pairs before that speed-up; they were not rerun, since six of them are held out for calibration (expect roughly 30 to 35). Control decks against themselves are the slowest games. The one-step `pilot` plays four decks at 1,200 pairs in about 35 seconds. `mcts:50` costs about 4 to 6 core-seconds a game, so keep it to small checks.
 
+## Scoring a player
+
+`hillsim eval --player NAME` scores any player the same way: graded decisions on the test positions, full games against a ladder of pilots, and a rating. NAME is a pilot, or `ext:COMMAND` for another program in the seat (a language model, a trained policy). See `eval/README.md`.
+
 ## Comparing lists of one deck
 
 `run` is the wrong tool for a card swap. The engine shuffles a library by position, and `run` fills the positions in the order a list names its cards, so a list with one card changed draws unrelated hands from the same seeds (three cards swapped in 4c Control: a different opening hand in 40 seeds of 40). The difference between two such runs carries the noise of both, about ±6 points at 400 games each.
