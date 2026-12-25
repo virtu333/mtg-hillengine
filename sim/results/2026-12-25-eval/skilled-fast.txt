@@ -1,0 +1,25 @@
+Scorecard for skilled-fast (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Graded decisions: 72% (90 positions, 20 seeds each: 65 always, 0 sometimes, 25 never)
+  sequencing                        13 positions     69%
+  life as a resource                 5 positions     80%
+  mana and tempo                    10 positions     70%
+  card advantage                     8 positions     75%
+  threats and answers                9 positions     67%
+  card selection                    11 positions     73%
+  combat                            14 positions     79%
+  instant speed                      4 positions     25%
+  role and racing                    7 positions     86%
+  mulligans                          6 positions     83%
+  thinking in probabilities          2 positions    100%
+  information                        1 positions      0%
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs random          98.4%  (97.1 to 99.8)  315-5-0 in 320 games
+  vs greedy          86.2%  (82.1 to 90.4)  276-44-0 in 320 games
+  vs pilot           84.7%  (80.7 to 88.7)  271-49-0 in 320 games
+  vs skilled-fast    47.5%  (42.6 to 52.4)  151-167-2 in 320 games
+  vs skilled         27.8%  (22.8 to 32.9)  89-231-0 in 320 games
+  rating 576 (553 to 598); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
+
+16 s
