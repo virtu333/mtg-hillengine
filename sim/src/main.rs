@@ -20,6 +20,8 @@ mod search;
 mod train;
 mod value;
 mod matches;
+mod net;
+mod selfplay;
 mod pilot;
 mod play;
 mod stats;
@@ -240,6 +242,45 @@ enum Cmd {
         boarded: u32,
         #[arg(long, default_value = "value-weights.tsv")]
         out: PathBuf,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Play single games and write every decision of the learner's seat
+    /// as the learned player reads it, for `train/train.py` (see
+    /// `selfplay.rs`).
+    Selfplay {
+        #[arg(required = true, num_args = 1..)]
+        decks: Vec<PathBuf>,
+        /// The pilot whose decisions are written down: `net-sample:FILE`
+        /// in self-play, or a pilot to imitate.
+        #[arg(long, default_value = "skilled-fast")]
+        learner: String,
+        /// Who it plays, as PILOT or PILOT=WEIGHT; `self` is the learner
+        /// in both seats. Repeatable.
+        #[arg(long = "against", default_value = "self")]
+        against: Vec<String>,
+        /// A pilot asked what it would do at each decision written down.
+        #[arg(long)]
+        label: Option<String>,
+        #[arg(long, default_value_t = 1000)]
+        games: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Percent of the decisions written down.
+        #[arg(long, default_value_t = 100)]
+        keep: u32,
+        /// Decisions after which a game is left unfinished.
+        #[arg(long, default_value_t = 6000)]
+        cap: u32,
+        #[arg(long, default_value = "selfplay")]
+        out: PathBuf,
+        /// Only write the card table (`cards.bin`, `cards.json`) to --out.
+        #[arg(long)]
+        cards: bool,
+        /// Only print this weights file's scores for the first decisions
+        /// in --out, to check against the training script's.
+        #[arg(long)]
+        parity: Option<String>,
         #[arg(long)]
         threads: Option<usize>,
     },
@@ -594,6 +635,39 @@ fn real_main() -> Result<(), String> {
         Cmd::Bench { decks, seed } => {
             let (pool, loaded, _) = diag_setup(&decks, "pilot", &[])?;
             diag::bench(&pool, [&loaded[0], &loaded[1]], seed);
+            return Ok(());
+        }
+        Cmd::Selfplay { decks, learner, against, label, games, seed, keep, cap, out, cards, parity, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            if cards {
+                return selfplay::write_cards(&pool, &out);
+            }
+            if let Some(weights) = parity {
+                print!("{}", selfplay::parity(&pool, &weights, &out, 200)?);
+                return Ok(());
+            }
+            let mut opponents = Vec::new();
+            for spec in &against {
+                let (name, weight) = match spec.rsplit_once('=') {
+                    Some((name, w)) => (name, w.parse::<u32>().map_err(|_| format!("--against {spec}: expected PILOT=WEIGHT"))?),
+                    None => (spec.as_str(), 1),
+                };
+                if name != "self" {
+                    pilot::check(name, &pool)?;
+                }
+                opponents.push((name.to_string(), weight));
+            }
+            pilot::check(&learner, &pool)?;
+            if let Some(l) = &label {
+                pilot::check(l, &pool)?;
+            }
+            let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            let o = selfplay::Options { learner: &learner, opponents, label: label.as_deref(), games, seed, keep, cap };
+            println!("{}", selfplay::run(&pool, &loaded, &o, &out)?);
             return Ok(());
         }
         Cmd::ValueFit { decks, pilot, games, seed, l2, epochs, min_seen, boarded, out, threads } => {

@@ -156,6 +156,16 @@ What the card choices read and don't: an offer is read when the effect's text sa
 
 The numbers of the others are in `results/2026-12-14-skilled-pilot.md` under "Second round" and "Third round".
 
+## The learned player
+
+`net:FILE` is a pilot that was not written: a small network scores every option of a decision, and the weights in FILE come from training (`train/train.py`). `net-look:FILE` adds a short lookahead played by the network itself; `net-sample:FILE` draws from the scores and is how it plays itself in training. `data/net-2026-12-25.bin` is the first set of weights, trained on Mono-Green Landfall and Dimir Midrange only.
+
+```
+hillsim run A.txt B.txt --unit game1 --pilot-for A=net-look:data/net-2026-12-25.bin
+```
+
+On those two decks the network alone is about two points under `skilled` at a thirtieth of the cost, and with its lookahead about two and a half points over it at the same cost. On other decks it is no better than `skilled-fast`: it is not a pilot for studies yet. Numbers, what was built, how to train and what is missing: `results/2026-12-25-selfplay.md`. The code is `src/net.rs` (what the network is shown, which is only what its seat may see, the network, the lookahead) and `src/selfplay.rs` (`hillsim selfplay`, which writes games for training; every training seed has its top bit set, which no study or eval uses).
+
 ## Calibration
 
 `analysis/calibrate.py OUTSIDE REPORT... [--set dev|held|all]` scores a report against the public matchup matrix in `data/` (several reports of the same pilots on different seeds are pooled). It reports, over the cells with at least 20 public matches:
