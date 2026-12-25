@@ -161,6 +161,8 @@ interface PendingLocalAction {
   session: BoundGameSession | null;
   /** WaitingFor object that prompted this local action. */
   waitingFor: WaitingFor | null;
+  /** The game of the match this action was chosen in. */
+  gameNumber: number | undefined;
   selection?: DispatchSelection;
   retry?: DispatchRetry;
   proposal?: AiActionProposal;
@@ -564,7 +566,7 @@ function passTurnStillApplies(submission: InteractionSubmission): boolean {
 }
 
 function isStandingLocalAction(action: DispatchCommand): boolean {
-  return action.type === "ConcedeLocalMatch" || action.type === "SetPhaseStops" || action.type === "SetPriorityPassingMode"
+  return action.type === "Concede" || action.type === "ConcedeLocalMatch" || action.type === "SetPhaseStops" || action.type === "SetPriorityPassingMode"
     || action.type === "CancelAutoPass" || action.type === "SetMayTriggerAutoChoice"
     || action.type === "SetReplacementAutoChoice";
 }
@@ -583,6 +585,13 @@ function queuedLocalActionDropCause(next: PendingLocalAction): QueueDropCause | 
   }
   if (next.pass) {
     return selectedPositionRefused(next) ? "queue-dropped" : passDropCause(next.pass, next.actor, next.automated);
+  }
+  // CR 104.3a: a player may concede at any time, so a prompt that moved on while
+  // the concession waited doesn't refuse it. The end of its game does: it must
+  // not count against the next one.
+  if (next.action.type === "Concede") {
+    const { gameState, waitingFor } = useGameStore.getState();
+    return waitingFor?.type === "GameOver" || gameState?.game_number !== next.gameNumber ? "queue-dropped" : null;
   }
   if (isStandingLocalAction(next.action)) return null;
   if (next.action.type === "UnAction") {
@@ -1420,6 +1429,7 @@ async function admitAction(
         actor,
         session,
         waitingFor: currentWaitingFor,
+        gameNumber: currentDecision.gameState?.game_number,
         selection, retry,
         proposal,
         proposalOutcome,

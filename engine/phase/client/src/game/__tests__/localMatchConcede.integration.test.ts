@@ -80,3 +80,47 @@ it("ends it from sideboarding too, after a conceded game", async () => {
   await dispatchLocalMatchConcede(0);
   expectConcededMatch(true);
 });
+
+/** Send `first`, and hold the engine's answer to it until `release` is called. */
+async function holdFirst(first: GameAction, actor: number) {
+  const submit = adapter.mutateLocal.bind(adapter);
+  let reached!: () => void;
+  let release!: () => void;
+  const atEngine = new Promise<void>((done) => { reached = done; });
+  const released = new Promise<void>((done) => { release = done; });
+  vi.spyOn(adapter, "mutateLocal").mockImplementationOnce(async (request, admit) => {
+    const result = await submit(request, admit);
+    reached();
+    await released;
+    return result;
+  });
+  const outcome = dispatchActionWithOutcome(first, actor);
+  await atEngine;
+  return { outcome, release };
+}
+
+// CI flake 2026-12-24 (bot-start.spec.ts): "Concede this game" pressed while the
+// bot was still answering Keep closed its dialog and the game went on.
+it("concedes a game when the press waited behind another action that moved the prompt on", async () => {
+  await seed("game-concede-queued");
+  const { outcome, release } = await holdFirst({ type: "PassPriority" }, 0);
+  const conceded = dispatchActionWithOutcome({ type: "Concede", data: { player_id: 0 } }, 0);
+  release();
+  await expect(outcome).resolves.toEqual({ status: "applied" });
+  await expect(conceded).resolves.toEqual({ status: "applied" });
+  const { gameState } = useGameStore.getState();
+  expect(gameState?.match_phase).toBe("BetweenGames");
+  expect(gameState?.match_score).toMatchObject({ p0_wins: 0, p1_wins: 1 });
+});
+
+it("doesn't concede anything more when the game ended while the press waited", async () => {
+  await seed("game-concede-queued-past-the-end");
+  const { outcome, release } = await holdFirst({ type: "Concede", data: { player_id: 1 } }, 1);
+  const late = dispatchActionWithOutcome({ type: "Concede", data: { player_id: 0 } }, 0);
+  release();
+  await expect(outcome).resolves.toEqual({ status: "applied" });
+  await expect(late).resolves.toEqual({ status: "superseded", cause: "queue-dropped" });
+  const { gameState } = useGameStore.getState();
+  expect(gameState?.match_phase).toBe("BetweenGames");
+  expect(gameState?.match_score).toMatchObject({ p0_wins: 1, p1_wins: 0 });
+});
