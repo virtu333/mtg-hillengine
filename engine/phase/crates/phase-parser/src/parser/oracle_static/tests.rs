@@ -23,7 +23,7 @@ use crate::types::counter::CounterType;
 use crate::types::keywords::{Keyword, ProtectionColorSet, ProtectionTarget, WardCost};
 use crate::types::mana::{ManaColor, ManaCost};
 use crate::types::statics::{
-    AdditionalCostTaxAction, CostModifyMode, CrewAction, CrewContributionKind,
+    AdditionalCostTaxAction, CostModifyMode, CrewAction, CrewContributionKind, GameLossCause,
 };
 use crate::types::triggers::TriggerMode;
 use crate::types::zones::Zone;
@@ -25820,7 +25820,21 @@ fn cant_cast_noncreature_spells() {
 #[test]
 fn dont_lose_the_game() {
     // CR 104.3b: Phyrexian Unlife — "You don't lose the game for having 0 or less life."
-    let def = parse_static_line("You don't lose the game for having 0 or less life.").unwrap();
+    // CR 104.3c: Mine, Mine, Mine! names the other state-based cause.
+    for (line, cause) in [
+        (
+            "You don't lose the game for having 0 or less life.",
+            GameLossCause::ZeroOrLessLife,
+        ),
+        (
+            "Players don't lose the game for drawing from an empty library.",
+            GameLossCause::EmptyLibraryDraw,
+        ),
+    ] {
+        let def = parse_static_line(line).unwrap();
+        assert_eq!(def.mode, StaticMode::CantLoseTheGameTo { cause });
+    }
+    let def = parse_static_line("You can't lose the game.").unwrap();
     assert_eq!(def.mode, StaticMode::CantLoseTheGame);
 }
 

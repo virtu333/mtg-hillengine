@@ -1589,6 +1589,8 @@ export interface Toast {
   message: string;
   expiresAt: number;
   showCountdown: boolean;
+  /** The connection to the game failed, so reconnecting (Retry) can help. */
+  connectionProblem?: boolean;
 }
 
 /** Default auto-dismiss window for plain toasts. */
@@ -1690,6 +1692,9 @@ interface MultiplayerState {
   hostGameCode: string | null;
   hostIsPublic: boolean;
   hostingStatus: HostingStatus;
+  /** Why the last server game this browser tried to open didn't, for the page that
+   * asked for it. `null` once another attempt starts. */
+  hostingFailure: string | null;
   hostSession: HostSession | null;
   pendingGameRoute: string | null;
   // Server identity from the most recent ServerHello (ephemeral — not persisted).
@@ -1726,10 +1731,12 @@ interface MultiplayerActions {
    * is explicitly cleared; otherwise it auto-dismisses after 5 seconds.
    * `opts.key` lets concurrent toasts coexist (e.g. `playerToastKey(pid)`);
    * omitted keys all share the "generic" slot (old behavior).
+   * `opts.connectionProblem` marks a lost or failed connection to the game: the
+   * only toasts the game page puts Retry and Settings on.
    */
   showToast: (
     message: string,
-    opts?: { countdownSeconds?: number; key?: string },
+    opts?: { countdownSeconds?: number; key?: string; connectionProblem?: boolean },
   ) => void;
   /** Clear one toast. No key → clear the generic slot only. */
   clearToast: (key?: string) => void;
@@ -2272,6 +2279,7 @@ async function startActiveP2PHostGame(
     pendingGameRoute: `/game/${gameId}?mode=p2p-host`,
     hostGameCode: null,
     hostingStatus: "idle",
+    hostingFailure: null,
   });
 }
 
@@ -2928,6 +2936,13 @@ function resetServerHostSession(set: MultiplayerSet): void {
   });
 }
 
+/** A server game could not be opened or was lost while it waited: say why, in a toast
+ * and for the page that is waiting for it. */
+function reportHostingFailure(set: MultiplayerSet, get: MultiplayerGet, reason: string): void {
+  set({ hostingFailure: reason });
+  get().showToast(reason);
+}
+
 function savePregameHostSession(
   get: MultiplayerGet,
   data: { game_code: string; player_token: string; full_key?: { game_code: string; generation: number } },
@@ -2982,7 +2997,7 @@ function handleServerHostMessage(
     // A pre-10 server drops `requested_code` and mints its own code, which no
     // Discord guest link names.
     if (requestedCode !== undefined && data.game_code !== requestedCode) {
-      get().showToast(i18n.t("multiplayer:botLink.codeUnsupported"));
+      reportHostingFailure(set, get, i18n.t("multiplayer:botLink.codeUnsupported"));
       get().cancelHosting();
       return;
     }
@@ -3064,13 +3079,14 @@ function handleServerHostMessage(
       }
     }
     console.error("Host error:", data.message);
-    get().showToast(
-      data.code === "code_in_use"
-        ? i18n.t("multiplayer:botLink.codeInUse")
-        : data.message || "Failed to create game.",
-    );
+    const reason = data.code === "code_in_use"
+      ? i18n.t("multiplayer:botLink.codeInUse")
+      : data.message || "Failed to create game.";
     if (get().hostingStatus !== "waiting") {
+      reportHostingFailure(set, get, reason);
       get().cancelHosting();
+    } else {
+      get().showToast(reason);
     }
   }
 }
@@ -3094,7 +3110,7 @@ async function openServerHostSocket(
   const url = serverUrl;
   if (!isValidWebSocketUrl(url)) {
     resetServerHostSession(set);
-    get().showToast("Invalid server address. Update it in Settings.");
+    reportHostingFailure(set, get, "Invalid server address. Update it in Settings.");
     return;
   }
 
@@ -3109,7 +3125,7 @@ async function openServerHostSocket(
       err instanceof HandshakeError &&
       err.kind === "protocol_mismatch"
     ) {
-      get().showToast(err.message);
+      reportHostingFailure(set, get, err.message);
       get().cancelHosting();
       return;
     }
@@ -3174,7 +3190,7 @@ function attemptServerHostReconnect(
   const session = loadWsSession();
   if (!session || hostReconnectAttempt >= HOST_MAX_RECONNECT_ATTEMPTS) {
     resetServerHostSession(set);
-    get().showToast("Connection to server lost.");
+    reportHostingFailure(set, get, "Connection to server lost.");
     return;
   }
 
@@ -3300,6 +3316,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
       hostGameCode: null,
       hostIsPublic: false,
       hostingStatus: "idle" as HostingStatus,
+      hostingFailure: null,
       hostSession: null,
       pendingGameRoute: null,
       serverInfo: null,
@@ -3412,7 +3429,12 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
             ? Date.now() + opts!.countdownSeconds! * 1000
             : Date.now() + PLAIN_TOAST_DURATION_MS;
           const next = new Map(state.toasts);
-          next.set(key, { message, expiresAt, showCountdown: isCountdown });
+          next.set(key, {
+            message,
+            expiresAt,
+            showCountdown: isCountdown,
+            ...(opts?.connectionProblem && { connectionProblem: true }),
+          });
           return { toasts: next };
         }),
       clearToast: (key) =>
@@ -3491,6 +3513,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
         set({
           hostIsPublic: settings.public,
           hostingStatus: "connecting",
+          hostingFailure: null,
           hostGameCode: null,
           hostSession,
           playerSlots: [],
@@ -3557,6 +3580,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
         set({
           hostIsPublic: session.hostIsPublic ?? false,
           hostingStatus: "connecting",
+          hostingFailure: null,
           hostGameCode: null,
           hostSession: session.hostSession,
           pendingGameRoute: null,
@@ -3694,6 +3718,7 @@ export const useMultiplayerStore = create<MultiplayerState & MultiplayerActions>
         set({
           hostIsPublic: opts.brokerUrl !== null && settings.public,
           hostingStatus: "connecting",
+          hostingFailure: null,
           hostGameCode: null,
           hostSession,
           pendingGameRoute: null,

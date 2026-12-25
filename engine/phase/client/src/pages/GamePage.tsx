@@ -733,7 +733,7 @@ export function GamePage() {
       case "error":
         // Also the terminal surface for a native AI driver fault (the adapter
         // emits `aiDriverFault`, then this `error`): the game cannot continue.
-        useMultiplayerStore.getState().showToast(event.message);
+        useMultiplayerStore.getState().showToast(event.message, { connectionProblem: true });
         // Native engine sockets emit an error before close; the provider disposes
         // that terminal adapter, so no reconnectFailed event follows.
         if (!isOnlineMode && !isGameOver()) {
@@ -862,6 +862,7 @@ export function GamePage() {
         });
         useMultiplayerStore.getState().showToast(
           t("gamePage.toasts.hostReconnecting", { attempt: event.attempt }),
+          { connectionProblem: true },
         );
         break;
       case "reconnectFailed":
@@ -907,7 +908,7 @@ export function GamePage() {
         useMultiplayerStore.getState().showToast(event.message);
         break;
       case "error":
-        useMultiplayerStore.getState().showToast(event.message);
+        useMultiplayerStore.getState().showToast(event.message, { connectionProblem: true });
         if (!isGameOver()) {
           setReconnectState({ status: "failed" });
         }
@@ -2456,10 +2457,11 @@ function GamePageContent({
           {/* The page's toast surface, not an online-only one: solo games raise
               toasts too (the native-engine fallback notice). Only online games get
               a Retry — reloading re-dials the server, but a solo game has nothing
-              to re-dial and would just restart itself. */}
+              to re-dial and would just restart itself.
+              The team table has its own settings, so its toasts don't open Phase's. */}
           <ConnectionToast
             onRetry={isOnlineMode ? () => window.location.reload() : undefined}
-            onSettings={() => openPreferences()}
+            onSettings={isTeamMode() ? undefined : () => openPreferences()}
           />
 
 

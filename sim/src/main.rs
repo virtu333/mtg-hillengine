@@ -156,6 +156,26 @@ enum Cmd {
         #[arg(long)]
         threads: Option<usize>,
     },
+    /// List the cards a pilot has and never casts: play game 1s between
+    /// every two of the decks with the rule policy alone, and print each
+    /// deck's nonland cards cast in few of the games it saw them. A card
+    /// near 0% is usually one whose text the rules misread.
+    Uncast {
+        #[arg(required = true, num_args = 2..)]
+        decks: Vec<PathBuf>,
+        #[arg(long, default_value = "skilled-fast")]
+        pilot: String,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Games per pair of decks.
+        #[arg(long, default_value_t = 60)]
+        games: u32,
+        /// List cards cast in at most this share (percent) of the copies seen.
+        #[arg(long, default_value_t = 5.0)]
+        below: f64,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
     /// Fit the skilled pilot's position model to self-play between the
     /// decks, and write the weights.
     ValueFit {
@@ -560,6 +580,19 @@ fn real_main() -> Result<(), String> {
             std::panic::set_hook(Box::new(|_| {}));
             let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
             diag::usage(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, games, overrules);
+            return Ok(());
+        }
+        Cmd::Uncast { decks, pilot, seed, games, below, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            let (pool, loaded, _) = diag_setup(&decks, &pilot, &[])?;
+            let rows = diag::uncast(&pool, &loaded, &pilot, seed, games, below);
+            for r in &rows {
+                println!("{:24} {:36} cast {:>4} of {:>5} seen", r.deck, r.card, r.cast, r.seen);
+            }
+            println!("{} cards cast at most {below}% of the times seen ({pilot}, {games} games a pair)", rows.len());
             return Ok(());
         }
     };

@@ -1,5 +1,7 @@
 # A fitted evaluation for the pilot (2026-12-15)
 
+> **Correction, 2026-12-22.** Where this page sets the spell decks' share of games (about 37% to 38%) beside the public 48% and 54%, it compares games, every pairing alike, with matches weighted by how often a pairing is played. Like for like the simulator stood at about 24% (60 days) and 27% (30 days). Changes from one pilot to another are not affected. See `2026-12-22-review-fixes.md`.
+
 Exploratory. Step two of "tests, then a learned evaluation": fit the pilot's evaluation on its own games, with tempo, the race, answers against threats and exposure to sweepers as inputs, and measure what it changes.
 
 ## Summary

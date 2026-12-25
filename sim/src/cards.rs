@@ -176,6 +176,60 @@ fn offer(state: &GameState, d: &Decision) -> Option<Offer> {
     cards.iter().all(|(_, id)| place(*id) == Some((owner, in_hand))).then_some(Offer { cards, owner, in_hand })
 }
 
+/// The position and the question as they stand when a player is asked to
+/// discard after drawing in the same resolution ("draw two cards, then
+/// discard a card"). The engine asks from the state before the spell or
+/// ability resolved: the cards drawn are still in the library there, and
+/// the options name them by ids that state does not know. Here the hand is
+/// the one the options show, those cards taken out of the library. `None`
+/// where the state already shows every card on offer.
+pub fn after_draw(state: &GameState, d: &Decision) -> Option<(GameState, Decision)> {
+    let me = d.player;
+    let known = |c: &Choice| if let Choice::Discard { card, .. } = c { state.objects.get(*card).map(|o| (o.owner, o.zone)) } else { None };
+    let offered = || d.options.iter().filter(|c| matches!(c, Choice::Discard { .. }));
+    // The state is right, or the cards are another player's.
+    if offered().all(|c| known(c).is_some()) || offered().filter_map(known).any(|at| at != (me, Zone::Hand)) {
+        return None;
+    }
+    let mut s = state.clone();
+    let mut asked = d.clone();
+    let mut library = state.player(me).library.clone();
+    let mut hand = state.player(me).hand.clone();
+    hand.clear();
+    for c in &mut asked.options {
+        let Choice::Discard { card, def } = c else { continue };
+        if !state.objects.contains_key(*card) {
+            let at = library.iter().position(|id| state.objects.get(*id).is_some_and(|o| o.def == *def))?;
+            *card = library.remove(at);
+            if let Some(o) = s.objects.get_mut(*card) {
+                o.zone = Zone::Hand;
+            }
+        }
+        hand.push(*card);
+    }
+    // A card of the old hand that is not on offer has been discarded
+    // already, unless the effect may be declined: then the offer is of
+    // some kinds of card only ("a nonland card, or two cards").
+    // So it is for "draw three cards, then discard one of them".
+    let some_kinds = d.options.contains(&Choice::Done) || effect(state).is_some_and(|text| ["discard one of them", "of them.", "of those cards"].iter().any(|w| text.contains(w)));
+    for id in &state.player(me).hand {
+        if !hand.contains(id) {
+            if some_kinds {
+                hand.push(*id);
+            } else {
+                if let Some(o) = s.objects.get_mut(*id) {
+                    o.zone = Zone::Graveyard;
+                }
+                s.player_mut(me).graveyard.push(*id);
+            }
+        }
+    }
+    let p = s.player_mut(me);
+    p.library = library;
+    p.hand = hand;
+    Some((s, asked))
+}
+
 /// A card to discard: the pilot's own that its hand misses least, or
 /// from a hand it was shown (Duress) the card that hand misses most.
 pub fn discard(m: &Model, state: &GameState, d: &Decision) -> Option<ChoiceId> {

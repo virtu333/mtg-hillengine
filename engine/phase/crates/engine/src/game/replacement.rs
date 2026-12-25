@@ -11171,6 +11171,20 @@ fn object_replacement_candidate_applies_on_entry_board(
         return false;
     }
 
+    // CR 614.12 + CR 305.7 + CR 613.1f: an effect that already exists and takes the
+    // entrant's abilities away (Blood Moon on a nonbasic land, Humility on a creature)
+    // takes its own entry abilities too. Behind every cheaper check, and behind the
+    // scan for such an effect, so an ordinary entry never builds the projection.
+    if is_entering
+        && !is_liminal_source
+        && !in_scanned_zone
+        && !repl_def.is_resolution_installed()
+        && crate::game::layers::ability_removing_effect_exists(state, obj)
+        && entrant_loses_own_entry_replacement(state, event, repl_def)
+    {
+        return false;
+    }
+
     // CR 614.12 + CR 613.1f: last, so the projection is built only for an own entry
     // candidate every cheaper check kept — the liminal token must still have it as it
     // would exist on the battlefield.
@@ -11191,6 +11205,20 @@ fn object_replacement_candidate_applies_on_entry_board(
     }
 
     true
+}
+
+/// CR 614.12 + CR 305.7 + CR 613.1f: whether the card `event` puts onto the battlefield
+/// would have lost its own entry replacement `def` once there, to a continuous effect that
+/// already exists or to its own static ability. A definition the projected entrant never
+/// had (one read from another face, or replaced by a copy it enters as) is not lost, and an
+/// entrant the projection cannot place keeps its own.
+fn entrant_loses_own_entry_replacement(
+    state: &GameState,
+    event: &ProposedEvent,
+    def: &ReplacementDefinition,
+) -> bool {
+    crate::game::filter::BattlefieldEntrantProjection::for_battlefield_entry(state, event)
+        .is_some_and(|projection| projection.loses_replacement(def))
 }
 
 /// CR 614.12 + CR 613.1f: whether the entrant `event` puts onto the battlefield still has

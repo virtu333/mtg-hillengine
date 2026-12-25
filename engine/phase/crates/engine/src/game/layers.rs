@@ -12620,6 +12620,7 @@ fn static_mode_needs_source_controller_anchor(mode: &crate::types::statics::Stat
         | StaticMode::CantHaveKeyword { .. }
         | StaticMode::CantWinTheGame
         | StaticMode::CantLoseTheGame
+        | StaticMode::CantLoseTheGameTo { .. }
         | StaticMode::LegendRuleDoesntApply
         | StaticMode::SpeedCanIncreaseBeyondFour
         | StaticMode::DefilerCostReduction { .. }
@@ -15094,6 +15095,35 @@ pub(crate) fn apply_type_or_color_modification(
         | ContinuousModification::AddCopiedCountersOnEnter => return TypeColorModification::OtherLayer,
     }
     TypeColorModification::Applied
+}
+
+/// CR 305.7 + CR 613.1f: whether some continuous effect that takes an object's own
+/// abilities away could apply to `entrant`: one from a functioning static ability or a
+/// resolved spell or ability, or one of `entrant`'s own statics. Affected sets and
+/// conditions are not evaluated, so `true` only means the exact layered read is needed.
+pub(crate) fn ability_removing_effect_exists(state: &GameState, entrant: &GameObject) -> bool {
+    fn removes_abilities(modifications: &[ContinuousModification]) -> bool {
+        modifications.iter().any(|modification| {
+            matches!(
+                modification,
+                ContinuousModification::RemoveAllAbilities
+                    | ContinuousModification::SetBasicLandType { .. }
+                    | ContinuousModification::SetChosenBasicLandType
+            )
+        })
+    }
+    entrant
+        .static_definitions
+        .iter_all()
+        .chain(
+            crate::game::functioning_abilities::game_functioning_statics(state)
+                .map(|(_, definition)| definition),
+        )
+        .any(|definition| removes_abilities(&definition.modifications))
+        || state
+            .transient_continuous_effects
+            .iter()
+            .any(|effect| removes_abilities(&effect.modifications))
 }
 
 // CR 305.7: Setting a land subtype replaces old land subtypes and removes the

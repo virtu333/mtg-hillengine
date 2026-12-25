@@ -10,7 +10,7 @@ use super::{
 };
 use crate::parser::oracle_nom::target::{controller_phrase_among, ControllerPhrase};
 use crate::types::ability::Designation;
-use crate::types::statics::ProhibitionScope;
+use crate::types::statics::{GameLossCause, ProhibitionScope};
 use nom::combinator::peek;
 
 /// CR 201.5: Consume a self-reference subject — `~` (produced by
@@ -4206,6 +4206,17 @@ pub(crate) fn parse_static_line_inner(
                 .description(text.to_string()),
         );
     }
+    // CR 104.3b + CR 104.3c: "don't lose the game for <cause>" exempts the player
+    // from that cause alone (Phyrexian Unlife, Lich), so it is read before the
+    // lock on losing at all.
+    if let Some(cause) = nom_primitives::scan_at_word_boundaries(tp.lower, parse_exempted_loss) {
+        let affected = parse_player_scope_filter(&tp);
+        return Some(
+            StaticDefinition::new(StaticMode::CantLoseTheGameTo { cause })
+                .affected(affected)
+                .description(text.to_string()),
+        );
+    }
     if nom_primitives::scan_contains(tp.lower, "can't lose the game")
         || nom_primitives::scan_contains(tp.lower, "don't lose the game")
     {
@@ -4436,6 +4447,22 @@ pub(crate) fn parse_static_line_inner(
     }
 
     None
+}
+
+/// CR 104.3b + CR 104.3c: "don't lose the game for <cause>", the cause of loss a
+/// player is exempted from.
+fn parse_exempted_loss(input: &str) -> OracleResult<'_, GameLossCause> {
+    preceded(
+        tag("don't lose the game for "),
+        alt((
+            value(GameLossCause::ZeroOrLessLife, tag("having 0 or less life")),
+            value(
+                GameLossCause::EmptyLibraryDraw,
+                tag("drawing from an empty library"),
+            ),
+        )),
+    )
+    .parse(input)
 }
 
 /// CR 309.4c: "Room abilities of dungeons you own trigger(s) an additional time."

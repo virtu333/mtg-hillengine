@@ -9868,6 +9868,13 @@ fn resolve_optional_effect_decision_step(
                     }
                 }
             }
+            // CR 107.1c + CR 608.2c: a declined "you may pay any amount" paid
+            // none, so an independent following instruction reads 0 for "the
+            // amount paid this way" (Wrath of the Skies), not the amount an
+            // earlier instruction of this resolution published.
+            if declined_any_amount_payment(&ability.effect) {
+                state.last_effect_count = Some(0);
+            }
             let decline_branch = optional_decline_branch(state, &ability);
             // CR 608.2c: Declining the optional return skips its action, but
             // an independent following instruction can still read its named
@@ -9929,6 +9936,19 @@ fn resolve_optional_effect_decision_step(
         }
     }
     Ok(ResolutionProgress::Complete)
+}
+
+/// CR 107.1c: whether `effect` is a payment whose amount the payer chooses as it
+/// resolves ("pay any amount of {E}" / "of life"), the payments that publish the
+/// chosen amount to the instructions after them.
+fn declined_any_amount_payment(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::PayCost {
+            cost: AbilityCost::PayEnergy { amount } | AbilityCost::PayLife { amount },
+            ..
+        } if crate::types::ability::is_pay_any_amount(amount)
+    )
 }
 
 /// CR 608.2c + CR 118.12: an unconditional `ContinuationStep` is a resolution
@@ -14519,6 +14539,7 @@ fn static_mode_reads_filter_population(
         | StaticMode::MayPlayAdditionalLand
         | StaticMode::CantWinTheGame
         | StaticMode::CantLoseTheGame
+        | StaticMode::CantLoseTheGameTo { .. }
         | StaticMode::LegendRuleDoesntApply
         | StaticMode::SpeedCanIncreaseBeyondFour
         | StaticMode::DefilerCostReduction { .. }

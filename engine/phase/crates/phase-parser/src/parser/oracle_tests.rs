@@ -39030,7 +39030,7 @@ fn lich_as_enters_life_loss_parses_as_moved_self_replacement() {
     assert!(parsed
         .statics
         .iter()
-        .any(|def| matches!(def.mode, StaticMode::CantLoseTheGame)));
+        .any(|def| matches!(def.mode, StaticMode::CantLoseTheGameTo { .. })));
 }
 
 #[test]

@@ -2848,17 +2848,11 @@ fn roaming_throne_board(chosen: &str, aftermath: ThroneAftermath) -> usize {
             .stack
             .iter()
             .any(|entry| entry.source_id == steal)
-            && !matches!(runner.state().waiting_for, WaitingFor::NamedChoice { .. })
         {
             break;
         }
         let action = match runner.state().waiting_for {
             WaitingFor::UnlessPayment { .. } => GameAction::PayUnlessCost { pay: true },
-            // The returned Throne's own as-enters choice, made by P1: a type
-            // that doesn't match Zidane.
-            WaitingFor::NamedChoice { .. } => GameAction::ChooseOption {
-                choice: "Elf".to_string(),
-            },
             _ => GameAction::PassPriority,
         };
         if let Ok(result) = runner.act(action) {
@@ -2904,12 +2898,17 @@ fn roaming_throne_board(chosen: &str, aftermath: ThroneAftermath) -> usize {
             .expect("REACH: the Throne returned");
         let object = &runner.state().objects[&returned];
         assert_eq!(object.controller, P1, "REACH: it returned under P1");
+        // CR 614.12: under Overwhelming Splendor it loses "as this enters" too.
         assert!(
-            object.chosen_attributes.iter().any(|attribute| matches!(
+            !object.chosen_attributes.iter().any(|attribute| matches!(
                 attribute,
-                engine::types::ability::ChosenAttribute::CreatureType(t) if t == "Elf"
+                engine::types::ability::ChosenAttribute::CreatureType(_)
             )),
-            "REACH: the returned Throne is a new object that chose Elf"
+            "REACH: the returned Throne is a new object with no chosen type"
+        );
+        assert!(
+            !matches!(runner.state().waiting_for, WaitingFor::NamedChoice { .. }),
+            "P1 is not asked for a type"
         );
     }
     runner.advance_until_stack_empty();
@@ -2920,10 +2919,10 @@ fn roaming_throne_board(chosen: &str, aftermath: ThroneAftermath) -> usize {
 /// when Zidane's ability triggered. A Human Throne: 2 whether it stays, is
 /// sacrificed in the same resolution or is blinked. An Elf Throne: 1.
 ///
-/// Production documentation, not a discriminator: the blinked Throne's
-/// as-enters choice is a boundary at which the pending triggers are collected
-/// before it chooses again, and the sacrificed Throne's departed object still
-/// answers its chosen type. The doubling seam is discriminated by
+/// Production documentation, not a discriminator: the blinked Throne returns
+/// under Overwhelming Splendor, so it makes no as-enters choice and has no
+/// type, and the sacrificed Throne's departed object still answers its chosen
+/// type. The doubling seam is discriminated by
 /// `the_doubling_seam_reads_the_latched_doublers_chosen_type`.
 #[test]
 fn a_latched_doubler_keeps_its_chosen_type() {

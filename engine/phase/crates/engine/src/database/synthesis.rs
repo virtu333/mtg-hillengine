@@ -10105,7 +10105,7 @@ pub fn synthesize_read_ahead(face: &mut CardFace) {
 /// installed by `parse_saga_chapters` (CR 714.3a): a `Moved` replacement on
 /// `SelfRef` whose execute puts exactly one `Lore` counter on `SelfRef`. After
 /// `synthesize_read_ahead` swaps the execute, this returns false (idempotency).
-fn is_default_saga_lore_etb(r: &ReplacementDefinition) -> bool {
+pub(crate) fn is_default_saga_lore_etb(r: &ReplacementDefinition) -> bool {
     if !matches!(r.event, ReplacementEvent::Moved)
         || !matches!(r.valid_card, Some(TargetFilter::SelfRef))
     {
