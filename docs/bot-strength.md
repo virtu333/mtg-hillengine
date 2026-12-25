@@ -86,6 +86,9 @@ Landfall 55% to 51%, Mono-Red 71% to 67%.
 The race priced alone, seeds from 9000, 600 games: 50.8% ± 1.0 (pairs +22
 −17), 26.3 ms a decision against 27.6.
 
+The final build against itself with `clock=off`, seeds from 11000, 600 games:
+49.5% ± 1.0 (pairs +16 −19), 17.7 ms a decision on both sides.
+
 ## What the numbers say
 
 1. Nothing measured here is a proven gain. `temp=0.3` was the best of a dozen
