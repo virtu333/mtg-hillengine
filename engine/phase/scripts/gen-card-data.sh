@@ -271,8 +271,17 @@ elif [ "$ALLOW_TRACKED_WRITES" = "1" ]; then
   # The catalog changed, so the generator bins built above embed the stale
   # copy. Rebuild them (same shape) to re-bake the new catalog — this is the
   # one case where an engine recompile is genuinely required.
-  echo "Token catalog changed: $TOKENS_BEFORE -> $TOKENS_AFTER presets; rebuilding generators to embed it..."
-  cargo build --profile tool --features "$FEATURES" "${TOOL_BINS[@]}"
+  #
+  # Fork: the image build sets PHASE_KEEP_EMBEDDED_CATALOG=1 (deploy/phase/Dockerfile).
+  # Its server and WASM embed the committed catalog, so the card data is
+  # generated with that same catalog; the regenerated file is only left on disk
+  # for CI to report.
+  if [ "${PHASE_KEEP_EMBEDDED_CATALOG:-0}" = "1" ]; then
+    echo "Token catalog changed: $TOKENS_BEFORE -> $TOKENS_AFTER presets; keeping the committed catalog the generators embed."
+  else
+    echo "Token catalog changed: $TOKENS_BEFORE -> $TOKENS_AFTER presets; rebuilding generators to embed it..."
+    cargo build --profile tool --features "$FEATURES" "${TOOL_BINS[@]}"
+  fi
 else
   echo "WARNING: refusing to promote $TOKENS_FILE: MTGJSON input date $INPUT_DATE is older than committed vintage $STAMP_DATE. Refresh MTGJSON inputs (rerun without MTGJSON_SKIP_REFRESH=1 or set PHASE_REFRESH_MTGJSON=1) before retrying." >&2
   rm -f "$TOKENS_TMP"

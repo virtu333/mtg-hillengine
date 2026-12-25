@@ -9,16 +9,15 @@
 # Planechase, Archenemy, Horde, Conspiracy), matched by test name, unless the
 # PR changes that test's own file. The --full set keeps them; main runs it.
 #
-# Prints one line per cargo-nextest invocation: its package and target
-# arguments, a tab, and an optional filterset. No lines: nothing to test.
+# Prints one line per group of tests, which the workflow runs on a runner of
+# its own: cargo-nextest package and target arguments, a tab, and an optional
+# filterset. No lines: nothing to test.
 # Run from the repository root.
 set -euo pipefail
 
 PHASE=engine/phase
 CRATES=$PHASE/crates
 INTEGRATION=$CRATES/engine/tests/integration
-# One invocation per crate keeps the build's peak memory down.
-FULL_PACKAGES="phase-engine phase-parser phase-server server-core"
 
 # Test names (module path included) for formats the team doesn't play. We play
 # 1v1 Standard, Modern and Pioneer, Limited later. Monarch and initiative stay
@@ -29,16 +28,38 @@ PLAYED="not test(/$UNPLAYED/)"
 
 emit() { printf '%s\t%s\n' "$1" "$2"; }
 finish() { exit 0; }
+# Every engine test: the unit tests, the `integration` target in three parts
+# (it holds the infinite-loop tests, more than half of the suite's time), then
+# the shard targets in pairs. Each group builds and runs in about 15 minutes.
+engine_groups() {
+  local root part list="" n=0
+  emit "-p phase-engine --lib --bins" "$1"
+  for part in 1 2 3; do
+    emit "-p phase-engine --test integration --partition hash:$part/3" "$1"
+  done
+  for root in "$INTEGRATION"/shard_*.rs; do
+    root=${root##*/shard_}
+    list="$list --test integration_${root%.rs}"
+    n=$((n + 1))
+    if [ $((n % 2)) -eq 0 ]; then emit "-p phase-engine$list" "$1"; list=""; fi
+  done
+  if [ -n "$list" ]; then emit "-p phase-engine$list" "$1"; fi
+}
 # Every test of the full package set; on a pull request, only played formats.
 full() {
-  for p in $FULL_PACKAGES; do emit "-p $p" "${1:-}"; done
+  engine_groups "${1:-}"
+  emit "-p phase-parser -p phase-server -p server-core" "${1:-}"
   finish
 }
 
 if [ "${1:-}" = "--full" ]; then full; fi
 
 base=$1 head=$2
-mapfile -t changed < <(git diff --name-only "$base...$head")
+# Read into a variable first, so a failed diff stops the script instead of
+# picking nothing. Without rename detection git needs no file contents, which
+# the workflow's checkout leaves out.
+diff=$(git diff --name-only --no-renames "$base...$head")
+mapfile -t changed <<< "$diff"
 
 engine_lib=false
 engine_all=false
@@ -60,6 +81,7 @@ target_of() {
 for f in "${changed[@]}"; do
   case "$f" in
     .github/workflows/phase-engine-tests.yml | .github/scripts/pick-phase-tests.sh | \
+      .github/scripts/run-phase-tests.py | \
       "$PHASE"/Cargo.toml | "$PHASE"/Cargo.lock | "$PHASE"/.cargo/* | \
       "$PHASE"/.config/nextest.toml | "$PHASE"/rust-toolchain.toml)
       full "$PLAYED" ;;
@@ -93,7 +115,7 @@ for f in "${changed[@]}"; do
 done
 
 if $engine_all; then
-  emit "-p phase-engine" "$PLAYED"
+  engine_groups "$PLAYED"
 elif $engine_lib || [ ${#targets[@]} -gt 0 ]; then
   args="-p phase-engine"
   $engine_lib && args="$args --lib"
