@@ -1296,17 +1296,10 @@ impl GameState {
         if !gone.is_empty() {
             base.retain(|(id, _)| !gone.contains(id));
         }
-        // Restricted mana in the pool isn't offered here: an ability's own
-        // cost might be paid with it, which its restriction may not allow
-        // (CR 106.6).
-        if !self.restricted_pool.is_empty() {
-            let plain: Sources = sources
-                .iter()
-                .copied()
-                .filter(|(id, _)| super::casting::pool_unit_index(*id).is_none())
-                .collect();
-            return plan_with_abilities(&plain, &base, pool, req, life, &abilities);
-        }
+        // Restricted mana in the pool (`pool_unit_id` sources) pays the
+        // cost it was offered for and nothing else: it is not in `base`, so
+        // its `cost_kinds` stay empty and the plan never spends it on a mana
+        // ability's own cost, which its restriction may not allow (CR 106.6).
         plan_with_abilities(sources, &base, pool, req, life, &abilities)
     }
 }
