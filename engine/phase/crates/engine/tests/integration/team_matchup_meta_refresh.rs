@@ -1385,3 +1385,106 @@ fn paying_two_life_at_two_life_is_legal() {
         .expect("activation at 2 life");
     assert_eq!(runner.life(P0), 0);
 }
+
+/// Firebending Lesson needs a creature to target (CR 601.2c): with none on
+/// the battlefield it is not offered, kicked or not.
+#[test]
+fn firebending_lesson_needs_a_creature_to_target() {
+    let mut s = new_scenario();
+    add_n(&mut s, P0, "Mountain", Zone::Battlefield, 5);
+    add(&mut s, P1, "Rod of Ruin", Zone::Battlefield);
+    let lesson = add(&mut s, P0, "Firebending Lesson", Zone::Hand);
+    let mut runner = build(s);
+
+    let offered = engine::ai_support::legal_actions(runner.state());
+    assert!(
+        !offered.iter().any(|a| matches!(
+            a,
+            GameAction::CastSpell { object_id, .. } if *object_id == lesson
+        )),
+        "no creature to target, so no cast: {offered:?}"
+    );
+    assert!(!can_cast_object_now(runner.state(), P0, lesson));
+    let action = cast_action(&runner, lesson);
+    assert!(runner.act(action).is_err(), "the cast is refused");
+}
+
+/// Firebending Lesson with a creature to target: 2 damage unkicked, 5 to the
+/// same creature kicked ("that creature instead" picks no new target).
+#[test]
+fn firebending_lesson_deals_two_or_five_to_its_one_target() {
+    let mut s = new_scenario();
+    add_n(&mut s, P0, "Mountain", Zone::Battlefield, 5);
+    let giant = add(&mut s, P1, "Hill Giant", Zone::Battlefield);
+    let lesson = add(&mut s, P0, "Firebending Lesson", Zone::Hand);
+    let mut runner = build(s);
+    assert!(can_cast_object_now(runner.state(), P0, lesson));
+    runner
+        .cast(lesson)
+        .target_object(giant)
+        .accept_optional()
+        .resolve();
+    settle(&mut runner);
+    assert_eq!(zone(&runner, giant), Zone::Graveyard, "kicked: 5 damage");
+
+    let mut s = new_scenario();
+    add_n(&mut s, P0, "Mountain", Zone::Battlefield, 1);
+    let giant = add(&mut s, P1, "Hill Giant", Zone::Battlefield);
+    let lesson = add(&mut s, P0, "Firebending Lesson", Zone::Hand);
+    let mut runner = build(s);
+    runner.cast(lesson).target_object(giant).resolve();
+    settle(&mut runner);
+    assert_eq!(
+        zone(&runner, giant),
+        Zone::Battlefield,
+        "unkicked: 2 damage"
+    );
+    assert_eq!(obj(&runner, giant).damage_marked, 2);
+}
+
+/// Requiting Hex needs a creature with mana value 2 or less (CR 601.2c); the
+/// optional blight cost does not change what it can target.
+#[test]
+fn requiting_hex_needs_a_small_creature_to_target() {
+    let offered_with = |target: &str| {
+        let mut s = new_scenario();
+        add_n(&mut s, P0, "Swamp", Zone::Battlefield, 2);
+        add(&mut s, P0, "Grizzly Bears", Zone::Graveyard);
+        add(&mut s, P1, target, Zone::Battlefield);
+        let hex = add(&mut s, P0, "Requiting Hex", Zone::Hand);
+        let runner = build(s);
+        engine::ai_support::legal_actions(runner.state())
+            .iter()
+            .any(|a| matches!(a, GameAction::CastSpell { object_id, .. } if *object_id == hex))
+    };
+    assert!(offered_with("Grizzly Bears"));
+    assert!(!offered_with("Gray Ogre"), "mana value 3 is no target");
+}
+
+/// CR 605.3a: Springleaf Drum taps a creature for mana while a cost is paid,
+/// so a creature with no land behind it still pays for Spectacular
+/// Spider-Man's ability.
+///
+/// Known gap, not asserted here: with Spider-Man as the only creature the
+/// engine does not offer the ability, because the automatic payment keeps the
+/// ability's own source untapped even when the ability's cost does not tap it.
+#[test]
+fn springleaf_drum_pays_for_spider_man_by_tapping_another_creature() {
+    let mut s = new_scenario();
+    add(&mut s, P0, "Springleaf Drum", Zone::Battlefield);
+    let spidey = add(&mut s, P0, "Spectacular Spider-Man", Zone::Battlefield);
+    let bears = add(&mut s, P0, "Grizzly Bears", Zone::Battlefield);
+    let mut runner = build(s);
+    let offered = engine::ai_support::legal_actions(runner.state());
+    assert!(
+        offered.iter().any(
+            |a| matches!(a, GameAction::ActivateAbility { source_id, .. } if *source_id == spidey)
+        ),
+        "the Drum pays the {{1}}: {offered:?}"
+    );
+    runner.activate(spidey, 0).resolve();
+    settle(&mut runner);
+    assert!(has(&runner, spidey, Keyword::Flying));
+    assert!(obj(&runner, bears).tapped);
+    assert!(!obj(&runner, spidey).tapped);
+}

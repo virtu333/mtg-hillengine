@@ -997,15 +997,17 @@ pub fn additional_cost_instead_spell_has_legal_targets(
     let mut resolved = build_resolved_from_def(ability_def, object_id, player);
     resolved.context.additional_cost_paid = true;
     resolved.set_context_recursive(resolved.context.clone());
-    // CR 601.2c: a queue-synthesized "instead" cost only broadens castability when the
-    // override re-selects a REAL (non-context-ref) target — mirror the cast-time gate
-    // (requires_additional_cost_declaration_before_targets). A context-ref override
-    // ("that permanent" = ParentTarget, e.g. Torch the Tower / Bargain) does NOT broaden;
-    // it inherits the base clause's target requirement, so fall through to the base
-    // castability check. Kicker is unaffected (has_kicker_cost short-circuits).
-    if !has_kicker_cost
-        && !crate::game::casting::requires_additional_cost_declaration_before_targets(&resolved)
-    {
+    // CR 601.2c: an "instead" cost only broadens castability when the override
+    // re-selects a REAL (non-context-ref) target — mirror the cast-time gate
+    // (requires_additional_cost_declaration_before_targets), which is the same for
+    // Kicker and for queue-synthesized costs. A context-ref override ("that
+    // permanent" / "that creature" = ParentTarget, e.g. bargained Torch the Tower,
+    // kicked Firebending Lesson or Rite of Replication) does NOT broaden: it declares
+    // no target of its own and inherits the base clause's target requirement, so the
+    // spell still needs a legal target for the base clause. Without this gate the
+    // paid projection builds no slots and a kicker spell would be reported castable
+    // with nothing to target.
+    if !crate::game::casting::requires_additional_cost_declaration_before_targets(&resolved) {
         return false;
     }
     match build_target_slots(state, &resolved) {
