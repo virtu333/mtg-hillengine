@@ -715,7 +715,7 @@ mod tests {
     /// only how many of each.
     #[test]
     fn a_layout_file_reads_slot_for_slot() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let names = |cs: &[CardRef]| cs.iter().map(|c| pool.get(*c).name.clone()).collect::<Vec<_>>();
         let lines = "2 Island\n1 Mountain\n1 Island\n2x Mountain\n\nsideboard\n1 Forest\n1 Island\n1 Forest\n";
         let plain = deck_from_text(&pool, "d", lines).unwrap();
@@ -739,7 +739,7 @@ mod tests {
     /// with --release).
     #[test]
     fn azorius_control_passes_for_pilot_and_greedy() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let d = deck(&pool, "azorius-momo-a.txt");
         let games = if cfg!(debug_assertions) { 60 } else { 1000 };
         let pilot = run_control(&pool, &Side { deck: &d, pilot: "pilot" }, 1, games);
@@ -754,7 +754,7 @@ mod tests {
     /// the digest repeats.
     #[test]
     fn pairs_balance_play_and_draw_and_repeat() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (a, b) = (deck(&pool, "azorius-momo-a.txt"), deck(&pool, "mono-green-landfall.txt"));
         let (sa, sb) = (Side { deck: &a, pilot: "pilot" }, Side { deck: &b, pilot: "pilot" });
         let pairs = if cfg!(debug_assertions) { 10 } else { 100 };

@@ -772,7 +772,7 @@ mod tests {
 
     #[test]
     fn a_list_keeps_what_it_shares_with_the_base_in_place() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let base = text("4c-control");
         let b = deck(&pool, "b", &base);
         let v = deck(&pool, "v", &one_swap(&base));
@@ -843,7 +843,7 @@ mod tests {
     /// trade places with the sign of the difference.
     #[test]
     fn names_order_threads_and_roles_change_nothing() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
         let pairs = if cfg!(debug_assertions) { 4 } else { 24 };
         let o = options(&library, &trust, pairs);
@@ -903,7 +903,7 @@ mod tests {
     /// against itself plays the same matches.
     #[test]
     fn matches_pair_up_as_well() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
         let pairs = if cfg!(debug_assertions) { 2 } else { 8 };
         let o = Options { bo3: true, mode: Mode::Default, core_outs: board::DEFAULT_CORE_OUTS, ..options(&library, &trust, pairs) };
@@ -949,7 +949,7 @@ mod tests {
     /// over all of them; opponents that would share seeds are refused.
     #[test]
     fn opponents_have_seeds_of_their_own() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
         let pairs = if cfg!(debug_assertions) { 3 } else { 12 };
         let o = options(&library, &trust, pairs);
@@ -989,7 +989,7 @@ mod tests {
 
     #[test]
     fn lists_that_cannot_be_compared_are_refused() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
         let o = options(&library, &trust, 2);
         let base = text("4c-control");
@@ -1014,7 +1014,7 @@ mod tests {
     /// are apart (an ordinary list file can't say that).
     #[test]
     fn written_layouts_play_the_same_games() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (library, trust) = (Library::load(&[]).unwrap(), Trust::default());
         let pairs = if cfg!(debug_assertions) { 3 } else { 12 };
         let o = options(&library, &trust, pairs);
@@ -1044,7 +1044,7 @@ mod tests {
     /// The order of a list is part of what a study played.
     #[test]
     fn a_reordered_list_is_another_study() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let base = text("4c-control");
         let (a, b) = (deck(&pool, "x", &base), deck(&pool, "x", &reversed(&base)));
         let g = deck(&pool, "g", &text("mono-green-landfall"));

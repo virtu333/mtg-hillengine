@@ -256,6 +256,9 @@ function dataFileDefines(
     // compiles to a permanent no-op and nothing is ever sent anywhere.
     __TELEMETRY_URL__: JSON.stringify(process.env.TELEMETRY_URL || ""),
     __CARD_DATA_URL__: JSON.stringify(process.env.CARD_DATA_URL || "/card-data.json"),
+    // SHA-256 of a card pool this checkout's engine already validated (build-selfhost-web.sh
+    // sets it for a bundled pool). Empty for any other pool, which the engine validates in full.
+    __CARD_DATA_VALIDATED_SHA256__: JSON.stringify(process.env.CARD_DATA_VALIDATED_SHA256 || ""),
     // Operator status message. Deliberately NOT manifest-driven: the deploy
     // workflow's upload loop reads data-files.json and (a) hard-errors when a
     // listed file was not generated into client/public/, and (b) re-uploads
@@ -387,7 +390,10 @@ export default defineConfig(({ mode }) => {
     VitePWA({
       registerType: "autoUpdate",
       manifest: false, // Use public/manifest.json
-      includeAssets: ["**/*.mp3", "**/*.m4a"],
+      // Kept for offline play. Music comes from AUDIO_BASE_URL when a build sets it, and then the
+      // 42 MB of local tracks are never played: precaching them more than doubled a first visit's
+      // download while the engine and card data were still arriving.
+      includeAssets: process.env.AUDIO_BASE_URL ? ["audio/sfx/**"] : ["**/*.mp3", "**/*.m4a"],
       workbox: {
         additionalManifestEntries: [{ url: `/${offlineShellMarkerFilename}`, revision: buildHash }],
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^phase-precache-probe$/],
@@ -626,7 +632,9 @@ export default defineConfig(({ mode }) => {
         ],
       },
     }),
-    compression({ algorithms: ["brotliCompress"] }),
+    // The plugin's default file types plus .wasm: the engine is the largest file a first visit
+    // downloads, and Brotli takes about a third off what gzip leaves.
+    compression({ algorithms: ["brotliCompress"], include: /\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|wasm)$/ }),
   ],
   define,
   worker: {

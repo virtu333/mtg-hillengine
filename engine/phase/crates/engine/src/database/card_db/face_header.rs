@@ -2,27 +2,20 @@
 
 use std::collections::BTreeSet;
 
-#[cfg(feature = "test-support")]
-use serde::Deserialize;
-
 use crate::types::card::{CardFace, Rarity};
 use crate::types::card_type::CardType;
 use crate::types::mana::{ManaColor, ManaCost};
 
 /// The fields whole-corpus selection reads without typing a face. Adding a field a scan needs
 /// adds it here; the compiler then forces every projection and the fixture cache.
-#[cfg_attr(feature = "test-support", derive(Deserialize))]
 pub(crate) struct FaceHeader {
     pub(crate) name: String,
     pub(crate) mana_cost: ManaCost,
     pub(crate) card_type: CardType,
     pub(crate) oracle_text: Option<String>,
     pub(crate) color_override: Option<Vec<ManaColor>>,
-    #[cfg_attr(feature = "test-support", serde(default))]
     pub(crate) color_identity: Vec<ManaColor>,
-    #[cfg_attr(feature = "test-support", serde(default))]
     pub(crate) scryfall_oracle_id: Option<String>,
-    #[cfg_attr(feature = "test-support", serde(default))]
     pub(crate) rarities: BTreeSet<Rarity>,
 }
 

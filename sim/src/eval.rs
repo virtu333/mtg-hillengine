@@ -390,7 +390,6 @@ pub fn evaluate_with_threats(state: &GameState, me: PlayerId) -> (f64, (i32, i32
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
 
     use antikythera_core::engine::Engine;
 
@@ -398,9 +397,7 @@ mod tests {
 
     /// The position a scenario's setup lines describe.
     fn position(setup: &str) -> Engine {
-        // One pool for every position of the tests: building it is slow.
-        static POOL: std::sync::LazyLock<Arc<antikythera_core::card::CardPool>> = std::sync::LazyLock::new(|| Arc::new(antikythera_dsl::builtin_pool()));
-        let pool = Arc::clone(&POOL);
+        let pool = crate::testing::pool();
         let text = format!("scenario \"eval\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("scenario parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")

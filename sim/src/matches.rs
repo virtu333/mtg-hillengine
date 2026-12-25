@@ -460,7 +460,7 @@ mod tests {
     /// post-board deck is shuffled by position too.
     #[test]
     fn the_order_of_a_plans_deck_is_in_the_study_id() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (c, g) = (meta(&pool, "4c-control"), meta(&pool, "mono-green-landfall"));
         let lib = crate::board::Library::load(&[]).unwrap();
         let (pa, pb) = (plan(&pool, &lib, Mode::Default, crate::board::DEFAULT_CORE_OUTS, &c, &g), plan(&pool, &lib, Mode::Default, crate::board::DEFAULT_CORE_OUTS, &g, &c));
@@ -479,7 +479,7 @@ mod tests {
     /// the seat ended up on, and the records say which.
     #[test]
     fn post_board_games_use_the_plan_for_their_side() {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let (dm, ac) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"));
         let lib = library(&pool, &dm, &ac, serde_json::json!([]));
         let (pa, pb) = (plan(&pool, &lib, Mode::Guides, crate::board::DEFAULT_CORE_OUTS, &dm, &ac), plan(&pool, &lib, Mode::Guides, crate::board::DEFAULT_CORE_OUTS, &ac, &dm));

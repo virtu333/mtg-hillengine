@@ -5,6 +5,7 @@ import {
   type ArtChainEntry,
   type CardArtOverride,
 } from "../stores/preferencesStore";
+import { isTeamMode } from "../config/teamMode";
 import { ACTIVE_DECK_KEY, getDeckMeta, loadSavedDeck, loadSavedDeckBracket, loadSavedDeckComboDeclaration } from "../constants/storage";
 import { UNDECLARED_COMBO } from "../types/bracketEstimate";
 import { sleeveRef, type ProfileSleeve, type SleeveRef } from "./sleeves";
@@ -194,7 +195,9 @@ export function submitParsedDeck(
   contexts.push(...listContexts(expanded).filter(({ section }) =>
     section !== "main_deck" && section !== "sideboard" && section !== "commander",
   ));
-  return annotate(expanded, contexts, snapshot, "resolve-finishes");
+  // The team table hides foil, and working finishes out downloads most of the printings catalog:
+  // up to PREPARATION_MS of every game start, for something no seat sees.
+  return annotate(expanded, contexts, snapshot, isTeamMode() ? "art-only" : "resolve-finishes");
 }
 
 /**

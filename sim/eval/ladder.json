@@ -1,0 +1,95 @@
+{
+  "engine": "379cc8f0c8626524bd03873c6d1ce43c67ad2f3c",
+  "decks": [
+    "mono-green-landfall",
+    "izzet-prowess",
+    "dimir-midrange",
+    "4c-control"
+  ],
+  "pairs": 40,
+  "seed": 1,
+  "ratings": [
+    [
+      "random",
+      0.0
+    ],
+    [
+      "greedy",
+      258.38019533483475
+    ],
+    [
+      "pilot",
+      254.14228557745182
+    ],
+    [
+      "skilled-fast",
+      593.6735857033124
+    ],
+    [
+      "skilled",
+      739.796616381613
+    ]
+  ],
+  "rates": [
+    [
+      "random",
+      "greedy",
+      0.1859375,
+      1280
+    ],
+    [
+      "random",
+      "pilot",
+      0.19765625,
+      1280
+    ],
+    [
+      "random",
+      "skilled-fast",
+      0.025390625,
+      1280
+    ],
+    [
+      "random",
+      "skilled",
+      0.0078125,
+      1280
+    ],
+    [
+      "greedy",
+      "pilot",
+      0.50078125,
+      1280
+    ],
+    [
+      "greedy",
+      "skilled-fast",
+      0.12421875,
+      1280
+    ],
+    [
+      "greedy",
+      "skilled",
+      0.06796875,
+      1280
+    ],
+    [
+      "pilot",
+      "skilled-fast",
+      0.127734375,
+      1280
+    ],
+    [
+      "pilot",
+      "skilled",
+      0.0578125,
+      1280
+    ],
+    [
+      "skilled-fast",
+      "skilled",
+      0.296875,
+      1280
+    ]
+  ]
+}

@@ -8,7 +8,7 @@ import type { GameObject, WaitingFor } from "../../../adapter/types.ts";
 import { useGameStore } from "../../../stores/gameStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { BattlefieldSide } from "../Battlefield.tsx";
+import { Battlefield } from "../Battlefield.tsx";
 import { Plate } from "../Plates.tsx";
 
 // jsdom has no layout or hit-testing, so these read the table's stylesheet
@@ -79,7 +79,7 @@ describe("team table layers", () => {
       waitingFor: priority,
       legalActions: [],
     });
-    const { container } = render(<BattlefieldSide playerId={0} near stageWidth={1600} sideInset={200} />);
+    const { container } = render(<Battlefield near={0} far={1} stageWidth={1600} sideInset={200} />);
     const layers = [...container.querySelectorAll<HTMLElement>(".tt-crowd > *")].map((el) => Number(el.style.zIndex || 0));
     expect(layers.length).toBe(40);
     expect(Math.max(...layers)).toBeLessThan(zIndexOf(".tt-row > .tt-card:hover"));

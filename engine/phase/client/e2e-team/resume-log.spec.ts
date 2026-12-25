@@ -3,7 +3,7 @@ import { test, type Page } from "@playwright/test";
 import { hostFromStart, openBrowserSeat, type BrowserSeat } from "./harness/browser";
 import { browserPassesUntil, closeTable, create, expect, guestKeeps, hostCasts, nextCode, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies, ProtocolSeat } from "./harness/seat";
-import { buildDataDir, startServer, type RunningServer } from "./harness/server";
+import { serveCards, startServer, type RunningServer } from "./harness/server";
 
 /**
  * Dave, 2026-12-15: after leaving a bot game and coming back with Resume, the
@@ -198,8 +198,7 @@ test.describe("the game log after leaving and coming back", () => {
     try {
       const { page } = seat;
       // The browser's own engine reads the same cards the test server plays with.
-      const cards = `${buildDataDir()}/card-data.json`;
-      await seat.context.route("**/card-data.json", (route) => route.fulfill({ path: cards, contentType: "application/json" }));
+      await serveCards(seat.context, server);
       await page.goto(`/start?vs=goldfish&match=bo1&deck=${encodeURIComponent(seat.deckName)}`);
       await page.waitForURL(/\/game\//);
       const keep = page.getByRole("dialog", { name: "Opening hand" }).getByRole("button", { name: "Keep" });

@@ -612,6 +612,29 @@ pub fn cost_soon(state: &GameState, me: PlayerId, card: CardRef) -> u32 {
     now.min(state.pool.get(card).mana_cost.less_generic(held.saturating_sub(2)).mana_value())
 }
 
+/// The least a card can be played for from hand before long: its cost
+/// (`cost_soon`), a cost its text offers instead (warp, evoke), or the
+/// cost of its other face (an adventure, a split half).
+pub fn least_cost(state: &GameState, me: PlayerId, card: CardRef) -> u32 {
+    let def = state.pool.get(card);
+    let mut least = cost_soon(state, me, card);
+    let text = def.oracle_text.to_lowercase();
+    for word in ["warp {", "evoke {"] {
+        if let Some(at) = text.find(word).filter(|at| *at == 0 || text.as_bytes()[*at - 1] == b'\n') {
+            let cost = text[at + word.len() - 1..].split(['\n', ' ', '(']).next().unwrap_or("");
+            let value: u32 = cost.split('{').filter(|s| !s.is_empty()).map(|s| s.trim_end_matches('}').parse::<u32>().unwrap_or(1)).sum();
+            least = least.min(value);
+        }
+    }
+    for face in &def.faces {
+        let f = state.pool.get(*face);
+        if *face != card && !f.is_land() && f.mana_cost.mana_value() > 0 {
+            least = least.min(f.mana_cost.mana_value());
+        }
+    }
+    least
+}
+
 /// What a pump's text adds: "gets +3/+2" is (3, 2). An amount the text
 /// leaves open ("+X/+0", "double the power") counts as a small one.
 fn pump_of(text: &str) -> (i8, i8) {
@@ -1070,7 +1093,7 @@ mod tests {
 
     #[test]
     fn cards_that_may_find_a_card_to_play() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let finds = |name: &str| finds_cards(pool.get(pool.lookup(name).unwrap_or_else(|| panic!("{name} is a card"))));
         // A look at the top, a draw, a search for a card to hand.
         for name in ["Stock Up", "Opt", "Sleight of Hand", "Bushwhack", "Winternight Stories"] {
@@ -1135,7 +1158,7 @@ mod tests {
 
     #[test]
     fn a_verge_needs_its_land_type() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let get = |name: &str| pool.get(pool.lookup(name).expect("card in pool"));
         let (verge, island, canal) = (get("Riverpyre Verge"), get("Island"), get("Spirebluff Canal"));
         let both = land_colors(island) | land_colors(get("Mountain"));
@@ -1296,7 +1319,7 @@ mod tests {
         // An ability given to other permanents is not the card's own.
         assert_eq!(mana_made("creatures you control have \"{t}: add {c}{c}.\""), 1);
         // A mana rock counts for what it makes, a card that makes none for nothing.
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let of_name = |name: &str| of(&pool, pool.lookup(name).expect("card in pool"));
         assert_eq!(of_name("Tablet of Discovery").mana, 2);
         assert_eq!(of_name("Llanowar Elves").mana, 1);

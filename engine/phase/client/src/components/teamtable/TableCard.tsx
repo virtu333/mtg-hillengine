@@ -7,13 +7,13 @@ import { ManaCostSymbols } from "../mana/ManaCostSymbols.tsx";
 import { formatCounterType, shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
 import { getKeywordDisplayText, isGrantedKeyword, sortKeywords } from "../../viewmodel/keywordProps.ts";
 import { CardFace } from "./CardFace.tsx";
+import { PermanentFace } from "./PermanentFace.tsx";
 import { AbilityStack, CoinStack } from "./CardCoins.tsx";
 import {
   PILE_STEP,
   abilityCoins,
   counterCoins,
   hasKeyword,
-  pileFanWidth,
   pileUnder,
   ptLook,
   shieldOf,
@@ -21,35 +21,13 @@ import {
 } from "./cardStates.ts";
 import { type CardLook, PLAIN_LOOK } from "./objectMarks.ts";
 import { blockedNote } from "./cardNotes.ts";
-import { movedTooRecently } from "./settle.ts";
+import { movedTooRecently, pressedLast, rememberPress } from "./settle.ts";
 import { useTableStore } from "./tableStore.ts";
 
-export type CardSize = "sm" | "md" | "hd" | "lg" | "xl";
-/** Highlights and positions; "up" and "down" slide a card toward the middle (attacking, blocking). */
-export type CardMark = "tgt" | "pick" | "pay" | "can" | "dim" | "atk" | "src" | "up" | "down";
-
-/**
- * Layout width a card takes in a row, tapped or not (tapped cards rotate in
- * place), plus the fan of a pile of `count`.
- */
-export function cardLayoutWidth(size: CardSize, tapped: boolean, count = 1): number {
-  return cardBoxWidth(size, tapped) + pileFanWidth(count);
-}
-
-function cardBoxWidth(size: CardSize, tapped: boolean): number {
-  switch (size) {
-    case "sm":
-      return tapped ? 108 : 78;
-    case "md":
-      return tapped ? 140 : 100;
-    case "hd":
-      return 130;
-    case "lg":
-      return 168;
-    case "xl":
-      return 220;
-  }
-}
+/** "perm" is a permanent on the battlefield: a small whole card, as large as its row allows (tableLayout.ts). */
+export type CardSize = "perm" | "md" | "hd" | "lg" | "xl";
+/** Highlights; "down" slides a card down (a card put on the bottom while mulliganing). */
+export type CardMark = "tgt" | "pick" | "pay" | "can" | "dim" | "atk" | "src" | "down";
 
 /** What the face doesn't say about P/T and counters, for the preview note. */
 export function statNote(obj: GameObject): string[] {
@@ -122,6 +100,8 @@ interface TableCardProps {
   repeatable?: boolean;
   /** A playable hand card can be dragged onto the table. */
   draggable?: boolean;
+  /** Attacking or blocking: stands upright in the middle even when tapped. */
+  fighting?: boolean;
 }
 
 /**
@@ -173,6 +153,7 @@ export const TableCard = memo(function TableCard({
   movedAt,
   repeatable = false,
   draggable = false,
+  fighting = false,
 }: TableCardProps) {
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
@@ -216,15 +197,17 @@ export const TableCard = memo(function TableCard({
 
   const classes = [
     "tt-card",
-    `tt-${size}`,
+    size === "perm" ? "tt-perm-slot" : `tt-${size}`,
     tapped ? "tt-tapped" : "",
     count > 1 ? (under > 0 ? "tt-pile" : "tt-stk") : "",
     selected ? "tt-sel" : "",
     !bare && look.borrowed ? "tt-borrowed" : "",
+    fighting ? "tt-fighting" : "",
     cantAttackYet ? "tt-sick" : "",
     phasedOut ? "tt-phased" : "",
     ...marks.map((m) => `tt-${m}`),
   ].filter(Boolean).join(" ");
+  const face = size === "perm" ? <PermanentFace obj={obj} /> : <CardFace obj={obj} size={faceSize} />;
   const cardStyle = under > 0 ? { ...style, ["--tt-fan" as string]: `${under * PILE_STEP}px` } : style;
 
   return (
@@ -241,11 +224,13 @@ export const TableCard = memo(function TableCard({
           pressedOn.current = null;
           return;
         }
-        if (movedTooRecently(movedAt, performance.now())) {
+        const aimedAt = members ?? [obj.id];
+        if (movedTooRecently(movedAt, performance.now()) && !pressedLast(aimedAt, obj.tapped)) {
           pressedOn.current = null;
           refuse(event.currentTarget);
           return;
         }
+        rememberPress(aimedAt, obj.tapped);
         pressedOn.current = { id: obj.id, waitingFor: useGameStore.getState().waitingFor };
       }}
       onClick={(event) => {
@@ -282,18 +267,17 @@ export const TableCard = memo(function TableCard({
       onDragEnd={draggable ? () => useTableStore.getState().setDragging(null) : undefined}
     >
       {Array.from({ length: under }, (_, i) => (
-        // Copies of a pile fan out to the right under the top card; a tapped
-        // card is turned, so its fan is written in the card's own frame.
+        // Copies of a pile fan out to the right under the top card.
         <span
           key={`u${i}`}
           className={i < paying ? "tt-und tt-und-pay" : "tt-und"}
-          style={{ transform: tapped ? `translate(0, ${-(under - i) * PILE_STEP}px)` : `translate(${(under - i) * PILE_STEP}px, 0)` }}
+          style={{ transform: `translate(${(under - i) * PILE_STEP}px, 0)` }}
         >
-          <CardFace obj={obj} size={faceSize} />
+          {face}
         </span>
       ))}
       {!bare && look.borrowed && <span className={obj.owner === viewer ? "tt-sleeve tt-sleeve-near" : "tt-sleeve"} />}
-      <CardFace obj={obj} size={faceSize} />
+      {face}
       {/* Violet: it leaves at the end of the turn (mist over the art), or goes back to its owner then. */}
       {!bare && look.leaving && <span className="tt-fxw"><span className="tt-mist" /></span>}
       {!bare && (look.leaving || look.thisTurn.includes("Control")) && <span className="tt-glint" />}
@@ -316,6 +300,8 @@ export const TableCard = memo(function TableCard({
       )}
       {loyalty != null && <span className="tt-pt">{loyalty}</span>}
       {!bare && obj.damage_marked > 0 && <span className="tt-dmg" title={`${obj.damage_marked} damage this turn`}>{obj.damage_marked}</span>}
+      {/* It stands upright in the middle, so a mark says it is tapped. */}
+      {fighting && tapped && <span className="tt-tapmark" role="img" aria-label="Tapped"><i className="ms ms-tap" /></span>}
       <CoinStack coins={coins} below={chips.length} />
       <AbilityStack coins={abilities} />
       {chips.map((c, i) => (
@@ -341,17 +327,18 @@ export const TableCard = memo(function TableCard({
 });
 
 /** An empty outline where a permanent stood until it died this turn. */
-export function GhostSlot({ obj, size }: { obj: GameObject; size: CardSize }) {
+export function GhostSlot({ obj, style }: { obj: GameObject; style?: React.CSSProperties }) {
   const peek = useTableStore((s) => s.peek);
   const unpeek = useTableStore((s) => s.unpeek);
   return (
     <div
-      className={`tt-card tt-${size} tt-ghost`}
+      className="tt-card tt-perm-slot tt-ghost"
+      style={style}
       aria-hidden
       onMouseEnter={() => peek(obj.id, ["Left the battlefield this turn. Its spot stays empty until the turn ends."])}
       onMouseLeave={() => unpeek(obj.id)}
     >
-      <CardFace obj={obj} />
+      <PermanentFace obj={obj} />
     </div>
   );
 }

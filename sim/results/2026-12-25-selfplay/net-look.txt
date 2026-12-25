@@ -1,0 +1,9 @@
+Scorecard for net-look:data/net-2026-12-25.bin weights 8d5f01e455df (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs pilot           82.9%  (78.3 to 87.5)  263-55-0 in 320 games, 2 unfinished, 0 broke
+  vs skilled-fast    48.7%  (42.6 to 54.8)  155-163-0 in 320 games, 2 unfinished, 0 broke
+  vs skilled         33.8%  (28.1 to 39.4)  108-212-0 in 320 games
+  rating 586 (561 to 611); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
+
+38 s

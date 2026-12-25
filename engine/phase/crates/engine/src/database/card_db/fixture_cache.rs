@@ -403,6 +403,7 @@ fn encode(key: Key, db: &CardDatabase) -> Option<Vec<u8>> {
             record,
             header,
             face: _,
+            rulings: _,
         } = &**raw;
         let FaceHeader {
             name,
@@ -635,6 +636,7 @@ fn decode(index: &[u8], text: Arc<String>) -> Option<CardDatabase> {
                     rarities,
                 },
                 face: OnceLock::new(),
+                rulings: None,
             })),
         );
     }

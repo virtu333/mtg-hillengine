@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORWS, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N, net:WEIGHTS, net-look:WEIGHTS (checks: skilled-noABPLITCORWSVMK, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -72,7 +72,7 @@ fn skilled(name: &str) -> Option<Config> {
             // (what a control deck's rules add), W (attackers sent together
             // at a planeswalker), S (a spell weighed with other targets
             // than the policy's).
-            let letters = r.chars().take_while(|c| "ABPLITCORWS".contains(*c)).count();
+            let letters = r.chars().take_while(|c| "ABPLITCORWSVMK".contains(*c)).count();
             if letters == 0 {
                 return None;
             }
@@ -94,6 +94,9 @@ fn skilled(name: &str) -> Option<Config> {
                     'O' => crate::search::SKIP_ORDER,
                     'R' => crate::search::SKIP_ROLE,
                     'S' => crate::search::SKIP_AIMS,
+                    'V' => crate::search::SKIP_VETO,
+                    'M' => crate::search::SKIP_HANDS,
+                    'K' => crate::search::SKIP_KILL,
                     _ => crate::search::SKIP_INNER,
                 };
             }
@@ -157,6 +160,14 @@ fn skilled(name: &str) -> Option<Config> {
 /// decisions in a lookahead looked ahead at as well. The nested ones cost
 /// 10 to 60 times as much a game.
 pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
+    // The learned player (`net`).
+    if crate::net::parse(name).is_some() {
+        return crate::net::NetAgent::by_name(name, seed).map(|a| Box::new(a) as Box<dyn Agent>);
+    }
+    // Another program in the seat (`ext`).
+    if let Some(command) = name.strip_prefix("ext:") {
+        return (!command.trim().is_empty()).then(|| Box::new(crate::ext::Ext::new(command, seed)) as Box<dyn Agent>);
+    }
     if name.starts_with("skilled") {
         return skilled(name).map(|cfg| Box::new(Skilled::new(seed, cfg)) as Box<dyn Agent>);
     }
@@ -172,6 +183,9 @@ pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
 /// pilot that fell back to the hand-set evaluation would still be reported
 /// under the file's name.
 pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
+    if crate::net::parse(name).is_some() {
+        return crate::net::check(name, pool).map_err(|e| format!("pilot {name}: {e}"));
+    }
     if by_name(name, 0).is_none() {
         return Err(format!("unknown pilot {name}; use one of {NAMES}"));
     }
@@ -200,6 +214,10 @@ pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
 /// an update of the old. A name without a file is its own identity.
 pub fn identity(name: &str, pool: &CardPool) -> String {
     let mut key = name.to_string();
+    if crate::net::parse(name).is_some() {
+        key.push_str(" weights ");
+        key.push_str(crate::net::file_hash(name, pool).as_deref().unwrap_or("unread"));
+    }
     if name.starts_with("skilled")
         && let Some(cfg) = skilled(name)
     {
@@ -361,7 +379,7 @@ mod tests {
     /// the file's name.
     #[test]
     fn a_pilot_that_cannot_play_as_named_is_refused() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         for ok in ["skilled", "skilled-fast", "pilot", "greedy"] {
             assert_eq!(check(ok, &pool), Ok(()), "{ok}");
         }
@@ -381,7 +399,7 @@ mod tests {
     #[test]
     fn the_content_of_a_weights_file_is_in_a_study_id() {
         use crate::study::{Side, deck_from_text, sha_hex, study_id};
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         // A name without a file is its own identity.
         for name in ["skilled", "skilled-noC", "skilled-deep:6", "pilot", "greedy"] {
             assert_eq!(identity(name, &pool), name);

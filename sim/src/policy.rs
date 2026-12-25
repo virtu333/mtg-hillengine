@@ -96,6 +96,10 @@ pub struct Policy {
     /// An attacker goes at a planeswalker only when its own power removes
     /// it, as before 2026-12-18: attackers are not sent together.
     pub lone_attackers: bool,
+    /// Mulligans and the cards put on the bottom as before 2026-12-25: any
+    /// five cards are kept, and a spell goes to the bottom by its printed
+    /// cost and colours.
+    pub old_hands: bool,
     /// Each seat's role, once read.
     pub roles: [Option<Role>; 2],
 }
@@ -843,7 +847,7 @@ impl Policy {
         let me = d.player;
         match d.kind {
             DecisionKind::Mulligan => self.mulligan(state, d),
-            DecisionKind::Bottom => Self::bottom(state, d),
+            DecisionKind::Bottom => Self::bottom(state, d, self.old_hands),
             DecisionKind::PriorityAction => self.priority(state, d),
             DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } => Self::target(state, d, spell, index),
             DecisionKind::ChooseMode { spell } => Self::mode(state, d, spell),
@@ -994,12 +998,12 @@ impl Policy {
     /// a spell those lands can pay for by colour. Six: two to five, or one
     /// with cheap spells. Five or fewer: keep.
     fn mulligan(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
-        let want = if Self::keeps(state, d.player, self.mulligans) { Choice::Keep } else { Choice::Mulligan };
+        let want = if Self::keeps(state, d.player, self.mulligans, self.old_hands) { Choice::Keep } else { Choice::Mulligan };
         index_of(d, &want).unwrap_or(0)
     }
 
     /// Whether `me` keeps the hand it holds, having taken `mulligans`.
-    fn keeps(state: &GameState, me: PlayerId, mulligans: u32) -> bool {
+    fn keeps(state: &GameState, me: PlayerId, mulligans: u32, old_hands: bool) -> bool {
         let (lands, cheap, size) = Self::hand_shape(state, me);
         let p = state.player(me);
         let deck = p.library.len() + p.hand.len();
@@ -1014,24 +1018,27 @@ impl Policy {
         let keep = match size.saturating_sub(mulligans as usize) {
             7.. => !idle && !Self::off_color(state, me) && ((2..=4).contains(&lands) && (lands > 2 || cheap >= 1 || !heavy) || (lands == 5 && heavy)),
             6 => (2..=5).contains(&lands) && !(idle && needy >= 3) || (lands == 1 && cheap >= 3),
+            // Five cards with no land lose to themselves: four more is
+            // the better chance.
+            5 => old_hands || lands >= 1,
             _ => true,
         };
-        keep || mulligans >= 2
+        keep || mulligans >= if old_hands { 2 } else { 3 }
     }
 
     /// Bottom a land while the hand holds more than three (four in a
     /// hand of costly spells), otherwise the most expensive spell. Of the
     /// lands, the one whose colours the hand's spells miss least goes; of
     /// the spells, one the lands can't pay for goes sooner.
-    fn bottom(state: &GameState, d: &Decision) -> ChoiceId {
+    fn bottom(state: &GameState, d: &Decision, old_hands: bool) -> ChoiceId {
         best_by(d, |_, c| {
             let Choice::Bottom(id) = c else { return f64::NEG_INFINITY };
-            Self::bottom_score(state, d.player, *id)
+            Self::bottom_score(state, d.player, *id, old_hands)
         })
     }
 
     /// How much the card should go to the bottom of a mulligan hand.
-    fn bottom_score(state: &GameState, me: PlayerId, id: ObjId) -> f64 {
+    fn bottom_score(state: &GameState, me: PlayerId, id: ObjId, old_hands: bool) -> f64 {
         let (lands, _, size) = Self::hand_shape(state, me);
         let (creatures, needy) = Self::hand_roles(state, me);
         let Some(o) = state.objects.get(id) else { return f64::NEG_INFINITY };
@@ -1044,7 +1051,9 @@ impl Policy {
             base - 3.0 * f64::from(lost.count_ones()) - 0.25 * f64::from(Self::land_makes(state, me, id).count_ones().min(3))
         } else {
             let p = pf::of(&state.pool, o.def);
-            let mut s = f64::from(def.mana_cost.mana_value());
+            // What the card will be played for: a warp or evoke cost, or
+            // its cheaper face, where it has one.
+            let mut s = f64::from(if old_hands { def.mana_cost.mana_value() } else { pf::least_cost(state, me, o.def) });
             // Tricks go before the creatures they need; the last
             // creature in a hand of tricks stays.
             if Self::needs_creature(p) && needy > creatures {
@@ -1053,7 +1062,8 @@ impl Policy {
             if p.is(pf::CREATURE) && creatures == 1 && needy > 0 {
                 s -= 6.0;
             }
-            if !pays_card(&state.pool, def, colors) {
+            let pays = pays_card(&state.pool, def, colors) || (!old_hands && def.faces.iter().map(|f| state.pool.get(*f)).any(|f| !f.is_land() && f.mana_cost.mana_value() > 0 && pays_card(&state.pool, f, colors)));
+            if !pays {
                 s += 2.0;
             }
             s
@@ -2567,7 +2577,6 @@ impl Policy {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::sync::Arc;
 
     use antikythera_core::decision::StepResult;
     use antikythera_core::engine::Engine;
@@ -2577,7 +2586,7 @@ mod tests {
     /// The position a scenario's setup lines describe (see the engine's
     /// crates/antikythera-scenario/SYNTAX.md).
     fn position(setup: &str) -> Engine {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = format!("scenario \"policy\" {{\n{setup}\n  run_to turn 1 end\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("scenario parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")
@@ -2623,22 +2632,22 @@ mod tests {
     fn a_hand_whose_lands_pay_for_none_of_its_spells_goes_back() {
         let hand = |lands: &str| position(&format!("  hand A: {lands}, 2 \"Shock\", \"Hill Giant\", \"Duress\"\n  library A: 20 \"Mountain\", 20 \"Swamp\", 13 \"Hill Giant\""));
         // Three lands and four spells, all red or black.
-        assert!(!Policy::keeps(hand("3 \"Plains\"").state(), A, 0));
-        assert!(Policy::keeps(hand("2 \"Plains\", \"Mountain\"").state(), A, 0));
-        assert!(Policy::keeps(hand("3 \"Swamp\"").state(), A, 0));
+        assert!(!Policy::keeps(hand("3 \"Plains\"").state(), A, 0, false));
+        assert!(Policy::keeps(hand("2 \"Plains\", \"Mountain\"").state(), A, 0, false));
+        assert!(Policy::keeps(hand("3 \"Swamp\"").state(), A, 0, false));
         // After a mulligan the six are kept all the same.
-        assert!(Policy::keeps(hand("3 \"Plains\"").state(), A, 1));
+        assert!(Policy::keeps(hand("3 \"Plains\"").state(), A, 1, false));
         // A hybrid symbol is paid by either colour.
         let e = position("  hand A: 3 \"Plains\", 2 \"Boros Reckoner\", 2 \"Shock\"\n  library A: 20 \"Mountain\", 20 \"Plains\", 13 \"Hill Giant\"");
-        assert!(Policy::keeps(e.state(), A, 0));
+        assert!(Policy::keeps(e.state(), A, 0, false));
         // A card with an adventure is paid for by either of its costs:
         // Callous Sell-Sword is black, its Burn Together red.
         let e = position("  hand A: 3 \"Mountain\", 4 \"Callous Sell-Sword\"\n  library A: 20 \"Mountain\", 33 \"Callous Sell-Sword\"");
-        assert!(Policy::keeps(e.state(), A, 0));
+        assert!(Policy::keeps(e.state(), A, 0, false));
         // A prepare spell is never cast from hand: Blossom-Blessed Angel
         // is white, whatever its Seed Suture costs.
         let e = position("  hand A: 3 \"Forest\", 4 \"Blossom-Blessed Angel\"\n  library A: 20 \"Forest\", 33 \"Blossom-Blessed Angel\"");
-        assert!(!Policy::keeps(e.state(), A, 0));
+        assert!(!Policy::keeps(e.state(), A, 0, false));
     }
 
     #[test]
@@ -2660,19 +2669,19 @@ mod tests {
     fn a_land_that_fetches_a_basic_makes_that_basics_colour() {
         // Three fetch lands and four green creatures, in a deck of Forests.
         let hand = |basics: &str| position(&format!("  hand A: 3 \"Fabled Passage\", 2 \"Llanowar Elves\", 2 \"Grizzly Bears\"\n  library A: {basics}, 33 \"Grizzly Bears\""));
-        assert!(Policy::keeps(hand("20 \"Forest\"").state(), A, 0));
+        assert!(Policy::keeps(hand("20 \"Forest\"").state(), A, 0, false));
         // With only Plains to find, the hand casts nothing.
-        assert!(!Policy::keeps(hand("20 \"Plains\"").state(), A, 0));
+        assert!(!Policy::keeps(hand("20 \"Plains\"").state(), A, 0, false));
         // Two fetch lands in a deck heavy in lands keep on a cheap spell
         // the basics they find can cast.
         let two = |basics: &str| position(&format!("  hand A: 2 \"Fabled Passage\", \"Llanowar Elves\", 4 \"Craw Wurm\"\n  library A: {basics}, 28 \"Craw Wurm\""));
-        assert!(Policy::keeps(two("25 \"Forest\"").state(), A, 0));
-        assert!(!Policy::keeps(two("25 \"Plains\"").state(), A, 0));
+        assert!(Policy::keeps(two("25 \"Forest\"").state(), A, 0, false));
+        assert!(!Policy::keeps(two("25 \"Plains\"").state(), A, 0, false));
         // At the bottom a fetch land is no more spare than the Forest it
         // finds, and less so when it can find a second colour.
         let score = |basics: &str, name: &str| {
             let e = position(&format!("  hand A: 2 \"Fabled Passage\", 3 \"Forest\", \"Llanowar Elves\", \"Grizzly Bears\"\n  library A: {basics}, 33 \"Grizzly Bears\""));
-            Policy::bottom_score(e.state(), A, in_hand(e.state(), A, name))
+            Policy::bottom_score(e.state(), A, in_hand(e.state(), A, name), false)
         };
         assert!((score("20 \"Forest\"", "Fabled Passage") - score("20 \"Forest\"", "Forest")).abs() < 1e-9);
         assert!(score("10 \"Forest\", 10 \"Plains\"", "Fabled Passage") < score("10 \"Forest\", 10 \"Plains\"", "Forest"));
@@ -2682,22 +2691,46 @@ mod tests {
     fn two_lands_keep_on_a_cheap_spell_they_can_cast() {
         // A deck heavy in lands (27 of 60): two lands want a cheap play.
         let hand = |cheap: &str| position(&format!("  hand A: 2 \"Island\", {cheap}, 4 \"Air Elemental\"\n  library A: 25 \"Island\", 28 \"Air Elemental\""));
-        assert!(Policy::keeps(hand("\"Coral Merfolk\"").state(), A, 0));
-        assert!(!Policy::keeps(hand("\"Grizzly Bears\"").state(), A, 0));
+        assert!(Policy::keeps(hand("\"Coral Merfolk\"").state(), A, 0, false));
+        assert!(!Policy::keeps(hand("\"Grizzly Bears\"").state(), A, 0, false));
+    }
+
+    /// A card goes to the bottom by what it will be played for: a warp
+    /// cost or a cheap other face counts, the printed cost does not.
+    #[test]
+    fn a_card_with_a_cheap_way_to_play_it_is_not_the_first_to_the_bottom() {
+        let e = position("  hand A: 2 \"Island\", \"Plains\", \"Quantum Riddler\", \"Air Elemental\", \"Coral Merfolk\", \"Opt\"");
+        let s = e.state();
+        let now = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name), false);
+        let before = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name), true);
+        // Both cost five as printed; Quantum Riddler warps for two.
+        assert!(before("Quantum Riddler") >= before("Air Elemental"));
+        assert!(now("Air Elemental") > now("Quantum Riddler") + 2.0, "{} {}", now("Air Elemental"), now("Quantum Riddler"));
+    }
+
+    /// Five cards without a land go back; with one they are kept, and any
+    /// four are. (The London mulligan shows seven cards each time.)
+    #[test]
+    fn five_cards_without_a_land_are_not_kept() {
+        let five = |cards: &str| position(&format!("  hand A: {cards}\n  library A: 24 \"Island\", 31 \"Coral Merfolk\""));
+        assert!(!Policy::keeps(five("7 \"Coral Merfolk\"").state(), A, 2, false));
+        assert!(Policy::keeps(five("7 \"Coral Merfolk\"").state(), A, 2, true));
+        assert!(Policy::keeps(five("\"Island\", 6 \"Coral Merfolk\"").state(), A, 2, false));
+        assert!(Policy::keeps(five("7 \"Coral Merfolk\"").state(), A, 3, false));
     }
 
     #[test]
     fn the_land_the_hand_can_spare_goes_to_the_bottom() {
         let e = position("  hand A: 4 \"Island\", \"Mountain\", \"Shock\", \"Coral Merfolk\"");
         let s = e.state();
-        let score = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name));
+        let score = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name), false);
         // One Island of four, never the only Mountain under the Shock.
         assert!(score("Island") > score("Mountain") + 2.0, "{} {}", score("Island"), score("Mountain"));
         assert!(score("Island") > score("Shock"));
         // With lands to keep, a spell they can't pay for goes before one they can.
         let e = position("  hand A: 3 \"Island\", \"Duress\", \"Coral Merfolk\", 2 \"Merfolk of the Pearl Trident\"");
         let s = e.state();
-        let score = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name));
+        let score = |name: &str| Policy::bottom_score(s, A, in_hand(s, A, name), false);
         assert!(score("Duress") > score("Coral Merfolk") && score("Coral Merfolk") > score("Island"));
     }
 

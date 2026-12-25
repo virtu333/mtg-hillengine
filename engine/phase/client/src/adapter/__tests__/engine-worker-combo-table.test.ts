@@ -40,6 +40,7 @@ vi.mock("@wasm/engine", () => {
     "get_viewer_snapshot_js",
     "resume_multiplayer_host_state",
     "load_card_database",
+    "load_validated_card_database",
     "build_ai_card_subset",
     "evaluate_deck_compatibility_js",
     "evaluateDeckFormatGate",

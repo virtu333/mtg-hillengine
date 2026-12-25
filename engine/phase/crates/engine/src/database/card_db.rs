@@ -10,8 +10,9 @@ use super::bracket_lists::{BracketLists, BracketSignals};
 use super::legality::{normalize_legalities, CardLegalities, LegalityFormat, LegalityStatus};
 use super::mtgjson::Ruling;
 use crate::game::bracket_estimate::BracketAxis;
-use crate::types::card::{CardFace, CardRules, LayoutKind, PrintedCardRef};
+use crate::types::card::{CardFace, CardRules, LayoutKind, PrintedCardRef, Rarity};
 use crate::types::card_type::{CardType, CoreType};
+use crate::types::mana::{ManaColor, ManaCost};
 
 use std::io::{BufReader, Read};
 
@@ -75,15 +76,18 @@ pub(crate) struct RawFace {
     record: std::ops::Range<usize>,
     header: FaceHeader,
     face: OnceLock<Box<CardFace>>,
+    /// The record's rulings when the load left them unread (`RecordValidation::OnFirstRead`).
+    /// `None` when the load put them in `CardDatabase::rulings_index`.
+    rulings: Option<OnceLock<Vec<Ruling>>>,
 }
 
 impl FaceSlot {
     fn face(&self) -> &CardFace {
         match self {
             FaceSlot::Typed(face) => face,
-            // Under `RecordValidation::AtLoad` the record was already deserialized at load, so
-            // this panic is an invariant violation. Under the test-only `OnFirstRead` it is the
-            // deferred input error.
+            // Under `RecordValidation::AtLoad` the record was already deserialized at load, and
+            // under `OnFirstRead` the caller vouched for the export, so this panic is an
+            // invariant violation. In test fixtures it is the deferred input error.
             FaceSlot::Raw(raw) => raw.face.get_or_init(|| {
                 Box::new(
                     serde_json::from_str::<CardExportEntry>(&raw.text[raw.record.clone()])
@@ -97,6 +101,31 @@ impl FaceSlot {
                 )
             }),
         }
+    }
+
+    /// The rulings of a record whose load left them unread, read on first use.
+    fn deferred_rulings(&self) -> &[Ruling] {
+        #[derive(Deserialize)]
+        struct Rulings {
+            #[serde(default)]
+            rulings: Vec<Ruling>,
+        }
+
+        let FaceSlot::Raw(raw) = self else {
+            return &[];
+        };
+        raw.rulings.as_ref().map_or(&[], |rulings| {
+            rulings.get_or_init(|| {
+                serde_json::from_str::<Rulings>(&raw.text[raw.record.clone()])
+                    .unwrap_or_else(|error| {
+                        panic!(
+                            "card-data rulings for `{}` do not deserialize: {error}",
+                            raw.header.name
+                        )
+                    })
+                    .rulings
+            })
+        })
     }
 
     /// The single header authority: the fields corpus scans read, without typing a raw face.
@@ -297,6 +326,17 @@ impl CardDatabase {
         Self::from_export_text_lazily(text, RecordValidation::AtLoad)
     }
 
+    /// [`Self::from_export_bytes`] for an export already known to be one this engine's build
+    /// validated (`card-data-validate`), byte for byte. Only what the indexes need is read at
+    /// load, so a load costs a fraction of a validating one; each face and its rulings are typed
+    /// on their first read, which panics if the record does not deserialize. The caller must
+    /// have checked the bytes' identity: use [`Self::from_export_bytes`] for anything else.
+    pub fn from_validated_export_bytes(bytes: Vec<u8>) -> Result<Self, CardDataLoadError> {
+        let text = String::from_utf8(bytes)
+            .map_err(|error| CardDataLoadError::NotUtf8(error.utf8_error()))?;
+        Self::from_export_text_lazily(text, RecordValidation::OnFirstRead)
+    }
+
     /// Test loader: like [`Self::from_export_reader`], but each face is typed on its first read,
     /// which panics naming the card if its record does not deserialize.
     #[cfg(feature = "test-support")]
@@ -312,10 +352,18 @@ impl CardDatabase {
     pub(crate) fn from_export_text_typing_faces_on_read(
         json: String,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        Ok(Self::from_export_text_lazily(
-            json,
-            RecordValidation::OnFirstRead,
-        )?)
+        let mut db = Self::from_export_text_lazily(json, RecordValidation::OnFirstRead)?;
+        // The fixture cache stores the rulings index, so fixtures read every ruling at load.
+        for (key, slot) in &mut db.face_index.0 {
+            let rulings = slot.deferred_rulings().to_vec();
+            if !rulings.is_empty() {
+                db.rulings_index.insert(key.clone(), rulings);
+            }
+            if let FaceSlot::Raw(raw) = slot {
+                raw.rulings = None;
+            }
+        }
+        Ok(db)
     }
 
     /// The single lazy loader body: every face is stored as its record's range of `text` plus a
@@ -346,6 +394,7 @@ impl CardDatabase {
                             record: range,
                             header: FaceHeader::from_face(entry.face),
                             face: OnceLock::new(),
+                            rulings: None,
                         })),
                         legalities: entry.legalities,
                         layout: entry.layout,
@@ -355,28 +404,34 @@ impl CardDatabase {
                         bracket_signals: entry.bracket_signals,
                     }
                 }
-                #[cfg(feature = "test-support")]
                 RecordValidation::OnFirstRead => {
-                    let parsed = serde_json::from_str::<FaceHeader>(record).and_then(|header| {
-                        Ok((header, serde_json::from_str::<ExportRecordAux>(record)?))
-                    });
-                    let (header, aux) = match parsed {
-                        Ok(parsed) => parsed,
+                    let index = match serde_json::from_str::<ExportRecordIndex>(record) {
+                        Ok(index) => index,
                         Err(source) => return Err(CardDataLoadError::Record { key, source }),
                     };
                     ExportRecord {
                         face: FaceSlot::Raw(Box::new(RawFace {
                             text: Arc::clone(&text),
                             record: range,
-                            header,
+                            header: FaceHeader {
+                                name: index.name,
+                                mana_cost: index.mana_cost,
+                                card_type: index.card_type,
+                                oracle_text: index.oracle_text,
+                                color_override: index.color_override,
+                                color_identity: index.color_identity,
+                                scryfall_oracle_id: index.scryfall_oracle_id,
+                                rarities: index.rarities,
+                            },
                             face: OnceLock::new(),
+                            rulings: Some(OnceLock::new()),
                         })),
-                        legalities: aux.legalities,
-                        layout: aux.layout,
-                        face_order: aux.face_index,
-                        printings: aux.printings,
-                        rulings: aux.rulings,
-                        bracket_signals: aux.bracket_signals,
+                        legalities: index.legalities,
+                        layout: index.layout,
+                        face_order: index.face_index,
+                        printings: index.printings,
+                        rulings: Vec::new(),
+                        bracket_signals: index.bracket_signals,
                     }
                 }
             };
@@ -509,7 +564,7 @@ impl CardDatabase {
                 layout,
                 face_index: self.face_order_index.get(&key).copied(),
                 printings: self.printings_index.get(&key).cloned().unwrap_or_default(),
-                rulings: self.rulings_index.get(&key).cloned().unwrap_or_default(),
+                rulings: self.rulings_for_key(&key).to_vec(),
                 bracket_signals: self
                     .bracket_signals_by_name
                     .get(&key)
@@ -615,11 +670,20 @@ impl CardDatabase {
     /// path that doesn't record rulings, or when looking up a back-face name
     /// (rulings are attached to the front face only).
     pub fn rulings_for(&self, name: &str) -> &[Ruling] {
-        let key = self.lookup_key(name);
-        self.rulings_index
-            .get(&key)
-            .map(Vec::as_slice)
-            .unwrap_or(&[])
+        self.rulings_for_key(&self.lookup_key(name))
+    }
+
+    /// [`Self::rulings_for`] by storage key. A load that defers records leaves the rulings in
+    /// the face slot instead of the index.
+    fn rulings_for_key(&self, key: &str) -> &[Ruling] {
+        match self.rulings_index.get(key) {
+            Some(rulings) => rulings,
+            None => self
+                .face_index
+                .0
+                .get(key)
+                .map_or(&[], FaceSlot::deferred_rulings),
+        }
     }
 
     pub fn card_count(&self) -> usize {
@@ -1301,8 +1365,8 @@ enum RecordValidation {
     /// Every record is deserialized once into `CardExportEntry` at load. A malformed record
     /// fails the load naming its key.
     AtLoad,
-    /// Test fixtures only. Only the header and auxiliary fields are read at load.
-    #[cfg(feature = "test-support")]
+    /// For exports validated before they reached this load, and test fixtures. Only the header
+    /// and auxiliary fields are read at load.
     OnFirstRead,
 }
 
@@ -1341,11 +1405,22 @@ impl<'de> Deserialize<'de> for ExportRecordsInDocumentOrder<'de> {
     }
 }
 
-/// The non-face fields of a card-data record; the first-read loader reads its face's
-/// [`FaceHeader`] separately and skips the rest of the record.
-#[cfg(feature = "test-support")]
+/// What the first-read loader reads of a card-data record: the [`FaceHeader`] fields and the
+/// non-face fields the indexes need. One flat struct, so each record is scanned once and
+/// everything else in it (abilities, rulings) is skipped without being built.
 #[derive(Deserialize)]
-struct ExportRecordAux {
+struct ExportRecordIndex {
+    name: String,
+    mana_cost: ManaCost,
+    card_type: CardType,
+    oracle_text: Option<String>,
+    color_override: Option<Vec<ManaColor>>,
+    #[serde(default)]
+    color_identity: Vec<ManaColor>,
+    #[serde(default)]
+    scryfall_oracle_id: Option<String>,
+    #[serde(default)]
+    rarities: BTreeSet<Rarity>,
     #[serde(default)]
     legalities: HashMap<String, String>,
     #[serde(default)]
@@ -1354,8 +1429,6 @@ struct ExportRecordAux {
     face_index: Option<usize>,
     #[serde(default)]
     printings: Vec<String>,
-    #[serde(default)]
-    rulings: Vec<Ruling>,
     #[serde(default)]
     bracket_signals: BracketSignals,
 }

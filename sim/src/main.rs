@@ -9,22 +9,29 @@ mod cards;
 mod compare;
 mod diag;
 mod eval;
+mod ext;
 mod policy;
 mod positions;
 mod profile;
 mod real;
 mod role;
+mod scorecard;
 mod search;
 mod train;
 mod value;
 mod matches;
+mod net;
+mod selfplay;
 mod pilot;
+mod play;
 mod stats;
 mod strat;
 mod study;
 mod trust;
 #[cfg(test)]
 mod seam;
+#[cfg(test)]
+mod testing;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -136,6 +143,41 @@ enum Cmd {
         #[arg(long)]
         explain: bool,
     },
+    /// Play one seat of a game 1 by hand against a pilot, seeing only what
+    /// that seat may see. Each call replays the game with the answers in
+    /// the file and stops at the first decision without one.
+    Play {
+        #[arg(required = true, num_args = 2)]
+        decks: Vec<PathBuf>,
+        /// The deck played by hand: its file name without `.txt`.
+        #[arg(long)]
+        me: String,
+        /// The file of answers so far: option numbers (from 1) or `p` for
+        /// the pilot's own choice, `#` starts a note. A missing file is empty.
+        #[arg(long)]
+        answers: PathBuf,
+        #[arg(long, default_value = "skilled")]
+        pilot: String,
+        #[arg(long = "pilot-for", value_name = "NAME=PILOT")]
+        pilot_for: Vec<String>,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// The second game of the study pair with this seed, as in `trace`.
+        #[arg(long)]
+        second: bool,
+        #[arg(long)]
+        on_play: Option<usize>,
+        /// Write the decisions the deck's own pilot would have answered
+        /// differently to this file.
+        #[arg(long)]
+        shadow: Option<PathBuf>,
+        /// Print everything the seat has seen so far, not only what is new.
+        #[arg(long = "whole-log")]
+        whole_log: bool,
+        /// Print the cards of both lists with their text, and stop.
+        #[arg(long)]
+        oracle: bool,
+    },
     /// Play game 1s between two decks and print what each deck's cards did
     /// (a diagnostic).
     Usage {
@@ -205,6 +247,45 @@ enum Cmd {
         #[arg(long)]
         threads: Option<usize>,
     },
+    /// Play single games and write every decision of the learner's seat
+    /// as the learned player reads it, for `train/train.py` (see
+    /// `selfplay.rs`).
+    Selfplay {
+        #[arg(required = true, num_args = 1..)]
+        decks: Vec<PathBuf>,
+        /// The pilot whose decisions are written down: `net-sample:FILE`
+        /// in self-play, or a pilot to imitate.
+        #[arg(long, default_value = "skilled-fast")]
+        learner: String,
+        /// Who it plays, as PILOT or PILOT=WEIGHT; `self` is the learner
+        /// in both seats. Repeatable.
+        #[arg(long = "against", default_value = "self")]
+        against: Vec<String>,
+        /// A pilot asked what it would do at each decision written down.
+        #[arg(long)]
+        label: Option<String>,
+        #[arg(long, default_value_t = 1000)]
+        games: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Percent of the decisions written down.
+        #[arg(long, default_value_t = 100)]
+        keep: u32,
+        /// Decisions after which a game is left unfinished.
+        #[arg(long, default_value_t = 6000)]
+        cap: u32,
+        #[arg(long, default_value = "selfplay")]
+        out: PathBuf,
+        /// Only write the card table (`cards.bin`, `cards.json`) to --out.
+        #[arg(long)]
+        cards: bool,
+        /// Only print this weights file's scores for the first decisions
+        /// in --out, to check against the training script's.
+        #[arg(long)]
+        parity: Option<String>,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
     /// Play the decks against each other and write the position at the
     /// start of every turn as the strategic model's inputs, with who won:
     /// what `analysis/fit_strat.py` fits.
@@ -266,6 +347,67 @@ enum Cmd {
         #[arg(long)]
         show: bool,
         /// Write the results as JSON.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Score a player: graded decisions on the test positions and full
+    /// games against a ladder of pilots (`eval/README.md`).
+    Eval {
+        /// The player: any pilot name, or `ext:COMMAND` for a program
+        /// that answers decisions in JSON lines.
+        #[arg(long)]
+        player: Option<String>,
+        /// Position files or directories for the graded decisions.
+        #[arg(long, num_args = 1.., default_value = "positions")]
+        positions: Vec<PathBuf>,
+        /// Positions from recorded games (development seats), reported
+        /// apart.
+        #[arg(long, num_args = 1..)]
+        recorded: Vec<PathBuf>,
+        /// Positions of a held-out seat: scored once a round for a player
+        /// (`--round`), summary lines only.
+        #[arg(long, num_args = 1..)]
+        held: Vec<PathBuf>,
+        /// The round a held-out scoring belongs to.
+        #[arg(long)]
+        round: Option<String>,
+        /// The pilot in the other seat of a position that doesn't script it.
+        #[arg(long, default_value = "skilled")]
+        foe: String,
+        /// Seeds each position is played on.
+        #[arg(long, default_value_t = 20)]
+        seeds: u32,
+        /// Decks of the full games (development decks only). Default: four
+        /// decks of `../harness/decks/meta-2026-12-14`.
+        #[arg(long, num_args = 1..)]
+        decks: Vec<PathBuf>,
+        /// A second group of decks: each deck of `--decks` then plays only
+        /// these, both ways round, and no deck plays its own group.
+        #[arg(long, num_args = 1..)]
+        against: Vec<PathBuf>,
+        /// The pilots the player faces.
+        #[arg(long, value_delimiter = ',', default_value = "random,greedy,pilot,skilled-fast,skilled")]
+        ladder: Vec<String>,
+        /// The ladder's ratings (`--fit-ladder` writes them), for the
+        /// player's rating.
+        #[arg(long, default_value = "eval/ladder.json")]
+        ladder_file: PathBuf,
+        /// Seed pairs for each ordered pairing of decks and each ladder
+        /// pilot (two games a pair). 0 skips the full games.
+        #[arg(long, default_value_t = 10)]
+        pairs: u32,
+        /// Skip the graded decisions.
+        #[arg(long)]
+        no_positions: bool,
+        /// Play the ladder's own round robin, fit its ratings and write
+        /// them to `--ladder-file`. No player is scored.
+        #[arg(long)]
+        fit_ladder: bool,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Write the scorecard as JSON.
         #[arg(long)]
         out: Option<PathBuf>,
         #[arg(long)]
@@ -480,9 +622,54 @@ fn real_main() -> Result<(), String> {
             diag::trace(&pool, [&loaded[0], &loaded[1]], [&pilots[0], &pilots[1]], seed, second, on_play, verbose);
             return Ok(());
         }
+        Cmd::Play { decks, me, answers, pilot, pilot_for, seed, second, on_play, shadow, whole_log, oracle } => {
+            let (pool, loaded, pilots) = diag_setup(&decks, &pilot, &pilot_for)?;
+            if oracle {
+                play::oracle(&pool, &loaded);
+                return Ok(());
+            }
+            let me = loaded.iter().position(|d| d.name == me).ok_or_else(|| format!("--me: no deck named {me}"))?;
+            let text = std::fs::read_to_string(&answers).unwrap_or_default();
+            let o = play::Options { me, pilots: [&pilots[0], &pilots[1]], seed, second, on_play, shadow: shadow.as_deref(), whole_log };
+            play::play(&pool, [&loaded[0], &loaded[1]], &text, &o)?;
+            return Ok(());
+        }
         Cmd::Bench { decks, seed } => {
             let (pool, loaded, _) = diag_setup(&decks, "pilot", &[])?;
             diag::bench(&pool, [&loaded[0], &loaded[1]], seed);
+            return Ok(());
+        }
+        Cmd::Selfplay { decks, learner, against, label, games, seed, keep, cap, out, cards, parity, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            std::panic::set_hook(Box::new(|_| {}));
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            if cards {
+                return selfplay::write_cards(&pool, &out);
+            }
+            if let Some(weights) = parity {
+                print!("{}", selfplay::parity(&pool, &weights, &out, 200)?);
+                return Ok(());
+            }
+            let mut opponents = Vec::new();
+            for spec in &against {
+                let (name, weight) = match spec.rsplit_once('=') {
+                    Some((name, w)) => (name, w.parse::<u32>().map_err(|_| format!("--against {spec}: expected PILOT=WEIGHT"))?),
+                    None => (spec.as_str(), 1),
+                };
+                if name != "self" {
+                    pilot::check(name, &pool)?;
+                }
+                opponents.push((name.to_string(), weight));
+            }
+            pilot::check(&learner, &pool)?;
+            if let Some(l) = &label {
+                pilot::check(l, &pool)?;
+            }
+            let loaded: Vec<study::DeckIn> = decks.iter().map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            let o = selfplay::Options { learner: &learner, opponents, label: label.as_deref(), games, seed, keep, cap };
+            println!("{}", selfplay::run(&pool, &loaded, &o, &out)?);
             return Ok(());
         }
         Cmd::ValueFit { decks, pilot, games, seed, l2, epochs, min_seen, boarded, out, threads } => {
@@ -558,6 +745,50 @@ fn real_main() -> Result<(), String> {
             }
             if check && report.always != report.positions {
                 return Err("the guide could not make the wanted play in every position".into());
+            }
+            return Ok(());
+        }
+        Cmd::Eval { player, positions, recorded, held, round, foe, seeds, decks, against, ladder, ladder_file, pairs, no_positions, fit_ladder, seed, out, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            let paths: Vec<PathBuf> = if pairs == 0 && !fit_ladder {
+                Vec::new()
+            } else if decks.is_empty() { scorecard::DECKS.iter().map(|d| PathBuf::from(format!("../harness/decks/meta-2026-12-14/{d}.txt"))).collect() } else { decks };
+            let split = if against.is_empty() { 0 } else { paths.len() };
+            let loaded: Vec<study::DeckIn> = paths.iter().chain(&against).map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            if fit_ladder {
+                for p in &ladder {
+                    pilot::check(p, &pool)?;
+                }
+                let file = scorecard::fit_ladder(&pool, &ladder, &loaded, pairs, seed)?;
+                scorecard::print_ladder(&file);
+                let text = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
+                std::fs::write(&ladder_file, text + "\n").map_err(|e| format!("{}: {e}", ladder_file.display()))?;
+                return Ok(());
+            }
+            let player = player.ok_or("eval needs --player NAME")?;
+            let none: Vec<PathBuf> = Vec::new();
+            let card = scorecard::run(&pool, &scorecard::Options {
+                player: &player,
+                positions: if no_positions { &none } else { &positions },
+                recorded: &recorded,
+                held: &held,
+                round: round.as_deref(),
+                foe: &foe,
+                seeds,
+                decks: &loaded,
+                split,
+                ladder: &ladder,
+                ladder_file: ladder_file.exists().then_some(ladder_file.as_path()),
+                pairs,
+                seed,
+            })?;
+            scorecard::print(&card);
+            if let Some(path) = out {
+                let text = serde_json::to_string_pretty(&card).map_err(|e| e.to_string())?;
+                std::fs::write(&path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
             }
             return Ok(());
         }
