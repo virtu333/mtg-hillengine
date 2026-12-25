@@ -124,3 +124,29 @@ it("doesn't concede anything more when the game ended while the press waited", a
   expect(gameState?.match_phase).toBe("BetweenGames");
   expect(gameState?.match_score).toMatchObject({ p0_wins: 1, p1_wins: 0 });
 });
+
+// Review of the fix above: the engine already names the next game while the
+// seats board, so the game number alone let this press lose game 2 and the match.
+it("doesn't concede the next game when the press waited from between games", async () => {
+  await seed("game-concede-queued-between-games");
+  const act = async (action: GameAction, actor: number) =>
+    expect(await dispatchActionWithOutcome(action, actor)).toEqual({ status: "applied" });
+  await act({ type: "Concede", data: { player_id: 0 } }, 0);
+  const between = useGameStore.getState().gameState;
+  expect(between?.match_phase).toBe("BetweenGames");
+  const boarded: GameAction = {
+    type: "SubmitSideboard",
+    data: { main: [{ name: "Forest", count: 60 }], sideboard: [{ name: "Island", count: 1 }] },
+  };
+  await act(boarded, 0);
+  await act(boarded, 1);
+  expect(useGameStore.getState().waitingFor?.type).toBe("BetweenGamesChoosePlayDraw");
+  const { outcome, release } = await holdFirst({ type: "ChoosePlayDraw", data: { play_first: true } }, 0);
+  const late = dispatchActionWithOutcome({ type: "Concede", data: { player_id: 0 } }, 0);
+  release();
+  await expect(outcome).resolves.toEqual({ status: "applied" });
+  await expect(late).resolves.toEqual({ status: "superseded", cause: "queue-dropped" });
+  const { gameState } = useGameStore.getState();
+  expect(gameState?.match_phase).toBe("InGame");
+  expect(gameState?.match_score).toMatchObject({ p0_wins: 0, p1_wins: 1 });
+});
