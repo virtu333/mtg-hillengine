@@ -22,7 +22,9 @@ use serde::Serialize;
 
 use crate::card_hints::should_play_now_with_facts;
 use crate::cast_facts::cast_facts_for_action;
-use crate::config::{AiConfig, BoardWorth, CastSteps, LeafEffects, LeafStack, OpponentModel};
+use crate::config::{
+    AiConfig, CastSteps, DamageClock, LeafEffects, LeafStack, OpponentModel,
+};
 use crate::eval::{
     evaluate_for_planner, evaluate_state, strategic_intent, threat_level, StrategicIntent,
 };
@@ -1845,19 +1847,18 @@ impl<'a> PlannerServices<'a> {
             + zones
             + card_adv
             + self.threat_adjustment(state)
-            + self.permanent_worth(state)
+            + self.damage_clock(state)
     }
 
-    /// Fork: `eval::permanent_worth_differential` when the config asks for it.
-    fn permanent_worth(&self, state: &GameState) -> f64 {
-        match self.config.lookahead.board_worth {
-            BoardWorth::Counted => 0.0,
-            BoardWorth::Priced => {
+    /// Fork: `tap_cost::damage_clock_differential` when the config asks for it.
+    fn damage_clock(&self, state: &GameState) -> f64 {
+        match self.config.lookahead.damage_clock {
+            DamageClock::Ignored => 0.0,
+            DamageClock::Priced => {
                 if matches!(state.waiting_for, WaitingFor::GameOver { .. }) {
                     return 0.0;
                 }
-                let weights = self.context.adjusted_weights.for_turn(state.turn_number);
-                crate::eval::permanent_worth_differential(state, self.ai_player, weights)
+                crate::tap_cost::damage_clock_differential(state, self.ai_player)
             }
         }
     }
@@ -2174,10 +2175,26 @@ impl<'a> PlannerServices<'a> {
     /// tracked; `node`, when given, must identify `state`.
     fn quiesced_leaf_eval_at(&mut self, node: Option<SearchNodeId>, state: &GameState) -> f64 {
         if !needs_quiescence(state) || self.deadline.expired() {
-            return self.leaf_utility(state);
+            let v = self.leaf_utility(state);
+            crate::dbgtrace::leaf("leaf(noq)", state, v);
+            self.dbg_breakdown(state);
+            return v;
         }
         let quiesced = self.quiesce_at(node, state);
-        self.leaf_utility(quiesced.state())
+        let v = self.leaf_utility(quiesced.state());
+        crate::dbgtrace::leaf("leaf(q)", quiesced.state(), v);
+        self.dbg_breakdown(quiesced.state());
+        v
+    }
+
+    fn dbg_breakdown(&self, state: &GameState) {
+        if crate::dbgtrace::ON.load(std::sync::atomic::Ordering::Relaxed) {
+            let weights = self.context.adjusted_weights.for_turn(state.turn_number);
+            eprintln!(
+                "          {:?}",
+                crate::eval::evaluate_state_breakdown(state, self.ai_player, weights)
+            );
+        }
     }
 
     /// The planner's value of a quiet `state`.
@@ -2185,12 +2202,12 @@ impl<'a> PlannerServices<'a> {
         match self.lasting_view(state) {
             Some((lasting, attack_credit)) => {
                 let mut value = self.evaluate_for_planner(&lasting);
-                value.value += attack_credit + self.permanent_worth(&lasting);
+                value.value += attack_credit + self.damage_clock(&lasting);
                 self.reduce_utility(&lasting, &value)
             }
             None => {
                 let mut value = self.evaluate_for_planner(state);
-                value.value += self.permanent_worth(state);
+                value.value += self.damage_clock(state);
                 self.reduce_utility(state, &value)
             }
         }
@@ -2448,6 +2465,7 @@ impl<'a> PlannerServices<'a> {
         if self.deadline.expired() {
             return self.quiesced_leaf_eval_at(node, state);
         }
+        crate::dbgtrace::node("rollout", state, depth);
         if depth == 0 || matches!(state.waiting_for, WaitingFor::GameOver { .. }) {
             return self.quiesced_leaf_eval_at(node, state);
         }
@@ -2527,6 +2545,7 @@ impl<'a> PlannerServices<'a> {
         continuations
             .into_iter()
             .map(|(prior, child, sim)| {
+                crate::dbgtrace::note("rollout-child", prior);
                 self.rollout_estimate_from(child, &sim, child_depth, free_steps)
                     + sibling_tiebreak(prior, best_prior, is_maximizing)
             })
@@ -2696,6 +2715,7 @@ impl BeamContinuationPlanner {
         budget: &mut SearchBudget,
     ) -> f64 {
         budget.tick();
+        crate::dbgtrace::node("search", state, depth);
         if depth == 0 {
             return services.rollout_estimate_at(node, state, self.rollout_depth);
         }

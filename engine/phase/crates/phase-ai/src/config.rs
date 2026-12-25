@@ -1430,16 +1430,15 @@ pub struct LookaheadConfig {
     pub leaf_stack: LeafStack,
     /// Whether a leaf counts effects that end with the turn.
     pub leaf_effects: LeafEffects,
-    /// What a leaf knows about a permanent beyond its type and size.
-    pub board_worth: BoardWorth,
+    /// Whether a leaf prices the attack each side has standing on the board.
+    pub damage_clock: DamageClock,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BoardWorth {
-    /// The fitted features alone: a count of noncreature permanents, and
-    /// creatures by power and toughness.
-    Counted,
-    /// Adds `eval::permanent_worth_differential`.
+pub enum DamageClock {
+    /// Life counts the same at 20 and at 1, whatever is across the table.
+    Ignored,
+    /// Adds `tap_cost::damage_clock_differential`.
     Priced,
 }
 
@@ -1476,7 +1475,7 @@ impl LookaheadConfig {
         cast_steps: CastSteps::Counted,
         leaf_stack: LeafStack::ForcedOnly,
         leaf_effects: LeafEffects::AsIs,
-        board_worth: BoardWorth::Counted,
+        damage_clock: DamageClock::Ignored,
     };
 
     /// `x=` value: comma-separated `freecast`, `settle`, `lasting`, `worth`,
@@ -1488,7 +1487,7 @@ impl LookaheadConfig {
                 "freecast" => config.cast_steps = CastSteps::Free,
                 "settle" => config.leaf_stack = LeafStack::Settled,
                 "lasting" => config.leaf_effects = LeafEffects::Lasting,
-                "worth" => config.board_worth = BoardWorth::Priced,
+                "clock" => config.damage_clock = DamageClock::Priced,
                 _ => {}
             }
         }

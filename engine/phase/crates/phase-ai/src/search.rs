@@ -4584,8 +4584,11 @@ fn run_iterative_deepening(
                         score: f64::NEG_INFINITY,
                     },
                     Some((child, sim)) => {
+                        crate::dbgtrace::root(iter_depth, &r.candidate.action, &sim);
                         let cont =
                             planner.evaluate_after_action_at(child, &sim, services, &mut budget);
+                        crate::dbgtrace::note("root-cont", cont);
+                        crate::dbgtrace::note("root-tactical", r.root_tactical(tactical_weight));
                         let continuation = r
                             .continuation_witness
                             .filter(|witness| witness.is_finite())

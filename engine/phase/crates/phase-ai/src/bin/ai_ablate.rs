@@ -4,7 +4,7 @@
 //! ai-ablate --cards card-data.json --decks A.txt,B.txt[,C.txt...]
 //!           [--treatment LABEL] [--baseline LABEL] [--seeds N] [--seed S]
 //!           [--jobs N] [--platform wasm|native] [--mirrors] [--out FILE]
-//!           [--stats FILE] [--logs DIR]
+//!           [--stats FILE] [--logs DIR] [--explain]
 //! ```
 //!
 //! A LABEL is a bot setting as the game client writes it, with the
@@ -24,7 +24,10 @@
 //! writes what each policy said for the baseline seats, summed over the run.
 //!
 //! `--logs DIR` writes each game as a readable transcript: the game log with
-//! both hands at the start of every turn, to read a setting's plays.
+//! both hands at the start of every turn, to read a setting's plays. With
+//! `--explain` each decision that had a choice is followed by the scores its
+//! seat's setting gives the options (scored a second time for the transcript,
+//! so the numbers show the ranking, not the exact draw the game used).
 //!
 //! The search is bounded by positions looked at and not by time
 //! (`AiConfig::into_measurement`), so a seed plays the same game again.
@@ -68,7 +71,7 @@ fn usage() -> ExitCode {
     eprintln!(
         "usage: ai-ablate --cards card-data.json --decks A.txt,B.txt[,...] \
          [--treatment LABEL] [--baseline LABEL] [--seeds N] [--seed S] [--jobs N] \
-         [--platform wasm|native] [--mirrors] [--out FILE] [--stats FILE] [--logs DIR]"
+         [--platform wasm|native] [--mirrors] [--out FILE] [--stats FILE] [--logs DIR] [--explain]"
     );
     ExitCode::from(2)
 }
@@ -226,6 +229,7 @@ fn play(
     configs: [&AiConfig; 2],
     stats_seat: Option<usize>,
     keep_transcript: bool,
+    explain: bool,
 ) -> Played {
     let mut state = GameState::new_two_player(seed);
     load_and_hydrate_decks(&mut state, payload, Some(db));
@@ -282,6 +286,46 @@ fn play(
             shown_turn = state.turn_number;
             played.transcript.push_str(&turn_header(&state));
         }
+        let scores = if keep_transcript && explain {
+            let traced = std::env::var("ABL_TRACE")
+                .ok()
+                .is_some_and(|spec| spec == format!("{}:{}", state.turn_number, actor.0));
+            if traced {
+                eprintln!(
+                    "=== decision T{} seat {} {:?}",
+                    state.turn_number, actor.0, state.phase
+                );
+            }
+            phase_ai::dbgtrace::ON.store(
+                traced && std::env::var("ABL_PROBE").is_err(),
+                std::sync::atomic::Ordering::Relaxed,
+            );
+            let mut scores =
+                phase_ai::search::score_candidates(&state, actor, &configs[&PlayerId(actor.0)]);
+            phase_ai::dbgtrace::ON.store(false, std::sync::atomic::Ordering::Relaxed);
+            if traced {
+                if let Ok(label) = std::env::var("ABL_PROBE") {
+                    let probe = config_for(&label, Platform::Wasm).unwrap().into_measurement(seed);
+                    let mut other = phase_ai::search::score_candidates(&state, actor, &probe);
+                    other.sort_by(|a, b| b.1.total_cmp(&a.1));
+                    eprintln!("--- probe {label}");
+                    for (action, score) in other.iter().take(6) {
+                        let text: String = format!("{action:?}").chars().take(90).collect();
+                        eprintln!("   {score:9.2} {text}");
+                    }
+                    eprintln!("--- as played");
+                    scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+                    for (action, score) in scores.iter().take(6) {
+                        let text: String = format!("{action:?}").chars().take(90).collect();
+                        eprintln!("   {score:9.2} {text}");
+                    }
+                }
+            }
+            scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+            scores
+        } else {
+            Vec::new()
+        };
         let before = Instant::now();
         let step = run_ai_action(&mut state, &players, &configs, &mut rngs[seat], &session);
         let ms = before.elapsed().as_secs_f64() * 1000.0;
@@ -297,6 +341,20 @@ fn play(
         match step {
             std::ops::ControlFlow::Continue(result) => {
                 played.actions += 1;
+                if scores.len() > 1 {
+                    use std::fmt::Write as _;
+                    let short = |action: &engine::types::actions::GameAction| {
+                        format!("{action:?}").chars().take(110).collect::<String>()
+                    };
+                    let _ = writeln!(
+                        played.transcript,
+                        "  [seat {seat} chose {}]",
+                        short(&result.action)
+                    );
+                    for (action, score) in scores.iter().take(6) {
+                        let _ = writeln!(played.transcript, "      {score:9.2}  {}", short(action));
+                    }
+                }
                 if keep_transcript {
                     for entry in &result.log_entries {
                         played.transcript.push_str(&render_log_entry(entry));
@@ -352,6 +410,7 @@ fn main() -> ExitCode {
     let mut out: Option<PathBuf> = None;
     let mut stats_out: Option<PathBuf> = None;
     let mut logs: Option<PathBuf> = None;
+    let mut explain = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next();
@@ -390,6 +449,7 @@ fn main() -> ExitCode {
             "--out" => out = value().map(PathBuf::from),
             "--stats" => stats_out = value().map(PathBuf::from),
             "--logs" => logs = value().map(PathBuf::from),
+            "--explain" => explain = true,
             _ => return usage(),
         }
     }
@@ -549,6 +609,7 @@ fn main() -> ExitCode {
                     seat_configs,
                     stats_seat,
                     logs.is_some(),
+                    explain,
                 );
                 let result = match played.winner {
                     Some(seat) if usize::from(seat.0) == treatment_seat => "win",

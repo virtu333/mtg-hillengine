@@ -286,6 +286,73 @@ fn damage_through(
     }
 }
 
+/// Damage `player`'s creatures would get through in an attack on a turn of
+/// theirs still to come: every creature with power counts, tapped or newly
+/// arrived (CR 502.3 untaps it, CR 302.6 lets it attack by then), against the
+/// opposing creatures untapped now, which are the ones that stay untapped
+/// until their controller's own untap step.
+fn standing_attack_damage(state: &GameState, player: PlayerId) -> AttackDamage {
+    let attackers: Vec<ObjectId> = state
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| {
+            state.objects.get(id).is_some_and(|obj| {
+                obj.controller == player
+                    && obj.card_types.core_types.contains(&CoreType::Creature)
+                    && obj.power.unwrap_or(0) > 0
+                    // CR 702.3b: a creature with defender can't attack.
+                    && !obj.has_keyword(&Keyword::Defender)
+            })
+        })
+        .collect();
+    if attackers.is_empty() {
+        return AttackDamage::default();
+    }
+    damage_through(state, &BlockLegality::new(state), player, &attackers)
+}
+
+/// What a player one standing attack from death gives up, in evaluation
+/// points: about the swing of losing the two best cards in hand, far inside
+/// the terminal scores.
+const CLOCK_SCALE: f64 = 14.0;
+
+/// How close `damage` a turn brings a player at `life` to death: the share of
+/// the life total it takes, squared, so that the last points of life count
+/// for most (CR 104.3b: a player at 0 life loses).
+fn clock_pressure(damage: f64, life: i32) -> f64 {
+    if damage <= 0.0 {
+        return 0.0;
+    }
+    let share = (damage / f64::from(life.max(1))).min(1.0);
+    share * share
+}
+
+/// Fork: the race, from `player`'s side, in evaluation points. The linear
+/// life feature reads 1 life against four attackers as slightly behind; this
+/// adds how much of each side's life the other side's standing attack takes
+/// in one turn ([`standing_attack_damage`], blocks included). Only the board
+/// is read, so nothing hidden enters it.
+pub(crate) fn damage_clock_differential(state: &GameState, player: PlayerId) -> f64 {
+    let opponents = players::opponents(state, player);
+    if opponents.is_empty() {
+        return 0.0;
+    }
+    let life_of = |id: PlayerId| state.players.get(id.0 as usize).map_or(0, |p| p.life);
+    let mine = standing_attack_damage(state, player).to_opponents;
+    let on_them = clock_pressure(mine, lowest_life(state, &opponents));
+    let theirs: f64 = opponents
+        .iter()
+        .map(|&opponent| {
+            // CR 506.2: an opponent's attack is split among its own opponents;
+            // against one player all of it can come here.
+            standing_attack_damage(state, opponent).to_opponents
+        })
+        .sum();
+    let on_me = clock_pressure(theirs, life_of(player));
+    CLOCK_SCALE * (on_them - on_me)
+}
+
 /// Boards with at most this many opposing untapped creatures share them out
 /// exactly ([`best_blocks`]); 2^8 sets of used blockers keep the search cheap
 /// enough for the evaluator, which calls it at every leaf.

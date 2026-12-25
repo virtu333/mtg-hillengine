@@ -34,6 +34,8 @@ pub struct Overrides {
     pub trick_risk_scale: Option<f64>,
     pub no_follow_up_downside_mult: Option<f64>,
     pub combat_lookahead: Option<bool>,
+    /// `arch=flat`: every deck type reads the board with the fitted weights.
+    pub flat_archetypes: bool,
     pub weights: WeightFactors,
 }
 
@@ -90,6 +92,7 @@ impl Overrides {
             "p.trick" => self.trick_risk_scale = number,
             "p.nofollow" => self.no_follow_up_downside_mult = number,
             "combat" => self.combat_lookahead = count.map(|on| on != 0),
+            "arch" => self.flat_archetypes = value == "flat",
             "w.life" => self.weights.life = number,
             "w.aggression" => self.weights.aggression = number,
             "w.presence" => self.weights.board_presence = number,
@@ -140,6 +143,16 @@ impl Overrides {
         );
         if let Some(on) = self.combat_lookahead {
             config.combat_lookahead = on;
+        }
+        if self.flat_archetypes {
+            let flat = [1.0; 9];
+            config.archetype_multipliers = crate::deck_profile::ArchetypeMultipliers {
+                aggro: flat,
+                midrange: flat,
+                control: flat,
+                combo: flat,
+                ramp: flat,
+            };
         }
         self.weights.apply(&mut config.weights.early);
         self.weights.apply(&mut config.weights.mid);

@@ -15,6 +15,7 @@ pub mod config;
 pub mod contest;
 pub mod context;
 pub mod damage_reflection;
+pub mod dbgtrace;
 pub mod decision_kind;
 pub mod decision_receipt;
 pub mod deck_knowledge;
