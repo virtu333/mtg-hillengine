@@ -273,7 +273,7 @@ def imitate(args):
     data = Data(args.data, cards.sizes, len(cards.names))
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    net = Net.load(args.start, cards) if args.start else Net(cards, deck_cards(args.decks), DIMS)
+    net = Net.load(args.start, cards) if args.start else Net(cards, deck_cards(args.decks), {k: v * args.wide for k, v in DIMS.items()})
     dec = data.dec
     target = np.where(dec["label"] != NONE, dec["label"], dec["chosen"]).astype(np.int64)
     # Whole games are held back, a twentieth of them.
@@ -386,6 +386,8 @@ def ppo_update(net, opt, data, args, rng):
 
 
 def selfplay(args):
+    if args.threads:
+        torch.set_num_threads(args.threads)
     cards = Cards(args.cards)
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -420,6 +422,8 @@ def selfplay(args):
         out = os.path.join(args.work, "games")
         shutil.rmtree(out, ignore_errors=True)
         cmd = [args.hillsim, "selfplay", *args.decks, "--learner", f"net-sample:{current}", "--games", str(args.games), "--seed", str(args.seed * 100000 + it), "--cap", str(args.cap), "--out", out]
+        if args.threads:
+            cmd += ["--threads", str(args.threads)]
         for a in against:
             cmd += ["--against", a]
         if args.label:
@@ -474,6 +478,7 @@ def main():
     a.add_argument("--cards", required=True)
     a.add_argument("--decks", nargs="+", default=[])
     a.add_argument("--start")
+    a.add_argument("--wide", type=int, default=1, help="every layer this many times the usual width")
     a.add_argument("--out", required=True)
     a.add_argument("--epochs", type=int, default=4)
     a.add_argument("--batch", type=int, default=2048)
@@ -493,6 +498,7 @@ def main():
     a.add_argument("--games", type=int, default=2000)
     a.add_argument("--iterations", type=int, default=100000)
     a.add_argument("--minutes", type=float, default=60)
+    a.add_argument("--threads", type=int, help="cores for the games and the fit (default: all)")
     a.add_argument("--cap", type=int, default=2500, help="decisions after which a game is left unfinished")
     a.add_argument("--every", type=int, default=10, help="keep the weights of every Nth round")
     a.add_argument("--epochs", type=int, default=2)
