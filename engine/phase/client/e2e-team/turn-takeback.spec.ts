@@ -1,7 +1,7 @@
 import { test, type Page } from "@playwright/test";
 
 import { openBrowserSeat } from "./harness/browser";
-import { browserPassesUntil, closeTable, create, expect, hostCasts, sandboxGame, setPhase, type Table } from "./harness/game";
+import { answerTakeback, browserPassesUntil, closeTable, create, expect, hostCasts, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { serveCards, startServer, type RunningServer } from "./harness/server";
 
@@ -492,7 +492,7 @@ test.describe("setting up a held pass while waiting on the opponent", () => {
       await expect(pill).toBeVisible();
 
       host.send({ type: "RequestTakeback" });
-      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await answerTakeback(page, "Approve");
       await host.until("the takeback approved", () => host.seen.includes("TakebackResolved"));
       await expect(pill).toHaveCount(0);
 
@@ -543,7 +543,7 @@ test.describe("takebacks and hidden cards", () => {
 
       // Back into the search: Ben is asked, and his yes puts it back.
       host.send({ type: "RequestTakeback" });
-      await guest.page.getByRole("button", { name: "Approve", exact: true }).click();
+      await answerTakeback(guest.page, "Approve");
       await host.until("the takeback approved", () => host.seen.includes("TakebackResolved"));
       await host.until("Ana searching again", searching);
 

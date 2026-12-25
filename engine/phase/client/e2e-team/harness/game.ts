@@ -153,6 +153,18 @@ export function mulliganEntry(t: Table): { mulligan_count: number } | undefined 
   return pending.find((e) => e.player === t.me);
 }
 
+/**
+ * Answers the takeback request on this page as someone who has read it. The
+ * dialog drops a click in its first PROMPT_SETTLE_MS, so a click sent the moment
+ * the button shows is sometimes lost.
+ */
+export async function answerTakeback(page: Page, answer: "Approve" | "Decline"): Promise<void> {
+  const button = page.getByRole("button", { name: answer, exact: true });
+  await expect(button).toBeVisible();
+  await page.waitForTimeout(PROMPT_SETTLE_MS + 50);
+  await button.click();
+}
+
 export async function closeTable(t: Table): Promise<void> {
   t.host.close();
   await t.guest.context.close();
