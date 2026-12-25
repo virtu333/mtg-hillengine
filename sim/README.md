@@ -50,6 +50,10 @@ The command keeps no state. Each call replays the game from the seed with the an
 - The seat is not asked where it has one option, where the only alternative to passing is tapping for mana, or for the order of its own triggers.
 - `--shadow FILE` writes every answered decision that the deck's own pilot would have answered differently. `--whole-log` prints everything the seat has seen. `--oracle` prints both lists' cards with their text and stops.
 
+## Scoring a player
+
+`hillsim eval --player NAME` scores any player the same way: graded decisions on the test positions, full games against a ladder of pilots, and a rating. NAME is a pilot, or `ext:COMMAND` for another program in the seat (a language model, a trained policy). See `eval/README.md`.
+
 ## Comparing lists of one deck
 
 `run` is the wrong tool for a card swap. The engine shuffles a library by position, and `run` fills the positions in the order a list names its cards, so a list with one card changed draws unrelated hands from the same seeds (three cards swapped in 4c Control: a different opening hand in 40 seeds of 40). The difference between two such runs carries the noise of both, about ±6 points at 400 games each.

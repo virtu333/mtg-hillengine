@@ -1,0 +1,534 @@
+{
+  "tool": "hillsim 0.1.0",
+  "engine": "774404af9bf6895e80fc3f57008babe122f564a9",
+  "player": "ext:python3 eval/players/desk.py seat /tmp/llm-sonnet",
+  "identity": "ext:python3 eval/players/desk.py seat /tmp/llm-sonnet",
+  "decisions": {
+    "positions": 90,
+    "seeds": 1,
+    "score": 92.22222222222223,
+    "always": 83,
+    "sometimes": 0,
+    "never": 7,
+    "by_principle": [
+      [
+        "sequencing",
+        13,
+        84.61538461538461
+      ],
+      [
+        "life as a resource",
+        5,
+        100.0
+      ],
+      [
+        "mana and tempo",
+        10,
+        90.0
+      ],
+      [
+        "card advantage",
+        8,
+        100.0
+      ],
+      [
+        "threats and answers",
+        9,
+        100.0
+      ],
+      [
+        "card selection",
+        11,
+        81.81818181818183
+      ],
+      [
+        "combat",
+        14,
+        92.85714285714286
+      ],
+      [
+        "instant speed",
+        4,
+        100.0
+      ],
+      [
+        "role and racing",
+        7,
+        100.0
+      ],
+      [
+        "mulligans",
+        6,
+        100.0
+      ],
+      [
+        "thinking in probabilities",
+        2,
+        100.0
+      ],
+      [
+        "information",
+        1,
+        0.0
+      ]
+    ],
+    "rows": [
+      [
+        "Stock Up before the land it might replace",
+        0,
+        1
+      ],
+      [
+        "Tablet of Discovery before the land, for the land it mills",
+        0,
+        1
+      ],
+      [
+        "No life for an untapped land with nothing to cast",
+        1,
+        1
+      ],
+      [
+        "Cori Mountain Monastery with mana that would go unused",
+        1,
+        1
+      ],
+      [
+        "Day of Judgment kept from a lone earthbent land",
+        1,
+        1
+      ],
+      [
+        "Spell Snare on the Cultivator, Defeat kept, Consult at their end step",
+        1,
+        1
+      ],
+      [
+        "Spell Snare while it has a target, Sear kept",
+        1,
+        1
+      ],
+      [
+        "Stock Up takes the Sear that Tablet's mana still casts",
+        0,
+        1
+      ],
+      [
+        "Stock Up digs again when neither Defeat can be cast",
+        0,
+        1
+      ],
+      [
+        "Warp before the first Passage trigger",
+        1,
+        1
+      ],
+      [
+        "Crew before the land that doubles Worldwagon",
+        1,
+        1
+      ],
+      [
+        "An untapped Great Hall buys a turn",
+        1,
+        1
+      ],
+      [
+        "Deny Defeat the life swing",
+        1,
+        1
+      ],
+      [
+        "Stock Up takes the white source the sweeper needs",
+        1,
+        1
+      ],
+      [
+        "Three untapped lands that can't pay No More Lies",
+        1,
+        1
+      ],
+      [
+        "The Hall's mana instead of Stock Up",
+        1,
+        1
+      ],
+      [
+        "Stock Up and the Hall's mana too",
+        1,
+        1
+      ],
+      [
+        "Fire Magic while one damage kills both",
+        1,
+        1
+      ],
+      [
+        "Day of Judgment when four creatures are on the table",
+        1,
+        1
+      ],
+      [
+        "Sear on the Hydra while four damage still kills it",
+        1,
+        1
+      ],
+      [
+        "No More Lies for Sapling Nursery, not the Elves",
+        1,
+        1
+      ],
+      [
+        "Stock Up takes the sweeper when the board is lost without it",
+        1,
+        1
+      ],
+      [
+        "Stock Up now, No More Lies still up",
+        1,
+        1
+      ],
+      [
+        "the removal for the creature that grows, not the bigger one",
+        1,
+        1
+      ],
+      [
+        "the counterspell for the big spell, not the mana creature",
+        1,
+        1
+      ],
+      [
+        "the damage spell for the small creature, the hard removal kept",
+        1,
+        1
+      ],
+      [
+        "the sweeper over single removal against three creatures",
+        1,
+        1
+      ],
+      [
+        "the sweeper stays in hand against one small creature",
+        1,
+        1
+      ],
+      [
+        "no more creatures into a sweeper when three already win",
+        1,
+        1
+      ],
+      [
+        "the removal in response to their pump spell",
+        1,
+        1
+      ],
+      [
+        "card draw on the quiet turn",
+        1,
+        1
+      ],
+      [
+        "no attack into the bigger blocker",
+        1,
+        1
+      ],
+      [
+        "attack when no block is good for them",
+        1,
+        1
+      ],
+      [
+        "double block to kill the big attacker",
+        0,
+        1
+      ],
+      [
+        "block and kill for free",
+        1,
+        1
+      ],
+      [
+        "the attacker goes at the planeswalker it can kill",
+        1,
+        1
+      ],
+      [
+        "two small attackers together at the planeswalker",
+        1,
+        1
+      ],
+      [
+        "the large attacker stays on the player when two small ones remove the planeswalker",
+        1,
+        1
+      ],
+      [
+        "the small attacker is not sent at a planeswalker the rest will not finish",
+        1,
+        1
+      ],
+      [
+        "fliers past a ground blocker win at the player, not the planeswalker",
+        1,
+        1
+      ],
+      [
+        "an attack that a blocker stops from winning still removes the planeswalker",
+        1,
+        1
+      ],
+      [
+        "the attack that wins goes at the player, not the planeswalker",
+        1,
+        1
+      ],
+      [
+        "Great Hall becomes a creature at their end step",
+        0,
+        1
+      ],
+      [
+        "An instant that draws waits for their end step",
+        1,
+        1
+      ],
+      [
+        "Day of Judgment waits for more than one small creature",
+        1,
+        1
+      ],
+      [
+        "A control deck still digs for the land it lacks",
+        1,
+        1
+      ],
+      [
+        "Day of Judgment at once when the board would kill",
+        1,
+        1
+      ],
+      [
+        "the flash creature comes in as a blocker",
+        1,
+        1
+      ],
+      [
+        "the flash creature at the end of their turn",
+        1,
+        1
+      ],
+      [
+        "keep three lands and a curve",
+        1,
+        1
+      ],
+      [
+        "one land on the play goes back",
+        1,
+        1
+      ],
+      [
+        "six lands and one spell go back",
+        1,
+        1
+      ],
+      [
+        "two lands and cheap spells on the draw are a keep",
+        1,
+        1
+      ],
+      [
+        "two lands under a hand of expensive spells go back",
+        1,
+        1
+      ],
+      [
+        "lands of the wrong colour go back",
+        1,
+        1
+      ],
+      [
+        "the good exchange even if they may hold the burn spell",
+        1,
+        1
+      ],
+      [
+        "attack the planeswalker into the card that would wreck you",
+        1,
+        1
+      ],
+      [
+        "race in the air when the clock is shorter",
+        1,
+        1
+      ],
+      [
+        "stay home when the swing back is lethal",
+        1,
+        1
+      ],
+      [
+        "burn to the face when it is lethal",
+        1,
+        1
+      ],
+      [
+        "attack with everything when the count is lethal",
+        1,
+        1
+      ],
+      [
+        "the pump spell for exactly lethal",
+        1,
+        1
+      ],
+      [
+        "no chump block at a healthy life total",
+        1,
+        1
+      ],
+      [
+        "block when the attack is lethal",
+        1,
+        1
+      ],
+      [
+        "two life for the untapped land when the mana is used",
+        1,
+        1
+      ],
+      [
+        "no life for a land whose mana is not used",
+        1,
+        1
+      ],
+      [
+        "the removal before the card draw when the clock is short",
+        1,
+        1
+      ],
+      [
+        "Stock Up takes the land that turns the sweeper on",
+        1,
+        1
+      ],
+      [
+        "Stock Up takes spells when the lands are already there",
+        1,
+        1
+      ],
+      [
+        "scry the land away when flooded",
+        1,
+        1
+      ],
+      [
+        "scry the land to the top when short",
+        1,
+        1
+      ],
+      [
+        "fetch the basic for the colour the hand is missing",
+        1,
+        1
+      ],
+      [
+        "Duress takes the sweeper when the board is winning",
+        1,
+        1
+      ],
+      [
+        "scry away the card that does nothing on this board",
+        1,
+        1
+      ],
+      [
+        "the blocker dies before the attack",
+        1,
+        1
+      ],
+      [
+        "the landfall creature before the land",
+        1,
+        1
+      ],
+      [
+        "the one-drop before the land that grows it",
+        1,
+        1
+      ],
+      [
+        "the land first when the spell needs it",
+        1,
+        1
+      ],
+      [
+        "crack the fetch land for the second landfall",
+        1,
+        1
+      ],
+      [
+        "the extra land drop gets used",
+        1,
+        1
+      ],
+      [
+        "both spells before the prowess creature connects",
+        1,
+        1
+      ],
+      [
+        "the creature after combat when it changes nothing in combat",
+        0,
+        1
+      ],
+      [
+        "the sweeper first, then the creature",
+        1,
+        1
+      ],
+      [
+        "both spells when the lands pay for both",
+        1,
+        1
+      ],
+      [
+        "the tapped land on the turn with nothing to cast",
+        1,
+        1
+      ],
+      [
+        "the untapped land on the turn the mana is needed",
+        1,
+        1
+      ],
+      [
+        "draw at their end step, not in the main phase",
+        1,
+        1
+      ],
+      [
+        "counter the threat with the mana that was kept",
+        1,
+        1
+      ],
+      [
+        "a two-drop now and the counterspell still up",
+        1,
+        1
+      ],
+      [
+        "shoot the mana creature on turn one",
+        1,
+        1
+      ]
+    ],
+    "errors": 0
+  },
+  "faults": {
+    "asked": 413,
+    "faults": 0
+  },
+  "seconds": 247.357180167
+}

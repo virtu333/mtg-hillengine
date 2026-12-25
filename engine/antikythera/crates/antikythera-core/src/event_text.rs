@@ -164,8 +164,20 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         // Draws, casts, resolutions, and destruction have their own events;
         // show the zone changes those do not cover (bounces, exiles,
         // returns from the graveyard).
-        Event::ZoneChange { old, from, to, .. } => {
+        Event::ZoneChange {
+            old, new, from, to, ..
+        } => {
             use crate::state::Zone;
+            // CR 400.2: a card going from a hand to a library or to exile
+            // face down was hidden and stays hidden (a mulligan, a card
+            // put on the bottom). Only its owner is told which card it was.
+            if *from == Zone::Hand
+                && matches!(to, Zone::Library | Zone::Exile)
+                && !state.visible_to(viewer, *new)
+                && state.objects.get(*new).is_none_or(|o| o.owner != viewer)
+            {
+                return Some(format!("A card moves from {from:?} to {to:?}."));
+            }
             let shown = matches!(
                 (from, to),
                 (Zone::Battlefield, Zone::Hand | Zone::Exile | Zone::Library)

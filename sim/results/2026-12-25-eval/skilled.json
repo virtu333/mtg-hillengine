@@ -1,0 +1,754 @@
+{
+  "tool": "hillsim 0.1.0",
+  "engine": "379cc8f0c8626524bd03873c6d1ce43c67ad2f3c",
+  "player": "skilled",
+  "identity": "skilled",
+  "decisions": {
+    "positions": 90,
+    "seeds": 20,
+    "score": 85.27777777777777,
+    "always": 73,
+    "sometimes": 5,
+    "never": 12,
+    "by_principle": [
+      [
+        "sequencing",
+        13,
+        98.46153846153847
+      ],
+      [
+        "life as a resource",
+        5,
+        80.0
+      ],
+      [
+        "mana and tempo",
+        10,
+        99.0
+      ],
+      [
+        "card advantage",
+        8,
+        55.625
+      ],
+      [
+        "threats and answers",
+        9,
+        74.44444444444444
+      ],
+      [
+        "card selection",
+        11,
+        72.72727272727273
+      ],
+      [
+        "combat",
+        14,
+        100.0
+      ],
+      [
+        "instant speed",
+        4,
+        75.0
+      ],
+      [
+        "role and racing",
+        7,
+        100.0
+      ],
+      [
+        "mulligans",
+        6,
+        83.33333333333334
+      ],
+      [
+        "thinking in probabilities",
+        2,
+        95.0
+      ],
+      [
+        "information",
+        1,
+        0.0
+      ]
+    ],
+    "rows": [
+      [
+        "Stock Up before the land it might replace",
+        16,
+        20
+      ],
+      [
+        "Tablet of Discovery before the land, for the land it mills",
+        20,
+        20
+      ],
+      [
+        "No life for an untapped land with nothing to cast",
+        0,
+        20
+      ],
+      [
+        "Cori Mountain Monastery with mana that would go unused",
+        20,
+        20
+      ],
+      [
+        "Day of Judgment kept from a lone earthbent land",
+        0,
+        20
+      ],
+      [
+        "Spell Snare on the Cultivator, Defeat kept, Consult at their end step",
+        0,
+        20
+      ],
+      [
+        "Spell Snare while it has a target, Sear kept",
+        0,
+        20
+      ],
+      [
+        "Stock Up takes the Sear that Tablet's mana still casts",
+        20,
+        20
+      ],
+      [
+        "Stock Up digs again when neither Defeat can be cast",
+        0,
+        20
+      ],
+      [
+        "Warp before the first Passage trigger",
+        20,
+        20
+      ],
+      [
+        "Crew before the land that doubles Worldwagon",
+        20,
+        20
+      ],
+      [
+        "An untapped Great Hall buys a turn",
+        20,
+        20
+      ],
+      [
+        "Deny Defeat the life swing",
+        20,
+        20
+      ],
+      [
+        "Stock Up takes the white source the sweeper needs",
+        0,
+        20
+      ],
+      [
+        "Three untapped lands that can't pay No More Lies",
+        20,
+        20
+      ],
+      [
+        "The Hall's mana instead of Stock Up",
+        20,
+        20
+      ],
+      [
+        "Stock Up and the Hall's mana too",
+        20,
+        20
+      ],
+      [
+        "Fire Magic while one damage kills both",
+        20,
+        20
+      ],
+      [
+        "Day of Judgment when four creatures are on the table",
+        20,
+        20
+      ],
+      [
+        "Sear on the Hydra while four damage still kills it",
+        20,
+        20
+      ],
+      [
+        "No More Lies for Sapling Nursery, not the Elves",
+        20,
+        20
+      ],
+      [
+        "Stock Up takes the sweeper when the board is lost without it",
+        20,
+        20
+      ],
+      [
+        "Stock Up now, No More Lies still up",
+        20,
+        20
+      ],
+      [
+        "the removal for the creature that grows, not the bigger one",
+        20,
+        20
+      ],
+      [
+        "the counterspell for the big spell, not the mana creature",
+        14,
+        20
+      ],
+      [
+        "the damage spell for the small creature, the hard removal kept",
+        20,
+        20
+      ],
+      [
+        "the sweeper over single removal against three creatures",
+        20,
+        20
+      ],
+      [
+        "the sweeper stays in hand against one small creature",
+        20,
+        20
+      ],
+      [
+        "no more creatures into a sweeper when three already win",
+        0,
+        20
+      ],
+      [
+        "the removal in response to their pump spell",
+        20,
+        20
+      ],
+      [
+        "card draw on the quiet turn",
+        9,
+        20
+      ],
+      [
+        "no attack into the bigger blocker",
+        20,
+        20
+      ],
+      [
+        "attack when no block is good for them",
+        20,
+        20
+      ],
+      [
+        "double block to kill the big attacker",
+        20,
+        20
+      ],
+      [
+        "block and kill for free",
+        20,
+        20
+      ],
+      [
+        "the attacker goes at the planeswalker it can kill",
+        20,
+        20
+      ],
+      [
+        "two small attackers together at the planeswalker",
+        20,
+        20
+      ],
+      [
+        "the large attacker stays on the player when two small ones remove the planeswalker",
+        20,
+        20
+      ],
+      [
+        "the small attacker is not sent at a planeswalker the rest will not finish",
+        20,
+        20
+      ],
+      [
+        "fliers past a ground blocker win at the player, not the planeswalker",
+        20,
+        20
+      ],
+      [
+        "an attack that a blocker stops from winning still removes the planeswalker",
+        20,
+        20
+      ],
+      [
+        "the attack that wins goes at the player, not the planeswalker",
+        20,
+        20
+      ],
+      [
+        "Great Hall becomes a creature at their end step",
+        20,
+        20
+      ],
+      [
+        "An instant that draws waits for their end step",
+        20,
+        20
+      ],
+      [
+        "Day of Judgment waits for more than one small creature",
+        0,
+        20
+      ],
+      [
+        "A control deck still digs for the land it lacks",
+        20,
+        20
+      ],
+      [
+        "Day of Judgment at once when the board would kill",
+        20,
+        20
+      ],
+      [
+        "the flash creature comes in as a blocker",
+        0,
+        20
+      ],
+      [
+        "the flash creature at the end of their turn",
+        20,
+        20
+      ],
+      [
+        "keep three lands and a curve",
+        20,
+        20
+      ],
+      [
+        "one land on the play goes back",
+        20,
+        20
+      ],
+      [
+        "six lands and one spell go back",
+        20,
+        20
+      ],
+      [
+        "two lands and cheap spells on the draw are a keep",
+        20,
+        20
+      ],
+      [
+        "two lands under a hand of expensive spells go back",
+        0,
+        20
+      ],
+      [
+        "lands of the wrong colour go back",
+        20,
+        20
+      ],
+      [
+        "the good exchange even if they may hold the burn spell",
+        20,
+        20
+      ],
+      [
+        "attack the planeswalker into the card that would wreck you",
+        18,
+        20
+      ],
+      [
+        "race in the air when the clock is shorter",
+        20,
+        20
+      ],
+      [
+        "stay home when the swing back is lethal",
+        20,
+        20
+      ],
+      [
+        "burn to the face when it is lethal",
+        20,
+        20
+      ],
+      [
+        "attack with everything when the count is lethal",
+        20,
+        20
+      ],
+      [
+        "the pump spell for exactly lethal",
+        20,
+        20
+      ],
+      [
+        "no chump block at a healthy life total",
+        20,
+        20
+      ],
+      [
+        "block when the attack is lethal",
+        20,
+        20
+      ],
+      [
+        "two life for the untapped land when the mana is used",
+        20,
+        20
+      ],
+      [
+        "no life for a land whose mana is not used",
+        20,
+        20
+      ],
+      [
+        "the removal before the card draw when the clock is short",
+        20,
+        20
+      ],
+      [
+        "Stock Up takes the land that turns the sweeper on",
+        20,
+        20
+      ],
+      [
+        "Stock Up takes spells when the lands are already there",
+        20,
+        20
+      ],
+      [
+        "scry the land away when flooded",
+        20,
+        20
+      ],
+      [
+        "scry the land to the top when short",
+        20,
+        20
+      ],
+      [
+        "fetch the basic for the colour the hand is missing",
+        20,
+        20
+      ],
+      [
+        "Duress takes the sweeper when the board is winning",
+        20,
+        20
+      ],
+      [
+        "scry away the card that does nothing on this board",
+        0,
+        20
+      ],
+      [
+        "the blocker dies before the attack",
+        20,
+        20
+      ],
+      [
+        "the landfall creature before the land",
+        20,
+        20
+      ],
+      [
+        "the one-drop before the land that grows it",
+        20,
+        20
+      ],
+      [
+        "the land first when the spell needs it",
+        20,
+        20
+      ],
+      [
+        "crack the fetch land for the second landfall",
+        20,
+        20
+      ],
+      [
+        "the extra land drop gets used",
+        20,
+        20
+      ],
+      [
+        "both spells before the prowess creature connects",
+        20,
+        20
+      ],
+      [
+        "the creature after combat when it changes nothing in combat",
+        0,
+        20
+      ],
+      [
+        "the sweeper first, then the creature",
+        20,
+        20
+      ],
+      [
+        "both spells when the lands pay for both",
+        20,
+        20
+      ],
+      [
+        "the tapped land on the turn with nothing to cast",
+        20,
+        20
+      ],
+      [
+        "the untapped land on the turn the mana is needed",
+        20,
+        20
+      ],
+      [
+        "draw at their end step, not in the main phase",
+        18,
+        20
+      ],
+      [
+        "counter the threat with the mana that was kept",
+        20,
+        20
+      ],
+      [
+        "a two-drop now and the counterspell still up",
+        20,
+        20
+      ],
+      [
+        "shoot the mana creature on turn one",
+        20,
+        20
+      ]
+    ],
+    "errors": 0
+  },
+  "matches": {
+    "decks": [
+      "mono-green-landfall",
+      "izzet-prowess",
+      "dimir-midrange",
+      "4c-control"
+    ],
+    "pairs": 10,
+    "seed": 1,
+    "versus": [
+      {
+        "opponent": "random",
+        "games": 320,
+        "wins": 318,
+        "losses": 2,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.99375,
+          "lo": 0.9851152240708915,
+          "hi": 1.0
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            100.0
+          ],
+          [
+            "izzet-prowess",
+            80,
+            98.75
+          ],
+          [
+            "dimir-midrange",
+            80,
+            100.0
+          ],
+          [
+            "4c-control",
+            80,
+            98.75
+          ]
+        ]
+      },
+      {
+        "opponent": "greedy",
+        "games": 320,
+        "wins": 297,
+        "losses": 23,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.928125,
+          "lo": 0.89821720307639,
+          "hi": 0.95803279692361
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            96.25
+          ],
+          [
+            "izzet-prowess",
+            80,
+            88.75
+          ],
+          [
+            "dimir-midrange",
+            80,
+            93.75
+          ],
+          [
+            "4c-control",
+            80,
+            92.5
+          ]
+        ]
+      },
+      {
+        "opponent": "pilot",
+        "games": 320,
+        "wins": 291,
+        "losses": 29,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.909375,
+          "lo": 0.877011900878494,
+          "hi": 0.9417380991215061
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            98.75
+          ],
+          [
+            "izzet-prowess",
+            80,
+            80.0
+          ],
+          [
+            "dimir-midrange",
+            80,
+            92.5
+          ],
+          [
+            "4c-control",
+            80,
+            92.5
+          ]
+        ]
+      },
+      {
+        "opponent": "skilled-fast",
+        "games": 320,
+        "wins": 232,
+        "losses": 87,
+        "draws": 1,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.7265625,
+          "lo": 0.6768745352262551,
+          "hi": 0.7762504647737449
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            76.25
+          ],
+          [
+            "izzet-prowess",
+            80,
+            65.0
+          ],
+          [
+            "dimir-midrange",
+            80,
+            73.75
+          ],
+          [
+            "4c-control",
+            80,
+            75.625
+          ]
+        ]
+      },
+      {
+        "opponent": "skilled",
+        "games": 320,
+        "wins": 174,
+        "losses": 146,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.54375,
+          "lo": 0.4942994378446081,
+          "hi": 0.5932005621553917
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            61.25
+          ],
+          [
+            "izzet-prowess",
+            80,
+            52.5
+          ],
+          [
+            "dimir-midrange",
+            80,
+            55.0
+          ],
+          [
+            "4c-control",
+            80,
+            48.75
+          ]
+        ]
+      }
+    ],
+    "rating": {
+      "elo": 748.2751404655346,
+      "lo": 723.1993936194633,
+      "hi": 773.3508873116059,
+      "ladder": [
+        [
+          "random",
+          0.0
+        ],
+        [
+          "greedy",
+          258.38019533483475
+        ],
+        [
+          "pilot",
+          254.14228557745184
+        ],
+        [
+          "skilled-fast",
+          593.6735857033124
+        ],
+        [
+          "skilled",
+          739.796616381613
+        ]
+      ],
+      "note": ""
+    }
+  },
+  "faults": {
+    "asked": 0,
+    "faults": 0
+  },
+  "seconds": 81.137332913
+}

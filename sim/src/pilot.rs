@@ -160,6 +160,10 @@ fn skilled(name: &str) -> Option<Config> {
 /// decisions in a lookahead looked ahead at as well. The nested ones cost
 /// 10 to 60 times as much a game.
 pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
+    // Another program in the seat (`ext`).
+    if let Some(command) = name.strip_prefix("ext:") {
+        return (!command.trim().is_empty()).then(|| Box::new(crate::ext::Ext::new(command, seed)) as Box<dyn Agent>);
+    }
     if name.starts_with("skilled") {
         return skilled(name).map(|cfg| Box::new(Skilled::new(seed, cfg)) as Box<dyn Agent>);
     }

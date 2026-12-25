@@ -9,11 +9,13 @@ mod cards;
 mod compare;
 mod diag;
 mod eval;
+mod ext;
 mod policy;
 mod positions;
 mod profile;
 mod real;
 mod role;
+mod scorecard;
 mod search;
 mod train;
 mod value;
@@ -302,6 +304,67 @@ enum Cmd {
         #[arg(long)]
         show: bool,
         /// Write the results as JSON.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(long)]
+        threads: Option<usize>,
+    },
+    /// Score a player: graded decisions on the test positions and full
+    /// games against a ladder of pilots (`eval/README.md`).
+    Eval {
+        /// The player: any pilot name, or `ext:COMMAND` for a program
+        /// that answers decisions in JSON lines.
+        #[arg(long)]
+        player: Option<String>,
+        /// Position files or directories for the graded decisions.
+        #[arg(long, num_args = 1.., default_value = "positions")]
+        positions: Vec<PathBuf>,
+        /// Positions from recorded games (development seats), reported
+        /// apart.
+        #[arg(long, num_args = 1..)]
+        recorded: Vec<PathBuf>,
+        /// Positions of a held-out seat: scored once a round for a player
+        /// (`--round`), summary lines only.
+        #[arg(long, num_args = 1..)]
+        held: Vec<PathBuf>,
+        /// The round a held-out scoring belongs to.
+        #[arg(long)]
+        round: Option<String>,
+        /// The pilot in the other seat of a position that doesn't script it.
+        #[arg(long, default_value = "skilled")]
+        foe: String,
+        /// Seeds each position is played on.
+        #[arg(long, default_value_t = 20)]
+        seeds: u32,
+        /// Decks of the full games (development decks only). Default: four
+        /// decks of `../harness/decks/meta-2026-12-14`.
+        #[arg(long, num_args = 1..)]
+        decks: Vec<PathBuf>,
+        /// A second group of decks: each deck of `--decks` then plays only
+        /// these, both ways round, and no deck plays its own group.
+        #[arg(long, num_args = 1..)]
+        against: Vec<PathBuf>,
+        /// The pilots the player faces.
+        #[arg(long, value_delimiter = ',', default_value = "random,greedy,pilot,skilled-fast,skilled")]
+        ladder: Vec<String>,
+        /// The ladder's ratings (`--fit-ladder` writes them), for the
+        /// player's rating.
+        #[arg(long, default_value = "eval/ladder.json")]
+        ladder_file: PathBuf,
+        /// Seed pairs for each ordered pairing of decks and each ladder
+        /// pilot (two games a pair). 0 skips the full games.
+        #[arg(long, default_value_t = 10)]
+        pairs: u32,
+        /// Skip the graded decisions.
+        #[arg(long)]
+        no_positions: bool,
+        /// Play the ladder's own round robin, fit its ratings and write
+        /// them to `--ladder-file`. No player is scored.
+        #[arg(long)]
+        fit_ladder: bool,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Write the scorecard as JSON.
         #[arg(long)]
         out: Option<PathBuf>,
         #[arg(long)]
@@ -606,6 +669,50 @@ fn real_main() -> Result<(), String> {
             }
             if check && report.always != report.positions {
                 return Err("the guide could not make the wanted play in every position".into());
+            }
+            return Ok(());
+        }
+        Cmd::Eval { player, positions, recorded, held, round, foe, seeds, decks, against, ladder, ladder_file, pairs, no_positions, fit_ladder, seed, out, threads } => {
+            if let Some(n) = threads {
+                rayon::ThreadPoolBuilder::new().num_threads(n).build_global().map_err(|e| e.to_string())?;
+            }
+            let pool = Arc::new(antikythera_dsl::builtin_pool());
+            let paths: Vec<PathBuf> = if pairs == 0 && !fit_ladder {
+                Vec::new()
+            } else if decks.is_empty() { scorecard::DECKS.iter().map(|d| PathBuf::from(format!("../harness/decks/meta-2026-12-14/{d}.txt"))).collect() } else { decks };
+            let split = if against.is_empty() { 0 } else { paths.len() };
+            let loaded: Vec<study::DeckIn> = paths.iter().chain(&against).map(|p| study::load_deck(&pool, p)).collect::<Result<_, _>>()?;
+            if fit_ladder {
+                for p in &ladder {
+                    pilot::check(p, &pool)?;
+                }
+                let file = scorecard::fit_ladder(&pool, &ladder, &loaded, pairs, seed)?;
+                scorecard::print_ladder(&file);
+                let text = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
+                std::fs::write(&ladder_file, text + "\n").map_err(|e| format!("{}: {e}", ladder_file.display()))?;
+                return Ok(());
+            }
+            let player = player.ok_or("eval needs --player NAME")?;
+            let none: Vec<PathBuf> = Vec::new();
+            let card = scorecard::run(&pool, &scorecard::Options {
+                player: &player,
+                positions: if no_positions { &none } else { &positions },
+                recorded: &recorded,
+                held: &held,
+                round: round.as_deref(),
+                foe: &foe,
+                seeds,
+                decks: &loaded,
+                split,
+                ladder: &ladder,
+                ladder_file: ladder_file.exists().then_some(ladder_file.as_path()),
+                pairs,
+                seed,
+            })?;
+            scorecard::print(&card);
+            if let Some(path) = out {
+                let text = serde_json::to_string_pretty(&card).map_err(|e| e.to_string())?;
+                std::fs::write(&path, text + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
             }
             return Ok(());
         }
