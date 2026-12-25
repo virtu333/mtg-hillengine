@@ -147,6 +147,32 @@ Two of these again on other seeds (`--seed 44`, 2,420 games each):
 
 Score files and times are in `2026-12-25-selfplay-eleven/lookahead/`. The weights used are the larger network's 60-round ones, kept in the project's shared folder (`selfplay/eleven/wide/net-0060.bin`), not in the repository.
 
+## Training towards the wider lookahead
+
+The larger network was trained on from its round 60 with the 4-option lookahead at every decision as the label (`--label net-look@options=4,chance=1,sure=100,budget=1000:CURRENT`), 20 rounds of 2,000 games. A round took 4 to 9 minutes instead of 2.5, since the label looks at every decision.
+
+Same 2,420 games as the sweep (`--seed 41`), against `skilled` at about 2.1 ms a decision:
+
+| Rounds | Alone | Lookahead, 4 options of 1% | its time | Lookahead held near `skilled`'s time | its time |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 41.8% | 48.8% | 1.1 ms | | |
+| 5 | 43.5% | 50.0% | 1.8 ms | | |
+| 10 | 42.1% | 51.7% | 2.6 ms | 51.1% (3 options of 3%) | 2.1 ms |
+| 20 | 41.4% | | | 49.2% (3 options of 3%) | 2.3 ms |
+
+The network alone did not move. With the same lookahead setting the win rate rose, and so did the time: the training made the network less sure of its choice (the log's entropy went from 0.07 to 0.21), so more options pass the 1% bar and the lookahead weighs more of them. With the time held near the pilot's, 10 rounds gave 51.1% and 20 rounds 49.2%, which is level with the pilot and not rising. Training was stopped there.
+
+Fresh games for the comparison at equal thinking time (`--seed 47`, 4,840 games each, give or take 1.4), since the settings above were picked on the seed-41 games:
+
+| Player | Win rate against `skilled` | Time a decision | `skilled`'s time |
+| --- | --- | --- | --- |
+| 10 rounds of this training, lookahead of 3 options of 3% | 50.8% | 1.75 ms | 2.0 ms |
+| before this training, lookahead of 6 options, 2 deals | 50.0% | 3.0 ms | 2.0 ms |
+
+Both are level with the pilot. The trained network gets there on a little less time than the pilot and about 60% of the time the untrained one needs, which is the whole gain. Neither beats the pilot.
+
+So the answer to the guess in the section above is no: the label that could not show the network a new play was not what held it. Twenty rounds (40,000 games) is a short run, so a slow gain is not ruled out.
+
 ## What this does not show
 
 - That much more of the same gets there. Thirty more rounds and a network four times the size each added a point or two (above); a run forty times longer was not tried.
@@ -155,13 +181,12 @@ Score files and times are in `2026-12-25-selfplay-eleven/lookahead/`. The weight
 
 ## What would be next
 
-- Training towards the wider lookahead (`--label net-look@options=4,chance=1,sure=100:CURRENT`), since the lookahead the networks were trained towards could not show them a play they did not already like.
 - Fewer pairings per network (one network per deck, or per archetype), since the two-deck one reached `skilled`.
 - Positions for what it fails: instant-speed play and card selection.
 
 ## Files
 
-Weights `data/net-eleven-2026-12-25.bin`. Reports and training logs in `2026-12-25-selfplay-eleven/` (`longer-larger.json` holds the rows of the last table). Checkpoints of every fifth round are in the project's shared folder under `selfplay/eleven/`.
+Weights `data/net-eleven-2026-12-25.bin`. Reports and training logs in `2026-12-25-selfplay-eleven/` (`longer-larger.json` holds the rows of the last table). Checkpoints of every fifth round are in the project's shared folder under `selfplay/eleven/` (the wider-lookahead rounds 65 to 80 in `wide-look/`; their score files are in `2026-12-25-selfplay-eleven/wide-look/`).
 
 ```
 hillsim run A.txt B.txt --unit game1 --pilot-for A=net-look:data/net-eleven-2026-12-25.bin
