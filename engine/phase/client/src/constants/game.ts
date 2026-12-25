@@ -55,6 +55,10 @@ export const AI_BASE_DELAY_MS = 500;
 /** Random variance added to AI delay in ms. */
 export const AI_DELAY_VARIANCE_MS = 400;
 
+/** Pause in ms before the AI passes with nothing on the stack. It does nothing a player needs time
+ *  to see, and it happens at almost every step of both turns. */
+export const AI_QUIET_PASS_DELAY_MS = 200;
+
 /**
  * Window after an ability chooser opens during which a pointer click or tap on
  * a row is ignored, so the click that opened the chooser cannot also accept

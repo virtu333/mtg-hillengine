@@ -387,12 +387,11 @@ impl Model {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
 
     use super::*;
 
     fn position(setup: &str) -> antikythera_core::engine::Engine {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = format!("scenario \"s\" {{\n{setup}\n  run_to turn 1\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")

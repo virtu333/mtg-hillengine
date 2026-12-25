@@ -881,7 +881,7 @@ pub(crate) mod tests {
 
     #[test]
     fn guide_branches_by_opponent_and_side() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let (dm, ac, red) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"), meta(&pool, "mono-red-aggro"));
         let lib = library(&pool, &dm, &ac, serde_json::json!([]));
         let p = plan(&pool, &lib, Mode::Guides, DEFAULT_CORE_OUTS, &dm, &ac);
@@ -919,7 +919,7 @@ pub(crate) mod tests {
 
     #[test]
     fn every_fallback_from_a_guide_is_noted() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let (dm, ac, red) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"), meta(&pool, "mono-red-aggro"));
         let notes = |lib: &Library, me: &DeckIn, opp: &DeckIn| {
             let p = plan(&pool, lib, Mode::Guides, DEFAULT_CORE_OUTS, me, opp);
@@ -992,7 +992,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_broken_guide_falls_back_to_the_default_plan() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let (dm, ac) = (meta(&pool, "dimir-midrange"), meta(&pool, "azorius-control"));
         // Brings in a card the sideboard doesn't have.
         let lib = library(&pool, &dm, &ac, serde_json::json!([
@@ -1016,7 +1016,7 @@ pub(crate) mod tests {
     /// engines that happen to gain life or exile from graveyards.
     #[test]
     fn default_roles_read_the_card_not_just_a_phrase() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let ac = meta(&pool, "azorius-control");
         let red = meta(&pool, "mono-red-aggro");
         let card = |n: &str| pool.get(pool.lookup(n).unwrap());
@@ -1035,7 +1035,7 @@ pub(crate) mod tests {
     /// all with `--core-outs 0`.
     #[test]
     fn default_plan_cuts_a_few_threats_for_clear_gains() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let (red, momo) = (meta(&pool, "mono-red-aggro"), meta(&pool, "azorius-momo"));
         let lib = Library::default();
         let opp = profile(&momo.md, &pool);
@@ -1050,7 +1050,7 @@ pub(crate) mod tests {
 
     #[test]
     fn default_plans_are_legal_for_every_pairing() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../harness/decks/meta-2026-12-14");
         let mut decks: Vec<DeckIn> = std::fs::read_dir(dir).unwrap().map(|e| load_deck(&pool, &e.unwrap().path()).unwrap()).collect();
         decks.sort_by(|a, b| a.name.cmp(&b.name));

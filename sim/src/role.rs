@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn roles_of_the_registered_lists() {
-        let pool = antikythera_dsl::builtin_pool();
+        let pool = crate::testing::pool();
         let role = |name: &str| {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../harness/decks/meta-2026-12-14").join(format!("{name}.txt"));
             of_list(&pool, &crate::study::load_deck(&pool, &path).expect("loads").main).0

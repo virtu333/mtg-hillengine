@@ -692,6 +692,14 @@ export function llmProviderCatalog(): any;
 export function load_card_database(card_data: Uint8Array): number;
 
 /**
+ * [`load_card_database`] for the export this build shipped: the caller has checked that
+ * `card_data`'s SHA-256 is `sha256`, the digest recorded at build time for an export that
+ * `card-data-validate` accepted. Records are then not validated again here, which is most of
+ * the cost of a load; each is read when a game first needs it.
+ */
+export function load_validated_card_database(card_data: Uint8Array, sha256: string): number;
+
+/**
  * Load the combo table (combo-table.json). Optional: with no table loaded the
  * estimator reports `ComboCoverage::Unmeasured` and no combo floor can fire.
  */
@@ -1130,6 +1138,7 @@ export interface InitOutput {
     readonly list_token_presets_js: () => any;
     readonly llmProviderCatalog: () => any;
     readonly load_card_database: (a: number, b: number) => [number, number, number];
+    readonly load_validated_card_database: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly load_combo_table: (a: number, b: number) => [number, number, number];
     readonly load_replay_for_playback: (a: number, b: number) => [number, number, number];
     readonly local_game_position: () => [number, number, number];

@@ -250,8 +250,8 @@ describe("team table review fixes", () => {
     );
     useUiStore.setState({ combatMode: "blockers" });
     const { result } = renderHook(() => useCombatMarks());
-    expect(result.current(5, false).chip).toBe("#1 → you · Needs 2 blockers");
-    expect(result.current(6, false).chip).toBe("#2 → Kaito · Needs 2 blockers");
+    expect(result.current(5).chip).toBe("Needs 2 blockers");
+    expect(result.current(6).chip).toBe("Attacking Kaito · Needs 2 blockers");
     useUiStore.setState({ combatMode: null });
   });
 
@@ -278,7 +278,7 @@ describe("team table review fixes", () => {
       },
     } as unknown as Partial<GameState>);
     const { result } = renderHook(() => useCombatMarks());
-    expect(result.current(5, false).chip).toBe("Blocked");
+    expect(result.current(5).chip).toBe("Blocked");
   });
   // V0.9 review: Pass all pressed while waiting in Ana's end step and let go
   // (Shift held) after my turn arrived started "always" on my turn and gave

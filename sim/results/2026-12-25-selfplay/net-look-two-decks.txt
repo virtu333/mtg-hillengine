@@ -1,0 +1,10 @@
+Scorecard for net-look:data/net-2026-12-25.bin weights 8d5f01e455df (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Full games on mono-green-landfall, dimir-midrange (40 seed pairs a pairing of decks, both sides of each):
+  vs pilot           95.9%  (93.6 to 98.2)  307-13-0 in 320 games
+  vs skilled-fast    69.1%  (64.6 to 73.5)  221-99-0 in 320 games
+  vs skilled         55.9%  (50.9 to 61.0)  179-141-0 in 320 games
+  rating 762 (735 to 789); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
+  note: the ladder was rated on other decks (mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control): read the rating as rough
+
+24 s

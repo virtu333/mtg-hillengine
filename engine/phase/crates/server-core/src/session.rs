@@ -14419,12 +14419,20 @@ mod tests {
     /// (fixed seed) from their legal actions, and one change lands outside the
     /// log at `unrecorded_at`, so the log carries a second snapshot.
     fn recorded_game_for_review(db: &Arc<CardDatabase>, unrecorded_at: usize) -> String {
-        recorded_match(db, unrecorded_at, false)
+        recorded_match(db, unrecorded_at, false, 500)
     }
 
     /// [`recorded_game_for_review`], as a best-of-three when `bo3` (played
-    /// until the match ends or the step cap).
-    fn recorded_match(db: &Arc<CardDatabase>, unrecorded_at: usize, bo3: bool) -> String {
+    /// into its second game), stopped after `steps` actions if it has not
+    /// ended. Recording and replaying cost
+    /// the same per action and a position replays the log it is read from, so
+    /// a test records only as much of a game as it looks at.
+    fn recorded_match(
+        db: &Arc<CardDatabase>,
+        unrecorded_at: usize,
+        bo3: bool,
+        steps: usize,
+    ) -> String {
         use crate::decision_log::DecisionLog;
         let mut main_deck = Vec::new();
         for (name, count) in [
@@ -14460,8 +14468,17 @@ mod tests {
                 .wrapping_add(1442695040888963407);
             seed >> 33
         };
-        for step in 0..if bo3 { 2000 } else { 500 } {
+        for step in 0..steps {
             if session.state.match_phase == engine::types::match_config::MatchPhase::Completed {
+                break;
+            }
+            // Past the first turns of the second game a match shows nothing new.
+            // (While the players sideboard, the turn is still the last game's.)
+            if session.state.game_number > 1
+                && session.state.match_phase
+                    != engine::types::match_config::MatchPhase::BetweenGames
+                && session.state.turn_number > 2
+            {
                 break;
             }
             let Some(&actor) = acting_players(&session.state).first() else {
@@ -14497,6 +14514,14 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
 
+    /// The log as it stood shortly after `line`. Any prefix of a log is a log,
+    /// and opening a position replays all of the log it is given, so a test
+    /// that opens many reads each from here instead of from the whole game.
+    fn log_as_of(text: &str, line: usize) -> String {
+        let kept: Vec<&str> = text.lines().take(line + 10).collect();
+        kept.join("\n")
+    }
+
     /// A turn with a play the log lost is not exported as whole: a line cut
     /// off as it was written (the server stopped), then the snapshot written
     /// before the next action. (An action applied but never written stands
@@ -14506,7 +14531,7 @@ mod tests {
         use crate::position::export_positions;
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let unrecorded = recorded_game_for_review(&db, 60);
+        let unrecorded = recorded_match(&db, 60, false, 150);
         let lines: Vec<&str> = unrecorded.lines().collect();
         let snaps: Vec<usize> = (0..lines.len())
             .filter(|i| lines[*i].contains("\"t\":\"snap\""))
@@ -15109,7 +15134,7 @@ mod tests {
         let text = recorded_game_for_review(&db, 120);
         let index = index_log(&text, &db).unwrap();
         let (mut plays, mut attacks, mut blocks, mut matched) = (0, 0, 0, 0);
-        // Each position is a full replay, so take a sample spread over the game: the first
+        // Each position is a replay, so take a sample spread over the game: the first
         // attack and block declarations, and every fortieth priority decision.
         let of_kind = |kind: &'static str| {
             index
@@ -15129,7 +15154,9 @@ mod tests {
             )
             .collect();
         for entry in picked {
-            let Ok(position) = review_position(&text, &db, entry.ordinal, Some(entry.line)) else {
+            let so_far = log_as_of(&text, entry.line);
+            let Ok(position) = review_position(&so_far, &db, entry.ordinal, Some(entry.line))
+            else {
                 continue;
             };
             let board = &position.prompt.board;
@@ -15358,7 +15385,7 @@ mod tests {
         use crate::review::index_log;
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let full = recorded_game_for_review(&db, 30);
+        let full = recorded_match(&db, 30, false, 90);
         let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
         let snap_at = lines
             .iter()
@@ -15447,7 +15474,7 @@ mod tests {
         use crate::review::{index_log, review_position, PositionError};
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let text = recorded_game_for_review(&db, 120);
+        let text = recorded_match(&db, 120, false, 200);
         let acts = text.lines().filter(|l| l.contains("\"t\":\"act\"")).count();
         assert!(acts > 150, "game too short: {acts}");
 
@@ -15467,10 +15494,12 @@ mod tests {
             .iter()
             .any(|d| d.label.contains("casts") || d.label.contains("cast")));
 
-        // Positions from both seats, through the game.
+        // Positions from both seats, through the game. (The checks on the
+        // corrupted log below open theirs from the whole game.)
         let mut checked = 0;
         for entry in index.decisions.iter().step_by(13) {
-            let position = review_position(&text, &db, entry.ordinal, Some(entry.line))
+            let so_far = log_as_of(&text, entry.line);
+            let position = review_position(&so_far, &db, entry.ordinal, Some(entry.line))
                 .unwrap_or_else(|e| panic!("ordinal {}: {e:?}", entry.ordinal));
             let prompt = serde_json::to_value(&position.prompt).unwrap();
             let board = &prompt["board"];
@@ -15570,7 +15599,7 @@ mod tests {
         use serde_json::Value;
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let text = recorded_game_for_review(&db, 120);
+        let text = recorded_match(&db, 120, false, 200);
         let acts = text.lines().filter(|l| l.contains("\"t\":\"act\"")).count();
         let deck_names = [
             "Mountain",
@@ -15713,7 +15742,7 @@ mod tests {
         use serde_json::Value;
 
         let db = Arc::new(CardDatabase::from_integration_fixture_typing_faces_on_read().unwrap());
-        let text = recorded_match(&db, usize::MAX, true);
+        let text = recorded_match(&db, usize::MAX, true, 2000);
         let view = ReplayView {
             seat: PlayerId(0),
             hands: ReplayHands::Both,
@@ -16120,7 +16149,7 @@ mod tests {
         // another game then; every game found is tested in full.
         let (mut lines, snap_at, snap, mut state, hand_pos, hid) = (0..10)
             .find_map(|_| {
-                let full = recorded_game_for_review(&db, 30);
+                let full = recorded_match(&db, 30, false, 90);
                 let mut lines: Vec<String> = full.lines().map(str::to_string).collect();
                 let snap_at = lines
                     .iter()

@@ -2,7 +2,7 @@ import { test } from "@playwright/test";
 
 import { closeTable, expect, sandboxGame } from "./harness/game";
 import { copies } from "./harness/seat";
-import { buildDataDir, startServer, type RunningServer } from "./harness/server";
+import { serveCards, startServer, type RunningServer } from "./harness/server";
 
 /*
  * Review 2026-12-18 (leave/resume, LR-06): this browser remembers one game
@@ -34,8 +34,7 @@ test("Rejoin still reaches a teammate match after a goldfish game was started in
 
     // Ana steps away for a while; Ben goldfishes while he waits. The start
     // page asks first, and says the teammate game is left unfinished.
-    const cards = `${buildDataDir()}/card-data.json`;
-    await guest.context.route("**/card-data.json", (route) => route.fulfill({ path: cards, contentType: "application/json" }));
+    await serveCards(guest.context, server);
     await page.goto(`/start?vs=goldfish&match=bo1&deck=${encodeURIComponent(guest.deckName)}`);
     await expect(page.getByRole("heading", { name: "You have a game in progress" })).toBeVisible();
     await expect(page.getByText("Starting a new game leaves it unfinished.")).toBeVisible();

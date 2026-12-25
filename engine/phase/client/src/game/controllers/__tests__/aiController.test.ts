@@ -126,6 +126,76 @@ afterEach(() => {
 });
 
 describe("AI proposal controller", () => {
+  describe("how long the seat pauses", () => {
+    const PLAY = { type: "PlayLand", data: { object_id: 7, card_id: 7 } } as GameAction;
+    const pausedFor = async (action: GameAction, stack: GameState["stack"] = [], thinking = 0) => {
+      const state = { ...priorityState(), stack };
+      storeState.gameState = state;
+      storeState.waitingFor = state.waiting_for;
+      const start = Date.now();
+      let acted: number | null = null;
+      dispatchAiActionProposal.mockImplementation(async () => {
+        acted ??= Date.now() - start;
+        return { status: "applied" };
+      });
+      const getAiActionProposal = vi.fn(async () => {
+        if (thinking) await new Promise((done) => setTimeout(done, thinking));
+        return proposal(action);
+      });
+      storeState.adapter = { getAiActionProposal };
+      const controller = createAIController({ seats: [{ playerId: 1, difficulty: "Medium" }] });
+      controller.start();
+      await vi.advanceTimersByTimeAsync(3_000);
+      controller.dispose();
+      return acted;
+    };
+
+    it("moves on quickly from a step where it does nothing", async () => {
+      expect(await pausedFor(PASS)).toBe(200);
+      expect(await pausedFor(PASS, [], 350)).toBeLessThan(360);
+      expect(await pausedFor(PASS, [], 1_200)).toBe(1_200);
+    });
+
+    it("keeps its full pause for a play, and for a pass that lets a spell resolve", async () => {
+      expect(await pausedFor(PLAY)).toBe(900);
+      expect(await pausedFor(PASS, [{}] as unknown as GameState["stack"])).toBeGreaterThan(200);
+    });
+
+    it("hurries each new prompt, but retries a refused pass at the full pause", async () => {
+      const start = Date.now();
+      const acted: number[] = [];
+      dispatchAiActionProposal.mockImplementation(async () => {
+        acted.push(Date.now() - start);
+        return { status: "stale" };
+      });
+      storeState.adapter = { getAiActionProposal: vi.fn(async () => proposal(PASS)) };
+      const controller = createAIController({ seats: [{ playerId: 1, difficulty: "Medium" }] });
+      controller.start();
+      await vi.advanceTimersByTimeAsync(1_150);
+      expect(acted).toEqual([200, 1_100]);
+
+      const next = priorityState();
+      storeState.gameState = next;
+      storeState.waitingFor = next.waiting_for;
+      storeSubscriber?.();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(acted).toEqual([200, 1_100, 1_350]);
+      controller.dispose();
+    });
+
+    it("does not pass after the prompt it was answering is gone", async () => {
+      dispatchAiActionProposal.mockResolvedValue({ status: "applied" });
+      storeState.adapter = { getAiActionProposal: vi.fn(async () => proposal(PASS)) };
+      const controller = createAIController({ seats: [{ playerId: 1, difficulty: "Medium" }] });
+      controller.start();
+      await vi.advanceTimersByTimeAsync(100);
+      controller.stop();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(dispatchAiActionProposal).not.toHaveBeenCalled();
+      controller.dispose();
+    });
+  });
+
   it("submits an engine-issued proposal exactly once without reconstructing its action", async () => {
     const issued = proposal(PASS);
     const getAiActionProposal = vi.fn(async () => issued);

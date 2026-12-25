@@ -356,7 +356,6 @@ pub fn scry(m: &Model, state: &GameState, d: &Decision) -> Option<ChoiceId> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
 
     use antikythera_core::engine::Engine;
 
@@ -367,7 +366,7 @@ mod tests {
     const B: PlayerId = PlayerId(1);
 
     fn position(setup: &str) -> Engine {
-        let pool = Arc::new(antikythera_dsl::builtin_pool());
+        let pool = crate::testing::pool();
         let text = format!("scenario \"s\" {{\n{setup}\n  run_to turn 1\n}}\n");
         let sc = antikythera_scenario::parse(&text).expect("parses");
         antikythera_scenario::start_engine(&pool, &sc[0]).expect("engine starts")

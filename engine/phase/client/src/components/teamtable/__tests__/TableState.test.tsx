@@ -72,6 +72,6 @@ describe("team table shows state that lives off the rows", () => {
     });
     renderHook(() => useTableCombat());
     const { result } = renderHook(() => useCombatMarks());
-    expect(result.current(5, true).chip).toBe("Must attack");
+    expect(result.current(5).chip).toBe("Must attack");
   });
 });

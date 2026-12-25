@@ -7,7 +7,7 @@ import { useMultiplayerStore } from "../../../stores/multiplayerStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
 import { knownLibraryTop, knownPileCards } from "../../../viewmodel/knownCards.ts";
-import { OpponentHand } from "../Hand.tsx";
+import { KnownHand, OpponentHand } from "../Hand.tsx";
 import { Piles } from "../Plates.tsx";
 import { StackColumn } from "../StackColumn.tsx";
 
@@ -75,8 +75,10 @@ describe("known cards in hidden piles", () => {
         3: obj(3, "Forest", "Hand", true),
       },
     });
-    const { container } = render(<OpponentHand playerId={1} />);
+    const { container } = render(<><OpponentHand playerId={1} /><KnownHand playerId={1} /></>);
 
+    // Every card you know is named in full beside the backs; the rest aren't mentioned.
+    expect([...container.querySelectorAll(".tt-open > *")].map((n) => n.textContent)).toEqual(["Shock", "Forest"]);
     const slots = [...container.querySelectorAll(".tt-back")];
     expect(slots).toHaveLength(3);
     expect(slots.map((slot) => slot.getAttribute("data-known-card"))).toEqual(["Shock", null, "Forest"]);

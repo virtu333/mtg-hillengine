@@ -6,7 +6,7 @@ import { unwrapClientGameState } from "../../../adapter/types.ts";
 import { useGameStore } from "../../../stores/gameStore.ts";
 import { buildGameObject } from "../../../test/factories/gameObjectFactory.ts";
 import { buildGameState, buildPlayer } from "../../../test/factories/gameStateFactory.ts";
-import { BattlefieldSide } from "../Battlefield.tsx";
+import { Battlefield } from "../Battlefield.tsx";
 import { useTableStore } from "../tableStore.ts";
 import actOfTreason from "./fixtures/card-states/act-of-treason.json";
 import disfigureOnCounters from "./fixtures/card-states/disfigure-on-counters.json";
@@ -45,7 +45,8 @@ function cardNamed(container: HTMLElement, name: string): HTMLElement {
 }
 
 function side(playerId: number) {
-  return render(<BattlefieldSide playerId={playerId} near={playerId === 0} stageWidth={1600} sideInset={200} />);
+  const view = render(<Battlefield near={0} far={1} stageWidth={1600} sideInset={200} />);
+  return { ...view, container: view.container.querySelector<HTMLElement>(`[data-side="${playerId === 0 ? "near" : "far"}"]`)! };
 }
 
 afterEach(() => {

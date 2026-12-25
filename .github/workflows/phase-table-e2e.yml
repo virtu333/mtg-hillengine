@@ -7,7 +7,7 @@
 #   client   wasm-dev engines, the team integration tests that need them,
 #            then `vite build` (15-20 min cold)
 #   server   phase-server, dev profile at opt-level 1 (about 10 min cold)
-#   e2e      Playwright, about 5 min
+#   e2e      Playwright on two runners, about 5 min
 #
 # The WASM engines and the server binary are cached by a hash of the Rust
 # inputs (crates without their tests/ folders, Cargo files, toolchain, and the
@@ -55,12 +55,19 @@ jobs:
   client:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # The engines only have to be fast enough to play the tests: a lighter
+      # optimization level and no debug info compile much sooner.
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_WASM_DEV_DEBUG: '0'
+      CARGO_PROFILE_WASM_DEV_OPT_LEVEL: '1'
     steps:
       - uses: actions/checkout@v4
+      # The key names this job's build settings too: change them together.
       - name: WASM cache key
         id: wasm-key
         working-directory: .
-        run: echo "key=wasm-dev-${{ hashFiles('engine/phase/crates/**', '!engine/phase/crates/*/tests/**', 'engine/phase/Cargo.toml', 'engine/phase/Cargo.lock', 'engine/phase/.cargo/**', 'engine/phase/rust-toolchain.toml', 'engine/phase/scripts/build-wasm.sh', 'engine/phase/data/**', 'engine/phase/protocol/**', 'engine/phase/fixtures/**') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=wasm-dev-o1-${{ hashFiles('engine/phase/crates/**', '!engine/phase/crates/*/tests/**', 'engine/phase/Cargo.toml', 'engine/phase/Cargo.lock', 'engine/phase/.cargo/**', 'engine/phase/rust-toolchain.toml', 'engine/phase/scripts/build-wasm.sh', 'engine/phase/data/**', 'engine/phase/protocol/**', 'engine/phase/fixtures/**') }}" >> "$GITHUB_OUTPUT"
       - name: Restore the WASM engines
         id: wasm-cache
         uses: actions/cache/restore@v4
@@ -170,10 +177,17 @@ jobs:
           path: engine/phase/target/debug/phase-server
           retention-days: 2
 
+  # Two runners, half the spec files each. Every spec file starts its own
+  # server, so files don't depend on each other.
   e2e:
+    name: e2e (${{ matrix.shard }}/2)
     needs: [client, server]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -204,10 +218,10 @@ jobs:
           PHASE_SERVER_BIN: ${{ runner.temp }}/server/phase-server
         run: |
           chmod +x "$PHASE_SERVER_BIN"
-          pnpm exec playwright test -c playwright.team.config.ts
+          pnpm exec playwright test -c playwright.team.config.ts --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: table-e2e-results
+          name: table-e2e-results-${{ matrix.shard }}
           path: engine/phase/client/test-results-team
           retention-days: 7

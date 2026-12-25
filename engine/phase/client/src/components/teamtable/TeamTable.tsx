@@ -15,11 +15,11 @@ import { useUiStore } from "../../stores/uiStore.ts";
 import { getBoardOpponentIds } from "../../viewmodel/gameStateView.ts";
 import { knownCardsToDraw, knownPileCards } from "../../viewmodel/knownCards.ts";
 import { ActionCorner, useFullControlPerTurn } from "./ActionCorner.tsx";
-import { BattlefieldSide } from "./Battlefield.tsx";
+import { Battlefield } from "./Battlefield.tsx";
 import { useTableCombat } from "./Combat.tsx";
 import { EventLine } from "./EventLine.tsx";
 import { CardDetail } from "./CardDetail.tsx";
-import { Hand, HandDropZone, OpponentHand } from "./Hand.tsx";
+import { Hand, HandDropZone, KnownHand, OpponentHand } from "./Hand.tsx";
 import { RevealReceipt } from "./RevealReceipt.tsx";
 import { LibraryPrompt } from "./LibraryPrompt.tsx";
 import { BoardBackdrop } from "./board/BoardBackdrop.tsx";
@@ -38,7 +38,7 @@ import { Peek } from "./Peek.tsx";
 import { Piles, Plate, type ZoneName } from "./Plates.tsx";
 import { canReport, ReportForm } from "./ReportProblem.tsx";
 import { StackColumn } from "./StackColumn.tsx";
-import { StepStrip, StopsEditor, TurnBanner, TurnLine } from "./StepStrip.tsx";
+import { STEPS_TOP, StepStrip, StopsEditor, TurnBanner, TurnLine, stepsRoom } from "./StepStrip.tsx";
 import { useTableStore } from "./tableStore.ts";
 import { isOutsidePlay } from "./passPress.ts";
 import { takebackLabel } from "./takeback.ts";
@@ -302,18 +302,26 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           });
         }}
       >
-        <OpponentHand playerId={opponent} onRead={readOn && !openingHidden ? () => setReadOpen(!readOpen) : undefined} />
-        <Plate playerId={opponent} name={oppName} sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`} top={16} near={false} hasPriority={acting.includes(opponent)} turn={gameState.active_player === opponent} />
+        <Plate
+          playerId={opponent}
+          name={oppName}
+          sub={oppKnown > 0 ? `Hand ${oppHand} · ${oppKnown} known` : `Hand ${oppHand}`}
+          top={16}
+          near={false}
+          hasPriority={acting.includes(opponent)}
+          turn={gameState.active_player === opponent}
+          hand={<OpponentHand playerId={opponent} onRead={readOn && !openingHidden ? () => setReadOpen(!readOpen) : undefined} />}
+          open={<KnownHand playerId={opponent} />}
+        />
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
-        <BattlefieldSide playerId={opponent} near={false} stageWidth={stage.width} sideInset={SIDE} />
+        <Battlefield near={me} far={opponent} stageWidth={stage.width} sideInset={SIDE} />
 
         <EventLine viewer={me} top={360} />
         <RevealReceipt viewer={me} top={404} />
         <TurnLine label={turnLabel} myTurn={myTurn} top={318} />
-        <StepStrip myTurn={myTurn} opponentName={oppName} top={348} left={SIDE} right={SIDE} />
+        <StepStrip myTurn={myTurn} opponentName={oppName} top={STEPS_TOP} {...stepsRoom(stage.width)} />
         <TurnBanner turn={gameState.turn_number} label={turnLabel} top={286} />
 
-        <BattlefieldSide playerId={me} near stageWidth={stage.width} sideInset={SIDE} />
         <Piles playerId={me} whose="Your" top={716} onView={onViewZone} />
         <Plate playerId={me} name={myName} sub={scoreLine} top={816} near hasPriority={acting.includes(me)} turn={myTurn} />
 
@@ -322,7 +330,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
         <ActionCorner opponentName={oppName} combat={combat.prompt} />
         <StuckPrompt />
         {combat.prompt && (
-          <div style={{ position: "absolute", top: 684, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
+          <div style={{ position: "absolute", top: 676, left: SIDE, right: SIDE, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 15 }}>
             <div className="tt-prompt" style={{ paddingRight: 16 }}>
               {combat.prompt.prompt}
               {combat.prompt.preview && <span style={{ color: "var(--tt-muted)", fontWeight: 400 }}>· {combat.prompt.preview}</span>}
@@ -376,7 +384,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
           </div>
         )}
         {openPanel === "settings" && <TableSettings top={60} right={28} />}
-        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={394} myTurn={myTurn} />}
+        {openPanel === "stops" && <StopsEditor opponentName={oppName} top={STEPS_TOP + 36} myTurn={myTurn} />}
         {openPanel === "keys" && (
           <KeysSheet
             opponentName={oppName}

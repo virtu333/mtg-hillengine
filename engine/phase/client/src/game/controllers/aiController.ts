@@ -1,4 +1,4 @@
-import { AI_BASE_DELAY_MS, AI_DELAY_VARIANCE_MS, PLAYER_ID } from "../../constants/game";
+import { AI_BASE_DELAY_MS, AI_DELAY_VARIANCE_MS, AI_QUIET_PASS_DELAY_MS, PLAYER_ID } from "../../constants/game";
 import { getLocalGameBinding, isAuthorityRemote, useGameStore } from "../../stores/gameStore";
 import {
   boundProfileForSeat,
@@ -328,6 +328,7 @@ export function createAIController(config: AIControllerConfig): AIController {
   let active = false;
   let pending = false;
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  let triedThisPrompt = false;
   let unsubscribe: (() => void) | null = null;
   let attemptGeneration = 0;
 
@@ -582,6 +583,7 @@ export function createAIController(config: AIControllerConfig): AIController {
       consecutiveFailures = 0;
       totalFailures = 0;
       lastDispatchError = null;
+      triedThisPrompt = false;
     }
 
     // Hard stop: if we've burned through both the normal and fallback paths
@@ -738,7 +740,7 @@ export function createAIController(config: AIControllerConfig): AIController {
     const stackLen = gameState?.stack?.length ?? 0;
     const baseDelay = isMulligan ? 0 : AI_BASE_DELAY_MS + Math.random() * AI_DELAY_VARIANCE_MS;
     const delay = Math.round(baseDelay * pressureMultiplier(effectiveStackPressure(stackLen)));
-    timeoutId = setTimeout(async () => {
+    const act = async () => {
       timeoutId = null;
       let failed = false;
       let waitForReplacement = false;
@@ -848,7 +850,21 @@ export function createAIController(config: AIControllerConfig): AIController {
           }
         }
       }
-    }, delay);
+    };
+    const fullBeat = setTimeout(act, delay);
+    timeoutId = fullBeat;
+    // Only the first try at a prompt is hurried: a pass the engine did not take is retried at
+    // the full pause.
+    const hurried = !triedThisPrompt && stackLen === 0 && delay > AI_QUIET_PASS_DELAY_MS;
+    triedThisPrompt = true;
+    if (!hurried) return;
+    const scheduledAt = Date.now();
+    proposalPromise.then((proposal) => {
+      // Acted already, or the attempt was dropped, while the seat was deciding.
+      if (proposal?.action.type !== "PassPriority" || timeoutId !== fullBeat) return;
+      clearTimeout(fullBeat);
+      timeoutId = setTimeout(act, Math.max(0, AI_QUIET_PASS_DELAY_MS - (Date.now() - scheduledAt)));
+    }).catch(() => {});
   }
 
   function start() {

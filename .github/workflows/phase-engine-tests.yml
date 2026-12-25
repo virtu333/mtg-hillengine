@@ -12,6 +12,10 @@
 # parser, server), so a break in an unplayed format still shows there. A PR
 # that changes this workflow, the picker or the Cargo files runs that same
 # set without the unplayed formats.
+#
+# The picker prints one line per group of tests, and each group gets its own
+# runner: seven for the full set, usually one for a pull request. Tests run in
+# batches that share a process (.github/scripts/run-phase-tests.py).
 name: Phase engine tests
 
 on:
@@ -24,6 +28,7 @@ on:
       - 'engine/phase/.config/nextest.toml'
       - 'engine/phase/rust-toolchain.toml'
       - '.github/scripts/pick-phase-tests.sh'
+      - '.github/scripts/run-phase-tests.py'
       - '.github/workflows/phase-engine-tests.yml'
   push:
     branches: [main]
@@ -35,6 +40,7 @@ on:
       - 'engine/phase/.config/nextest.toml'
       - 'engine/phase/rust-toolchain.toml'
       - '.github/scripts/pick-phase-tests.sh'
+      - '.github/scripts/run-phase-tests.py'
       - '.github/workflows/phase-engine-tests.yml'
   workflow_dispatch:
 
@@ -51,23 +57,16 @@ defaults:
     working-directory: engine/phase
 
 jobs:
-  test:
+  pick:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    env:
-      CARGO_INCREMENTAL: '0'
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_TEST_DEBUG: '0'
-      # Deep engine recursion (loop proofs, stack replays) overflows the
-      # default 2 MiB test-thread stack in debug builds.
-      RUST_MIN_STACK: '16777216'
-      # Four parallel rustc jobs on the engine's test crates ran the runner
-      # out of memory (it stopped answering); two fit in RAM plus swap.
-      CARGO_BUILD_JOBS: '2'
+    timeout-minutes: 10
+    outputs:
+      groups: ${{ steps.pick.outputs.groups }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - name: Pick tests
         id: pick
         working-directory: .
@@ -81,52 +80,59 @@ jobs:
             .github/scripts/pick-phase-tests.sh --full > "$RUNNER_TEMP/runs.tsv"
           fi
           cat "$RUNNER_TEMP/runs.tsv"
-          echo "runs=$(wc -l < "$RUNNER_TEMP/runs.tsv")" >> "$GITHUB_OUTPUT"
-      - name: Free disk space
-        if: steps.pick.outputs.runs != '0'
-        working-directory: .
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL &
-          docker system prune -af >/dev/null 2>&1 || true
-          wait
-          df -h /
+          # One matrix entry per line: a short name and the line itself.
+          jq -cRn '[inputs | {
+              name: (split("\t")[0] | gsub("--test |--partition hash:|-p |--"; "")),
+              run: .
+            }] | "groups=\(.)"' -r "$RUNNER_TEMP/runs.tsv" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: test (${{ matrix.group.name }})
+    needs: pick
+    if: needs.pick.outputs.groups != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.pick.outputs.groups) }}
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      # Deep engine recursion (loop proofs, stack replays) overflows the
+      # default 2 MiB test-thread stack in debug builds.
+      RUST_MIN_STACK: '16777216'
+      # Four parallel rustc jobs on the engine's test crates ran the runner
+      # out of memory (it stopped answering); two fit in RAM plus swap.
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
       - name: Add swap
         # Compiling the engine's test binaries can exceed the runner's 16 GB.
-        if: steps.pick.outputs.runs != '0'
         run: |
           sudo swapoff -a || true
           sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2
           sudo mkswap /swapfile2 && sudo swapon /swapfile2
           free -h
       - name: Install the Rust toolchain
-        if: steps.pick.outputs.runs != '0'
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
-        if: steps.pick.outputs.runs != '0'
         with:
           workspaces: engine/phase -> target
           shared-key: phase-engine-tests
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # The cache holds only dependencies. One group saves it for all: the
+          # one that builds the server, which has nearly every dependency.
+          save-if: ${{ github.ref == 'refs/heads/main' && contains(matrix.group.name, 'phase-server') }}
       - uses: taiki-e/install-action@v2
-        if: steps.pick.outputs.runs != '0'
         with:
           tool: cargo-nextest
       - name: Build the tests
-        if: steps.pick.outputs.runs != '0'
+        env:
+          RUN: ${{ matrix.group.run }}
         run: |
-          while IFS=$'\t' read -r args filter; do
-            # shellcheck disable=SC2086 # args is a word list
-            cargo nextest run --no-run $args < /dev/null
-          done < "$RUNNER_TEMP/runs.tsv"
+          printf '%s\n' "$RUN" > "$RUNNER_TEMP/runs.tsv"
+          # shellcheck disable=SC2086 # the arguments are a word list
+          cargo nextest run --no-run ${RUN%%$'\t'*}
       - name: Run the tests
-        if: steps.pick.outputs.runs != '0'
-        run: |
-          status=0
-          while IFS=$'\t' read -r args filter; do
-            set -- $args
-            if [ -n "$filter" ]; then set -- "$@" -E "$filter"; fi
-            echo "::group::cargo nextest run $*"
-            cargo nextest run --profile ci --no-fail-fast --status-level fail --final-status-level fail "$@" < /dev/null || status=1
-            echo "::endgroup::"
-          done < "$RUNNER_TEMP/runs.tsv"
-          exit $status
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/run-phase-tests.py" "$RUNNER_TEMP/runs.tsv"

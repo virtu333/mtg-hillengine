@@ -25,6 +25,7 @@ import { installTelemetry } from "./services/telemetryEvents";
 import { initializeHostPlatform } from "./services/platform";
 import { initializeConnectivity } from "./stores/connectivityStore";
 import { loadTeamProfile } from "./stores/teamProfile";
+import { warmEngineForTeamStart } from "./startup/warmEngine";
 
 export async function bootstrap(): Promise<void> {
   // Before anything renders: a tab opened in the background must not start
@@ -43,6 +44,10 @@ export async function bootstrap(): Promise<void> {
   // Connectivity persistence intentionally hydrates after legacy migration and
   // before any React effect or background registration can own a network path.
   await initializeConnectivity();
+
+  // Team deployments: the engine is the slowest part of opening a game, so its load starts
+  // here rather than when the game page asks for it.
+  void warmEngineForTeamStart();
 
   // Team deployments: name and stops come from the signed-in profile.
   await loadTeamProfile();

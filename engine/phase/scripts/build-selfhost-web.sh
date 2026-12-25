@@ -67,7 +67,11 @@ if [ -f client/public/card-data.json ]; then
   # engine then fails to parse it ("missing field ...") and the game page is blank.
   # The unversioned copy stays in client/public for phase-server and is stripped
   # from dist below.
-  card_data_hash=$(sha256sum client/public/card-data.json | cut -c1-16)
+  # The full digest goes into the bundle: gen-card-data.sh validated this pool with this
+  # checkout's engine, so a browser that receives exactly these bytes skips doing it again.
+  CARD_DATA_VALIDATED_SHA256=$(sha256sum client/public/card-data.json | cut -d' ' -f1)
+  export CARD_DATA_VALIDATED_SHA256
+  card_data_hash=${CARD_DATA_VALIDATED_SHA256:0:16}
   rm -f client/public/card-data-*.json
   cp client/public/card-data.json "client/public/card-data-$card_data_hash.json"
   export CARD_DATA_URL="/card-data-$card_data_hash.json"
