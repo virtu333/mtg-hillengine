@@ -1,0 +1,38 @@
+# Automatic payment uses a {T}-only mana ability that adds two or more mana
+# (Tablet of Discovery's {R}{R} for instants and sorceries) when that taps
+# fewer permanents than giving every source one symbol.
+
+scenario "fewer taps: Tablet's {R}{R} pays Stock Up's generic, both Mountains stay untapped" {
+  battlefield A: "Island", 2 "Mountain", "Tablet of Discovery"
+  hand A: "Stock Up"
+  library A: 6 "Island"
+  turn 1 A: cast "Stock Up"
+  run_to turn 1 end
+  assert tapped "Island"
+  assert tapped "Tablet of Discovery"
+  assert untapped oldest "Mountain"
+  assert untapped newest "Mountain"
+}
+
+scenario "fewer taps: a creature spell can't use the restricted mana, lands pay" {
+  battlefield A: 2 "Mountain", "Tablet of Discovery"
+  hand A: "Gray Ogre"
+  turn 1 A: cast "Gray Ogre"
+  run_to turn 1 end
+  assert battlefield A contains "Gray Ogre"
+  assert tapped oldest "Mountain"
+  assert tapped newest "Mountain"
+  assert tapped "Tablet of Discovery"
+}
+
+scenario "fewer taps: a two-mana instant is paid by the Tablet alone" {
+  battlefield A: 2 "Mountain", "Tablet of Discovery"
+  battlefield B: "Grizzly Bears"
+  hand A: "Sear"
+  turn 1 A: cast "Sear" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped "Tablet of Discovery"
+  assert untapped oldest "Mountain"
+  assert untapped newest "Mountain"
+}

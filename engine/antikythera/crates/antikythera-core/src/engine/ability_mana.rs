@@ -1300,8 +1300,64 @@ impl GameState {
         // cost it was offered for and nothing else: it is not in `base`, so
         // its `cost_kinds` stay empty and the plan never spends it on a mana
         // ability's own cost, which its restriction may not allow (CR 106.6).
-        plan_with_abilities(sources, &base, pool, req, life, &abilities)
+        plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
     }
+
+    /// A payment of `req` that taps fewer than `plain_taps` permanents by
+    /// activating a mana ability that costs only {T} and adds two or more
+    /// mana (Tablet of Discovery's {R}{R} for instants and sorceries), if
+    /// there is one. The canonical plan gives every source one symbol, so
+    /// it taps such a permanent for one mana and a land for the other;
+    /// this is what a player does instead. CR 601.2g leaves the choice of
+    /// mana abilities to the player.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn fewer_taps_plan(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+        plain_taps: usize,
+    ) -> Option<AbilityPlan> {
+        if req.snow > 0 || plain_taps < 2 {
+            return None;
+        }
+        let mut abilities = self.ability_mana(p, exclude, spend);
+        abilities.retain(|a| {
+            a.tap
+                && a.out.len() >= 2
+                && !a.sac
+                && !a.rest
+                && !a.exile
+                && a.life == 0
+                && a.mill == 0
+                && a.cost.total() == 0
+                && a.remove.is_none()
+                && a.put.is_none()
+                && a.tap_other.is_none()
+        });
+        if abilities.is_empty() {
+            return None;
+        }
+        let base = self.mana_sources(p);
+        let plan = plan_with_abilities(sources, &base, pool, req, life, &abilities, true)?;
+        (!plan.acts.is_empty() && permanents_used(&plan) < plain_taps).then_some(plan)
+    }
+}
+
+/// The permanents a plan taps: its plain sources that are permanents (not
+/// restricted mana already in the pool) and one for each activation.
+fn permanents_used(plan: &AbilityPlan) -> usize {
+    plan.taps
+        .iter()
+        .filter(|(id, _)| super::casting::pool_unit_index(*id).is_none())
+        .count()
+        + plan.acts.len()
 }
 
 /// A unit of mana the matching may assign: from the pool, a plain
@@ -1356,7 +1412,11 @@ fn plan_with_abilities(
     req: &ManaRequirement,
     life: i32,
     abilities: &[AbilityMana],
+    fewest: bool,
 ) -> Option<AbilityPlan> {
+    // With `fewest`, the plan over every combination that uses the fewest
+    // permanents; otherwise the first found, lightest combination first.
+    let mut best: Option<AbilityPlan> = None;
     let mut plain: SmallVec<[Plain; 16]> = SmallVec::new();
     for (id, m) in sources {
         match plain.iter_mut().find(|u| u.id == *id) {
@@ -1494,11 +1554,20 @@ fn plan_with_abilities(
                 continue;
             }
             if let Some(plan) = match_payment(&plain, pool, r, *l, &acts) {
-                return Some(plan);
+                if !fewest {
+                    return Some(plan);
+                }
+                if best
+                    .as_ref()
+                    .is_none_or(|b| permanents_used(&plan) < permanents_used(b))
+                {
+                    best = Some(plan);
+                }
+                break;
             }
         }
     }
-    None
+    best
 }
 
 /// Try the choices of color for the activations that tie their mana

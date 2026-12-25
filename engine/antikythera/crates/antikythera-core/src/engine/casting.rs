@@ -14178,6 +14178,7 @@ impl GameState {
             return;
         }
         let keep = self.hand_demand(p, sources, req);
+        let req0 = *req;
         let Some((plan, req, life)) =
             resolve_payment_keeping(sources, &ps.mana_pool, req, ps.life, keep.as_ref())
         else {
@@ -14187,6 +14188,27 @@ impl GameState {
             self.pay_with_abilities(p, plan);
             return;
         };
+        // Fewer permanents where a {T}-only ability adds two or more mana.
+        if self.ability_mana_possible() {
+            let taps = plan
+                .iter()
+                .filter(|(id, _)| pool_unit_index(*id).is_none())
+                .count();
+            let ps = self.player(p);
+            if let Some(wide) = self.fewer_taps_plan(
+                p,
+                sources,
+                &ps.mana_pool,
+                &req0,
+                ps.life,
+                exclude,
+                spend,
+                taps,
+            ) {
+                self.pay_with_abilities(p, wide);
+                return;
+            }
+        }
         self.tap_for_plan(p, &plan);
         self.finish_payment(p, &req, life);
     }
