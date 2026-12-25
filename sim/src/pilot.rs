@@ -22,7 +22,7 @@ use antikythera_core::state::GameState;
 use crate::search::{Cards, Config, Scoring, Skilled};
 
 /// The pilot names a study accepts.
-pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N (checks: skilled-noABPLITCORWS, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
+pub const NAMES: &str = "skilled, skilled-deep, skilled-hand, skilled-fast, skilled:N, skilled+WEIGHTS, skilled@WEIGHTS, pilot, pilot-aggro, greedy, random, mcts:N, net:WEIGHTS (checks: skilled-noABPLITCORWS, skilled-turnsN, skilled-far, skilled-nest, skilled-nestall, skilled-nestboth)";
 
 /// The skilled pilot's settings from its name: `skilled`, then any of
 /// `-hand`, `-fast`, `-deep`, `-nest`, `-nestall`, `-nestboth`, `-no` with
@@ -157,6 +157,9 @@ fn skilled(name: &str) -> Option<Config> {
 /// decisions in a lookahead looked ahead at as well. The nested ones cost
 /// 10 to 60 times as much a game.
 pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
+    if crate::net::parse(name).is_some() {
+        return crate::net::NetAgent::by_name(name, seed).map(|a| Box::new(a) as Box<dyn Agent>);
+    }
     if name.starts_with("skilled") {
         return skilled(name).map(|cfg| Box::new(Skilled::new(seed, cfg)) as Box<dyn Agent>);
     }
@@ -172,6 +175,9 @@ pub fn by_name(name: &str, seed: u64) -> Option<Box<dyn Agent>> {
 /// pilot that fell back to the hand-set evaluation would still be reported
 /// under the file's name.
 pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
+    if crate::net::parse(name).is_some() {
+        return crate::net::check(name, pool).map_err(|e| format!("pilot {name}: {e}"));
+    }
     if by_name(name, 0).is_none() {
         return Err(format!("unknown pilot {name}; use one of {NAMES}"));
     }
@@ -200,6 +206,10 @@ pub fn check(name: &str, pool: &CardPool) -> Result<(), String> {
 /// an update of the old. A name without a file is its own identity.
 pub fn identity(name: &str, pool: &CardPool) -> String {
     let mut key = name.to_string();
+    if crate::net::parse(name).is_some() {
+        key.push_str(" weights ");
+        key.push_str(crate::net::file_hash(name, pool).as_deref().unwrap_or("unread"));
+    }
     if name.starts_with("skilled")
         && let Some(cfg) = skilled(name)
     {
