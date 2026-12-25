@@ -103,6 +103,18 @@ pub const SKIP_ROLE: u16 = 128;
 /// Not a kind of decision: a spell is weighed with the first target or
 /// mode the policy would give it, and no other (`Skilled::aims`).
 pub const SKIP_AIMS: u16 = 256;
+/// Leave the lookahead free to answer a target question against the
+/// policy's veto, and to ask again about a target it has already weighed
+/// (the pilot of before 2026-12-25).
+pub const SKIP_VETO: u16 = 512;
+/// Mulligans and bottoms as before 2026-12-25 (`Policy::old_hands`).
+pub const SKIP_HANDS: u16 = 1024;
+/// No search for a way to win this turn (`Skilled::kill`).
+pub const SKIP_KILL: u16 = 2048;
+/// Positions a search for a win this turn may look at.
+const KILL_NODES: u32 = 1500;
+/// Choices of its own it may string together.
+const KILL_DEPTH: usize = 14;
 
 /// What reads the position a lookahead ends in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,6 +214,8 @@ pub struct Skilled {
     /// The answer that made a play the best one (`Cand::Aim`), given when
     /// the play asks its first question.
     aim: Option<Choice>,
+    /// The rest of a line found to win this turn, first choice first.
+    kill: std::collections::VecDeque<Choice>,
     cfg: Config,
     seed: u64,
     /// An attack being declared one creature at a time: the turn and the
@@ -240,6 +254,8 @@ impl Drop for Skilled {
 /// Scores this close are a tie, settled by the policy's own preference:
 /// in the hand-set evaluation's units, and as a chance of winning.
 const TIE_HAND: f64 = 0.15;
+/// At or below this a policy score says "never".
+const VETO: f64 = -50.0;
 const TIE_FITTED: f64 = 0.01;
 
 /// The pilot's answer to a decision it has looked at on a copy of the
@@ -312,8 +328,9 @@ impl Skilled {
     pub fn new(seed: u64, cfg: Config) -> Self {
         let mut policy = Policy::new();
         policy.no_role = cfg.skip & SKIP_ROLE != 0;
+        policy.old_hands = cfg.skip & SKIP_HANDS != 0;
         policy.lone_attackers = cfg.lone_attackers;
-        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, aim: None, looks: 0, model: None, quiet: false, peeking: false, planned: None }
+        Skilled { policy, cfg, seed: seed ^ 0x9e37_79b9_7f4a_7c15, attack_plan: None, block_plan: None, aim: None, kill: std::collections::VecDeque::new(), looks: 0, model: None, quiet: false, peeking: false, planned: None }
     }
 
     /// A policy for a lookahead that chooses cards as this pilot does, so
@@ -667,8 +684,13 @@ impl Skilled {
             }
         }
         match &cands[k] {
-            Cand::Hold(i) | Cand::Then(i) => {
+            Cand::Hold(i) => {
                 self.policy.hold_turn = state.turn_number;
+                u32::try_from(*i).ok()
+            }
+            Cand::Then(i) => {
+                self.policy.hold_turn = state.turn_number;
+                self.settle(engine, me, &cands, *i);
                 u32::try_from(*i).ok()
             }
             Cand::Aim { option, answer, hold } => {
@@ -678,8 +700,31 @@ impl Skilled {
                 }
                 u32::try_from(*option).ok()
             }
-            Cand::Option(i) => u32::try_from(*i).ok(),
+            Cand::Option(i) => {
+                self.settle(engine, me, &cands, *i);
+                u32::try_from(*i).ok()
+            }
             _ => None,
+        }
+    }
+
+    /// A play weighed beside the same play with other targets or modes, and
+    /// chosen as the policy would aim it, keeps the policy's aim: the
+    /// question was answered on the full number of deals, and asking it
+    /// again on fewer could turn the answer over by noise.
+    fn settle(&mut self, engine: &Engine, me: PlayerId, cands: &[Cand], i: usize) {
+        if self.cfg.skip & SKIP_VETO != 0 || !cands.iter().any(|c| matches!(c, Cand::Aim { option, .. } if *option == i)) {
+            return;
+        }
+        let mut sim = engine.clone();
+        if u32::try_from(i).ok().is_none_or(|k| sim.step(k).is_err()) {
+            return;
+        }
+        if let StepResult::Decision(asked) = sim.current()
+            && asked.player == me
+        {
+            let liked = self.policy_pick(sim.state(), asked) as usize;
+            self.aim = asked.options.get(liked).cloned();
         }
     }
 
@@ -960,12 +1005,158 @@ impl Skilled {
         idx
     }
 
+    /// The next choice of a line that wins this turn, if there is one.
+    ///
+    /// The lookahead scores a play by where the rule policy takes the turn
+    /// from there, so it finds a kill only when the policy plays it out: not
+    /// two pumps on one attacker, a pump after blocks and burn after combat,
+    /// or the mode that gives evasion. Here the pilot's own choices for the
+    /// rest of the turn are searched outright on one deal of the hidden
+    /// cards. The opponent blocks as the policy would and casts nothing: a
+    /// win that only an answer in their hand stops is worth going for.
+    fn kill_step(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        let state = engine.state();
+        let me = d.player;
+        if !self.cfg.search || self.quiet || self.cfg.skip & SKIP_KILL != 0 || state.active_player != me {
+            self.kill.clear();
+            return None;
+        }
+        // A line found earlier in the turn is followed while it fits.
+        if let Some(next) = self.kill.pop_front() {
+            if let Some(i) = d.options.iter().position(|c| *c == next) {
+                return u32::try_from(i).ok();
+            }
+            self.kill.clear();
+        }
+        let starts = matches!(d.kind, DecisionKind::PriorityAction | DecisionKind::DeclareAttackers);
+        if !starts || engine.mid_decision() || !state.stack.is_empty() {
+            return None;
+        }
+        // Not worth a search unless the board and hand could plausibly add
+        // up to their life.
+        let opp = state.opponent(me);
+        let power: i32 = state.creatures_of(me).filter_map(|id| state.characteristics(id)).map(|c| c.power().max(0)).sum();
+        let spells = state.player(me).hand.iter().filter(|id| state.def_of(**id).is_some_and(|def| !def.is_land())).count();
+        if state.player(opp).life > 2 * power + 5 * i32::try_from(spells).unwrap_or(0) {
+            return None;
+        }
+        let mut sim = engine.clone();
+        let seed = self.next_seed();
+        sim.determinize(me, seed);
+        let mut line = Vec::new();
+        let mut nodes = 0;
+        if !self.kill_line(&sim, me, state.turn_number, &mut line, &mut nodes) || line.is_empty() {
+            return None;
+        }
+        self.kill = line.into();
+        let first = self.kill.pop_front()?;
+        d.options.iter().position(|c| *c == first).and_then(|i| u32::try_from(i).ok())
+    }
+
+    /// Depth-first over the pilot's own choices this turn: whether some
+    /// line wins the game before the turn ends, left in `line`.
+    fn kill_line(&self, at: &Engine, me: PlayerId, turn: u32, line: &mut Vec<Choice>, nodes: &mut u32) -> bool {
+        let mut sim = at.clone();
+        let mut foe = self.fresh(0);
+        let mut own = self.fresh(0);
+        loop {
+            let d = match sim.current() {
+                StepResult::Over(GameResult::Win { winner }) => return *winner == me,
+                StepResult::Over(_) => return false,
+                StepResult::Decision(d) => d.clone(),
+            };
+            let state = sim.state();
+            if state.turn_number != turn || matches!(state.step, antikythera_core::turn::Step::End | antikythera_core::turn::Step::Cleanup) {
+                return false;
+            }
+            *nodes += 1;
+            if *nodes > KILL_NODES {
+                return false;
+            }
+            let pass = d.options.iter().position(|c| *c == Choice::Pass);
+            // One answer, or several to try in turn.
+            let mut tries: Vec<usize> = Vec::new();
+            if d.options.len() == 1 {
+                tries.push(0);
+            } else if d.player != me {
+                tries.push(match (d.kind, pass) {
+                    (DecisionKind::PriorityAction, Some(pass)) => pass,
+                    _ => foe.choose(state, &d) as usize,
+                });
+            } else {
+                match d.kind {
+                    DecisionKind::PriorityAction => {
+                        for (i, c) in d.options.iter().enumerate() {
+                            let mana = matches!(c, Choice::Activate { ability, .. } if matches!(state.pool.ability(*ability), AbilityDef::Activated(a) if a.is_mana_ability()));
+                            if Some(i) != pass && !mana && line.len() < KILL_DEPTH {
+                                tries.push(i);
+                            }
+                        }
+                        tries.extend(pass);
+                    }
+                    // Everything attacks, and attacks the player.
+                    DecisionKind::DeclareAttackers => {
+                        let add = d.options.iter().position(|c| matches!(c, Choice::AddAttacker(_)));
+                        let all = d.options.iter().enumerate().filter_map(|(i, c)| if let Choice::Attackers(set) = c { Some((set.len(), i)) } else { None }).max().map(|(_, i)| i);
+                        tries.push(add.or(all).or_else(|| d.options.iter().position(|c| *c == Choice::Done)).unwrap_or(0));
+                    }
+                    DecisionKind::ChooseAttackTarget { .. } => {
+                        tries.push(d.options.iter().position(|c| matches!(c, Choice::Target(Target::Player(_)))).unwrap_or(0));
+                    }
+                    DecisionKind::ChooseTarget { .. } | DecisionKind::ChooseMode { .. } | DecisionKind::ChooseX { .. } | DecisionKind::Kicker { .. } | DecisionKind::YouMay { .. } | DecisionKind::OptionalCost { .. } => {
+                        let liked = own.choose(state, &d) as usize;
+                        tries = Self::inner_options(state, &d, liked);
+                    }
+                    _ => tries.push(own.choose(state, &d) as usize),
+                }
+            }
+            if let [only] = tries[..] {
+                let recorded = d.player == me && d.options.len() > 1;
+                if recorded {
+                    line.push(d.options[only].clone());
+                }
+                if u32::try_from(only).ok().is_none_or(|k| sim.step(k).is_err()) {
+                    return false;
+                }
+                continue;
+            }
+            for i in tries {
+                let mut next = sim.clone();
+                if u32::try_from(i).ok().is_none_or(|k| next.step(k).is_err()) {
+                    continue;
+                }
+                let kept = line.len();
+                line.push(d.options[i].clone());
+                if self.kill_line(&next, me, turn, line, nodes) {
+                    return true;
+                }
+                line.truncate(kept);
+                if *nodes > KILL_NODES {
+                    return false;
+                }
+            }
+            return false;
+        }
+    }
+
     /// A decision inside an action (a target, a mode, a yes or no): try
     /// each option, or the likeliest few of many.
     fn inner(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
         let state = engine.state();
         let liked = self.policy_pick(state, d);
-        let idx = Self::inner_options(state, d, liked as usize);
+        let mut idx = Self::inner_options(state, d, liked as usize);
+        // A target the policy rules out (a pump on the other side's
+        // creature, a draw for the opponent) is not weighed: the deals are
+        // too few to tell such a target from the right one, and the
+        // evaluation can't see what the spell was for.
+        if self.cfg.skip & SKIP_VETO == 0
+            && let DecisionKind::ChooseTarget { spell, index } | DecisionKind::CopyTarget { spell, index } = d.kind
+        {
+            let scores = Policy::target_scores(state, d, spell, index);
+            if scores[liked as usize] > VETO {
+                idx.retain(|i| scores[*i] > VETO);
+            }
+        }
         if idx.len() <= 1 {
             return None;
         }
@@ -1232,6 +1423,11 @@ impl Agent for Skilled {
                 Cards::Rules => None,
                 Cards::File(path) => value::from_file(path, pool).and_then(Model::strat),
             };
+        }
+        if let Some(c) = self.kill_step(engine, d) {
+            self.aim = None;
+            self.policy.note(d, c);
+            return c;
         }
         // The target or mode a play was picked for.
         if let Some(answer) = self.aim.take()

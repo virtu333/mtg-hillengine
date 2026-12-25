@@ -1,0 +1,28 @@
+# A win this turn that takes more than one spell. The lookahead scores a
+# play by how the rule policy finishes the turn from there, so a kill that
+# needs two or three choices in a row was found only when the policy's own
+# habits happened to line up. The pilot now searches its own choices for the
+# rest of the turn for a line that wins (`search.rs`, `kill_step`). From
+# games played by hand against the pilot on its own deals
+# (results/2026-12-25-hand-play.md).
+
+position "Three pumps on the creature they can't block" {
+  principle role and racing
+  source Hand-played games, 2026-12-25 (Izzet Prowess against Boros Momo, turn 6: the pilot cast one pump and a second creature)
+  why Elusive Otter can't be blocked by creatures with less power, and every spell makes it bigger. Two Full Bores and a Wild Ride are 13 damage for three mana against 10 life. Anything else gives Green another turn.
+  life B 10
+  battlefield A: "Steam Vents", "Mountain", "Riverpyre Verge", "Elusive Otter"
+  hand A: 2 "Full Bore", "Wild Ride", "Pompous Battlemage"
+  rest A: ../../harness/decks/meta-2026-12-14/izzet-prowess.txt
+  battlefield B: 4 "Forest", 2 "Llanowar Elves", "Icetill Explorer"
+  hand B: "Forest"
+  rest B: ../../harness/decks/meta-2026-12-14/mono-green-landfall.txt
+  start turn 7 A precombat_main
+  until turn 8
+  foe pass
+  want cast "Full Bore" at "Elusive Otter" times 2
+  want cast "Wild Ride" at "Elusive Otter"
+  want attack "Elusive Otter"
+  avoid cast "Pompous Battlemage"
+  want life B <= 0
+}
