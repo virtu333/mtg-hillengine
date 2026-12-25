@@ -1,0 +1,113 @@
+# The learned player on all eleven development decks (2026-12-25)
+
+The first learned player (`2026-12-25-selfplay.md`) trained on two decks, beat `skilled` there with its own lookahead, and did not carry over to decks it had not seen. This is the same network, the same size, trained the same night on all eleven development decks. The six held-out decks and `positions/` stayed out of training. Training used the pilot's games and the network's own games only.
+
+**Answer.** One network for eleven decks does not reach `skilled` in one night. On unseen games across the eleven decks it wins 40.2% alone and 44.8% with its own lookahead, where `skilled` is 50% by construction and the rule policy `skilled-fast` is 25.3%. It is a much better general player than the two-deck network: on the eval's four-deck scorecard it rates 679 alone and 724 with lookahead, against 503 and 586 before, with `skilled-fast` at 594 and `skilled` at 740. On the six held-out decks it plays at the rule policy's level (22.1% alone, 27.1% with lookahead, `skilled-fast` 25.8%), so what it learned still belongs to the decks it trained on. And it is 12 points worse on the first two decks than the network that trained on those two alone, so the limit is training per deck or the network's size, not the method.
+
+## Versions
+
+Every number here was played on main at `8ad68de0` plus this branch (no engine or pilot change):
+
+- `skilled` and `skilled-fast` are the pilots **after PR 219** (the veto, mulligan and kill-search changes).
+- The engine is **before PR 217** (the payment changes).
+- `net-look:` is the lookahead **after the second review's fixes** (below).
+
+The two-deck write-up's 1,000-game table was played against the pilot before PR 219 and with the lookahead before those fixes. Replayed here on new seeds with the current pilot and the fixed lookahead (`--seed 43`, 600 games a cell), the two-deck network gets the same result: 47.5% alone and 52.0% with lookahead, mean of the four cells (48.1% and 52.5% before). The pilot before PR 219 (`skilled-noVMK`) against the current one on these two decks is 50.0%, so PR 219 did not move this comparison.
+
+## The check of the lookahead
+
+A fresh agent read `net-look:` (added after the first review) with one question: can it see hidden cards or the real shuffle? It found no way. `Engine::determinize` deals the opponent's hand and both libraries afresh, the deciding seat's own library included, and replaces the engine's random generator, before any imagined step; the deal's seed comes from the pilot's own seed. One gap is in the engine and is shared with `skilled`: an opponent's face-down permanent on the battlefield is not dealt afresh. No deck here has one (the two cards with face-down text, Outrageous Robbery and Doomsday Excruciator, exile face down, which is dealt afresh).
+
+Fixed from that check, in PR 220: an option that could not be found after a deal was dropped and a lower-ranked one could win by default, so options are now compared only on deals where every one of them can be played; the re-listed decision is checked to be the same decision; options the activation guard refuses are not looked at.
+
+## Results on the eleven development decks
+
+Single games, each seed from both seats, seeds no training game used. Each row is that pilot holding every deck against `skilled` holding every deck, mirrors included: 121 cells of 40 games, 4,840 games, about plus or minus 1.4 points (`train/score.py --pairs 20 --seed 41`).
+
+| Pilot | Win rate against `skilled` |
+| --- | --- |
+| `skilled-fast` (the rule policy) | 25.3% |
+| `skilled` | 50% by construction |
+| `net:` the network alone | 40.2% |
+| `net-look:` the network with its lookahead | 44.8% |
+
+By the deck the pilot holds, mean over the eleven opposing decks (440 games, about plus or minus 5):
+
+| Deck | `skilled-fast` | `net:` | `net-look:` | `skilled` | `net-look:` minus `skilled` |
+| --- | --- | --- | --- | --- | --- |
+| Dimir Midrange | 19% | 30% | 35% | 47% | -11 |
+| 4c Control | 19% | 31% | 35% | 46% | -11 |
+| Selesnya Landfall | 45% | 51% | 52% | 59% | -8 |
+| Mono-Green Landfall | 39% | 51% | 53% | 60% | -7 |
+| Dimir Reanimator | 15% | 23% | 29% | 34% | -5 |
+| Izzet Spellementals | 23% | 45% | 49% | 55% | -5 |
+| Lifegain | 22% | 40% | 48% | 53% | -5 |
+| Azorius Momo | 20% | 38% | 46% | 51% | -5 |
+| Selesnya Aggro | 41% | 51% | 55% | 58% | -3 |
+| Izzet Prowess | 24% | 44% | 48% | 48% | 0 |
+| Boros Momo | 12% | 38% | 44% | 43% | +2 |
+
+The `skilled` column is that pilot holding the deck against itself holding each deck, on the same seeds, so the last column is what the network gives up with that deck. With its lookahead it is level with `skilled` with Izzet Prowess and Boros Momo, behind with the other nine, and furthest behind with Dimir Midrange and 4c Control.
+
+On the first two decks alone (`--seed 43`, 600 games a cell, mean of four cells):
+
+| Network | Alone | With lookahead |
+| --- | --- | --- |
+| Trained on these two decks | 47.5% | 52.0% |
+| Trained on all eleven | 35.5% | 40.7% |
+
+## The six held-out decks
+
+The same measure on the six decks no training game used, 36 cells of 80 games, 2,880 games a pilot, about plus or minus 1.9 (`--pairs 40 --seed 42`):
+
+| Pilot | Win rate against `skilled` |
+| --- | --- |
+| `skilled-fast` | 25.8% |
+| `net:` | 22.1% |
+| `net-look:` | 27.1% |
+
+## The eval's scorecard
+
+`hillsim eval` on its four development decks (all four are now training decks), 320 games against each ladder pilot.
+
+| Player | Graded decisions | vs pilot | vs skilled-fast | vs skilled | Rating |
+| --- | --- | --- | --- | --- | --- |
+| `skilled-fast` (reference) | 72% | | | | 594 |
+| `skilled` (reference) | 85% | | | | 740 |
+| two-deck `net:` | 47% | 72.5% | 46.4% | 30.5% | 503 |
+| two-deck `net-look:` | not run | 82.9% | 48.7% | 33.8% | 586 |
+| eleven-deck `net:` | 53% | 89.4% | 63.8% | 42.8% | 679 |
+| eleven-deck `net-look:` | not run | 94.1% | 68.1% | 47.2% | 724 |
+
+It fails every instant-speed position (0 of 4) and most card-selection ones (36%).
+
+## How it was trained
+
+1. 16,000 games of `skilled` against itself over the 121 pairings (45 minutes, 3.0 million decisions), and the network fitted to its choices: the same choice on 90% of held-back decisions.
+2. 30 rounds of 2,000 games of self-play with the network's own lookahead as a second teacher (the recipe that worked on two decks). Round 25 on unseen games: 36.6% alone, 43.4% with lookahead.
+3. 50 more rounds of the same. In training games against `skilled` it moved from about 36% to about 40% and was still rising slowly when stopped.
+
+160,000 self-play games in all, about two and a half hours on four cores.
+
+One thing tried and dropped: since `skilled` was still the stronger player, it was asked what it would do at every decision of the network's own games and the network was moved towards that. After four rounds the network was worse on the same unseen seeds (33.1% from 36.6%), and worse against its own earlier versions in training games, so those rounds were thrown away. Why is not established; the pilot is built fresh for each such question and so answers without what it keeps through a game.
+
+## What this does not show
+
+- That more of the same gets there. In training games it gained about four points over the last 50 rounds and had not levelled off.
+- Whether the network's size is the limit. It has 338,000 weights for eleven decks; nothing larger was tried.
+- Anything about best-of-three or sideboarding: game 1 only.
+- Play against people. `skilled` is the yardstick here and it does not pass calibration against public results.
+
+## What would be next
+
+- The same run for much longer, and a larger network beside it, to see which one closes the 12 points lost against the two-deck specialist.
+- A lookahead with more deals where the cost allows: `net-look:` costs little more than the network alone in these games (its budget is 300 looks a game).
+- Positions for what it fails: instant-speed play and card selection.
+
+## Files
+
+Weights `data/net-eleven-2026-12-25.bin`. Reports and training logs in `2026-12-25-selfplay-eleven/`. Checkpoints of every fifth round are in the project's shared folder under `selfplay/eleven/`.
+
+```
+hillsim run A.txt B.txt --unit game1 --pilot-for A=net-look:data/net-eleven-2026-12-25.bin
+```

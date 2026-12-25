@@ -1,0 +1,6885 @@
+{
+  "tool": "hillsim 0.1.0",
+  "engine": "379cc8f0c8626524bd03873c6d1ce43c67ad2f3c",
+  "player": "net-look:data/net-eleven-2026-12-25.bin",
+  "identity": "net-look:data/net-eleven-2026-12-25.bin weights 7f2e0cff0e38",
+  "matches": {
+    "decks": [
+      "mono-green-landfall",
+      "izzet-prowess",
+      "dimir-midrange",
+      "4c-control"
+    ],
+    "pairs": 10,
+    "seed": 1,
+    "versus": [
+      {
+        "opponent": "pilot",
+        "games": 320,
+        "wins": 301,
+        "losses": 19,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.940625,
+          "lo": 0.9140241347169866,
+          "hi": 0.9672258652830135
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            100.0
+          ],
+          [
+            "izzet-prowess",
+            80,
+            90.0
+          ],
+          [
+            "dimir-midrange",
+            80,
+            95.0
+          ],
+          [
+            "4c-control",
+            80,
+            91.25
+          ]
+        ],
+        "game_list": [
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 3,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 3,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 4,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 4,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 5,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 5,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 6,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 6,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 7,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 7,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 8,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 8,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 9,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 9,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 10,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 10,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048577,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048577,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048578,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048578,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048579,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048579,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048580,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048580,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048581,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048581,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048582,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048582,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048583,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048583,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048584,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048584,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048585,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048585,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048586,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1048586,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097153,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097153,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097154,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097154,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097155,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097155,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097156,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097156,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097157,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097157,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097158,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097158,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097159,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097159,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097160,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097160,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097161,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097161,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097162,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2097162,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145729,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145729,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145730,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145730,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145731,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145731,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145732,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145732,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145733,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145733,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145734,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145734,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145735,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145735,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145736,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145736,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145737,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145737,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145738,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 3145738,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194305,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194305,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194306,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194306,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194307,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194307,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194308,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194308,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194309,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194309,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194310,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194310,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194311,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194311,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194312,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194312,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194313,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194313,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194314,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 4194314,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242881,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242881,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242882,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242882,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242883,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242883,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242884,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242884,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242885,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242885,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242886,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242886,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242887,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242887,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242888,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242888,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242889,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242889,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242890,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 5242890,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291457,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291457,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291458,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291458,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291459,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291459,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291460,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291460,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291461,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291461,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291462,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291462,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291463,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291463,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291464,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291464,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291465,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291465,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291466,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 6291466,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340033,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340033,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340034,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340034,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340035,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340035,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340036,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340036,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340037,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340037,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340038,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340038,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340039,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340039,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340040,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340040,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340041,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340041,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340042,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 7340042,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388609,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388609,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388610,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388610,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388611,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388611,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388612,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388612,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388613,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388613,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388614,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388614,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388615,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388615,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388616,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388616,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388617,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388617,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388618,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388618,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437185,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437185,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437186,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437186,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437187,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437187,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437188,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437188,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437189,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437189,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437190,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437190,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437191,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437191,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437192,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437192,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437193,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437193,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437194,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 9437194,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485761,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485761,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485762,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485762,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485763,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485763,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485764,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485764,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485765,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485765,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485766,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485766,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485767,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485767,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485768,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485768,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485769,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485769,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485770,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 10485770,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534337,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534337,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534338,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534338,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534339,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534339,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534340,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534340,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534341,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534341,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534342,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534342,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534343,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534343,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534344,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534344,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534345,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534345,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534346,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 11534346,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582913,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582913,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582914,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582914,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582915,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582915,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582916,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582916,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582917,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582917,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582918,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582918,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582919,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582919,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582920,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582920,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582921,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582921,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582922,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 12582922,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631489,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631489,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631490,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631490,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631491,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631491,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631492,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631492,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631493,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631493,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631494,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631494,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631495,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631495,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631496,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631496,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631497,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631497,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631498,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 13631498,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680065,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680065,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680066,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680066,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680067,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680067,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680068,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680068,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680069,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680069,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680070,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680070,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680071,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680071,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680072,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680072,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680073,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680073,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680074,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 14680074,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728641,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728641,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728642,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728642,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728643,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728643,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728644,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728644,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728645,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728645,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728646,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728646,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728647,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728647,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728648,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728648,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728649,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728649,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728650,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 15728650,
+            "seat": 1,
+            "end": "win"
+          }
+        ]
+      },
+      {
+        "opponent": "skilled-fast",
+        "games": 320,
+        "wins": 217,
+        "losses": 101,
+        "draws": 1,
+        "unfinished": 1,
+        "errors": 0,
+        "rate": {
+          "p": 0.6808176100628931,
+          "lo": 0.6281872826186397,
+          "hi": 0.7334479375071465
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            72.5
+          ],
+          [
+            "izzet-prowess",
+            79,
+            68.35443037974683
+          ],
+          [
+            "dimir-midrange",
+            80,
+            72.5
+          ],
+          [
+            "4c-control",
+            80,
+            59.375
+          ]
+        ],
+        "game_list": [
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741825,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741825,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741826,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741826,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741827,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741827,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741828,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741828,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741829,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741829,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741830,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741830,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741831,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741831,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741832,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741832,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741833,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741833,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741834,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 1073741834,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790401,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790401,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790402,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790402,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790403,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790403,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790404,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790404,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790405,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790405,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790406,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790406,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790407,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790407,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790408,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790408,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790409,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790409,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790410,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 1074790410,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838977,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838977,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838978,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838978,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838979,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838979,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838980,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838980,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838981,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838981,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838982,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838982,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838983,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838983,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838984,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838984,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838985,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838985,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838986,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 1075838986,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887553,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887553,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887554,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887554,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887555,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887555,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887556,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887556,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887557,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887557,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887558,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887558,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887559,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887559,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887560,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887560,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887561,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887561,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887562,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 1076887562,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936129,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936129,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936130,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936130,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936131,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936131,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936132,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936132,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936133,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936133,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936134,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936134,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936135,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936135,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936136,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936136,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936137,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936137,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936138,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 1077936138,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984705,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984705,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984706,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984706,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984707,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984707,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984708,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984708,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984709,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984709,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984710,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984710,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984711,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984711,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984712,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984712,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984713,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984713,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984714,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 1078984714,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033281,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033281,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033282,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033282,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033283,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033283,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033284,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033284,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033285,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033285,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033286,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033286,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033287,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033287,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033288,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033288,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033289,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033289,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033290,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 1080033290,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081857,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081857,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081858,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081858,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081859,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081859,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081860,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081860,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081861,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081861,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081862,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081862,
+            "seat": 1,
+            "end": "unfinished"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081863,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081863,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081864,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081864,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081865,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081865,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081866,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 1081081866,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130433,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130433,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130434,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130434,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130435,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130435,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130436,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130436,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130437,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130437,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130438,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130438,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130439,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130439,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130440,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130440,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130441,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130441,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130442,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 1082130442,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179009,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179009,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179010,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179010,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179011,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179011,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179012,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179012,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179013,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179013,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179014,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179014,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179015,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179015,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179016,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179016,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179017,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179017,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179018,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 1083179018,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227585,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227585,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227586,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227586,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227587,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227587,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227588,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227588,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227589,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227589,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227590,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227590,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227591,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227591,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227592,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227592,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227593,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227593,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227594,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 1084227594,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276161,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276161,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276162,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276162,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276163,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276163,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276164,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276164,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276165,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276165,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276166,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276166,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276167,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276167,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276168,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276168,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276169,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276169,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276170,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 1085276170,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324737,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324737,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324738,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324738,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324739,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324739,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324740,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324740,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324741,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324741,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324742,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324742,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324743,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324743,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324744,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324744,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324745,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324745,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324746,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 1086324746,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373313,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373313,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373314,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373314,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373315,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373315,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373316,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373316,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373317,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373317,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373318,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373318,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373319,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373319,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373320,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373320,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373321,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373321,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373322,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 1087373322,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421889,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421889,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421890,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421890,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421891,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421891,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421892,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421892,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421893,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421893,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421894,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421894,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421895,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421895,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421896,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421896,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421897,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421897,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421898,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 1088421898,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470465,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470465,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470466,
+            "seat": 0,
+            "end": "draw"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470466,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470467,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470467,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470468,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470468,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470469,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470469,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470470,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470470,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470471,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470471,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470472,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470472,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470473,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470473,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470474,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 1089470474,
+            "seat": 1,
+            "end": "win"
+          }
+        ]
+      },
+      {
+        "opponent": "skilled",
+        "games": 320,
+        "wins": 151,
+        "losses": 169,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.471875,
+          "lo": 0.41956101481072533,
+          "hi": 0.5241889851892747
+        },
+        "by_deck": [
+          [
+            "mono-green-landfall",
+            80,
+            53.75
+          ],
+          [
+            "izzet-prowess",
+            80,
+            52.5
+          ],
+          [
+            "dimir-midrange",
+            80,
+            45.0
+          ],
+          [
+            "4c-control",
+            80,
+            37.5
+          ]
+        ],
+        "game_list": [
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483649,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483649,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483650,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483650,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483651,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483651,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483652,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483652,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483653,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483653,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483654,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483654,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483655,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483655,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483656,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483656,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483657,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483657,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483658,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "mono-green-landfall",
+            "seed": 2147483658,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532225,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532225,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532226,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532226,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532227,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532227,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532228,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532228,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532229,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532229,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532230,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532230,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532231,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532231,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532232,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532232,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532233,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532233,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532234,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 2148532234,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580801,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580801,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580802,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580802,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580803,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580803,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580804,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580804,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580805,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580805,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580806,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580806,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580807,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580807,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580808,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580808,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580809,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580809,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580810,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 2149580810,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629377,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629377,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629378,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629378,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629379,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629379,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629380,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629380,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629381,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629381,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629382,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629382,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629383,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629383,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629384,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629384,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629385,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629385,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629386,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 2150629386,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677953,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677953,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677954,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677954,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677955,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677955,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677956,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677956,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677957,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677957,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677958,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677958,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677959,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677959,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677960,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677960,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677961,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677961,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677962,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 2151677962,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726529,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726529,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726530,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726530,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726531,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726531,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726532,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726532,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726533,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726533,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726534,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726534,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726535,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726535,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726536,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726536,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726537,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726537,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726538,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "izzet-prowess",
+            "seed": 2152726538,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775105,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775105,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775106,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775106,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775107,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775107,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775108,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775108,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775109,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775109,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775110,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775110,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775111,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775111,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775112,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775112,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775113,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775113,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775114,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "dimir-midrange",
+            "seed": 2153775114,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823681,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823681,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823682,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823682,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823683,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823683,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823684,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823684,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823685,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823685,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823686,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823686,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823687,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823687,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823688,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823688,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823689,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823689,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823690,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "4c-control",
+            "seed": 2154823690,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872257,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872257,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872258,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872258,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872259,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872259,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872260,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872260,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872261,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872261,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872262,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872262,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872263,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872263,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872264,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872264,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872265,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872265,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872266,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 2155872266,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920833,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920833,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920834,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920834,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920835,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920835,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920836,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920836,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920837,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920837,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920838,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920838,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920839,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920839,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920840,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920840,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920841,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920841,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920842,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "izzet-prowess",
+            "seed": 2156920842,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969409,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969409,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969410,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969410,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969411,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969411,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969412,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969412,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969413,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969413,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969414,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969414,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969415,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969415,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969416,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969416,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969417,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969417,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969418,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "dimir-midrange",
+            "seed": 2157969418,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017985,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017985,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017986,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017986,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017987,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017987,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017988,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017988,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017989,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017989,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017990,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017990,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017991,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017991,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017992,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017992,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017993,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017993,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017994,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "4c-control",
+            "seed": 2159017994,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066561,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066561,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066562,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066562,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066563,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066563,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066564,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066564,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066565,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066565,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066566,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066566,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066567,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066567,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066568,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066568,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066569,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066569,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066570,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 2160066570,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115137,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115137,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115138,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115138,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115139,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115139,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115140,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115140,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115141,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115141,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115142,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115142,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115143,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115143,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115144,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115144,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115145,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115145,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115146,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "izzet-prowess",
+            "seed": 2161115146,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163713,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163713,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163714,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163714,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163715,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163715,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163716,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163716,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163717,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163717,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163718,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163718,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163719,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163719,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163720,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163720,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163721,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163721,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163722,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "dimir-midrange",
+            "seed": 2162163722,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212289,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212289,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212290,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212290,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212291,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212291,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212292,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212292,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212293,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212293,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212294,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212294,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212295,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212295,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212296,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212296,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212297,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212297,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212298,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "4c-control",
+            "seed": 2163212298,
+            "seat": 1,
+            "end": "win"
+          }
+        ]
+      }
+    ],
+    "rating": {
+      "elo": 723.55222488716,
+      "lo": 697.3427876547448,
+      "hi": 749.7616621195752,
+      "ladder": [
+        [
+          "random",
+          0.0
+        ],
+        [
+          "greedy",
+          258.38019533483475
+        ],
+        [
+          "pilot",
+          254.14228557745184
+        ],
+        [
+          "skilled-fast",
+          593.6735857033124
+        ],
+        [
+          "skilled",
+          739.796616381613
+        ]
+      ],
+      "note": ""
+    }
+  },
+  "faults": {
+    "asked": 0,
+    "faults": 0
+  },
+  "seconds": 30.330423341
+}

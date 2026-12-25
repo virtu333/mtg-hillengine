@@ -1,0 +1,9 @@
+Scorecard for net-look:data/net-eleven-2026-12-25.bin weights 7f2e0cff0e38 (engine 379cc8f0c8626524bd03873c6d1ce43c67ad2f3c)
+
+Full games on mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control (10 seed pairs a pairing of decks, both sides of each):
+  vs pilot           94.1%  (91.4 to 96.7)  301-19-0 in 320 games
+  vs skilled-fast    68.1%  (62.8 to 73.3)  217-101-1 in 320 games, 1 unfinished, 0 broke
+  vs skilled         47.2%  (42.0 to 52.4)  151-169-0 in 320 games
+  rating 724 (697 to 750); ladder: random 0, greedy 258, pilot 254, skilled-fast 594, skilled 740
+
+30 s

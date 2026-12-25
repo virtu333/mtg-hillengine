@@ -102,13 +102,16 @@ class Data:
             opt.append(np.fromfile(os.path.join(d, "opt.bin"), dtype=np.uint8).reshape(-1, 12))
             ref.append(np.fromfile(os.path.join(d, "ref.bin"), dtype=np.uint8))
         self.dec = np.concatenate(dec)
-        self.g = np.concatenate(g)
-        elem = np.concatenate(elem)
-        opt = np.concatenate(opt)
-        self.ref = np.concatenate(ref)
-        self.elem_card = elem[:, :4].copy().view("<u4").reshape(-1).astype(np.int64)
-        self.elem_group = elem[:, 4].astype(np.int64)
-        self.elem_inst = elem[:, 5 : 5 + ni]
+        join = lambda parts: parts[0] if len(parts) == 1 else np.concatenate(parts)
+        self.g = join(g)
+        elem = join(elem)
+        opt = join(opt)
+        self.ref = join(ref)
+        # Kept narrow: a few million decisions have a hundred million elements.
+        self.elem_card = elem[:, :4].copy().view("<u4").reshape(-1).astype(np.int32)
+        self.elem_group = elem[:, 4].copy()
+        self.elem_inst = elem[:, 5 : 5 + ni].copy()
+        del elem
         self.opt_kind = opt[:, 0].astype(np.int64)
         self.opt_src = opt[:, 1].astype(np.int64)
         self.opt_na = opt[:, 2].astype(np.int64)
@@ -119,7 +122,7 @@ class Data:
         self.elem_off = np.concatenate([[0], np.cumsum(n_elem)])
         self.opt_off = np.concatenate([[0], np.cumsum(n_opt)])
         self.ref_off = np.concatenate([[0], np.cumsum(self.opt_na + self.opt_nb)])
-        assert self.elem_off[-1] == len(elem) and self.opt_off[-1] == len(opt) and self.ref_off[-1] == len(self.ref)
+        assert self.elem_off[-1] == len(self.elem_card) and self.opt_off[-1] == len(opt) and self.ref_off[-1] == len(self.ref)
 
     def __len__(self):
         return len(self.dec)
@@ -156,8 +159,8 @@ def batch(data, idx):
     t = torch.from_numpy
     return {
         "g": t(data.g[idx]),
-        "e_card": t(data.elem_card[e]),
-        "e_group": t(data.elem_group[e]),
+        "e_card": t(data.elem_card[e].astype(np.int64)),
+        "e_group": t(data.elem_group[e].astype(np.int64)),
         "e_inst": t(data.elem_inst[e]),
         "e_dec": t(e_dec),
         "subject": t(subject),
@@ -416,7 +419,7 @@ def selfplay(args):
         against += args.against
         out = os.path.join(args.work, "games")
         shutil.rmtree(out, ignore_errors=True)
-        cmd = [args.hillsim, "selfplay", *args.decks, "--learner", f"net-sample:{current}", "--games", str(args.games), "--seed", str(args.seed * 100000 + it), "--out", out]
+        cmd = [args.hillsim, "selfplay", *args.decks, "--learner", f"net-sample:{current}", "--games", str(args.games), "--seed", str(args.seed * 100000 + it), "--cap", str(args.cap), "--out", out]
         for a in against:
             cmd += ["--against", a]
         if args.label:
@@ -490,6 +493,7 @@ def main():
     a.add_argument("--games", type=int, default=2000)
     a.add_argument("--iterations", type=int, default=100000)
     a.add_argument("--minutes", type=float, default=60)
+    a.add_argument("--cap", type=int, default=2500, help="decisions after which a game is left unfinished")
     a.add_argument("--every", type=int, default=10, help="keep the weights of every Nth round")
     a.add_argument("--epochs", type=int, default=2)
     a.add_argument("--batch", type=int, default=4096)
