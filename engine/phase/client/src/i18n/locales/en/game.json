@@ -2602,7 +2602,7 @@
     "confirm": "Confirm ({{selected}}/{{count}})",
     "confirmBudget": "Confirm ({{spent}}/{{budget}} {P})",
     "clear": "Clear",
-    "alreadyChosen": "(already chosen)"
+    "unavailable": "(not available)"
   },
   "namedChoice": {
     "title": {

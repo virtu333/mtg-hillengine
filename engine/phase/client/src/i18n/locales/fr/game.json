@@ -2561,7 +2561,7 @@
     "confirm": "Confirmer ({{selected}}/{{count}})",
     "confirmBudget": "Confirmer ({{spent}}/{{budget}} {P})",
     "clear": "Effacer",
-    "alreadyChosen": "(déjà choisi)"
+    "unavailable": "(indisponible)"
   },
   "namedChoice": {
     "title": {
