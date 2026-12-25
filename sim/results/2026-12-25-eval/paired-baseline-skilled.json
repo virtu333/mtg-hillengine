@@ -1,0 +1,767 @@
+{
+  "tool": "hillsim 0.1.0",
+  "engine": "379cc8f0c8626524bd03873c6d1ce43c67ad2f3c",
+  "player": "skilled",
+  "identity": "skilled",
+  "matches": {
+    "decks": [
+      "izzet-prowess",
+      "dimir-midrange",
+      "4c-control",
+      "mono-green-landfall",
+      "selesnya-landfall"
+    ],
+    "pairs": 4,
+    "seed": 1,
+    "versus": [
+      {
+        "opponent": "skilled",
+        "games": 96,
+        "wins": 39,
+        "losses": 57,
+        "draws": 0,
+        "unfinished": 0,
+        "errors": 0,
+        "rate": {
+          "p": 0.40625,
+          "lo": 0.3066289872168363,
+          "hi": 0.5058710127831637
+        },
+        "by_deck": [
+          [
+            "izzet-prowess",
+            16,
+            25.0
+          ],
+          [
+            "dimir-midrange",
+            16,
+            25.0
+          ],
+          [
+            "4c-control",
+            16,
+            18.75
+          ],
+          [
+            "mono-green-landfall",
+            24,
+            54.166666666666664
+          ],
+          [
+            "selesnya-landfall",
+            24,
+            62.5
+          ]
+        ],
+        "game_list": [
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145729,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145729,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145730,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145730,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145731,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145731,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145732,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "mono-green-landfall",
+            "seed": 3145732,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194305,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194305,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194306,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194306,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194307,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194307,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194308,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "izzet-prowess",
+            "against": "selesnya-landfall",
+            "seed": 4194308,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388609,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388609,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388610,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388610,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388611,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388611,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388612,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "mono-green-landfall",
+            "seed": 8388612,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437185,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437185,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437186,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437186,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437187,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437187,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437188,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "dimir-midrange",
+            "against": "selesnya-landfall",
+            "seed": 9437188,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631489,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631489,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631490,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631490,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631491,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631491,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631492,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "mono-green-landfall",
+            "seed": 13631492,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680065,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680065,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680066,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680066,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680067,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680067,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680068,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "4c-control",
+            "against": "selesnya-landfall",
+            "seed": 14680068,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728641,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728641,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728642,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728642,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728643,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728643,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728644,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "izzet-prowess",
+            "seed": 15728644,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777217,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777217,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777218,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777218,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777219,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777219,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777220,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "dimir-midrange",
+            "seed": 16777220,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825793,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825793,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825794,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825794,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825795,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825795,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825796,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "mono-green-landfall",
+            "against": "4c-control",
+            "seed": 17825796,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971521,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971521,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971522,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971522,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971523,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971523,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971524,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "izzet-prowess",
+            "seed": 20971524,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020097,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020097,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020098,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020098,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020099,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020099,
+            "seat": 1,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020100,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "dimir-midrange",
+            "seed": 22020100,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068673,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068673,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068674,
+            "seat": 0,
+            "end": "loss"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068674,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068675,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068675,
+            "seat": 1,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068676,
+            "seat": 0,
+            "end": "win"
+          },
+          {
+            "deck": "selesnya-landfall",
+            "against": "4c-control",
+            "seed": 23068676,
+            "seat": 1,
+            "end": "win"
+          }
+        ]
+      }
+    ],
+    "rating": {
+      "elo": 674.568316756345,
+      "lo": 604.2037900261973,
+      "hi": 744.9328434864926,
+      "ladder": [
+        [
+          "random",
+          0.0
+        ],
+        [
+          "greedy",
+          258.38019533483475
+        ],
+        [
+          "pilot",
+          254.14228557745184
+        ],
+        [
+          "skilled-fast",
+          593.6735857033124
+        ],
+        [
+          "skilled",
+          739.796616381613
+        ]
+      ],
+      "note": "the ladder was rated on other decks (mono-green-landfall, izzet-prowess, dimir-midrange, 4c-control): read the rating as rough"
+    }
+  },
+  "faults": {
+    "asked": 0,
+    "faults": 0
+  },
+  "seconds": 7.505891917
+}

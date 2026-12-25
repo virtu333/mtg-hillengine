@@ -13,7 +13,7 @@ player side, in another shell:
 
 A language model with a shell can play this way with no API key: it reads
 the questions `next` prints and answers them. `--shard I/N` gives each of
-N answerers its own games. Every question and answer is kept in
+N answerers its own games, and `--game NAME` one game. Every question and answer is kept in
 DIR/transcript.jsonl.
 """
 import hashlib
@@ -84,6 +84,9 @@ def seat(d):
 def mine(game, shard):
     if not shard:
         return True
+    if "/" not in shard:
+        # One game by name.
+        return game == shard
     i, n = (int(x) for x in shard.split("/"))
     # Games are named g0x..., g1x..., in the order they began.
     digits = game[1:].split("x")[0]
@@ -155,7 +158,7 @@ def main():
     args = sys.argv[1:]
     if len(args) < 2:
         sys.exit(__doc__)
-    shard = flag(args, "--shard", "")
+    shard = flag(args, "--game", "") or flag(args, "--shard", "")
     wait = float(flag(args, "--wait", "20"))
     limit = int(flag(args, "--limit", "8"))
     cmd, d = args[0], args[1]
