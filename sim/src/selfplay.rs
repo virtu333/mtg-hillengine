@@ -124,9 +124,10 @@ enum Seat {
 }
 
 fn seat(name: &str, seed: u64) -> Seat {
-    match NetAgent::by_name(name, seed) {
-        Some(a) => Seat::Net(a),
-        None => Seat::Other(pilot::by_name(name, seed).expect("pilot checked")),
+    // A network that looks ahead needs the whole engine, as any other pilot.
+    match net::parse(name) {
+        Some((_, mode)) if mode != net::Mode::Look => Seat::Net(NetAgent::by_name(name, seed).expect("pilot checked")),
+        _ => Seat::Other(pilot::by_name(name, seed).expect("pilot checked")),
     }
 }
 

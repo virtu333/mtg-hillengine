@@ -3,7 +3,9 @@
 //!
 //! The pilot `net:FILE` plays the option the network scores highest;
 //! `net-sample:FILE` draws from its scores, which is how it plays
-//! against itself in training.
+//! against itself in training; `net-look:FILE` tries the options the
+//! network is unsure between in a short lookahead played by the network
+//! itself (`NetAgent::look`).
 //!
 //! What the network is shown is what the deciding seat may see
 //! (`encode`): the public zones, its own hand, cards of the other hand
@@ -36,9 +38,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use antikythera_agents::Agent;
 use antikythera_core::card::{CardPool, CardRef, CounterKind, Keyword};
-use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
+use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::engine::Engine;
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameState, ObjKind, Target};
+use antikythera_core::state::{GameResult, GameState, ObjKind, Target};
 use antikythera_core::turn::Step;
 
 use crate::profile as pf;
@@ -888,13 +891,28 @@ pub fn model(path: &str, pool: &CardPool) -> Result<Arc<Model>, String> {
     Ok(m)
 }
 
-/// `net:FILE` and `net-sample:FILE`: the file and whether to sample.
-pub fn parse(name: &str) -> Option<(&str, bool)> {
-    if let Some(path) = name.strip_prefix("net:") {
-        return (!path.is_empty()).then_some((path, false));
-    }
-    let path = name.strip_prefix("net-sample:")?;
-    (!path.is_empty()).then_some((path, true))
+/// How a network pilot picks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    /// The option scored highest.
+    Best,
+    /// An option drawn by the scores.
+    Sample,
+    /// The option that does best in a short lookahead (`NetAgent::look`).
+    Look,
+}
+
+/// `net:FILE`, `net-sample:FILE` and `net-look:FILE`: the file and how
+/// the pilot picks.
+pub fn parse(name: &str) -> Option<(&str, Mode)> {
+    let (path, mode) = if let Some(path) = name.strip_prefix("net:") {
+        (path, Mode::Best)
+    } else if let Some(path) = name.strip_prefix("net-sample:") {
+        (path, Mode::Sample)
+    } else {
+        (name.strip_prefix("net-look:")?, Mode::Look)
+    };
+    (!path.is_empty()).then_some((path, mode))
 }
 
 fn mix(mut z: u64) -> u64 {
@@ -914,20 +932,31 @@ pub struct Act {
 
 pub struct NetAgent {
     model: Arc<Model>,
-    sample: bool,
+    mode: Mode,
     rng: u64,
 }
 
+/// Options weighed in a lookahead: those the network gives at least
+/// `LOOK_CHANCE`, at most `LOOK_OPTIONS` of them, each on `LOOK_DEALS`
+/// deals of the hidden cards. No lookahead where the network gives one
+/// option `LOOK_SURE` or more.
+const LOOK_OPTIONS: usize = 3;
+const LOOK_DEALS: u32 = 3;
+const LOOK_CHANCE: f32 = 0.08;
+const LOOK_SURE: f32 = 0.92;
+/// Decisions after which an imagined game is scored where it stands.
+const LOOK_CAP: u32 = 400;
+
 impl NetAgent {
-    pub fn new(model: Arc<Model>, sample: bool, seed: u64) -> Self {
-        NetAgent { model, sample, rng: mix(seed ^ 0x6e65_74) }
+    pub fn new(model: Arc<Model>, mode: Mode, seed: u64) -> Self {
+        NetAgent { model, mode, rng: mix(seed ^ 0x6e65_74) }
     }
 
     /// A pilot by name, once `check` has read the file. `None` for a name
     /// that is not a network's or a file that does not read.
     pub fn by_name(name: &str, seed: u64) -> Option<NetAgent> {
-        let (path, sample) = parse(name)?;
-        cached(path).map(|m| NetAgent::new(m, sample, seed))
+        let (path, mode) = parse(name)?;
+        cached(path).map(|m| NetAgent::new(m, mode, seed))
     }
 
     pub fn act(&mut self, e: &Enc) -> Act {
@@ -935,7 +964,7 @@ impl NetAgent {
         let max = s.logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         let exp: Vec<f32> = s.logits.iter().map(|l| (l - max).exp()).collect();
         let total: f32 = exp.iter().sum();
-        let pick = if self.sample {
+        let pick = if self.mode == Mode::Sample {
             self.rng = mix(self.rng);
             let mut r = (self.rng >> 40) as f32 / (1u64 << 24) as f32 * total;
             // Rounding can leave `r` past the last option: then the
@@ -956,12 +985,116 @@ impl NetAgent {
     }
 }
 
+impl NetAgent {
+    /// The network's own lookahead. Each option it gives a real chance is
+    /// tried in copies of the game with the hidden cards dealt afresh
+    /// (`Engine::determinize`, so nothing hidden is read): the network
+    /// plays both seats, taking its best-scored option, until this seat's
+    /// next turn begins, and its value for that position is the option's
+    /// score. Every option meets the same deals. `None` where it does not
+    /// look: a decision in the middle of an event, which can't be dealt
+    /// afresh, or one the network is sure of.
+    fn look(&mut self, engine: &Engine, d: &Decision) -> Option<ChoiceId> {
+        if engine.mid_decision() {
+            return None;
+        }
+        let me = d.player;
+        let state = engine.state();
+        let s = self.model.forward(&encode(state, d));
+        let max = s.logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let exp: Vec<f32> = s.logits.iter().map(|l| (l - max).exp()).collect();
+        let total: f32 = exp.iter().sum();
+        let mut cands: Vec<(usize, f32)> = exp.iter().enumerate().map(|(i, x)| (i, x / total)).filter(|(_, p)| *p >= LOOK_CHANCE).collect();
+        cands.sort_by(|a, b| b.1.total_cmp(&a.1));
+        cands.truncate(LOOK_OPTIONS);
+        if cands.len() < 2 || cands[0].1 >= LOOK_SURE {
+            return None;
+        }
+        let stop_turn = state.turn_number + if state.active_player == me { 2 } else { 1 };
+        let mut sums = vec![0.0f32; cands.len()];
+        let mut counts = vec![0u32; cands.len()];
+        for _ in 0..LOOK_DEALS {
+            self.rng = mix(self.rng);
+            let mut base = engine.clone();
+            base.determinize(me, self.rng);
+            let StepResult::Decision(root) = base.current() else { continue };
+            let root = root.clone();
+            for (k, (i, _)) in cands.iter().enumerate() {
+                // The deal lists the options again: find this one in it.
+                let Some(c) = root.options.iter().position(|c| *c == d.options[*i]) else { continue };
+                let mut sim = base.clone();
+                if sim.step(c as ChoiceId).is_err() {
+                    continue;
+                }
+                sums[k] += self.imagine(sim, me, stop_turn);
+                counts[k] += 1;
+            }
+        }
+        let mut best: Option<(usize, f32)> = None;
+        for (k, (i, _)) in cands.iter().enumerate() {
+            if counts[k] == 0 {
+                continue;
+            }
+            let v = sums[k] / counts[k] as f32;
+            // First come the options the network likes more: a tie stays with them.
+            if best.is_none_or(|(_, top)| v > top + 0.02) {
+                best = Some((*i, v));
+            }
+        }
+        best.map(|(i, _)| i as ChoiceId)
+    }
+
+    /// Play `sim` on with the network in both seats until `stop_turn`
+    /// begins or the game ends; the result for `me`, from -1 to 1.
+    fn imagine(&self, mut sim: Engine, me: PlayerId, stop_turn: u32) -> f32 {
+        for _ in 0..LOOK_CAP {
+            let d = match sim.current() {
+                StepResult::Over(GameResult::Win { winner }) => return if *winner == me { 1.0 } else { -1.0 },
+                StepResult::Over(GameResult::Draw) => return 0.0,
+                StepResult::Decision(d) => d,
+            };
+            let at_stop = sim.state().turn_number >= stop_turn;
+            let c = if d.options.len() < 2 && !at_stop {
+                0
+            } else {
+                let s = self.model.forward(&encode(sim.state(), d));
+                if at_stop {
+                    return if d.player == me { s.value } else { -s.value };
+                }
+                s.logits.iter().enumerate().fold((0, f32::MIN), |best, (i, x)| if *x > best.1 { (i, *x) } else { best }).0 as ChoiceId
+            };
+            if sim.step(c).is_err() {
+                return 0.0;
+            }
+        }
+        match sim.current() {
+            StepResult::Decision(d) => {
+                let s = self.model.forward(&encode(sim.state(), d));
+                if d.player == me { s.value } else { -s.value }
+            }
+            StepResult::Over(_) => 0.0,
+        }
+    }
+}
+
 impl Agent for NetAgent {
     fn choose(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
         if d.options.len() < 2 {
             return 0;
         }
         self.act(&encode(state, d)).choice
+    }
+
+    fn choose_in(&mut self, engine: &Engine, d: &Decision) -> ChoiceId {
+        if d.options.len() < 2 {
+            return 0;
+        }
+        if self.mode == Mode::Look
+            && let Some(c) = self.look(engine, d)
+        {
+            return c;
+        }
+        self.act(&encode(engine.state(), d)).choice
     }
 }
 
@@ -982,8 +1115,7 @@ pub fn file_hash(name: &str, pool: &CardPool) -> Option<String> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use antikythera_core::decision::StepResult;
-    use antikythera_core::engine::{Engine, GameConfig};
+    use antikythera_core::engine::GameConfig;
 
     pub const DECKS: [&str; 2] = ["../harness/decks/meta-2026-12-14/mono-green-landfall.txt", "../harness/decks/meta-2026-12-14/dimir-midrange.txt"];
 
@@ -1053,7 +1185,7 @@ pub mod tests {
     fn the_network_pilot_plays_whole_games() {
         let pool = Arc::new(antikythera_dsl::builtin_pool());
         let path = made_up_weights("plays");
-        for name in [format!("net:{path}"), format!("net-sample:{path}")] {
+        for name in [format!("net:{path}"), format!("net-sample:{path}"), format!("net-look:{path}")] {
             crate::pilot::check(&name, &pool).unwrap();
             assert!(crate::pilot::identity(&name, &pool).contains(" weights "));
             let decks: Vec<_> = DECKS.iter().map(|p| crate::study::load_deck(&pool, std::path::Path::new(p)).unwrap()).collect();
