@@ -12431,6 +12431,11 @@ impl GameState {
         // abilities such as Mishra's Factory) are listed last so that the
         // canonical payment plan taps plain lands first.
         let mut later = Sources::new();
+        // Creatures after those: tapping one for mana also gives up an
+        // attacker or a blocker (a mana creature, a land that became a
+        // creature), which tapping another permanent with an ability
+        // does not.
+        let mut creatures = Sources::new();
         let mut any_sacrificed = false;
         // One current borrow of the characteristics for the walk.
         let chars = self.battlefield_chars();
@@ -12465,7 +12470,13 @@ impl GameState {
             // Locus of Enlightenment: a crafted mana ability already
             // activated this turn makes no more mana.
             let once = self.granted_once_sources > 0 && self.flags_of(o).has_granted_once();
-            let list = if other_use { &mut later } else { &mut out };
+            let list = if c.is_creature() {
+                &mut creatures
+            } else if other_use {
+                &mut later
+            } else {
+                &mut out
+            };
             if c.is_land() {
                 for s in &c.subtypes {
                     if let Some(color) = s.basic_color() {
@@ -12506,7 +12517,9 @@ impl GameState {
         drop(chars);
         least_flexible_first(&mut out);
         least_flexible_first(&mut later);
+        least_flexible_first(&mut creatures);
         out.extend(later);
+        out.extend(creatures);
         if any_sacrificed {
             for id in self.permanents_of(p) {
                 let o = &self.objects[id];
@@ -14081,10 +14094,12 @@ impl GameState {
         p: PlayerId,
         sources: &[(ObjId, Mana)],
         req: &ManaRequirement,
+        ordered: bool,
     ) -> Option<Keep> {
-        // The mana spent is being recorded for the spell's own text
-        // (`pay_recorded`): the sources are in the order it wants them.
-        if self.spending.is_some() {
+        // The mana spent is being recorded for the spell's own text and
+        // `pay_recorded` put the sources in the order it wants them
+        // (`ordered`: Caves, snow permanents or Treasures first).
+        if ordered {
             return None;
         }
         let ps = self.player(p);
@@ -14163,6 +14178,23 @@ impl GameState {
         exclude: Option<ObjId>,
         spend: Option<PayFor>,
     ) {
+        // A recorded payment reaches here through `pay_recorded`, which
+        // says itself whether it ordered the sources.
+        let ordered = self.spending.is_some();
+        self.pay_from_ordered(p, req, sources, exclude, spend, ordered);
+    }
+
+    /// `pay_from_spending`; `ordered`: the caller put `sources` in an
+    /// order of its own, so no source is spared for the cards in hand.
+    fn pay_from_ordered(
+        &mut self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+        ordered: bool,
+    ) {
         // Riders count only for the spell this payment casts.
         if !self.spent_riders.is_empty() {
             self.spent_riders.clear();
@@ -14177,7 +14209,7 @@ impl GameState {
             self.finish_payment(p, &req, life);
             return;
         }
-        let keep = self.hand_demand(p, sources, req);
+        let keep = self.hand_demand(p, sources, req, ordered);
         let req0 = *req;
         let Some((plan, req, life)) =
             resolve_payment_keeping(sources, &ps.mana_pool, req, ps.life, keep.as_ref())
@@ -14188,7 +14220,10 @@ impl GameState {
             self.pay_with_abilities(p, plan);
             return;
         };
-        // Fewer permanents where a {T}-only ability adds two or more mana.
+        // A plan that activates a {T}-only mana ability instead, where
+        // that taps fewer permanents (Tablet of Discovery's {R}{R}) or
+        // saves a permanent the canonical plan would sacrifice (Restless
+        // Reef's black rather than a Treasure).
         if self.ability_mana_possible() {
             // Permanents, not mana: a land that taps for two is one.
             let taps = plan
@@ -14198,8 +14233,13 @@ impl GameState {
                     pool_unit_index(*id).is_none() && !plan[..*n].iter().any(|(o, _)| o == id)
                 })
                 .count();
+            let sacrificed: SmallVec<[ObjId; 2]> = plan
+                .iter()
+                .map(|(id, _)| *id)
+                .filter(|id| pool_unit_index(*id).is_none() && self.sacrifices_for_mana(*id))
+                .collect();
             let ps = self.player(p);
-            if let Some(wide) = self.fewer_taps_plan(
+            if let Some(mut wide) = self.fewer_taps_plan(
                 p,
                 sources,
                 &ps.mana_pool,
@@ -14208,7 +14248,36 @@ impl GameState {
                 exclude,
                 spend,
                 taps,
+                &sacrificed,
             ) {
+                // The lands it taps besides, chosen as the canonical
+                // plan chooses them: sparing colors for the hand.
+                if let Some(k) = keep.as_ref().filter(|_| wide.req.is_plain()) {
+                    let mut pool = ps.mana_pool;
+                    for m in wide.acts.iter().flat_map(|a| a.mana.iter()) {
+                        pool.add(*m);
+                    }
+                    let acting: SmallVec<[ObjId; 4]> = wide.acts.iter().map(|a| a.id).collect();
+                    let rest: Sources = sources
+                        .iter()
+                        .copied()
+                        .filter(|(id, _)| {
+                            pool_unit_index(*id).is_none()
+                                && !acting.contains(id)
+                                && !sacrificed.contains(id)
+                        })
+                        .collect();
+                    let pool_units = wide
+                        .taps
+                        .iter()
+                        .any(|(id, _)| pool_unit_index(*id).is_some());
+                    if !pool_units
+                        && let Some(t) = plain_payment_plan_keeping(&rest, &pool, &wide.req, Some(k))
+                        && t.len() <= wide.taps.len()
+                    {
+                        wide.taps = t;
+                    }
+                }
                 self.pay_with_abilities(p, wide);
                 return;
             }
@@ -14405,9 +14474,28 @@ impl GameState {
                     r = next;
                 }
             }
+            // Converge: a color only a mana ability with a cost makes
+            // (Great Hall of the Biblioplex's pay-1-life mana) counts
+            // too, short of the player's last life.
+            if want.converge && self.ability_mana_possible() {
+                let spare = (life - 1).max(0);
+                let pay_for = for_spell.then_some(PayFor::Spell(spell));
+                for ci in 0..5 {
+                    if r.colored[ci] > 0 || r.generic == 0 {
+                        continue;
+                    }
+                    let mut next = r;
+                    next.generic -= 1;
+                    next.colored[ci] += 1;
+                    if self.payable_spending(p, &sources, &pool, &next, spare, exclude, pay_for) {
+                        r = next;
+                    }
+                }
+            }
         }
         let pay_for = for_spell.then_some(PayFor::Spell(spell));
-        self.pay_from_spending(p, &r, &sources, exclude, pay_for);
+        let ordered = want.cave || want.snow || want.treasure > 0;
+        self.pay_from_ordered(p, &r, &sources, exclude, pay_for, ordered);
         if self.mana_from_watchers > 0 && for_spell {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {

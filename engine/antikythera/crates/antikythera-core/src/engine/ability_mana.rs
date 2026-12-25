@@ -1303,13 +1303,18 @@ impl GameState {
         plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
     }
 
-    /// A payment of `req` that taps fewer than `plain_taps` permanents by
-    /// activating a mana ability that costs only {T} and adds two or more
-    /// mana (Tablet of Discovery's {R}{R} for instants and sorceries), if
-    /// there is one. The canonical plan gives every source one symbol, so
-    /// it taps such a permanent for one mana and a land for the other;
-    /// this is what a player does instead. CR 601.2g leaves the choice of
-    /// mana abilities to the player.
+    /// A payment of `req` that is better than the canonical plan (which
+    /// taps `plain_taps` permanents and sacrifices `sacrificed` for mana)
+    /// by activating mana abilities that cost only {T}, if there is one.
+    /// CR 601.2g leaves the choice of mana abilities to the player.
+    ///
+    /// Fewer permanents: the canonical plan gives every source one
+    /// symbol, so it taps a permanent that adds two or more mana (Tablet
+    /// of Discovery's {R}{R} for instants and sorceries) for one and a
+    /// land for the other. Nothing sacrificed: a land whose mana ability
+    /// asks for a color (Restless Reef) is not a plain source, so the
+    /// canonical plan sacrifices a Treasure for the color the land makes;
+    /// then a plan that taps no more permanents and sacrifices none.
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
@@ -1323,8 +1328,10 @@ impl GameState {
         exclude: Option<ObjId>,
         spend: Option<PayFor>,
         plain_taps: usize,
+        sacrificed: &[ObjId],
     ) -> Option<AbilityPlan> {
-        if req.snow > 0 || plain_taps < 2 {
+        let saving = !sacrificed.is_empty();
+        if req.snow > 0 || (!saving && plain_taps < 2) {
             return None;
         }
         // Only a permanent the payment may already tap for mana: one of
@@ -1333,12 +1340,21 @@ impl GameState {
         // or a creature with no other mana ability, which the cast would
         // record as having convoked.
         let base = self.mana_sources(p);
+        // The payment's sources are every plain source: nothing confines
+        // it to some of them, so a land that is no plain source may pay.
+        let unconfined = base.iter().all(|e| sources.contains(e));
         let mut abilities = self.ability_mana(p, exclude, spend);
         abilities.retain(|a| {
+            let listed = sources.iter().any(|(id, _)| *id == a.id);
+            let plain = base.iter().any(|(id, _)| *id == a.id);
             a.tap
-                && sources.iter().any(|(id, _)| *id == a.id)
-                && base.iter().any(|(id, _)| *id == a.id)
-                && a.out.len() >= 2
+                && (if saving {
+                    (listed && plain)
+                        || (unconfined
+                            && !self.characteristics(a.id).is_some_and(|c| c.is_creature()))
+                } else {
+                    listed && plain && a.out.len() >= 2
+                })
                 && !a.sac
                 && !a.rest
                 && !a.exile
@@ -1352,8 +1368,21 @@ impl GameState {
         if abilities.is_empty() {
             return None;
         }
+        let kept: Sources;
+        let sources = if saving {
+            kept = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| !sacrificed.contains(id))
+                .collect();
+            &kept[..]
+        } else {
+            sources
+        };
         let plan = plan_with_abilities(sources, &base, pool, req, life, &abilities, true)?;
-        (!plan.acts.is_empty() && permanents_used(&plan) < plain_taps).then_some(plan)
+        let used = permanents_used(&plan);
+        (!plan.acts.is_empty() && (used < plain_taps || (saving && used <= plain_taps)))
+            .then_some(plan)
     }
 }
 
