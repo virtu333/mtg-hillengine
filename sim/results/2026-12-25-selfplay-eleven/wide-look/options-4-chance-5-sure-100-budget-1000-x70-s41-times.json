@@ -1,0 +1,12 @@
+{
+ "net-look@options=4,chance=5,sure=100,budget=1000:wide-look/net-0070.bin": {
+  "seconds": 383.65000000000003,
+  "decisions": 249731,
+  "games": 2420
+ },
+ "skilled": {
+  "seconds": 424.8079999999999,
+  "decisions": 209350,
+  "games": 2420
+ }
+}
