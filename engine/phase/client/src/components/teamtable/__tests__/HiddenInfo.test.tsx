@@ -277,7 +277,7 @@ describe("stack lines", () => {
         },
       } as unknown as GameState["derived"],
     });
-    const { container } = render(<StackColumn top={150} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
+    const { container } = render(<StackColumn top={150} near={0} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
 
     // The whole text, and the target beside it: nothing is shortened on the top entry.
     expect(container.textContent).toContain("Exile target card from a graveyard.");

@@ -117,8 +117,8 @@ html[data-team-table] [data-dialog-eyebrow] + h2 { margin-top: 0; }
 html[data-team-table] [role$="dialog"] div:has(> h2):has(+ button) h2 { padding-right: 28px; }
 /* A sheet of cards is as wide as its cards, not as wide as the screen. */
 @media (min-width: 1024px) {
-  html[data-team-table] [role$="dialog"].w-full:has(.card-choice-strip, .grid[class*="auto-fill"] > :last-child:nth-child(-n + 5)) { width: fit-content; min-width: min(480px, 100%); }
-  html[data-team-table] [role$="dialog"] .grid[class*="auto-fill"]:has(> :last-child:nth-child(-n + 5)) { display: flex; justify-content: center; }
+  html[data-team-table] [role$="dialog"].w-full:has(.card-choice-strip, .grid[class*="auto-fill"] > :last-child:nth-child(-n + 5)):not(:has(.grid[class*="auto-fill"] > :nth-child(6))) { width: fit-content; min-width: min(480px, 100%); }
+  html[data-team-table] [role$="dialog"] .grid[class*="auto-fill"]:has(> :last-child:nth-child(-n + 5)) { display: flex; flex-wrap: wrap; justify-content: center; }
   html[data-team-table] [role$="dialog"] .card-choice-strip { justify-content: safe center; }
   /* A sheet with no cards on it, only a few lines or one to type in. */
   html[data-team-table] [role$="dialog"].w-full.max-w-6xl:not(:has(img, .card-choice-strip, .grid)) { max-width: 600px; }
@@ -191,11 +191,13 @@ html[data-team-table] :is([data-peek-tab], [data-peek-restore]):hover { border-c
   }
   html[data-team-table] :is([data-peek-tab], [data-peek-restore]) svg { display: none; }
   html[data-team-table] [data-peek-tab] { top: 100%; right: auto; left: 50%; translate: -50% 8px; }
+  /* The payment panel stands on the bottom edge: its pill goes above it. */
+  html[data-team-table] .rounded-xl.bg-gray-900\/95 > [data-peek-tab] { top: auto; bottom: 100%; translate: -50% -8px; }
   html[data-team-table] [data-peek-tab]::after { content: "See the table"; }
   html[data-team-table] [data-peek-restore] { top: auto; right: auto; bottom: 20%; left: 50%; translate: -50% 0; height: 36px; border-color: var(--pp-gold); color: var(--pp-gold); font-size: 14px; }
   html[data-team-table] [data-peek-restore]::after { content: "Back to the choice"; }
   /* Room under the tallest sheet for it. */
-  html[data-team-table] [role$="dialog"] > [class*="max-h-[calc(100dvh"] { max-height: calc(100dvh - 6rem); }
+  html[data-team-table] :is([role$="dialog"] > [class*="max-h-[calc(100dvh"], [role$="dialog"][class*="max-h-[calc(100vh"]) { max-height: calc(100dvh - 6rem); }
 }
 
 /* The card a choice is about: the whole card, not a strip of its text. */

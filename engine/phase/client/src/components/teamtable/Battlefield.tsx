@@ -12,7 +12,7 @@ import { clickObject } from "./objectClick.ts";
 import { pileFanWidth } from "./cardStates.ts";
 import { type CardMark, GhostSlot, TableCard } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
-import { useStackHighlights, useStackObjectIds, useTargetArt } from "./stackHighlights.ts";
+import { type Aim, useStackHighlights, useStackObjectIds, useTargetArt } from "./stackHighlights.ts";
 import { type ObjectMarks, marksSignature, useObjectMarks } from "./objectMarks.ts";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { BACK_TILE, FRONT_TILE, type Lane, type RowFit, type Spot, TABLE_MIDDLE, attachPeek, combatLanes, fitRow, rowTop } from "./tableLayout.ts";
@@ -234,7 +234,7 @@ interface RowProps {
   row: PlacedRow;
   width: number;
   left: number;
-  marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null; aimedBy: GameObject[]; note: string | null; paying: number };
+  marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null; aimedBy: Aim[]; note: string | null; paying: number };
   /** Lasting marks; a pile's members share them (piles split where they differ). */
   objectMarks: (id: ObjectId) => ObjectMarks;
   /** Auras and Equipment tuck behind their host, their names showing above it. */

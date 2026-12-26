@@ -584,6 +584,7 @@ button.tt-stp:not(:disabled):not(.cur):hover { background: rgba(255, 255, 255, 0
 .tt-sline > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt-sline > .tt-stext { font-size: 12px; color: var(--tt-muted); }
 .tt-srow .tt-sto { flex: none; gap: 4px; font-size: 12px; max-width: 84px; }
+.tt-srow .tt-starget + .tt-starget { margin-left: -22px; }
 .tt-srow .tt-sto > span:not(.tt-art) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Card art on its own (CardArt.tsx) ────────────────── */
@@ -598,6 +599,11 @@ button.tt-stp:not(:disabled):not(.cur):hover { background: rgba(255, 255, 255, 0
 .tt-aim + .tt-aim { margin-left: -8px; }
 .tt-aims > b { align-self: center; margin-left: 4px; padding: 1px 6px; border-radius: 9px; background: #17181c; color: var(--tt-gold); font-size: 11px; }
 .tt-life .tt-aims { left: 48px; bottom: -11px; }
+/* Only the right part of a crowded card shows, and only the top of an Aura or Equipment behind its host. */
+.tt-crowd .tt-card .tt-aims { left: auto; right: -2px; bottom: 24px; }
+.tt-crowd .tt-card:has(.tt-abil) .tt-aims { bottom: 54px; }
+.tt-host > .tt-card:not(:last-child) .tt-aims { left: auto; right: -8px; top: -10px; bottom: auto; }
+.tt-host > .tt-card:not(:last-child) .tt-aim { width: 24px; height: 24px; }
 
 /* ── Event line, side panels ──────────────────────────── */
 .tt-event { position: absolute; left: 24px; width: 240px; font-size: 13px; line-height: 18px; color: var(--tt-text-2); }

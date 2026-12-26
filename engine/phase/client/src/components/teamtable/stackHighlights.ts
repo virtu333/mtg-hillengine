@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import type { GameObject, ObjectId, PlayerId, StackEntry } from "../../adapter/types.ts";
+import type { GameObject, ObjectId, PlayerId, StackEntry, StackEntryDisplay } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { useTableStore } from "./tableStore.ts";
 
@@ -8,12 +8,15 @@ export interface StackMark {
   kind: "target" | "source";
 }
 
-/** The permanent a stack entry came from, for abilities (spells are on the stack themselves). */
+/** The card a stack entry came from, for abilities (spells are on the stack themselves). */
 export function stackEntrySource(entry: StackEntry): ObjectId | null {
   switch (entry.kind.type) {
     case "ActivatedAbility":
     case "TriggeredAbility":
       return entry.kind.data.source_id;
+    // Equip, crew, saddle, station, ninjutsu.
+    case "KeywordAction":
+      return entry.source_id;
     default:
       return null;
   }
@@ -70,27 +73,37 @@ export function useStackObjectIds(): ReadonlySet<ObjectId> {
   }, [stack, details]);
 }
 
+/** A spell or ability aimed at something. `obj` is missing when its source is gone. */
+export interface Aim {
+  id: ObjectId;
+  obj?: GameObject;
+  detail?: StackEntryDisplay;
+}
+
 /**
  * The card behind each spell or ability on the stack, by what it points at:
  * drawn as a small badge on every target, so both players see where the whole
  * stack is aimed. The next to resolve comes first; a card pointing twice at
  * the same thing shows once.
  */
-export function useTargetArt(): { objects: Map<ObjectId, GameObject[]>; players: Map<PlayerId, GameObject[]> } {
+export function useTargetArt(): { objects: Map<ObjectId, Aim[]>; players: Map<PlayerId, Aim[]> } {
   const stack = useGameStore((s) => s.gameState?.stack);
   const cards = useGameStore((s) => s.gameState?.objects);
   const details = useGameStore((s) => s.gameState?.derived?.stack_entry_details);
   return useMemo(() => {
-    const objects = new Map<ObjectId, GameObject[]>();
-    const players = new Map<PlayerId, GameObject[]>();
+    const objects = new Map<ObjectId, Aim[]>();
+    const players = new Map<PlayerId, Aim[]>();
     for (const entry of [...(stack ?? [])].reverse()) {
-      const face = cards?.[entry.id] ?? cards?.[stackEntrySource(entry) ?? -1];
-      if (!face) continue;
-      const add = <K,>(map: Map<K, GameObject[]>, key: K) => {
+      const detail = details?.[String(entry.id)];
+      const source = stackEntrySource(entry);
+      const obj = cards?.[entry.id] ?? (source != null ? cards?.[source] : undefined);
+      if (!obj && !detail?.source_name) continue;
+      const aim: Aim = { id: obj?.id ?? source ?? entry.id, obj, detail };
+      const add = <K,>(map: Map<K, Aim[]>, key: K) => {
         const seen = map.get(key) ?? [];
-        if (!seen.some((o) => o.id === face.id)) map.set(key, [...seen, face]);
+        if (!seen.some((other) => other.id === aim.id)) map.set(key, [...seen, aim]);
       };
-      for (const { target } of details?.[String(entry.id)]?.targets ?? []) {
+      for (const { target } of detail?.targets ?? []) {
         if ("Object" in target) add(objects, target.Object);
         else add(players, target.Player);
       }

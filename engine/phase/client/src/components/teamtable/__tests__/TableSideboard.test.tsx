@@ -13,6 +13,7 @@ vi.mock("../../../game/dispatch.ts", () => ({
   dispatchAction: (action: unknown) => dispatchMock(action),
 }));
 vi.mock("../../card/CardImage.tsx", () => ({ CardImage: () => null }));
+vi.mock("../NamedArt.tsx", () => ({ NamedArt: () => null }));
 vi.mock("../GameNotes.tsx", () => ({
   gameNotesKey: () => "ABCD-3",
   GameNotes: ({ game, lost }: { game: number; lost: boolean }) => <span>{`Notes on game ${game}${lost ? ", lost" : ""}`}</span>,

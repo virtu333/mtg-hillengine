@@ -325,7 +325,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
         <Piles playerId={me} whose="Your" top={716} onView={onViewZone} />
         <Plate playerId={me} name={myName} sub={scoreLine} top={816} near hasPriority={acting.includes(me)} turn={myTurn} />
 
-        <StackColumn top={150} nameOf={nameOf} />
+        <StackColumn top={150} near={me} nameOf={nameOf} />
         <Hand playerId={me} stageWidth={stage.width} top={722} />
         <ActionCorner opponentName={oppName} combat={combat.prompt} />
         <StuckPrompt />

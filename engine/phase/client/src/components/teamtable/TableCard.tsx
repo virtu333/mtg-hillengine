@@ -9,6 +9,7 @@ import { getKeywordDisplayText, isGrantedKeyword, sortKeywords } from "../../vie
 import { CardFace } from "./CardFace.tsx";
 import { PermanentFace } from "./PermanentFace.tsx";
 import { AimBadges } from "./AimBadges.tsx";
+import type { Aim } from "./stackHighlights.ts";
 import { AbilityStack, CoinStack } from "./CardCoins.tsx";
 import {
   PILE_STEP,
@@ -79,7 +80,7 @@ interface TableCardProps {
   marks?: readonly CardMark[];
   chip?: string | null;
   /** The spells and abilities on the stack that point at it, as small round pictures. */
-  aimedBy?: readonly GameObject[];
+  aimedBy?: readonly Aim[];
   /** Lasting marks drawn on the card ("Island", "Copy", "Return at end step"). */
   tags?: readonly string[];
   /** States the card's frame draws (leaving, borrowed, changed this turn). Battlefield only. */

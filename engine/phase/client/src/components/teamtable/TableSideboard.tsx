@@ -7,8 +7,8 @@ import { fetchCardData, type ScryfallCard } from "../../services/scryfall.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { CardImage } from "../card/CardImage.tsx";
 import { RichLabel } from "../mana/RichLabel.tsx";
-import { NamedArt } from "./CardArt.tsx";
 import { GameNotes, gameNotesKey } from "./GameNotes.tsx";
+import { NamedArt } from "./NamedArt.tsx";
 
 type Counts = ReadonlyMap<string, number>;
 
@@ -217,6 +217,8 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, matchKey,
     const to = new Map(toMain ? main : side);
     const have = from.get(name) ?? 0;
     if (have <= 0) return;
+    // The last copy takes its card, and the preview of it, off this side.
+    if (have === 1) setPeek(null);
     from.set(name, have - 1);
     to.set(name, (to.get(name) ?? 0) + 1);
     if (toMain) {
@@ -322,8 +324,8 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, matchKey,
                       aria-label={`Bring in one ${n}`}
                       disabled={locked || k === 0}
                       onClick={(e) => move(n, true, e.detail)}
-                      onMouseEnter={(e) => showPeek(n, e.currentTarget)}
-                      onMouseLeave={() => setPeek(null)}
+                      onPointerEnter={(e) => showPeek(n, e.currentTarget)}
+                      onPointerLeave={() => setPeek(null)}
                     >
                       <SideRow name={n} count={k} card={info.get(n)} change={d} />
                     </button>
@@ -355,8 +357,8 @@ function Board({ pool, gameNumber, score, own, oppReady, opponentName, matchKey,
                   aria-label={into ? `Take out one ${name}` : `Put back one ${name}`}
                   disabled={locked}
                   onClick={(e) => move(name, !into, e.detail)}
-                  onMouseEnter={(e) => showPeek(name, e.currentTarget)}
-                  onMouseLeave={() => setPeek(null)}
+                  onPointerEnter={(e) => showPeek(name, e.currentTarget)}
+                  onPointerLeave={() => setPeek(null)}
                 >
                   <b>{into ? "+" : "−"}{n}</b> {name}
                 </button>
@@ -421,7 +423,7 @@ function TheirList({ main, side, opponentName, onPeek, onLeave }: TheirListProps
         <div className="tt-sb-h"><span>{opponentName}'s sideboard</span><b>{total(sideCounts)}</b></div>
         <div className="tt-sb-list">
           {byValue([...sideCounts.keys()], info).map((n) => (
-            <div key={n} className="tt-sb-row" onMouseEnter={(e) => onPeek(n, e.currentTarget)} onMouseLeave={onLeave}>
+            <div key={n} className="tt-sb-row" onPointerEnter={(e) => onPeek(n, e.currentTarget)} onPointerLeave={onLeave}>
               <SideRow name={n} count={sideCounts.get(n) ?? 0} card={info.get(n)} />
             </div>
           ))}
@@ -498,7 +500,7 @@ function Piles({ cards, info, locked = false, onTake, onReturn, onPeek, onLeave 
                   </span>
                 </>
               );
-              const hover = { onMouseEnter: (e: React.MouseEvent<HTMLElement>) => onPeek(n, e.currentTarget), onMouseLeave: onLeave };
+              const hover = { onPointerEnter: (e: React.PointerEvent<HTMLElement>) => onPeek(n, e.currentTarget), onPointerLeave: onLeave };
               const cls = now > was ? "tt-sb-card up" : "tt-sb-card";
               return onTake ? (
                 <button key={n} type="button" className={cls} aria-label={`Move one ${n} to the sideboard`} disabled={locked} onClick={(e) => onTake(n, e)} {...hover}>
@@ -517,8 +519,8 @@ function Piles({ cards, info, locked = false, onTake, onReturn, onPeek, onLeave 
               aria-label={`Bring in one ${n}`}
               disabled={locked}
               onClick={(e) => onReturn?.(n, e)}
-              onMouseEnter={(e) => onPeek(n, e.currentTarget)}
-              onMouseLeave={onLeave}
+              onPointerEnter={(e) => onPeek(n, e.currentTarget)}
+              onPointerLeave={onLeave}
             >
               <span>{n}</span><b>−{at.get(n)!.was}</b>
             </button>

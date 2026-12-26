@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GameState, StackEntry, StackEntryDisplay, WaitingFor } from "../../../adapter/types.ts";
@@ -11,6 +11,8 @@ import { announcedFacts } from "../castFacts.ts";
 import { buildObjectMarks, plateDelayedTriggers } from "../objectMarks.ts";
 import { choiceSummary } from "../resolving.ts";
 import { StackColumn } from "../StackColumn.tsx";
+import { useTargetArt } from "../stackHighlights.ts";
+import { useTableStore } from "../tableStore.ts";
 import { unlessPaymentTitle } from "../../modal/unlessPaymentTitle.ts";
 
 vi.mock("../../../game/dispatch.ts", () => ({
@@ -61,7 +63,7 @@ describe("team table: what a cast announces", () => {
         { type: "AdditionalCostPaid" },
       ],
     });
-    render(<StackColumn top={150} nameOf={nameOf} />);
+    render(<StackColumn top={150} near={1} nameOf={nameOf} />);
     expect(screen.getByText("Sam · kicked")).toBeInTheDocument();
     expect(screen.getByText("Grizzly Bears")).toBeInTheDocument();
   });
@@ -80,10 +82,37 @@ describe("team table: what a cast announces", () => {
         },
       } as unknown as GameState["derived"],
     });
-    render(<StackColumn top={150} nameOf={nameOf} />);
+    render(<StackColumn top={150} near={1} nameOf={nameOf} />);
     const waiting = screen.getByRole("button", { name: "Burst Lightning" });
     expect(waiting).toHaveTextContent("kicked");
     expect(waiting).toHaveAttribute("aria-description", "Sam · kicked · targets Grizzly Bears");
+  });
+
+  // An equip is neither a spell nor an activated ability to the engine, and a
+  // Food has left the board by the time its ability is on the stack.
+  it("marks the target of an equip and of an ability whose source is gone", () => {
+    const board = (id: number, name: string) => buildGameObject({ id, card_id: id, zone: "Battlefield", name, controller: 0, owner: 0 });
+    show(priority, {
+      objects: { 7: board(7, "Bonesplitter"), 9: board(9, "Grizzly Bears") },
+      stack: [
+        { id: 30, source_id: 8, controller: 0, kind: { type: "ActivatedAbility", data: { source_id: 8, ability: {} } } },
+        { id: 31, source_id: 7, controller: 0, kind: { type: "KeywordAction", data: { action: { type: "Equip", data: { equipment: 7, target_creature: 9 } } } } },
+      ] as unknown as StackEntry[],
+      derived: {
+        stack_entry_details: {
+          30: { source_name: "Food", kind_label: "Activated", ability_description: "Gain 3 life.", targets: [{ target: { Player: 0 }, label: "Sam" }] },
+          31: { source_name: "Bonesplitter", kind_label: "Equip", targets: [{ target: { Object: 9 }, label: "Grizzly Bears" }] },
+        },
+      } as unknown as GameState["derived"],
+    });
+    const { result } = renderHook(() => useTargetArt());
+    expect(result.current.objects.get(9)?.map((aim) => aim.obj?.name)).toEqual(["Bonesplitter"]);
+    expect(result.current.players.get(0)?.map((aim) => aim.detail?.source_name)).toEqual(["Food"]);
+
+    render(<StackColumn top={150} near={1} nameOf={nameOf} />);
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Food" }));
+    expect(useTableStore.getState().peekName).toBe("Food");
+    expect(useTableStore.getState().peekNote).toEqual(["Gain 3 life.", "Targets Sam."]);
   });
 
   it("names evoke, X, gift, bargain and replicate", () => {
@@ -118,7 +147,7 @@ describe("team table: what a cast announces", () => {
       is_pending: true,
       selected_mode_labels: ["Counter target spell.", "Draw two cards, then discard a card."],
     });
-    render(<StackColumn top={150} nameOf={nameOf} />);
+    render(<StackColumn top={150} near={1} nameOf={nameOf} />);
     expect(screen.getByText("Sam · being cast")).toBeInTheDocument();
     expect(screen.getByText("Counter target spell.")).toBeInTheDocument();
     expect(screen.getByText("Draw two cards, then discard a card.")).toBeInTheDocument();
@@ -135,7 +164,7 @@ describe("team table: what a cast announces", () => {
       stack: [],
       resolving_stack_entry: { id: 21, source_id: 21, controller: 0, kind: { type: "Spell", data: { card_id: 21 } } },
     });
-    render(<StackColumn top={150} nameOf={nameOf} />);
+    render(<StackColumn top={150} near={1} nameOf={nameOf} />);
     expect(screen.getByText("Sam · resolving · choosing 2 of 5")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Stock Up" })).toBeInTheDocument();
     expect(choiceSummary({ type: "UnlessPayment", data: {} } as unknown as WaitingFor)).toBe("deciding whether to pay");

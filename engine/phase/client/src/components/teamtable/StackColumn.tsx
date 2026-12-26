@@ -1,13 +1,13 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { GameObject, ObjectId, PlayerId, StackEntry, StackEntryDisplay } from "../../adapter/types.ts";
 import { dispatchAction } from "../../game/dispatch.ts";
-import { useCanActForWaitingState, usePerspectivePlayerId } from "../../hooks/usePlayerId.ts";
+import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { renderDescription } from "../../utils/description.ts";
 import { publicName } from "../../viewmodel/cardProps.ts";
 import { getWaitingForObjectChoiceIds } from "../../viewmodel/gameStateView.ts";
-import { CardArt } from "./CardArt.tsx";
+import { CardArt, EntryArt } from "./CardArt.tsx";
 import { TableCard } from "./TableCard.tsx";
 import { announcedFacts } from "./castFacts.ts";
 import { choiceSummary } from "./resolving.ts";
@@ -22,6 +22,8 @@ const STAGE_H = 900;
 
 interface StackColumnProps {
   top: number;
+  /** The seat at the bottom of the table: whose entries are "mine". */
+  near: PlayerId;
   nameOf: (player: PlayerId) => string;
 }
 
@@ -33,6 +35,7 @@ interface EntryView {
   count: number;
   isSpell: boolean;
   face: GameObject | undefined;
+  detail: StackEntryDisplay | undefined;
   source: ObjectId | null;
   name: string;
   mine: boolean;
@@ -62,20 +65,36 @@ function hoverNote(view: EntryView): string[] {
     ...(view.text ? [view.text] : []),
     ...(view.isSpell && view.facts.length ? [`Cast ${view.facts.join(", ")}.`] : []),
     ...view.modes.map((mode) => `Mode: ${mode}`),
+    ...(view.targets.length ? [`Targets ${view.targets.map((t) => t.label).join(", ")}.`] : []),
+    ...(view.revealed.length ? [`Revealed ${view.revealed.join(", ")}.`] : []),
     ...view.context,
   ];
 }
 
-/** Hovering or focusing an entry previews its card; one that leaves under the pointer takes its preview along. */
+/**
+ * Hovering or focusing an entry previews its card; one that leaves under the
+ * pointer takes its preview along. A source that is gone is previewed by name.
+ */
 function usePreview(view: EntryView) {
-  const peek = useTableStore((s) => s.peek);
   const faceId = view.face?.id;
-  useEffect(() => () => {
-    if (faceId != null) useTableStore.getState().unpeek(faceId);
-  }, [faceId]);
-  if (faceId == null) return { hover: {}, focus: {} };
-  const open = () => peek(faceId, hoverNote(view));
-  const close = () => useTableStore.getState().unpeek(faceId);
+  const goneName = faceId == null ? view.detail?.source_name : undefined;
+  // The same card can be previewed from elsewhere, so only a preview opened here is closed here.
+  const opened = useRef(false);
+  const close = useCallback(() => {
+    if (!opened.current) return;
+    opened.current = false;
+    const { unpeek, unpeekCard } = useTableStore.getState();
+    if (faceId != null) unpeek(faceId);
+    else if (goneName) unpeekCard(goneName);
+  }, [faceId, goneName]);
+  useEffect(() => close, [close]);
+  if (faceId == null && !goneName) return { hover: {}, focus: {} };
+  const open = () => {
+    opened.current = true;
+    const { peek, peekCard } = useTableStore.getState();
+    if (faceId != null) peek(faceId, hoverNote(view));
+    else if (goneName) peekCard(goneName, hoverNote(view));
+  };
   return {
     hover: {
       onMouseEnter: open,
@@ -83,7 +102,7 @@ function usePreview(view: EntryView) {
       // Right-click opens the card's full text, as it does on every other card.
       onContextMenu: (event: React.MouseEvent) => {
         event.preventDefault();
-        useTableStore.getState().openDetail(faceId);
+        if (faceId != null) useTableStore.getState().openDetail(faceId);
       },
     },
     focus: { onFocus: open, onBlur: close },
@@ -128,7 +147,7 @@ function BigEntry({ view, resolving }: { view: EntryView; resolving?: string }) 
           onClick={choose}
           {...preview.focus}
         >
-          {face && <CardArt obj={face} />}
+          <EntryArt obj={face} detail={view.detail} />
         </button>
       )}
       <div className="tt-swords">
@@ -179,7 +198,7 @@ function RowEntry({ view }: { view: EntryView }) {
       {...preview.hover}
       {...preview.focus}
     >
-      <span className="tt-sthumb" {...motion}>{face && <CardArt obj={face} />}</span>
+      <span className="tt-sthumb" {...motion}><EntryArt obj={face} detail={view.detail} /></span>
       <span className="tt-sline">
         <span className="tt-sname"><OwnerDot mine={view.mine} />{view.name}{count > 1 ? ` ×${count}` : ""}</span>
         {line && <RichLabel text={line} size="xs" className="tt-stext" />}
@@ -204,7 +223,7 @@ function RowEntry({ view }: { view: EntryView }) {
  * (a counterspell, Tidebinder, a retarget), legal entries get the gold ring
  * and a click chooses them.
  */
-export function StackColumn({ top, nameOf }: StackColumnProps) {
+export function StackColumn({ top, near, nameOf }: StackColumnProps) {
   const stack = useGameStore((s) => s.gameState?.stack);
   const objects = useGameStore((s) => s.gameState?.objects);
   const groups = useGameStore((s) => s.gameState?.derived?.stack_display_groups);
@@ -213,7 +232,6 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
   const setStackFocus = useTableStore((s) => s.setStackFocus);
   const waitingFor = useGameStore((s) => s.waitingFor);
   const canAct = useCanActForWaitingState();
-  const viewer = usePerspectivePlayerId();
   const fresh = usePromptClickGuard();
   const choices = useMemo(
     () => new Set<ObjectId>(canAct ? getWaitingForObjectChoiceIds(waitingFor) : []),
@@ -247,6 +265,8 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
     const source = stackEntrySource(entry);
     const face = objects?.[entry.id] ?? (source != null ? objects?.[source] : undefined);
     const isSpell = entry.kind.type === "Spell";
+    // CR 112.2: whoever controls it now, which can be someone other than its caster.
+    const controller = detail?.controller ?? entry.controller;
     const name = isSpell && face ? publicName(face) : detail?.source_name ?? (face ? publicName(face) : "Ability");
     // A grouped entry answers for its first legal member, as Phase's stack does.
     const choiceId = members.find((id) => choices.has(id)) ?? (choices.has(entry.id) ? entry.id : null);
@@ -256,10 +276,11 @@ export function StackColumn({ top, nameOf }: StackColumnProps) {
       count,
       isSpell,
       face,
+      detail,
       source,
       name,
-      mine: entry.controller === viewer,
-      owner: nameOf(entry.controller),
+      mine: controller === near,
+      owner: nameOf(controller),
       // CR 601.2b-f: what was announced with the spell (X, kicker, evoke,
       // warp, bargain, gift, replicate), and whether it is still being cast.
       facts: [
