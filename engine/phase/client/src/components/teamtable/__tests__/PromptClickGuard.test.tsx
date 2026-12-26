@@ -113,7 +113,7 @@ describe("a click carried over from the previous prompt is dropped", () => {
       data: { player: 0, target_slots: [], selection: { current_slot: slot, current_legal_targets: [{ Object: 20 }] } },
     }) as unknown as WaitingFor;
     show(tgt(0), { objects: { 7: src } as GameState["objects"], stack });
-    const { container } = render(<StackColumn top={150} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
+    const { container } = render(<StackColumn top={150} near={0} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
     fireEvent.click(container.querySelector(".tt-tgt")!, dbl1);
     act(() => show(tgt(1), { objects: { 7: src } as GameState["objects"], stack }));
     now += 90;

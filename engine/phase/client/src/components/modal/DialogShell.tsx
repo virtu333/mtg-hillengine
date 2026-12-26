@@ -321,7 +321,7 @@ export function DialogHeader({
       onPointerDown={onHandlePointerDown}
       className={`relative shrink-0 border-b border-white/10 px-3 py-3 lg:px-5 lg:py-5 ${handleClass}`}
     >
-      {eyebrow ? <div className={eyebrowClass}>{eyebrow}</div> : null}
+      {eyebrow ? <div data-dialog-eyebrow="" className={eyebrowClass}>{eyebrow}</div> : null}
       <h2 id={titleId} className={`${eyebrow ? "mt-1 " : ""}text-base font-semibold text-white lg:text-xl`}>
         {title}
       </h2>
@@ -374,6 +374,7 @@ export function PeekTab({
   return (
     <motion.button
       type="button"
+      data-peek-tab=""
       onClick={onClick}
       aria-label={t("dialogShell.peekAria")}
       title={t("dialogShell.peekTitle")}

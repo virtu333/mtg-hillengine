@@ -13,6 +13,7 @@ vi.mock("../../../game/dispatch.ts", () => ({
   dispatchAction: (action: unknown) => dispatchMock(action),
 }));
 vi.mock("../../card/CardImage.tsx", () => ({ CardImage: () => null }));
+vi.mock("../NamedArt.tsx", () => ({ NamedArt: () => null }));
 vi.mock("../GameNotes.tsx", () => ({
   gameNotesKey: () => "ABCD-3",
   GameNotes: ({ game, lost }: { game: number; lost: boolean }) => <span>{`Notes on game ${game}${lost ? ", lost" : ""}`}</span>,
@@ -65,7 +66,7 @@ describe("team table sideboarding", () => {
     expect(screen.getByText("Ana leads 1–0")).toBeInTheDocument();
     expect(screen.getByText("Ana is sideboarding")).toBeInTheDocument();
     // Columns settle once the card data is in.
-    await screen.findByText("Lands · 20");
+    expect(await screen.findByText("Lands")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" }));
     expect(screen.getByRole("button", { name: "Add 1" })).toBeDisabled();
     fireEvent.click(screen.getAllByRole("button", { name: "Bring in one Negate" })[0]);
@@ -85,7 +86,7 @@ describe("team table sideboarding", () => {
     let answer: () => void = () => {};
     dispatchMock.mockImplementationOnce(() => new Promise<void>((resolve) => { answer = resolve; }));
     show({});
-    await screen.findByText("Lands · 20");
+    expect(await screen.findByText("Lands")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ready" }));
     // A slow connection: the game hasn't answered yet.
     const out = screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" });
@@ -97,6 +98,21 @@ describe("team table sideboarding", () => {
 
     await act(async () => answer());
     expect(screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" })).toBeEnabled();
+  });
+
+  // The card that slides into the place of the last copy taken out sits under a
+  // pointer that is already pressing again.
+  it("a double-click takes two copies of one card, never the card beside it", async () => {
+    show({});
+    expect(await screen.findByText("Lands")).toBeInTheDocument();
+    const bringNegate = () => screen.getAllByRole("button", { name: "Bring in one Negate" })[0];
+    fireEvent.click(bringNegate(), { detail: 1 });
+    fireEvent.click(bringNegate(), { detail: 2 });
+    expect(screen.getByText("+2 −0")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" }), { detail: 2 });
+    expect(screen.getByText("+2 −0")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Move one Spell Snare to the sideboard" }), { detail: 1 });
+    expect(screen.getByText("+2 −1")).toBeInTheDocument();
   });
 
   it("asks why game 1 was lost, also after a reload while boarding", () => {
