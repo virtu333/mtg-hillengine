@@ -255,7 +255,7 @@ test.describe("open decklists", () => {
       // Back to Ben's own deck: his board and Ready are where he left them.
       await dialog.getByRole("button", { name: "Their list" }).click();
       await expect(theirs).toHaveCount(0);
-      await expect(dialog.getByText(/Sideboard · 15/)).toBeVisible();
+      await expect(dialog.locator(".tt-sb-right .tt-sb-h")).toContainText("Sideboard15");
       // Ana's seat gets Ben's game 1 main deck from the server, and never his working list.
       expect(poolOf(t, t.me)?.match_registered_main?.length).toBeGreaterThan(0);
       expect(poolOf(t, t.me)?.current_main ?? []).toHaveLength(0);
