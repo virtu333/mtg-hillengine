@@ -50,6 +50,16 @@ The command keeps no state. Each call replays the game from the seed with the an
 - The seat is not asked where it has one option, where the only alternative to passing is tapping for mana, or for the order of its own triggers.
 - `--shadow FILE` writes every answered decision that the deck's own pilot would have answered differently. `--whole-log` prints everything the seat has seen. `--oracle` prints both lists' cards with their text and stops.
 
+### Both seats by hand
+
+`hillsim duel DIR SEAT [ANSWERS]...` plays one game between two players at a shell, each seeing only its own seat. DIR holds `game.json`: `{"decks": [SEAT0, SEAT1], "seed": N, "on_play": 0}`. A call answers the seat's open decision, waits for the other seat, and prints the next one; the choices go to `DIR/record.jsonl`, which replays the game.
+
+- An answer is an option's number, words that fit one option, or `"#83"` for an object's number. Standing passes are those of `play`, plus `pn` (until my next main phase) and `om`, `oc`, `oa`, `oe` (until that step of the opponent's turn). A pass that would skip a land drop is refused unless it ends in `!`.
+- `--serve` answers the calls of every game under DIR from one process, as `seatK.ask` and `seatK.said` files. Use it for several games at once: each process holds about 1 GB.
+- `--review` prints a seat's decisions as it saw them, for a critic. `--check N --options 1,4` plays decision N out both ways with a pilot in both seats and prints the win rates; `--check 0` plays the whole deal from the start.
+
+Forty games played this way by Claude Opus 5.6 are in `results/2026-12-25-opus-playtester.md`.
+
 ## Scoring a player
 
 `hillsim eval --player NAME` scores any player the same way: graded decisions on the test positions, full games against a ladder of pilots, and a rating. NAME is a pilot, or `ext:COMMAND` for another program in the seat (a language model, a trained policy). See `eval/README.md`.
