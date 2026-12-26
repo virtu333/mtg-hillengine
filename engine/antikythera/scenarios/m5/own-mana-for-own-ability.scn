@@ -1,0 +1,91 @@
+# A permanent may tap for mana to pay for its own activated ability unless
+# that ability's cost taps it (CR 605.3a: a mana ability may be activated
+# whenever its controller is paying a cost; CR 602.2b: the cost's own {T}
+# is what takes the source away). The lands whose mana ability asks for a
+# color ("{T}: Add {U} or {B}.") were left out of the payment of their own
+# ability: found against the team table's engine, which offered Restless
+# Reef's ability where this one did not.
+
+scenario "own mana: Restless Reef pays the last mana of its own ability" {
+  battlefield A: "Restless Reef", 2 "Island", "Swamp"
+  turn 1 A: activate "Restless Reef" ability 2
+  run_to turn 1 begin_combat
+  assert is "Restless Reef" creature
+  assert power "Restless Reef" 4
+  assert tapped "Restless Reef"
+  assert tapped "Swamp"
+}
+
+scenario "own mana: Restless Reef pays the only black mana" {
+  battlefield A: "Restless Reef", 3 "Island"
+  turn 1 A: activate "Restless Reef" ability 2
+  run_to turn 1 begin_combat
+  assert is "Restless Reef" creature
+  assert tapped "Restless Reef"
+}
+
+scenario "own mana: with a spare land the Reef stays untapped to attack" {
+  battlefield A: "Restless Reef", 3 "Island", "Swamp"
+  turn 1 A: activate "Restless Reef" ability 2
+  turn 1 A: attack "Restless Reef"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "own mana: three lands are not enough for Restless Reef" {
+  battlefield A: "Restless Reef", "Island", "Swamp"
+  illegal turn 1 A: activate "Restless Reef" ability 2
+  run_to turn 1 begin_combat
+}
+
+scenario "own mana: Restless Anchorage pays its only white mana" {
+  battlefield A: "Restless Anchorage", 2 "Island"
+  turn 1 A: activate "Restless Anchorage" ability 2
+  run_to turn 1 begin_combat
+  assert is "Restless Anchorage" creature
+}
+
+scenario "own mana: Mutavault pays for itself" {
+  battlefield A: "Mutavault"
+  turn 1 A: activate "Mutavault"
+  run_to turn 1 begin_combat
+  assert is "Mutavault" creature
+  assert tapped "Mutavault"
+}
+
+scenario "own mana: a cost with {T} can't also tap the source for mana" {
+  battlefield A: "Treasure Vault", "Island"
+  illegal turn 1 A: activate "Treasure Vault" x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Treasure Vault"
+}
+
+scenario "own mana: a cost with {T} is paid by the other lands" {
+  battlefield A: "Treasure Vault", 2 "Island"
+  turn 1 A: activate "Treasure Vault" x 1
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Treasure Vault"
+}
+
+# A source its own cost sacrifices pays no mana toward that cost: Tinder
+# Wall is not sacrificed once for {R}{R} and once more for "{R}, Sacrifice".
+scenario "Tinder Wall alone can't pay for its own sacrifice ability" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Tinder Wall"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Tinder Wall"
+  illegal turn 1 declare_blockers B: activate "Tinder Wall" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Tinder Wall with a Mountain pays {R} and is sacrificed" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Tinder Wall", "Mountain"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Tinder Wall"
+  turn 1 declare_blockers B: activate "Tinder Wall" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Tinder Wall"
+}

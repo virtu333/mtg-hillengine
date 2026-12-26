@@ -276,7 +276,9 @@ impl GameState {
     }
 
     /// The activated mana abilities of `p`'s permanents (other than
-    /// `exclude`, the source of an ability being paid for) that payment
+    /// `exclude`, the source of an ability being paid for whose own {T} is
+    /// part of that cost; any other source may tap for mana toward its own
+    /// ability, CR 605.3a) that payment
     /// may activate now; those whose mana is restricted only where
     /// `spend` allows it.
     pub(super) fn ability_mana(
@@ -1294,19 +1296,148 @@ impl GameState {
         if !gone.is_empty() {
             base.retain(|(id, _)| !gone.contains(id));
         }
-        // Restricted mana in the pool isn't offered here: an ability's own
-        // cost might be paid with it, which its restriction may not allow
-        // (CR 106.6).
-        if !self.restricted_pool.is_empty() {
-            let plain: Sources = sources
+        // Restricted mana in the pool (`pool_unit_id` sources) pays the
+        // cost it was offered for and nothing else: it is not in `base`, so
+        // its `cost_kinds` stay empty and the plan never spends it on a mana
+        // ability's own cost, which its restriction may not allow (CR 106.6).
+        plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
+    }
+
+    /// A payment of `req` that activates only mana abilities whose whole
+    /// cost is {T} or {T} and 1 life (Great Hall of the Biblioplex), for
+    /// converge reaching one more color: nothing is sacrificed, exiled or
+    /// paid mana for it.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn light_ability_plan(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+    ) -> Option<AbilityPlan> {
+        if req.snow > 0 {
+            return None;
+        }
+        let mut abilities = self.ability_mana(p, exclude, spend);
+        abilities.retain(|a| {
+            a.tap
+                && !a.sac
+                && !a.rest
+                && !a.exile
+                && a.life <= 1
+                && a.mill == 0
+                && a.cost.total() == 0
+                && a.remove.is_none()
+                && a.put.is_none()
+                && a.tap_other.is_none()
+        });
+        if abilities.is_empty() {
+            return None;
+        }
+        let base = self.mana_sources(p);
+        plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
+    }
+
+    /// A payment of `req` that is better than the canonical plan (which
+    /// taps `plain_taps` permanents and sacrifices `sacrificed` for mana)
+    /// by activating mana abilities that cost only {T}, if there is one.
+    /// CR 601.2g leaves the choice of mana abilities to the player.
+    ///
+    /// Fewer permanents: the canonical plan gives every source one
+    /// symbol, so it taps a permanent that adds two or more mana (Tablet
+    /// of Discovery's {R}{R} for instants and sorceries) for one and a
+    /// land for the other. Nothing sacrificed: a land whose mana ability
+    /// asks for a color (Restless Reef) is not a plain source, so the
+    /// canonical plan sacrifices a Treasure for the color the land makes;
+    /// then a plan that taps no more permanents and sacrifices none.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn fewer_taps_plan(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+        spend: Option<PayFor>,
+        plain_taps: usize,
+        sacrificed: &[ObjId],
+    ) -> Option<AbilityPlan> {
+        let saving = !sacrificed.is_empty();
+        if req.snow > 0 || (!saving && plain_taps < 2) {
+            return None;
+        }
+        // Only a permanent the payment may already tap for mana: one of
+        // `sources` (a "spend only mana produced by creatures" spell has
+        // them filtered) that is a plain mana source, not a convoke helper
+        // or a creature with no other mana ability, which the cast would
+        // record as having convoked.
+        let base = self.mana_sources(p);
+        // The payment's sources are every plain source: nothing confines
+        // it to some of them, so a land that is no plain source may pay.
+        // (A spell that spends only mana from some permanents, CR 106.6,
+        // has `sources` filtered to them: nothing else pays for it.)
+        let confined = matches!(spend, Some(PayFor::Spell(id))
+            if self.objects.get(id).is_some_and(|o| self.pool.get(o.def).spend_from.is_some()));
+        let unconfined = !confined && base.iter().all(|e| sources.contains(e));
+        let mut abilities = self.ability_mana(p, exclude, spend);
+        abilities.retain(|a| {
+            let listed = sources.iter().any(|(id, _)| *id == a.id);
+            let plain = base.iter().any(|(id, _)| *id == a.id);
+            a.tap
+                && (if saving {
+                    (listed && plain)
+                        || (unconfined
+                            && !self.characteristics(a.id).is_some_and(|c| c.is_creature()))
+                } else {
+                    listed && plain && a.out.len() >= 2
+                })
+                && !a.sac
+                && !a.rest
+                && !a.exile
+                && a.life == 0
+                && a.mill == 0
+                && a.cost.total() == 0
+                && a.remove.is_none()
+                && a.put.is_none()
+                && a.tap_other.is_none()
+        });
+        if abilities.is_empty() {
+            return None;
+        }
+        let kept: Sources;
+        let sources = if saving {
+            kept = sources
                 .iter()
                 .copied()
-                .filter(|(id, _)| super::casting::pool_unit_index(*id).is_none())
+                .filter(|(id, _)| !sacrificed.contains(id) && !self.sacrifices_for_mana(*id))
                 .collect();
-            return plan_with_abilities(&plain, &base, pool, req, life, &abilities);
-        }
-        plan_with_abilities(sources, &base, pool, req, life, &abilities)
+            &kept[..]
+        } else {
+            sources
+        };
+        let plan = plan_with_abilities(sources, &base, pool, req, life, &abilities, true)?;
+        let used = permanents_used(&plan);
+        (!plan.acts.is_empty() && (used < plain_taps || (saving && used <= plain_taps)))
+            .then_some(plan)
     }
+}
+
+/// The permanents a plan taps: its plain sources that are permanents (not
+/// restricted mana already in the pool) and one for each activation.
+fn permanents_used(plan: &AbilityPlan) -> usize {
+    plan.taps
+        .iter()
+        .filter(|(id, _)| super::casting::pool_unit_index(*id).is_none())
+        .count()
+        + plan.acts.len()
 }
 
 /// A unit of mana the matching may assign: from the pool, a plain
@@ -1361,7 +1492,11 @@ fn plan_with_abilities(
     req: &ManaRequirement,
     life: i32,
     abilities: &[AbilityMana],
+    fewest: bool,
 ) -> Option<AbilityPlan> {
+    // With `fewest`, the plan over every combination that uses the fewest
+    // permanents; otherwise the first found, lightest combination first.
+    let mut best: Option<AbilityPlan> = None;
     let mut plain: SmallVec<[Plain; 16]> = SmallVec::new();
     for (id, m) in sources {
         match plain.iter_mut().find(|u| u.id == *id) {
@@ -1499,11 +1634,20 @@ fn plan_with_abilities(
                 continue;
             }
             if let Some(plan) = match_payment(&plain, pool, r, *l, &acts) {
-                return Some(plan);
+                if !fewest {
+                    return Some(plan);
+                }
+                if best
+                    .as_ref()
+                    .is_none_or(|b| permanents_used(&plan) < permanents_used(b))
+                {
+                    best = Some(plan);
+                }
+                break;
             }
         }
     }
-    None
+    best
 }
 
 /// Try the choices of color for the activations that tie their mana

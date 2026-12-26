@@ -1,0 +1,118 @@
+# Choices the automatic payment makes among legal payments (CR 601.2g
+# leaves them to the player): the ones a player would make.
+
+scenario "payment: converge counts a color only Great Hall's pay-life mana makes" {
+  battlefield A: "Sacred Foundry", "Steam Vents", 2 "Mountain", "Island", "Great Hall of the Biblioplex"
+  hand A: "Together as One"
+  library A: 8 "Island"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert life B 16
+  assert life A 23
+}
+
+scenario "payment: converge doesn't pay the last life for a color" {
+  life A 1
+  battlefield A: "Sacred Foundry", "Steam Vents", 2 "Mountain", "Island", "Great Hall of the Biblioplex"
+  hand A: "Together as One"
+  library A: 8 "Island"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 4
+}
+
+scenario "payment: converge still spares blue for the card in hand" {
+  battlefield A: "Hallowed Fountain", "Steam Vents", "Sacred Foundry", "Mountain", "Plains", "Swamp", "Island"
+  hand A: "Together as One", "Opt"
+  library A: 8 "Mountain"
+  turn 1 A: cast "Together as One" targeting player B, player B
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard A contains "Opt"
+}
+
+scenario "payment: Restless Reef makes the black, the Treasure is kept" {
+  battlefield A: 2 "Island", "Treasure", "Restless Reef", "Soulstone Sanctuary"
+  hand A: "Baleful Strix"
+  turn 1 A: cast "Baleful Strix"
+  run_to turn 1 end
+  assert battlefield A contains "Baleful Strix"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "payment: with no other black the Treasure is sacrificed" {
+  battlefield A: 2 "Island", "Treasure"
+  hand A: "Baleful Strix"
+  turn 1 A: cast "Baleful Strix"
+  run_to turn 1 end
+  assert battlefield A contains "Baleful Strix"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "payment: a land with an ability is tapped before a mana creature" {
+  battlefield A: "Llanowar Elves", "Forest", "Soulstone Sanctuary"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Llanowar Elves"
+  assert tapped "Soulstone Sanctuary"
+}
+
+scenario "payment: the Tablet plan still spares blue for the card in hand" {
+  battlefield A: "Island", "Steam Vents", "Mountain", "Tablet of Discovery"
+  battlefield B: "Hill Giant"
+  hand A: "Sear", "Opt"
+  library A: 3 "Island"
+  turn 1 A: cast "Sear" targeting "Hill Giant"
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Opt"
+  assert untapped "Mountain"
+}
+
+# Limits of those choices (found in review).
+
+scenario "payment: a creature-mana-only spell is not paid by a land to save a Goldhound" {
+  battlefield A: "Llanowar Elves", "Goldhound", "Restless Reef"
+  hand A: "Myr Superion"
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 end
+  assert battlefield A contains "Myr Superion"
+  assert battlefield A lacks "Goldhound"
+  assert untapped "Restless Reef"
+}
+
+scenario "payment: a spell that wants Treasure mana still spends the Treasure" {
+  battlefield A: "Island", "Treasure", "Restless Reef"
+  hand A: "Hired Hexblade"
+  library A: 5 "Island"
+  turn 1 A: cast "Hired Hexblade"
+  run_to turn 1 end
+  assert battlefield A contains "Hired Hexblade"
+  assert battlefield A lacks "Treasure"
+  assert life A 19
+}
+
+scenario "payment: with a Treasure and a Lotus Petal, Restless Reef still makes the black" {
+  battlefield A: "Island", "Treasure", "Lotus Petal", "Restless Reef"
+  hand A: "Baleful Strix"
+  turn 1 A: cast "Baleful Strix"
+  run_to turn 1 end
+  assert battlefield A contains "Baleful Strix"
+  assert battlefield A contains "Treasure"
+  assert battlefield A contains "Lotus Petal"
+}
+
+scenario "payment: converge doesn't sacrifice a creature for a color" {
+  battlefield A: 5 "Mountain", "Island", "Wild Cantor"
+  hand A: "Together as One"
+  library A: 8 "Island"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert battlefield A contains "Wild Cantor"
+  assert life B 18
+}

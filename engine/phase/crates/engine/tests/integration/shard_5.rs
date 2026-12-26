@@ -330,6 +330,7 @@ mod team_mandatory_picks;
 mod team_matchup_dimir_control;
 mod team_matchup_kaito;
 mod team_matchup_landfall;
+mod team_matchup_meta_refresh;
 mod team_matchup_michelangelo;
 mod team_matchup_momo;
 mod team_matchup_prepared_copies;

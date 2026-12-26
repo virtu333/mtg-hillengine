@@ -1,0 +1,49 @@
+# Restricted mana floating in the pool (Tablet of Discovery's {R}{R} for
+# instants and sorceries) still counts when the rest of a cost needs a mana
+# ability with a cost of its own (Great Hall of the Biblioplex's pay-1-life
+# mana). It never pays that mana ability's own cost (CR 106.6).
+
+scenario "restricted pool: floating Tablet mana plus Great Hall's pay-life black casts Inevitable Defeat" {
+  battlefield A: "Sacred Foundry", "Plains", "Tablet of Discovery", "Great Hall of the Biblioplex"
+  battlefield B: "Hill Giant"
+  hand A: "Inevitable Defeat"
+  turn 1 A: activate "Tablet of Discovery" ability 2
+  turn 1 A: cast "Inevitable Defeat" targeting "Hill Giant"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 17
+  assert exile B contains "Hill Giant"
+}
+
+scenario "restricted pool: Tablet mana doesn't pay a Signet's own cost" {
+  battlefield A: "Tablet of Discovery", "Azorius Signet"
+  battlefield B: "Hill Giant"
+  hand A: "Get Lost"
+  turn 1 A: activate "Tablet of Discovery" ability 2
+  illegal turn 1 A: cast "Get Lost" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "restricted pool: a land pays the Signet, Tablet mana pays the generic" {
+  battlefield A: "Tablet of Discovery", "Azorius Signet", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Get Lost"
+  turn 1 A: activate "Tablet of Discovery" ability 2
+  turn 1 A: cast "Get Lost" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "restricted pool: two floated Tablets, lands and Great Hall's white cast Jeskai Revelation" {
+  battlefield A: 2 "Tablet of Discovery", "Mountain", "Steam Vents", "Great Hall of the Biblioplex"
+  battlefield B: "Hill Giant"
+  hand A: "Jeskai Revelation"
+  turn 1 A: activate "Tablet of Discovery" ability 2
+  turn 1 A: activate "Tablet of Discovery" ability 2
+  turn 1 A: cast "Jeskai Revelation" targeting "Hill Giant", player B
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert life B 16
+  assert life A 23
+}

@@ -15064,6 +15064,15 @@ pub fn beam_me_up_cost() -> Cost {
 }
 
 impl Cost {
+    /// Whether paying this cost uses up the ability's own source: it taps,
+    /// sacrifices or exiles it. Such a source pays no mana toward the same
+    /// ability (CR 605.3a lets a permanent make mana for its own ability
+    /// only while it can still pay the rest of the cost: Tinder Wall can't
+    /// be sacrificed once for {R}{R} and again for "{R}, Sacrifice").
+    pub fn spends_source(&self) -> bool {
+        self.tap || self.exile_this || matches!(self.sacrifice, Some(SacCost::This))
+    }
+
     pub fn parse(mana: &str) -> Cost {
         Cost {
             mana: ManaCost::parse(mana).unwrap_or_else(|e| panic!("{mana}: {e}")),
