@@ -20,7 +20,8 @@ import { plateDelayedTriggers } from "./objectMarks.ts";
 import { usePromptClickGuard } from "./promptClick.ts";
 import { useUiStore } from "../../stores/uiStore.ts";
 import { useTableStore } from "./tableStore.ts";
-import { useStackHighlights } from "./stackHighlights.ts";
+import { useStackHighlights, useTargetArt } from "./stackHighlights.ts";
+import { AimBadges } from "./AimBadges.tsx";
 
 export type ZoneName = "graveyard" | "exile" | "library";
 
@@ -73,6 +74,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
     && canAimAtPlayer(useGameStore.getState().gameState, aiming, playerId, aimingAll ? attackers : null);
   const targetable = (canAct && getWaitingForPlayerChoiceIds(waitingFor).includes(playerId)) || aimable;
   const targeted = useStackHighlights().players.get(playerId);
+  const aimedBy = useTargetArt().players.get(playerId);
   const fresh = usePromptClickGuard();
   const ring = targetable || targeted ? "tt-tgt" : hasPriority ? "tt-ring" : "";
   return (
@@ -90,6 +92,7 @@ export function Plate({ playerId, name, sub, top, near, hasPriority, turn = fals
         }}
       >
         <span>{life}</span>
+        <AimBadges by={aimedBy} />
       </button>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <span className="tt-name">

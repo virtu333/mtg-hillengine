@@ -62,7 +62,28 @@ describe("team table: what a cast announces", () => {
       ],
     });
     render(<StackColumn top={150} nameOf={nameOf} />);
-    expect(screen.getByText("Sam · kicked · targets Grizzly Bears")).toBeInTheDocument();
+    expect(screen.getByText("Sam · kicked")).toBeInTheDocument();
+    expect(screen.getByText("Grizzly Bears")).toBeInTheDocument();
+  });
+
+  // What waits under the top is one line, and that line has to carry the same
+  // facts the big entry shows: who, what was announced, what it targets.
+  it("keeps the announcement and the target of a spell waiting under another", () => {
+    const spell = (id: number, name: string) => buildGameObject({ id, card_id: id, zone: "Stack", name, controller: 0, owner: 0 });
+    show(priority, {
+      objects: { 5: spell(5, "Burst Lightning"), 6: spell(6, "Opt"), 9: buildGameObject({ id: 9, card_id: 9, zone: "Battlefield", name: "Grizzly Bears", controller: 1, owner: 1 }) },
+      stack: [5, 6].map((id) => ({ id, source_id: id, controller: 0, kind: { type: "Spell", data: { card_id: id } } })) as unknown as StackEntry[],
+      derived: {
+        stack_entry_details: {
+          5: { source_name: "Burst Lightning", kind_label: "Spell", targets: [{ target: { Object: 9 }, label: "Grizzly Bears" }], paid: [{ type: "Kicked", data: { count: 1 } }] },
+          6: { source_name: "Opt", kind_label: "Spell" },
+        },
+      } as unknown as GameState["derived"],
+    });
+    render(<StackColumn top={150} nameOf={nameOf} />);
+    const waiting = screen.getByRole("button", { name: "Burst Lightning" });
+    expect(waiting).toHaveTextContent("kicked");
+    expect(waiting).toHaveAttribute("aria-description", "Sam · kicked · targets Grizzly Bears");
   });
 
   it("names evoke, X, gift, bargain and replicate", () => {

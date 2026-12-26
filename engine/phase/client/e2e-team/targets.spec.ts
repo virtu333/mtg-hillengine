@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { browserPassesUntil, closeTable, create, expect, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, closeTable, create, expect, hostCasts, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -105,4 +105,42 @@ test.describe("choosing a target in a graveyard", () => {
       await closeTable(t);
     }
   });
+});
+
+test("a spell waiting under another on the stack can be countered from its line", async ({ browser }) => {
+  // Only what resolves next is a whole card; the rest of the stack is one line
+  // each. That line is the button, and it has to answer for its own spell.
+  const t = await sandboxGame(browser, server, deck);
+  try {
+    const { host, guest } = t;
+    const page = guest.page;
+    await setPhase(t, "PreCombatMain", host.player);
+    await create(t, "Mountain", host.player, "Battlefield", 4);
+    await create(t, "Island", t.me, "Battlefield", 2);
+    const [desperate] = await create(t, "Desperate Ritual", host.player, "Hand");
+    const [pyretic] = await create(t, "Pyretic Ritual", host.player, "Hand");
+    await create(t, "Counterspell", t.me, "Hand");
+    await hostCasts(t, desperate);
+    await hostCasts(t, pyretic);
+    await host.play({ type: "PassPriority" });
+    await host.until("the browser seat's priority", () => host.waitingSeat() === t.me);
+    await castFromHand(page, "Counterspell");
+
+    const stack = page.getByLabel("Stack", { exact: true });
+    const waiting = stack.getByRole("button", { name: "Desperate Ritual" });
+    await expect(waiting).toHaveClass(/tt-srow/);
+    await expect(waiting).toHaveClass(/tt-tgt/);
+    await page.waitForTimeout(450);
+    // On its words, not its picture: the whole line takes the click.
+    await waiting.getByText("Desperate Ritual").click();
+    await pressPay(page);
+    await host.until("Counterspell on the stack", () => host.objectsNamed("Counterspell", "Stack").length === 1);
+    // Counterspell is on top now, and says what it is aimed at.
+    await expect(stack.locator(".tt-sbig .tt-sto")).toHaveText(/Desperate Ritual/);
+    await browserPassesUntil(t, "Counterspell resolved", () => host.objectsNamed("Counterspell", "Graveyard").length === 1);
+    expect(host.objectsNamed("Desperate Ritual", "Graveyard").map((o) => o.id)).toEqual([desperate]);
+    expect(host.objectsNamed("Pyretic Ritual", "Stack").map((o) => o.id)).toEqual([pyretic]);
+  } finally {
+    await closeTable(t);
+  }
 });

@@ -12,7 +12,7 @@ import { clickObject } from "./objectClick.ts";
 import { pileFanWidth } from "./cardStates.ts";
 import { type CardMark, GhostSlot, TableCard } from "./TableCard.tsx";
 import { useTableStore } from "./tableStore.ts";
-import { useStackHighlights, useStackObjectIds } from "./stackHighlights.ts";
+import { useStackHighlights, useStackObjectIds, useTargetArt } from "./stackHighlights.ts";
 import { type ObjectMarks, marksSignature, useObjectMarks } from "./objectMarks.ts";
 import { type Placed, useMovedAt } from "./settle.ts";
 import { BACK_TILE, FRONT_TILE, type Lane, type RowFit, type Spot, TABLE_MIDDLE, attachPeek, combatLanes, fitRow, rowTop } from "./tableLayout.ts";
@@ -234,7 +234,7 @@ interface RowProps {
   row: PlacedRow;
   width: number;
   left: number;
-  marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null; note: string | null; paying: number };
+  marksFor: (ids: ObjectId[]) => { marks: CardMark[]; chip: string | null; aimedBy: GameObject[]; note: string | null; paying: number };
   /** Lasting marks; a pile's members share them (piles split where they differ). */
   objectMarks: (id: ObjectId) => ObjectMarks;
   /** Auras and Equipment tuck behind their host, their names showing above it. */
@@ -284,7 +284,7 @@ function Row({ row, width, left, marksFor, objectMarks, attachmentsOf, lanes }: 
     >
       {slots.map((slot, i) => {
         if (slot.kind === "ghost") return <GhostSlot key={`g${slot.obj.id}`} obj={slot.obj} style={place(slot, i)} />;
-        const { marks, chip, note, paying } = marksFor(slot.memberIds);
+        const { marks, chip, aimedBy, note, paying } = marksFor(slot.memberIds);
         const lasting = objectMarks(slot.memberIds[0]);
         const attached = slot.count === 1 ? attachmentsOf(slot.obj) : [];
         const lane = lanes.has(slot.obj.id);
@@ -298,6 +298,7 @@ function Row({ row, width, left, marksFor, objectMarks, attachmentsOf, lanes }: 
             members={slot.memberIds}
             marks={marks}
             chip={chip}
+            aimedBy={aimedBy}
             tags={lasting.tags}
             look={lasting.look}
             paying={paying}
@@ -335,6 +336,7 @@ function Row({ row, width, left, marksFor, objectMarks, attachmentsOf, lanes }: 
                   size="perm"
                   marks={m.marks}
                   chip={m.chip}
+                  aimedBy={m.aimedBy}
                   tags={attLasting.tags}
                   look={attLasting.look}
                   note={attLasting.notes}
@@ -362,6 +364,7 @@ function useBoardMarks() {
   const combatMarks = useCombatMarks();
   const payIds = useTableStore((s) => s.payIds);
   const stackMarks = useStackHighlights().objects;
+  const targetArt = useTargetArt().objects;
   const stackObjectIds = useStackObjectIds();
   const objectMarks = useObjectMarks();
 
@@ -404,10 +407,11 @@ function useBoardMarks() {
       const s = stackMarks.get(id);
       if (s) {
         if (!marks.includes("tgt") && !marks.includes("pick")) marks.push(s.kind === "source" ? "src" : "tgt");
-        chip = chip ?? s.chip;
       }
     }
-    return { marks, chip, note, paying: paying < ids.length ? paying : 0 };
+    // The spell's own picture says what is aimed here.
+    const aimedBy = ids.flatMap((id) => targetArt.get(id) ?? []);
+    return { marks, chip, aimedBy, note, paying: paying < ids.length ? paying : 0 };
   };
 
   return { marksFor, objectMarks, singledOut };

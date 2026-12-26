@@ -316,7 +316,7 @@ export function TeamTable({ onViewZone, onConcede, onRequestTakeback, holdOpenin
         <Piles playerId={opponent} whose={`${oppName}'s`} top={92} onView={onViewZone} />
         <Battlefield near={me} far={opponent} stageWidth={stage.width} sideInset={SIDE} />
 
-        <EventLine viewer={me} top={360} />
+        <EventLine viewer={me} top={368} />
         <RevealReceipt viewer={me} top={404} />
         <TurnLine label={turnLabel} myTurn={myTurn} top={318} />
         <StepStrip myTurn={myTurn} opponentName={oppName} top={STEPS_TOP} {...stepsRoom(stage.width)} />

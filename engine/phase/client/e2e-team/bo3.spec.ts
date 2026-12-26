@@ -67,6 +67,43 @@ test.describe("between games", () => {
     }
   });
 
+  test("a click moves one card across, and Ready sends the deck as it lies", async ({ browser }) => {
+    const swaps = { main: copies([56, "Forest"], [3, "Bear Cub"], [1, "Opt"]), sideboard: copies([14, "Island"], [1, "Negate"]) };
+    const t = await sandboxGame(browser, server, swaps, { match: "Bo3" });
+    try {
+      const page = t.guest.page;
+      t.host.send({ type: "Concede" });
+      await t.host.until("sideboarding", () => sideboarding(t));
+      const dialog = page.getByRole("dialog", { name: "Sideboarding for game 2" });
+      const top = { position: { x: 30, y: 10 } };
+      await dialog.getByRole("button", { name: "Move one Bear Cub to the sideboard" }).click(top);
+      await dialog.getByRole("button", { name: "Move one Opt to the sideboard" }).click(top);
+      await expect(dialog.getByRole("button", { name: "Add 2" })).toBeDisabled();
+      await dialog.locator(".tt-sb-list").getByRole("button", { name: "Bring in one Negate" }).click();
+      await dialog.locator(".tt-sb-list").getByRole("button", { name: "Bring in one Island" }).click();
+      await expect(dialog.getByText("+2 −2")).toBeVisible();
+      // A card taken out completely keeps its name under the pile, and comes back from there.
+      const gone = dialog.locator(".tt-sb-piles").getByRole("button", { name: "Bring in one Opt" });
+      await gone.click();
+      await expect(gone).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Take out one Island" }).click();
+      await expect(dialog.getByText("+1 −1")).toBeVisible();
+      await dialog.getByRole("button", { name: "Ready" }).click();
+      await expect(dialog.getByRole("button", { name: "Waiting for Ana" })).toBeVisible();
+      // Once ready the screen is drawn again from the lists the server holds.
+      const inDeck = (name: string) => dialog.locator(".tt-sb-piles").getByRole("button", { name: `Move one ${name} to the sideboard` });
+      await expect(inDeck("Bear Cub")).toContainText("×2");
+      await expect(inDeck("Opt")).toContainText("×1");
+      await expect(inDeck("Negate")).toContainText("×1");
+      await expect(inDeck("Island")).toHaveCount(0);
+      await hostBoards(t);
+      await t.host.until("game 2", () => !sideboarding(t));
+      await expect(dialog).toHaveCount(0);
+    } finally {
+      await closeTable(t);
+    }
+  });
+
   test("a note typed while sideboarding survives clicking Ready", async ({ browser }) => {
     // Outside review 2026-12-15: Ready remounts the notes box; its GET can answer
     // before the flushed PUT lands, and the box empties.
@@ -207,11 +244,11 @@ test.describe("open decklists", () => {
       const dialog = page.getByRole("dialog", { name: "Sideboarding for game 2" });
       await dialog.getByRole("button", { name: "Their list" }).click();
       const theirs = dialog.getByLabel(/game 1 list/);
-      await expect(theirs.locator(".tt-sb-bar", { hasText: "Bear Cub" })).toContainText("×4");
-      await expect(theirs.locator(".tt-sb-bar", { hasText: "Forest" })).toContainText("×56");
-      await expect(theirs.locator(".tt-sb-bar", { hasText: "Opt" })).toHaveCount(0);
-      await expect(theirs.getByText(/sideboard · 15/)).toBeVisible();
-      await expect(theirs.locator(".tt-sb-card", { hasText: "×3" })).toHaveCount(1);
+      await expect(theirs.getByRole("img", { name: "4 Bear Cub" })).toBeVisible();
+      await expect(theirs.getByRole("img", { name: "56 Forest" })).toBeVisible();
+      await expect(theirs.getByRole("img", { name: /Opt$/ })).toHaveCount(0);
+      await expect(theirs.locator(".tt-sb-right .tt-sb-h")).toContainText("15");
+      await expect(theirs.locator(".tt-sb-row", { hasText: /^3/ })).toHaveCount(1);
       // The footer is still Ben's deck, and offers no reset while her list is up.
       await expect(dialog.getByText(/^Your deck · 60 cards/)).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Reset to game 1" })).toHaveCount(0);

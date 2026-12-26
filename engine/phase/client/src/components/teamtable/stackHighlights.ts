@@ -1,13 +1,11 @@
 import { useMemo } from "react";
 
-import type { ObjectId, PlayerId, StackEntry } from "../../adapter/types.ts";
+import type { GameObject, ObjectId, PlayerId, StackEntry } from "../../adapter/types.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { useTableStore } from "./tableStore.ts";
 
 export interface StackMark {
   kind: "target" | "source";
-  /** Name of the spell or ability pointing at it, shown as a chip on targets. */
-  chip: string | null;
 }
 
 /** The permanent a stack entry came from, for abilities (spells are on the stack themselves). */
@@ -39,14 +37,13 @@ export function useStackHighlights(): {
     if (!stack || stack.length === 0) return { objects, players };
     const entry = (focus != null ? stack.find((e) => e.id === focus) : undefined) ?? stack[stack.length - 1];
     const detail = details?.[String(entry.id)];
-    const name = detail?.source_name ?? null;
     for (const t of detail?.targets ?? []) {
-      if ("Object" in t.target) objects.set(t.target.Object, { kind: "target", chip: name });
-      else players.set(t.target.Player, { kind: "target", chip: name });
+      if ("Object" in t.target) objects.set(t.target.Object, { kind: "target" });
+      else players.set(t.target.Player, { kind: "target" });
     }
     if (focus != null) {
       const source = stackEntrySource(entry);
-      if (source != null && !objects.has(source)) objects.set(source, { kind: "source", chip: null });
+      if (source != null && !objects.has(source)) objects.set(source, { kind: "source" });
     }
     return { objects, players };
   }, [stack, details, focus]);
@@ -71,4 +68,33 @@ export function useStackObjectIds(): ReadonlySet<ObjectId> {
     }
     return ids;
   }, [stack, details]);
+}
+
+/**
+ * The card behind each spell or ability on the stack, by what it points at:
+ * drawn as a small badge on every target, so both players see where the whole
+ * stack is aimed. The next to resolve comes first; a card pointing twice at
+ * the same thing shows once.
+ */
+export function useTargetArt(): { objects: Map<ObjectId, GameObject[]>; players: Map<PlayerId, GameObject[]> } {
+  const stack = useGameStore((s) => s.gameState?.stack);
+  const cards = useGameStore((s) => s.gameState?.objects);
+  const details = useGameStore((s) => s.gameState?.derived?.stack_entry_details);
+  return useMemo(() => {
+    const objects = new Map<ObjectId, GameObject[]>();
+    const players = new Map<PlayerId, GameObject[]>();
+    for (const entry of [...(stack ?? [])].reverse()) {
+      const face = cards?.[entry.id] ?? cards?.[stackEntrySource(entry) ?? -1];
+      if (!face) continue;
+      const add = <K,>(map: Map<K, GameObject[]>, key: K) => {
+        const seen = map.get(key) ?? [];
+        if (!seen.some((o) => o.id === face.id)) map.set(key, [...seen, face]);
+      };
+      for (const { target } of details?.[String(entry.id)]?.targets ?? []) {
+        if ("Object" in target) add(objects, target.Object);
+        else add(players, target.Player);
+      }
+    }
+    return { objects, players };
+  }, [stack, cards, details]);
 }

@@ -1,0 +1,239 @@
+/*
+ * Phase's own pop-ups, log and small panels, dressed for the team table.
+ * They draw outside .tt, so everything here hangs off html[data-team-table],
+ * which TeamTable sets while it is on screen. Phase's components keep their
+ * markup and their logic: they are coloured through Tailwind's colour
+ * variables, so changing the variables once changes every one of them, new
+ * ones included.
+ */
+html[data-team-table] {
+  --tt-serif: "Fraunces Table", Georgia, serif;
+  --pp-panel: #0f1713;
+  --pp-row: #16221c;
+  --pp-row-hover: #1c2b23;
+  --pp-line: #2c4438;
+  --pp-line-2: #3e5a4c;
+  --pp-text: #e9e8e4;
+  --pp-text-2: #b5c3ba;
+  --pp-muted: #93a79c;
+  --pp-gold: #f2c14e;
+  --pp-ink: #17181c;
+
+  /* Greys: felt instead of blue slate. */
+  --color-slate-50: #f4f3ef;
+  --color-slate-100: #e9e8e4;
+  --color-slate-200: #d6ddd7;
+  --color-slate-300: #b5c3ba;
+  --color-slate-400: #a2b4aa;
+  --color-slate-500: #869a8f;
+  --color-slate-600: #5a7265;
+  --color-slate-700: #35493e;
+  --color-slate-800: #1e2a24;
+  --color-slate-900: #16221c;
+  --color-slate-950: #0c130f;
+  --color-gray-50: #f4f3ef;
+  --color-gray-100: #e9e8e4;
+  --color-gray-200: #d6ddd7;
+  --color-gray-300: #b5c3ba;
+  --color-gray-400: #a2b4aa;
+  --color-gray-500: #869a8f;
+  --color-gray-600: #5a7265;
+  --color-gray-700: #35493e;
+  --color-gray-800: #1e2a24;
+  --color-gray-900: #0f1713;
+  --color-gray-950: #0c130f;
+
+  /* Phase's accent is cyan, now and then indigo. The table has one accent: gold. */
+  --color-cyan-50: #fdf7e6;
+  --color-cyan-100: #faecc8;
+  --color-cyan-200: #f7dfa0;
+  --color-cyan-300: #f5d27a;
+  --color-cyan-400: #f2c14e;
+  --color-cyan-500: #f2c14e;
+  --color-cyan-600: #e2b043;
+  --color-cyan-700: #b88c2f;
+  --color-cyan-800: #6b5322;
+  --color-cyan-900: #3f3318;
+  --color-cyan-950: #2a2313;
+  --color-indigo-50: #fdf7e6;
+  --color-indigo-100: #faecc8;
+  --color-indigo-200: #f7dfa0;
+  --color-indigo-300: #f5d27a;
+  --color-indigo-400: #f2c14e;
+  --color-indigo-500: #f2c14e;
+  --color-indigo-600: #e2b043;
+  --color-indigo-700: #b88c2f;
+  --color-indigo-800: #6b5322;
+  --color-indigo-900: #3f3318;
+  --color-indigo-950: #2a2313;
+
+  /* Blue still means "the other one" (pile B, the other player). */
+  --color-sky-100: #dfe9f8;
+  --color-sky-200: #c3d6f2;
+  --color-sky-300: #a8c5ed;
+  --color-sky-400: #8db4e8;
+  --color-sky-500: #7aa3da;
+  --color-sky-600: #5f88c0;
+  --color-sky-700: #44689a;
+  --color-sky-800: #2f4a70;
+  --color-sky-900: #22354f;
+  --color-sky-950: #182537;
+
+  --color-surface-modal: rgba(15, 23, 19, 0.98);
+  --color-arcane: #f2c14e;
+  --color-arcane-text: #faecc8;
+  --color-arcane-soft: #f5d27a;
+  --color-cyan: #f2c14e;
+  --color-cyan-text: #faecc8;
+  --color-indigo: #f2c14e;
+  --color-fg-muted: #a2b4aa;
+  --color-fg-meta: #869a8f;
+  --color-fg-faint: #5a7265;
+}
+
+/* The panels name their navy outright. */
+html[data-team-table] [class*="bg-[#0b1020]"],
+html[data-team-table] [class*="bg-[#0a0f1b]"] { background-color: var(--pp-panel); }
+html[data-team-table] [class*="from-[#0b1020]"] { --tw-gradient-from: var(--pp-panel); }
+html[data-team-table] [class*="via-[#0b1020]"] { --tw-gradient-via: transparent; }
+
+/* ── The sheet ────────────────────────────────────────── */
+html[data-team-table] [role$="dialog"] :is([class*="bg-[#0b1020]"], .bg-gray-900) {
+  border-color: var(--pp-line);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+html[data-team-table] [role$="dialog"] h2 {
+  font-family: var(--tt-serif);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--pp-text);
+}
+/* "Game choice" over a game choice: the title says what it is. */
+html[data-team-table] :is([data-dialog-eyebrow], .modal-eyebrow) { display: none; }
+html[data-team-table] [data-dialog-eyebrow] + h2 { margin-top: 0; }
+
+/* The X keeps its own corner beside a long title. */
+html[data-team-table] [role$="dialog"] div:has(> h2):has(+ button) h2 { padding-right: 28px; }
+/* A sheet of cards is as wide as its cards, not as wide as the screen. */
+@media (min-width: 1024px) {
+  html[data-team-table] [role$="dialog"].w-full:has(.card-choice-strip, .grid[class*="auto-fill"] > :last-child:nth-child(-n + 5)) { width: fit-content; min-width: min(480px, 100%); }
+  html[data-team-table] [role$="dialog"] .grid[class*="auto-fill"]:has(> :last-child:nth-child(-n + 5)) { display: flex; justify-content: center; }
+  html[data-team-table] [role$="dialog"] .card-choice-strip { justify-content: safe center; }
+  /* A sheet with no cards on it, only a few lines or one to type in. */
+  html[data-team-table] [role$="dialog"].w-full.max-w-6xl:not(:has(img, .card-choice-strip, .grid)) { max-width: 600px; }
+  html[data-team-table] [role$="dialog"] .max-w-md:has(> div > input[type="text"]) { margin-inline: auto; }
+  /* A handful of cards has room to be read. */
+  html[data-team-table] [role$="dialog"]:has(.card-choice-strip > :last-child:nth-child(-n + 6)) .card-scale-reset { --card-w: min(156px, 24vh); --card-h: calc(var(--card-w) * 1.4); }
+}
+/* Cards you may take are as bright as cards on the table; a ring marks the ones you took. */
+html[data-team-table] [role$="dialog"] .grid[class*="auto-fill"] > button { opacity: 1 !important; }
+
+/* Something to choose: a row on the sheet, gold when it is under the pointer. */
+html[data-team-table] [role$="dialog"] :is(button, li)[class*="rounded-[16px]"] { border-radius: 12px; }
+html[data-team-table] [role$="dialog"] :is(button, li).bg-white\/5 { background: var(--pp-row); border-color: var(--pp-line); }
+html[data-team-table] [role$="dialog"] button.bg-white\/5:hover:not(:disabled) { background: var(--pp-row-hover); border-color: var(--pp-gold); --tw-ring-shadow: 0 0 #0000; }
+
+/* Chosen, in the sheets that say it with blue. */
+html[data-team-table] [role$="dialog"] button:is(.bg-blue-950\/56, .bg-blue-900\/56) { border-color: var(--pp-gold); background: #3f3318; color: var(--pp-text); }
+/* Small tools on a sheet: sort, select all, clear. */
+html[data-team-table] [role$="dialog"] :is(button, select).bg-black\/30 { background-color: var(--pp-row); border-color: var(--pp-line); }
+
+/* The one thing that goes ahead: the table's gold button. */
+html[data-team-table] button:is(.bg-cyan-500, .bg-cyan-500\/80, .bg-cyan-600, .bg-cyan-700, .bg-cyan-950\/56, .bg-emerald-900\/56, .bg-emerald-600, .bg-emerald-500):not([aria-pressed]) {
+  border-color: transparent;
+  border-radius: 99px;
+  background: var(--pp-gold);
+  color: var(--pp-ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-team-table] button:is(.bg-cyan-500, .bg-cyan-500\/80, .bg-cyan-600, .bg-cyan-700, .bg-cyan-950\/56, .bg-emerald-900\/56, .bg-emerald-600, .bg-emerald-500):not([aria-pressed]):hover { background: #f7cf6b; }
+html[data-team-table] :is(.bg-cyan-500, .bg-cyan-600, .bg-indigo-600)[aria-pressed="true"] { color: var(--pp-ink); }
+
+/* It can't go ahead yet. */
+html[data-team-table] [role$="dialog"] button:disabled:is(.bg-white\/5, .bg-cyan-500, .bg-emerald-900\/56) { border-color: transparent; border-radius: 99px; background: #1e2a24; color: #7d9186; }
+
+/* Yes-or-no questions: takeback, concede. */
+html[data-team-table] [role$="dialog"] button.bg-gray-700 { border-radius: 99px; background: transparent; box-shadow: inset 0 0 0 1px var(--pp-line-2); }
+html[data-team-table] [role$="dialog"] button.bg-gray-700:hover { background: var(--pp-row-hover); }
+html[data-team-table] [role$="dialog"] button:is(.bg-red-600, .bg-red-800) { border-radius: 99px; background: #a8392a; }
+html[data-team-table] [role$="dialog"] button:is(.bg-red-600, .bg-red-800):hover { background: #c8442f; }
+/* The line you typed in already shows the name you took. */
+html[data-team-table] [role$="dialog"] div:has(> input[type="text"]) ~ .bg-emerald-500\/10 { display: none; }
+
+/* X, amounts and mana: the small panels over the hand. */
+html[data-team-table] .rounded-xl.bg-gray-900\/95 {
+  border-radius: 16px;
+  background: var(--pp-panel);
+  box-shadow: 0 0 0 1px var(--pp-line), 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+html[data-team-table] .rounded-xl.bg-gray-900\/95 .bg-gray-700 { border-radius: 99px; background: transparent; box-shadow: inset 0 0 0 1px var(--pp-line-2); }
+
+/* ── Set the pop-up aside ─────────────────────────────── */
+/* The same words as the table's own prompts, under the sheet instead of over
+   its right-hand choices. A narrow screen keeps Phase's corner tab. */
+html[data-team-table] :is([data-peek-tab], [data-peek-restore]) {
+  border-color: var(--pp-line-2);
+  background: var(--pp-panel);
+  color: var(--pp-text-2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+}
+html[data-team-table] :is([data-peek-tab], [data-peek-restore]):hover { border-color: var(--pp-gold); background: var(--pp-panel); color: var(--pp-text); }
+@media (min-width: 1024px) and (min-height: 500px) {
+  html[data-team-table] :is([data-peek-tab], [data-peek-restore]) {
+    width: auto;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  html[data-team-table] :is([data-peek-tab], [data-peek-restore]) svg { display: none; }
+  html[data-team-table] [data-peek-tab] { top: 100%; right: auto; left: 50%; translate: -50% 8px; }
+  html[data-team-table] [data-peek-tab]::after { content: "See the table"; }
+  html[data-team-table] [data-peek-restore] { top: auto; right: auto; bottom: 20%; left: 50%; translate: -50% 0; height: 36px; border-color: var(--pp-gold); color: var(--pp-gold); font-size: 14px; }
+  html[data-team-table] [data-peek-restore]::after { content: "Back to the choice"; }
+  /* Room under the tallest sheet for it. */
+  html[data-team-table] [role$="dialog"] > [class*="max-h-[calc(100dvh"] { max-height: calc(100dvh - 6rem); }
+}
+
+/* The card a choice is about: the whole card, not a strip of its text. */
+@media (min-height: 700px) {
+  html[data-team-table] [data-card-band] {
+    width: min(200px, 24vh);
+    margin-inline: auto;
+    aspect-ratio: 5 / 7 !important;
+    border: 0;
+    border-radius: 4.5% / 3.2%;
+  }
+  html[data-team-table] [data-card-band] img { transform: none !important; }
+  html[data-team-table] [data-card-band] > .pointer-events-none { display: none; }
+}
+
+/* ── The log beside the table ─────────────────────────── */
+/* Reads like a written record: turns in the table's serif, one plain line per
+   event, card names in warm parchment. No icons, boxes or chips. */
+html[data-team-table] [data-game-log] { background: #0f1713; border-color: #2c4438; box-shadow: none; }
+html[data-team-table] [data-game-log] > div { border-color: transparent; }
+html[data-team-table] [data-game-log] h3 { font-family: "Fraunces Table", Georgia, serif; font-size: 19px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #e9e8e4; }
+html[data-team-table] [data-game-log] h3 + div button { font-size: 12.5px; color: #93a79c; }
+html[data-team-table] [data-game-log] h3 + div button:last-child { font-size: 18px; }
+html[data-team-table] [data-game-log] h3 + div button:hover { color: #e9e8e4; }
+html[data-team-table] [data-game-log] > [role="group"] { gap: 2px; padding: 2px 10px; }
+html[data-team-table] [data-game-log] > [role="group"] button { min-height: 30px; padding: 0 13px; border-radius: 99px; background: transparent; font-size: 13px; color: #b5c3ba; }
+html[data-team-table] [data-game-log] > [role="group"] button[aria-pressed="true"] { background: #e9e8e4; color: #17181c; font-weight: 600; }
+html[data-team-table] [data-game-log] [aria-expanded] { min-height: 28px; font-size: 12.5px; color: #93a79c; }
+html[data-team-table] [data-game-log] > div:has(> [aria-expanded]) { padding: 2px 18px 6px; }
+html[data-team-table] [data-game-log] [role="region"] { padding: 4px 8px 12px; scrollbar-width: thin; scrollbar-color: #3a4a40 transparent; }
+html[data-team-table] [data-game-log] [data-boundary] { margin: 6px 10px 0; padding: 8px 0 2px; border: 0; background: none; box-shadow: none; font-size: 12px; font-weight: 500; letter-spacing: 0; text-align: left; text-transform: none; color: #93a79c; }
+html[data-team-table] [data-game-log] [data-boundary="Turn"] { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(233, 232, 228, 0.13); font-family: "Fraunces Table", Georgia, serif; font-size: 17px; font-style: italic; color: #e9e8e4; }
+html[data-team-table] [data-game-log] [data-boundary]:first-child { margin-top: 0; border-top: 0; }
+html[data-team-table] [data-game-log] [data-category] { padding: 4px 10px; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 400; line-height: 19px; color: #c6d0ca; }
+html[data-team-table] [data-game-log] [data-category] > [aria-hidden] { display: none; }
+html[data-team-table] [data-game-log] [data-segment="CardName"] { min-width: 0; min-height: 0; margin: 0; display: inline; vertical-align: baseline; color: #ecd9a4; font-weight: 600; text-decoration: none; }
+html[data-team-table] [data-game-log] button[data-segment="CardName"]:hover { text-decoration: underline; text-underline-offset: 3px; }
+html[data-team-table] [data-game-log] [data-segment="PlayerName"] { color: #e9e8e4 !important; font-weight: 600; }
+html[data-team-table] [data-game-log] :is([data-segment="Number"], [data-segment="Zone"], [data-segment="Keyword"], [data-segment="Mana"]) { display: inline; min-width: 0; margin: 0; padding: 0; background: none; box-shadow: none; color: inherit; font-size: inherit; font-weight: 600; letter-spacing: 0; line-height: inherit; text-transform: none; }
+html[data-team-table] [data-game-log] > button:not([aria-pressed]) { min-height: 34px; margin: 6px 12px 12px; border: 1px solid #3e5a4c; border-radius: 99px; background: transparent; color: #e9e8e4; box-shadow: none; }
+html[data-team-table] [data-game-log] > button:not([aria-pressed]):hover { background: rgba(233, 232, 228, 0.07); }

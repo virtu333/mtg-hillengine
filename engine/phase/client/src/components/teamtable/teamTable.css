@@ -1,3 +1,4 @@
+@import "./prompts.css";
 /*
  * Team table (mtg-hillengine fork). Visual language from the table redesign
  * boards: felt, plain cards, one gold accent for "you / now / chosen".
@@ -267,9 +268,6 @@
 .tt-perm-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt-perm-art { flex: 1; min-height: 0; margin: 1px 5px 5px; overflow: hidden; background: #0d0d0d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65); }
 .tt-perm-footed .tt-perm-art { margin-bottom: 0; }
-.tt-perm-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
-/* A token's image is its whole card: show the art part of it. */
-.tt-card .tt-perm-token img, .tt-m-flyer .tt-perm-token img { height: auto; margin-top: -16%; }
 .tt-perm-foot { height: 13px; margin: 1px 2px 2px; padding: 0 5px 0 max(5px, calc(var(--cover, 0px) - 2px)); display: flex; align-items: center; gap: 4px; font-size: 11px; }
 @container (min-width: 118px) {
   .tt-perm-name { height: 20px; line-height: 20px; font-size: clamp(9px, calc((100cqw - 20px - max(4px, var(--cover, 0px) - 3px)) / var(--len) * 1.92), 13px); }
@@ -555,28 +553,51 @@ button.tt-stp:not(:disabled):not(.cur):hover { background: rgba(255, 255, 255, 0
 .tt-note { position: absolute; left: 24px; width: 250px; box-sizing: border-box; background: var(--tt-panel); border: 1px solid var(--tt-line); border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 30; font-size: 12px; line-height: 16px; color: #d5ddd8; }
 
 /* ── Stack ────────────────────────────────────────────── */
-.tt-stack { position: absolute; right: 16px; width: 260px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a4a40 transparent; }
+/* What resolves next is big; everything waiting under it is one line. */
+.tt-stack { position: absolute; right: 16px; width: 260px; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a4a40 transparent; }
 .tt-stack > * { flex: none; }
-.tt-sitem { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.tt-sline { font-size: 12px; text-align: center; color: var(--tt-text-2); max-width: 236px; }
-.tt-sline.top { color: var(--tt-text); font-weight: 500; }
-.tt-sline.tt-smode { margin-top: -4px; font-size: 11px; color: var(--tt-text-2); }
-.tt-resolving .tt-card { opacity: 0.8; }
-.tt-sline.tt-smode::before { content: "• "; }
-.tt-strip-art {
-  position: relative;
-  width: 220px;
-  height: 46px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--tt-line-2);
-  padding: 0;
-  background: #111;
-}
-.tt-strip-art.tt-tgt { cursor: pointer; border-color: var(--tt-gold); }
-.tt-strip-art .tt-face { position: absolute; inset: 0; opacity: 0.55; }
-.tt-strip-art .tt-face > * { width: 100% !important; height: 300% !important; transform: translateY(-14%); }
-.tt-strip-art > span { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px #000; text-align: left; }
+.tt-sbig { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tt-sitem:first-child:not(:last-child) { padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid rgba(233, 232, 228, 0.13); }
+.tt-sbig > .tt-card { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.tt-sbig > .tt-card.tt-tgt { box-shadow: 0 0 0 3px var(--tt-gold), 0 0 18px rgba(242, 193, 78, 0.45); }
+.tt-sart { position: relative; display: block; width: 100%; height: 124px; padding: 0; border: 0; border-radius: 9px; background: #0d0d0d; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); cursor: default; }
+.tt-sart .tt-art { position: absolute; inset: 0; border-radius: inherit; }
+.tt-sart.tt-tgt, .tt-srow.tt-tgt { cursor: pointer; box-shadow: 0 0 0 2px var(--tt-gold), 0 0 14px rgba(242, 193, 78, 0.35); }
+.tt-resolving .tt-card, .tt-resolving .tt-sart { opacity: 0.8; }
+.tt-swords { width: 100%; box-sizing: border-box; padding: 0 2px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: var(--tt-text-2); }
+.tt-sbig > .tt-card + .tt-swords { align-items: center; text-align: center; }
+.tt-s-dot { flex: none; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; background: var(--tt-gold); }
+.tt-s-dot[data-whose="theirs"] { background: var(--tt-their); }
+.tt-sname { font-weight: 600; color: var(--tt-text); }
+.tt-swords .tt-sname { font-size: 15px; line-height: 20px; }
+.tt-smode { position: relative; padding-left: 12px; text-align: left; }
+.tt-smode::before { content: "•"; position: absolute; left: 0; }
+.tt-sto { display: flex; align-items: center; gap: 8px; color: var(--tt-gold); }
+.tt-starget { width: 40px; height: 29px; flex: none; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--tt-gold); }
+.tt-srow { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 4px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: default; }
+.tt-srow:hover { background: rgba(233, 232, 228, 0.07); }
+.tt-sthumb { position: relative; flex: none; width: 50px; height: 37px; border-radius: 4px; }
+.tt-sthumb .tt-art { position: absolute; inset: 0; border-radius: inherit; }
+/* A spell is a card on the stack; an ability only borrows its source's picture. */
+.tt-srow-spell .tt-sthumb { width: 56px; height: 41px; box-shadow: 0 0 0 1.5px rgba(233, 232, 228, 0.5); }
+.tt-sline { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 17px; }
+.tt-sline > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-sline > .tt-stext { font-size: 12px; color: var(--tt-muted); }
+.tt-srow .tt-sto { flex: none; gap: 4px; font-size: 12px; max-width: 84px; }
+.tt-srow .tt-sto > span:not(.tt-art) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Card art on its own (CardArt.tsx) ────────────────── */
+.tt-art { display: block; overflow: hidden; background: #0d0d0d; }
+.tt-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+/* A token's image is its whole card: show the art part of it. */
+.tt-art.tt-art-token img { height: auto; margin-top: -16%; }
+.tt-art-back { background: radial-gradient(circle at 50% 50%, #d8b25a 9%, transparent 11%), radial-gradient(ellipse at 50% 40%, #29473a, #15261d); }
+/* What the stack aims at a card or a player: a small round picture of each. */
+.tt-aims { position: absolute; left: -11px; bottom: 20px; display: flex; z-index: 5; }
+.tt-aim { width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 0 2px var(--tt-gold), 0 3px 8px rgba(0, 0, 0, 0.6); }
+.tt-aim + .tt-aim { margin-left: -8px; }
+.tt-aims > b { align-self: center; margin-left: 4px; padding: 1px 6px; border-radius: 9px; background: #17181c; color: var(--tt-gold); font-size: 11px; }
+.tt-life .tt-aims { left: 48px; bottom: -11px; }
 
 /* ── Event line, side panels ──────────────────────────── */
 .tt-event { position: absolute; left: 24px; width: 240px; font-size: 13px; line-height: 18px; color: var(--tt-text-2); }
@@ -682,53 +703,57 @@ html[data-team-table] [data-board-choice-actions] button {
 /* ── Sideboarding ─────────────────────────────────────── */
 .tt-sb { position: absolute; inset: 0; z-index: 36; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 48%, var(--tt-felt-0) 0%, var(--tt-felt-1) 70%, var(--tt-felt-2) 100%); }
 .tt-sb-head { display: flex; align-items: center; gap: 18px; padding: 18px 32px 10px; }
-.tt-sb-score { font-size: 20px; font-weight: 600; }
+.tt-sb-score { font-family: var(--tt-serif); font-size: 26px; font-weight: 600; }
 .tt-sb-opp { font-size: 13px; color: var(--tt-text-2); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--tt-line); white-space: nowrap; }
 .tt-sb-theirs { font-size: 13px; color: var(--tt-text-2); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--tt-line); background: transparent; white-space: nowrap; }
 .tt-sb-theirs.on { color: #17181c; background: var(--tt-text); border-color: var(--tt-text); font-weight: 600; }
-.tt-sb-their { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tt-sb-opp.on { color: #17181c; background: #9bd3ae; border-color: #9bd3ae; font-weight: 600; }
-.tt-sb-top { display: flex; gap: 24px; padding: 6px 32px 12px; align-items: flex-start; }
-.tt-sb-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.tt-sb-label { font-size: 11px; color: var(--tt-muted); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 2px 4px; }
-.tt-sb-cards { display: flex; flex-wrap: wrap; gap: 10px; }
-.tt-sb-card { position: relative; width: 86px; height: 120px; padding: 0; border: 0; border-radius: 6px; background: #0d0d0d; overflow: visible; }
-.tt-sb-card img { width: 100%; height: 100%; border-radius: 6px; display: block; }
-.tt-sb-card:hover:not(:disabled) { translate: 0 -4px; box-shadow: 0 0 0 2px var(--tt-gold); }
-.tt-sb-card.zero { opacity: 0.35; }
-.tt-sb-n { position: absolute; bottom: -8px; left: 50%; translate: -50% 0; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #0d0d0d; border: 1px solid #454545; }
-.tt-sb-notes { width: 380px; flex: none; background: var(--tt-panel-2); border: 1px solid var(--tt-line); border-radius: 12px; padding: 12px 14px; }
-.tt-sb-notes textarea { height: 64px; }
-.tt-sb-cols { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 4px 32px 12px; overflow-y: auto; }
-/* Columns share the width (up to 216px each) so the changes column stays on screen with a full curve. */
-.tt-sb-col { flex: 1 1 0; min-width: 0; max-width: 216px; display: flex; flex-direction: column; gap: 4px; container-type: inline-size; }
-/* In a narrow column the name needs the room more than the cost: the column already says the mana value. */
-@container (max-width: 205px) { .tt-sb-bar .tt-sb-cost { display: none; } }
-.tt-sb-bar { display: flex; align-items: center; gap: 0; height: 32px; flex: none; padding-right: 6px; border-radius: 6px; border: 1px solid var(--tt-line); background: #16221c; font-size: 13px; overflow: hidden; }
-.tt-sb-bar:hover { background: #1e2d25; }
-.tt-sb-bar i { width: 5px; align-self: stretch; flex: none; }
-.tt-sb-name { padding-left: 7px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Add and remove stay visible: hover-only controls were hard to find. */
-.tt-sb-bar button { width: 22px; margin-left: 4px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: #2a3d33; font-size: 14px; line-height: 22px; flex: none; opacity: 0.75; }
-.tt-sb-bar:hover button, .tt-sb-bar:focus-within button { opacity: 1; }
-.tt-sb-bar button:disabled { visibility: hidden; }
-.tt-sb-x { margin-left: 6px; font-weight: 700; font-size: 12px; min-width: 22px; text-align: right; }
-.tt-sb-bar.up { border-color: var(--tt-gold); }
-.tt-sb-bar.up .tt-sb-x { color: var(--tt-gold); }
-.tt-sb-bar.dn .tt-sb-x { color: #e9a38f; }
-.tt-sb-bar.zero { opacity: 0.45; }
+.tt-sb-body { flex: 1; min-height: 0; display: flex; gap: 32px; padding: 6px 32px 0; }
+.tt-sb-h { flex: none; box-sizing: border-box; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 2px 5px; border-bottom: 1px solid rgba(233, 232, 228, 0.13); font-size: 14px; color: var(--tt-text-2); }
+.tt-sb-h b { font-family: var(--tt-serif); font-size: 17px; font-weight: 600; color: var(--tt-text); }
+/* The deck: a pile per mana value. A card lies over the one before it, low
+   enough to leave that one's name in view. */
+.tt-sb-piles { flex: 1; min-width: 0; display: flex; gap: 16px; align-items: flex-start; padding: 0 4px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a4a40 transparent; }
+.tt-sb-col { flex: 1 1 0; min-width: 0; max-width: 168px; display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
+.tt-sb-pile { display: flex; flex-direction: column; }
+.tt-sb-card { position: relative; flex: none; box-sizing: border-box; width: 100%; aspect-ratio: 1 / 1.395; padding: 0; border: 0; border-radius: 7px; background: #0d0d0d; box-shadow: 0 -2px 7px rgba(0, 0, 0, 0.45); }
+.tt-sb-card + .tt-sb-card { margin-top: -116cqw; }
+.tt-sb-card > :first-child, .tt-sb-card img { display: block; width: 100% !important; height: 100% !important; border-radius: 7px; }
+button.tt-sb-card { transition: translate 0.12s ease-out; }
+button.tt-sb-card:hover:not(:disabled) { translate: 0 -5px; }
+.tt-sb-card.up::after { content: ""; position: absolute; inset: 0; border-radius: 7px; box-shadow: inset 0 0 0 2px var(--tt-gold); pointer-events: none; }
+.tt-sb-n { position: absolute; right: 4px; top: 4px; padding: 0 7px; border-radius: 99px; background: rgba(13, 17, 15, 0.94); font-size: 12px; line-height: 19px; font-weight: 700; }
+.tt-sb-n i { margin-left: 5px; }
+.tt-sb i.in { font-style: normal; color: var(--tt-gold); }
+.tt-sb i.out { font-style: normal; color: #e9a38f; }
+.tt-sb-gone { display: flex; justify-content: space-between; gap: 8px; padding: 4px 9px; border: 1px dashed var(--tt-line-2); border-radius: 7px; background: transparent; font-size: 12.5px; line-height: 18px; color: var(--tt-muted); text-align: left; }
+.tt-sb-gone:hover:not(:disabled) { border-color: var(--tt-gold); color: var(--tt-text); }
+.tt-sb-gone span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; }
+.tt-sb-gone b { color: #e9a38f; }
+/* The sideboard: a list, with the notes on the last game under it. */
+.tt-sb-right { width: 372px; flex: none; min-height: 0; display: flex; flex-direction: column; }
+.tt-sb-list { flex: 0 1 auto; min-height: 150px; display: flex; flex-direction: column; padding-top: 5px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a4a40 transparent; }
+.tt-sb-row { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 29px; padding: 0 6px 0 3px; border: 0; border-radius: 7px; background: transparent; font-size: 14px; text-align: left; color: var(--tt-text); }
+.tt-sb-row:hover:not(:disabled) { background: rgba(233, 232, 228, 0.08); }
+.tt-sb-row.zero { opacity: 0.5; }
+.tt-sb-row > b { width: 11px; font-family: var(--tt-serif); font-size: 16px; font-weight: 600; text-align: center; }
+.tt-sb-row > i { flex: none; font-size: 12px; font-weight: 600; }
+.tt-sb-art { flex: none; width: 34px; height: 25px; border-radius: 4px; }
+.tt-sb-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-sb-notes { flex: none; margin-top: 10px; padding: 12px 2px 14px; border-top: 1px solid rgba(233, 232, 228, 0.13); }
+.tt-sb-notes textarea { height: 46px; }
 .tt-sb-foot { display: flex; align-items: center; gap: 16px; padding: 12px 32px 16px; background: var(--tt-panel); border-top: 1px solid var(--tt-line); }
 .tt-sb-sum { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .tt-sb-sum > div:first-child { display: flex; align-items: baseline; gap: 14px; }
 .tt-sb-total { font-size: 15px; font-weight: 600; }
 .tt-sb-total.bad { color: #e9a38f; }
-.tt-sb-col.tt-sb-changes { margin-left: auto; flex: 0 0 200px; max-width: none; }
-.tt-sb-chg { display: flex; align-items: center; gap: 8px; height: 30px; flex: none; padding: 0 10px 0 0; border: 0; border-radius: 6px; background: transparent; color: var(--tt-text); font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tt-sb-chg:hover:not(:disabled) { background: #1e2d25; }
+.tt-sb-changes { display: flex; flex-wrap: wrap; gap: 0 16px; margin-left: -4px; }
+.tt-sb-chg { padding: 1px 4px; border: 0; border-radius: 5px; background: transparent; color: var(--tt-text-2); font-size: 13px; white-space: nowrap; }
+.tt-sb-chg:hover:not(:disabled) { background: rgba(233, 232, 228, 0.08); color: var(--tt-text); }
 .tt-sb-chg:disabled { cursor: default; }
-.tt-sb-chg b { width: 30px; flex: none; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt-sb-chg b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tt-sb-chg.in b { color: var(--tt-gold); }
-.tt-sb-chg.out b { color: var(--tt-muted); }
+.tt-sb-chg.out b { color: #e9a38f; }
 .tt-sb-private { font-size: 13px; color: #6e8278; white-space: nowrap; }
 .tt-sb-foot .tt-btn { min-width: 0; }
 .tt-sb-peek { position: absolute; width: 250px; height: 349px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 2; }
@@ -751,7 +776,7 @@ html[data-team-table] [data-board-choice-actions] button {
 .tt-pool-pick.on { box-shadow: 0 0 0 2px var(--tt-gold); }
 .tt-pool-pick:disabled { opacity: 0.3; cursor: default; background: none; }
 .tt-pool-g.special img, .tt-pool-g.special svg { outline: 1px dashed rgba(255, 255, 255, 0.7); outline-offset: 1px; border-radius: 99px; }
-.tt-sb-cost { display: inline-flex; gap: 1px; flex: none; padding-right: 6px; }
+.tt-sb-cost { display: inline-flex; gap: 1px; flex: none; }
 
 /* Hang watchdog: a prompt is waiting on you and nothing on screen answers it. */
 .tt-stuck { position: absolute; right: 28px; bottom: 150px; z-index: 25; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--tt-panel); border: 1px solid var(--tt-line-2); font-size: 13px; color: var(--tt-text); }
