@@ -5206,3 +5206,260 @@ fn m46g_cavern_tapped_last_among_extra_mana_is_spent() {
 fn m46g_cavern_tapped_first_among_extra_mana_is_spent() {
     cavern_among_extra_mana_is_spent(true);
 }
+
+// ---------------------------------------------------------------------------
+// Cases the model-played simulator games reported (2026-12-25), on this engine.
+// The simulator's side is engine/antikythera/scenarios/m5/playtester-reports.scn.
+// ---------------------------------------------------------------------------
+
+fn quest_counters(runner: &GameRunner, id: ObjectId) -> u32 {
+    runner.state().objects[&id]
+        .counters
+        .get(&engine::types::counter::CounterType::Generic(
+            "quest".to_string(),
+        ))
+        .copied()
+        .unwrap_or(0)
+}
+
+fn plus_one_counters(runner: &GameRunner, id: ObjectId) -> u32 {
+    runner.state().objects[&id]
+        .counters
+        .get(&engine::types::counter::CounterType::Plus1Plus1)
+        .copied()
+        .unwrap_or(0)
+}
+
+/// Consult the Star Charts given flashback by Flashback (the instant) and cast
+/// from the graveyard can be kicked: an additional cost is applied to the
+/// alternative cost. Kicked, two of the cards looked at go to hand.
+/// CR 118.9d + CR 702.33a + CR 702.34a.
+#[test]
+fn consult_the_star_charts_flashed_back_can_be_kicked() {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    for _ in 0..5 {
+        scenario.add_real_card(P0, "Island", Zone::Battlefield, db);
+    }
+    scenario.add_real_card(P0, "Mountain", Zone::Battlefield, db);
+    let flashback = scenario.add_real_card(P0, "Flashback", Zone::Hand, db);
+    let consult = scenario.add_real_card(P0, "Consult the Star Charts", Zone::Graveyard, db);
+    let library: Vec<ObjectId> = (0..8)
+        .map(|_| scenario.add_real_card(P0, "Plains", Zone::Library, db))
+        .collect();
+    let mut runner = scenario.build();
+
+    cast(
+        &mut runner,
+        flashback,
+        Cast {
+            targets: vec![TargetRef::Object(consult)],
+            ..Default::default()
+        },
+    )
+    .expect("Flashback is cast");
+    let (trace, end) = drive(&mut runner, Answers::default());
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "{end:?} {trace:?}"
+    );
+
+    cast(
+        &mut runner,
+        consult,
+        Cast {
+            variant: Some("Flashback"),
+            optional_costs: vec![true],
+            ..Default::default()
+        },
+    )
+    .expect("Consult the Star Charts is cast from the graveyard, kicked");
+    assert!(on_stack(&runner, consult));
+    let (trace, end) = drive(
+        &mut runner,
+        Answers {
+            picks: vec![library[0], library[1]],
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "{end:?} {trace:?}"
+    );
+    assert_eq!(zone(&runner, library[0]), Zone::Hand, "{trace:?}");
+    assert_eq!(zone(&runner, library[1]), Zone::Hand, "kicked: two cards");
+    assert_eq!(zone(&runner, consult), Zone::Exile, "flashback exiles it");
+}
+
+/// Earthbender Ascension's "When you do, if it has four or more quest counters
+/// on it" is a reflexive trigger with an intervening "if": below four counters
+/// it doesn't trigger, so no target is asked for. CR 603.4 + CR 603.12.
+#[test]
+fn earthbender_ascension_asks_no_target_below_four_counters() {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let ascension = scenario.add_real_card(P0, "Earthbender Ascension", Zone::Battlefield, db);
+    let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Battlefield, db);
+    let forest = scenario.add_real_card(P0, "Forest", Zone::Hand, db);
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&forest].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: forest,
+            card_id,
+        })
+        .expect("play Forest");
+    let (trace, end) = drive(&mut runner, Answers::default());
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "{end:?} {trace:?}"
+    );
+    assert_eq!(quest_counters(&runner, ascension), 1);
+    assert!(
+        !trace.prompts.iter().any(|p| p.contains("TargetSelection")),
+        "no target below four counters: {trace:?}"
+    );
+    assert_eq!(plus_one_counters(&runner, bears), 0);
+}
+
+/// At the fourth quest counter the reflexive trigger does trigger and puts a
+/// +1/+1 counter on the chosen creature.
+#[test]
+fn earthbender_ascension_puts_a_counter_at_four() {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let ascension = scenario.add_real_card(P0, "Earthbender Ascension", Zone::Battlefield, db);
+    scenario.with_counter(
+        ascension,
+        engine::types::counter::CounterType::Generic("quest".to_string()),
+        3,
+    );
+    let bears = scenario.add_real_card(P0, "Grizzly Bears", Zone::Battlefield, db);
+    let forest = scenario.add_real_card(P0, "Forest", Zone::Hand, db);
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&forest].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: forest,
+            card_id,
+        })
+        .expect("play Forest");
+    let (trace, end) = drive(
+        &mut runner,
+        Answers {
+            targets: vec![TargetRef::Object(bears)],
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "{end:?} {trace:?}"
+    );
+    assert_eq!(quest_counters(&runner, ascension), 4);
+    assert_eq!(plus_one_counters(&runner, bears), 1, "{trace:?}");
+}
+
+/// Elven Passage's "You may behold an Elf" can't be done with no Elf on the
+/// battlefield or in hand: saying yes beholds nothing, so "if you do" fails
+/// and the land stays tapped. CR 701.4a + CR 608.2c.
+///
+/// This engine still asks the question in that case (the simulator no longer
+/// does); the answer changes nothing.
+#[test]
+fn elven_passage_with_no_elf_to_behold_leaves_the_land_tapped() {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let passage = scenario.add_real_card(P0, "Elven Passage", Zone::Battlefield, db);
+    let forest = scenario.add_real_card(P0, "Forest", Zone::Library, db);
+    let mut runner = scenario.build();
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: passage,
+            ability_index: 0,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("Elven Passage is activated");
+    let (trace, end) = drive(
+        &mut runner,
+        Answers {
+            picks: vec![forest],
+            optional: vec![true],
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "nothing left to answer: {end:?} {trace:?}"
+    );
+    assert_eq!(zone(&runner, forest), Zone::Battlefield);
+    assert!(tapped(&runner, forest), "the land stays tapped: {trace:?}");
+    assert_eq!(life(&runner, P0), 19);
+}
+
+/// With an Elf card in hand, beholding it untaps the land.
+#[test]
+fn elven_passage_beholding_an_elf_untaps_the_land() {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let passage = scenario.add_real_card(P0, "Elven Passage", Zone::Battlefield, db);
+    let elves = scenario.add_real_card(P0, "Llanowar Elves", Zone::Hand, db);
+    let forest = scenario.add_real_card(P0, "Forest", Zone::Library, db);
+    let mut runner = scenario.build();
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: passage,
+            ability_index: 0,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("Elven Passage is activated");
+    let (trace, end) = drive(
+        &mut runner,
+        Answers {
+            picks: vec![forest, elves],
+            optional: vec![true],
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "nothing left to answer: {end:?} {trace:?}"
+    );
+    assert_eq!(zone(&runner, forest), Zone::Battlefield);
+    assert!(!tapped(&runner, forest), "the land is untapped: {trace:?}");
+    assert_eq!(zone(&runner, elves), Zone::Hand, "revealed, not moved");
+}
+
+/// Great Hall of the Biblioplex's {5} animation, paid automatically with six
+/// other lands untapped, leaves the Hall itself untapped: the player chooses
+/// what to tap, and the Hall is about to be a creature. CR 601.2g + CR 602.2b.
+#[test]
+fn great_hall_animation_auto_payment_leaves_the_hall_untapped() {
+    let db = shared_card_db().expect("card data");
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    let hall = scenario.add_real_card(P0, HALL, Zone::Battlefield, db);
+    for name in ["Island", "Island", "Island", "Plains", "Plains", "Plains"] {
+        scenario.add_real_card(P0, name, Zone::Battlefield, db);
+    }
+    scenario.add_real_card(P0, "No More Lies", Zone::Hand, db);
+    let mut runner = scenario.build();
+    runner
+        .act(GameAction::ActivateAbility {
+            source_id: hall,
+            ability_index: 2,
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("the animation is activated");
+    let (trace, end) = drive(&mut runner, Answers::default());
+    assert!(
+        matches!(end, WaitingFor::Priority { .. }),
+        "{end:?} {trace:?}"
+    );
+    assert!(is_creature(&runner, hall), "Great Hall is animated");
+    assert!(!tapped(&runner, hall), "Great Hall did not pay for itself");
+}
