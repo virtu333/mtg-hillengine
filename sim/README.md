@@ -55,8 +55,9 @@ The command keeps no state. Each call replays the game from the seed with the an
 `hillsim duel DIR SEAT [ANSWERS]...` plays one game between two players at a shell, each seeing only its own seat. DIR holds `game.json`: `{"decks": [SEAT0, SEAT1], "seed": N, "on_play": 0}`. A call answers the seat's open decision, waits for the other seat, and prints the next one; the choices go to `DIR/record.jsonl`, which replays the game.
 
 - An answer is an option's number, words that fit one option, or `"#83"` for an object's number. Standing passes are those of `play`, plus `pn` (until my next main phase) and `om`, `oc`, `oa`, `oe` (until that step of the opponent's turn). A pass that would skip a land drop is refused unless it ends in `!`.
+- One call of a seat at a time. A decision counts as seen once it is printed, so if a call's output was lost, call again with no answer first.
 - `--serve` answers the calls of every game under DIR from one process, as `seatK.ask` and `seatK.said` files. Use it for several games at once: each process holds about 1 GB.
-- `--review` prints a seat's decisions as it saw them, for a critic. `--check N --options 1,4` plays decision N out both ways with a pilot in both seats and prints the win rates; `--check 0` plays the whole deal from the start.
+- `--review` prints a seat's decisions as it saw them, for a critic. `--check N --options 1,4` plays decision N out both ways with a pilot in both seats and prints the win rates; `--check 0` plays the whole deal from the start. Hidden cards are dealt afresh for each playout, the same for every option. A decision met inside an event (a library search, a "you may") can't be dealt afresh and keeps the true cards; its rows say `"fresh_deal": false`.
 
 Forty games played this way by Claude Opus 5.6 are in `results/2026-12-25-opus-playtester.md`.
 

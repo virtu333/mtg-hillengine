@@ -62,6 +62,10 @@ enum How {
 struct Line {
     p: u8,
     c: u32,
+    /// The option's text, to tell when an engine that offers other options
+    /// reads the record. Absent in records made before it was kept.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    is: String,
     how: How,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     note: String,
@@ -139,6 +143,15 @@ impl Game {
         if owner != seat {
             return Err(format!("record line {}: not seat {seat}'s decision", self.record.len() + 1));
         }
+        if !line.is.is_empty()
+            && let StepResult::Decision(d) = self.engine.current()
+        {
+            let offered = d.describe_options(self.engine.state());
+            let offered = offered.get(line.c as usize).map_or("nothing", String::as_str);
+            if offered != line.is {
+                return Err(format!("record line {}: option {} was {:?} and is {offered:?} on this engine", self.record.len() + 1, line.c + 1, line.is));
+            }
+        }
         if matches!(line.how, How::Asked | How::Chained) {
             self.seen[seat] = self.engine.state().log.len();
             self.plays[seat] += usize::from(!passes);
@@ -170,15 +183,22 @@ impl Game {
         Ok(())
     }
 
-    fn add(&mut self, line: Line) -> Result<(), String> {
+    /// Take the choice and record it; `false`, and nothing done, where
+    /// another call has added to the record since it was last read.
+    fn add(&mut self, line: Line) -> Result<bool, String> {
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.path).map_err(|e| e.to_string())?;
+        // Held until the file closes.
+        f.lock().map_err(|e| e.to_string())?;
+        if f.metadata().map_err(|e| e.to_string())?.len() != self.read as u64 {
+            return Ok(false);
+        }
         let mut text = serde_json::to_string(&line).map_err(|e| e.to_string())?;
         text.push('\n');
         // The step comes first: a choice the engine refuses is not recorded.
         self.apply(line)?;
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.path).map_err(|e| e.to_string())?;
         f.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
         self.read += text.len();
-        Ok(())
+        Ok(true)
     }
 
     /// What the seat saw since its last answer.
@@ -229,12 +249,19 @@ impl Game {
             }
             let _ = writeln!(out, "{l}");
         }
-        last.clear();
+        let before = std::mem::take(last);
         for l in &board {
             if l.starts_with("You") || l.starts_with("Opponent") {
                 whose = if l.starts_with("You") { "your" } else { "their" };
             }
             last.push(format!("{whose} {}", l.trim_start()));
+        }
+        // The engine leaves out a zone with nothing in it.
+        for zone in ["your battlefield", "your graveyard", "your exile", "their battlefield", "their graveyard", "their exile"] {
+            let has = |b: &[String]| b.iter().any(|l| l.starts_with(zone));
+            if has(&before) && !has(last) {
+                let _ = writeln!(out, "  {zone}: now empty");
+            }
         }
         let _ = writeln!(out, "Decision {number} ({}). Options:", kind_text(d, &self.engine));
         for (i, text) in option_texts(state, seat, d).iter().enumerate() {
@@ -483,7 +510,8 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
             kept.standing = None;
         }
         let own_on_top = state.stack.last().and_then(|id| state.obj(*id)).is_some_and(|o| o.controller == seat);
-        let mut line = |c: usize, how: How| Line { p: seat.0, c: u32::try_from(c).unwrap_or(0), how, note: if how == How::Asked { std::mem::take(&mut note) } else { String::new() } };
+        let said = d.describe_options(state);
+        let mut line = |c: usize, how: How| Line { p: seat.0, c: u32::try_from(c).unwrap_or(0), is: said.get(c).cloned().unwrap_or_default(), how, note: if how == How::Asked { std::mem::take(&mut note) } else { String::new() } };
         // What needs no player.
         let mut next = None;
         if !shown {
@@ -552,7 +580,10 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
                 answered = (state.turn_number, theirs);
                 first = false;
                 let l = line(c, how);
-                game.add(l)?;
+                if !game.add(l)? {
+                    let _ = writeln!(out, "(Not used: another call of yours has answered. One call at a time.)");
+                    queue.clear();
+                }
                 save(&kept)?;
                 continue;
             }
@@ -562,9 +593,9 @@ pub fn seat(pool: &Arc<CardPool>, dir: &Path, me: usize, words: &[String], note:
             queue.clear();
         }
         let number = game.record.iter().filter(|l| usize::from(l.p) == me && matches!(l.how, How::Asked | How::Chained)).count() + 1;
-        // Words that answer nothing were given by a player who has the
-        // board; a call with no answer asks for it.
-        if words.is_empty() {
+        // A call that has answered nothing may come from a player who never
+        // saw the last board: the whole of it.
+        if first {
             kept.board.clear();
         }
         let mut board = std::mem::take(&mut kept.board);
@@ -785,6 +816,33 @@ mod tests {
         let mut g = Game::open(&pool, &dir).expect("opens");
         g.follow(usize::MAX).expect("replays");
         assert_eq!(g.record.len(), before);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A call that is behind the record adds nothing to it.
+    #[test]
+    fn two_calls_of_a_seat_make_one_choice() {
+        let (pool, dir) = game("race");
+        let mut calls = [Game::open(&pool, &dir).expect("opens"), Game::open(&pool, &dir).expect("opens")];
+        let StepResult::Decision(d) = calls[0].engine.current() else { panic!("a decision") };
+        let line = Line { p: d.player.0, c: 0, is: d.describe_options(calls[0].engine.state())[0].clone(), how: How::Asked, note: String::new() };
+        assert_eq!(calls[0].add(line.clone()), Ok(true));
+        assert_eq!(calls[1].add(line), Ok(false));
+        calls[1].follow(usize::MAX).expect("the record is whole");
+        assert_eq!(calls[1].record.len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The same number for another option, as after an engine change, is an
+    /// error and not another game.
+    #[test]
+    fn a_record_of_other_options_is_refused() {
+        let (pool, dir) = game("other");
+        let mut g = Game::open(&pool, &dir).expect("opens");
+        let StepResult::Decision(d) = g.engine.current() else { panic!("a decision") };
+        let line = serde_json::json!({"p": d.player.0, "c": 0, "is": "activate Tablet of Discovery", "how": "asked"});
+        std::fs::write(dir.join("record.jsonl"), format!("{line}\n")).expect("writes");
+        assert!(g.follow(usize::MAX).is_err_and(|e| e.contains("Tablet of Discovery")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

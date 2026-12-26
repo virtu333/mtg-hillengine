@@ -12,7 +12,7 @@ The numbers to beat, the games and the pass marks were written down before the f
 - 40 games. Games 1 to 16: 8 deals, each played twice, high effort against medium with the decks swapped between efforts. Games 17 to 24: 8 more deals at high effort. Games 25 to 40: 16 deals with both decks sideboarded by Opus. Control was on the play in half.
 - Deals were spread by how often the simulator won them.
 - A fresh critic for each seat of games 1 to 16 read the game from that seat's view, a part at a time, without the result, and named the decisions it would have made differently.
-- A claim was tested by playing both options out from that decision with the `skilled` pilot in both seats and hidden cards dealt afresh, 120 or 200 times.
+- A claim was tested by playing both options out from that decision with the `skilled` pilot in both seats and hidden cards dealt afresh, 120 or 200 times. Decisions met inside an event, such as a library search, can't be dealt afresh and kept the true cards: 3 of the 42 judgement claims and 2 of the 33 unflagged decisions.
 
 ## Win rate: unclear, leaning too high
 
@@ -86,4 +86,4 @@ None of these was checked against the rules here.
 
 ## Files
 
-Records of all 40 games, the plan, the players' and critics' briefs, the critics' findings, every playout and the scripts: `/mnt/project-files/eval/2026-12-25-opus-playtester/`. Games 1 to 16 replay on this engine; games 17 to 40 ran with the payment changes of pull request 217 and replay only with them.
+Records of all 40 games, the plan, the players' and critics' briefs, the critics' findings, every playout and the scripts: `/mnt/project-files/eval/2026-12-25-opus-playtester/`. Games 1 to 16 replay on this engine; games 17 to 40 ran with the payment changes of pull request 217 and replay only with them. These records hold option numbers without their text, so the wrong engine may misread one without an error; records made from now on hold the text and refuse.
