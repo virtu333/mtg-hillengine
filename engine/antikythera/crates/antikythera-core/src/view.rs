@@ -494,6 +494,23 @@ impl GameState {
                     .collect();
                 let _ = writeln!(out, "  graveyard: {}", gy.join(", "));
             }
+            // CR 406.3: exiled cards are face up and anyone may look at
+            // them; one exiled face down only by those allowed to.
+            if !ps.exile.is_empty() {
+                let ex: Vec<String> = ps
+                    .exile
+                    .iter()
+                    .map(|id| {
+                        let o = &self.objects[*id];
+                        if o.exiled_face_down() && !Self::seen_by(o, viewer) {
+                            "a face-down card".to_string()
+                        } else {
+                            self.describe_object(*id, viewer)
+                        }
+                    })
+                    .collect();
+                let _ = writeln!(out, "  exile: {}", ex.join(", "));
+            }
         }
         if !self.stack.is_empty() {
             let items: Vec<String> = self

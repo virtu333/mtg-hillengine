@@ -15159,6 +15159,8 @@ impl Cost {
             || self.exile_pips.is_some()
             // "Sacrifice a Swamp and a Forest": each asked.
             || self.sac_also.is_some()
+            // Crew and saddle: which creatures to tap (CR 702.122a).
+            || self.crew > 0
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,

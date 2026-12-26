@@ -8672,6 +8672,16 @@ impl Compiler<'_> {
                     },
                     _ => effects,
                 };
+                // That "if" is checked as the ability would trigger too:
+                // with it false there is no ability and no target (CR
+                // 603.4, 603.12).
+                let lead = match effects.as_slice() {
+                    [s] => match s.effects.as_slice() {
+                        [Effect::IfCondition(c, _, crate::ast::IfWording::Lead)] => Some(c.clone()),
+                        _ => None,
+                    },
+                    _ => None,
+                };
                 // "then up to that many target lands you control become
                 // ...": a variable group among the reflexive ability's own
                 // targets is all of them.
@@ -8773,6 +8783,10 @@ impl Compiler<'_> {
                         n: Num::Count(n),
                         then: vec![CoreEffect::Reflexive(id)],
                     });
+                } else if let Some(c) = lead {
+                    let c = self.static_cond(&c);
+                    let i = self.pool.intern_condition(c);
+                    out.push(CoreEffect::IfCondition(i, vec![CoreEffect::Reflexive(id)]));
                 } else {
                     out.push(CoreEffect::Reflexive(id));
                 }

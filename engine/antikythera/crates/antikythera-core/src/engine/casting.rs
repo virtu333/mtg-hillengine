@@ -5691,16 +5691,73 @@ impl GameState {
             .sum()
     }
 
-    /// The creatures that crew: the weakest one strong enough alone, or
-    /// else the strongest until the power suffices.
-    fn crew_choice(
-        &self,
+    /// The creatures that crew, chosen by the player one at a time until
+    /// their power suffices (CR 702.122a: "tap any number of other
+    /// untapped creatures you control with total power N or greater").
+    /// Nothing is asked where every creature is needed or they are all
+    /// alike. The first option is always from the engine's own pick
+    /// (`crew_default`) for what is left.
+    fn choose_crew(
+        &mut self,
         p: PlayerId,
         vehicle: ObjId,
         need: u32,
         saddle: bool,
     ) -> SmallVec<[ObjId; 4]> {
-        let mut c = self.crew_candidates(p, vehicle, saddle);
+        let cands = self.crew_candidates(p, vehicle, saddle);
+        let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
+        let mut total = 0u32;
+        while total < need {
+            // A creature with no power to count pays nothing.
+            let free: SmallVec<[(ObjId, u32); 4]> = cands
+                .iter()
+                .copied()
+                .filter(|(id, n)| *n > 0 && !picks.contains(id))
+                .collect();
+            let left = need - total;
+            let all: u32 = free.iter().map(|(_, n)| n).sum();
+            let Some(least) = free.iter().map(|(_, n)| *n).min() else {
+                break;
+            };
+            if all < left {
+                break;
+            }
+            // Every one of them is needed.
+            if all - least < left {
+                picks.extend(free.iter().map(|(id, _)| *id));
+                break;
+            }
+            let default = Self::crew_default(&free, left);
+            let mut offered: Vec<ObjId> = default.to_vec();
+            offered.extend(
+                free.iter()
+                    .map(|(id, _)| *id)
+                    .filter(|id| !default.contains(id)),
+            );
+            let k = if self.interchangeable(&offered) {
+                0
+            } else {
+                let options: Vec<Choice> = offered
+                    .iter()
+                    .map(|c| cost_pick_choice(*c, false))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let id = offered[k];
+            total += free
+                .iter()
+                .find(|(c, _)| *c == id)
+                .map_or(0, |(_, n)| *n);
+            picks.push(id);
+        }
+        picks
+    }
+
+    /// The engine's own pick of creatures of `c` with total power `need`
+    /// or more: the weakest one strong enough alone, or else the
+    /// strongest until the power suffices.
+    fn crew_default(c: &[(ObjId, u32)], need: u32) -> SmallVec<[ObjId; 4]> {
+        let mut c: SmallVec<[(ObjId, u32); 16]> = c.iter().copied().collect();
         if let Some((id, _)) = c.iter().filter(|(_, n)| *n >= need).min_by_key(|(_, n)| *n) {
             return smallvec::smallvec![*id];
         }
@@ -7443,7 +7500,7 @@ impl GameState {
         self.other_costs_payable(p, add, spell)
     }
 
-    /// What `p` could behold for `b` (CR 701.69a): matching permanents
+    /// What `p` could behold for `b` (CR 701.4a): matching permanents
     /// they control, then matching cards in their hand, never `this` (the
     /// spell being cast). For "and exile it" the hand comes first: the
     /// engine picks, and keeping its permanents is usually better.
@@ -7557,7 +7614,7 @@ impl GameState {
         out
     }
 
-    /// Pay a behold cost (CR 701.69a): choose the permanents or reveal
+    /// Pay a behold cost (CR 701.4a): choose the permanents or reveal
     /// the cards; "and exile it" exiles them, linked to `this` (CR
     /// 607.2a).
     #[cold]
@@ -8175,8 +8232,10 @@ impl GameState {
         let Some(k) = &def.kicker else {
             return false;
         };
-        // Two kickers are chosen together (`kicker2_options`).
-        if o.cast.flashback() || def.kicker2.is_some() {
+        // Two kickers are chosen together (`kicker2_options`). A spell
+        // cast for its flashback cost may be kicked too: an additional
+        // cost is applied to the alternative cost (CR 118.9d).
+        if def.kicker2.is_some() {
             return false;
         }
         // "Kicker—Sacrifice two lands.": enough to sacrifice (or return),
@@ -8478,9 +8537,6 @@ impl GameState {
         let (Some(k1), Some(k2)) = (&def.kicker, &def.kicker2) else {
             return Vec::new();
         };
-        if o.cast.flashback() {
-            return Vec::new();
-        }
         let base = self.spell_requirements(spell, 0);
         let mut out = vec![0];
         for mask in 1..=3u32 {
@@ -8506,9 +8562,6 @@ impl GameState {
         let Some(c) = &def.multikicker else {
             return 0;
         };
-        if o.cast.flashback() {
-            return 0;
-        }
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;
@@ -8531,9 +8584,6 @@ impl GameState {
             return 0;
         };
         let c = &c;
-        if o.cast.flashback() {
-            return 0;
-        }
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;
@@ -11979,6 +12029,33 @@ impl GameState {
         // The source's own mana abilities pay too unless its {T} is part of
         // this cost (CR 605.3a).
         let own = ab.cost.spends_source().then_some(sa.source);
+        // Where the rest pays, the source's own mana is left alone: it is
+        // often the permanent the ability is about to turn into a
+        // creature (Great Hall of the Biblioplex, the Restless lands),
+        // and the player chooses what to tap (CR 601.2g, 602.2b).
+        // Only where the rest pays by tapping alone: no life is paid and
+        // nothing sacrificed to keep it untapped, and not where the
+        // ability's text or a Phyrexian symbol looks at what was spent.
+        let own = own.or_else(|| {
+            if life_symbols.is_some()
+                || !req.is_plain()
+                || self.activation_spent_use(ab).is_some()
+            {
+                return None;
+            }
+            let rest: Sources = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| {
+                    *id != sa.source
+                        && (pool_unit_index(*id).is_some() || !self.sacrifices_for_mana(*id))
+                })
+                .collect();
+            let pool = self.player(controller).mana_pool;
+            plain_payment_plan_keeping(&rest, &pool, &req, None)?;
+            sources.retain(|(id, _)| *id != sa.source);
+            Some(sa.source)
+        });
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
             // The permanents tapped for the cost may have taken mana the
@@ -11997,7 +12074,7 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
         }
         if ab.cost.crew > 0 {
-            for c in self.crew_choice(controller, sa.source, ab.cost.crew, ab.saddles()) {
+            for c in self.choose_crew(controller, sa.source, ab.cost.crew, ab.saddles()) {
                 self.tap(c);
                 self.crewed.push((sa.source, c));
                 self.emit(Event::Crewed {
@@ -14147,7 +14224,15 @@ impl GameState {
                 continue;
             };
             let def = self.pool.get(o.def);
-            if def.is_land() || def.mana_req.total() > left {
+            if def.is_land() {
+                continue;
+            }
+            // A permanent that taps for two or more mana the card may be
+            // cast with (Tablet of Discovery's {R}{R} for an instant)
+            // counts for all of it.
+            if def.mana_req.total() > left
+                && def.mana_req.total() > left + self.wide_mana(p, *id, &usable)
+            {
                 continue;
             }
             let mut need = [0u8; 5];
@@ -14166,6 +14251,26 @@ impl GameState {
             lands,
             usable,
         })
+    }
+
+    /// The mana `usable`'s permanents could add for `card` (in `p`'s
+    /// hand) beyond one each: for each, its tap-only mana ability that
+    /// adds the most and may be spent on the card.
+    fn wide_mana(&self, p: PlayerId, card: ObjId, usable: &[ObjId]) -> u32 {
+        if !self.ability_mana_possible() {
+            return 0;
+        }
+        let mut best: SmallVec<[(ObjId, u32); 4]> = SmallVec::new();
+        for (id, n) in self.wide_abilities(p, Some(PayFor::Spell(card))) {
+            if !usable.contains(&id) {
+                continue;
+            }
+            match best.iter_mut().find(|(b, _)| *b == id) {
+                Some((_, k)) => *k = (*k).max(n),
+                None => best.push((id, n)),
+            }
+        }
+        best.iter().map(|(_, n)| n - 1).sum()
     }
 
     /// `pay_from` for a payment that is for `spend`, as `payable_spending`
@@ -25940,10 +26045,15 @@ impl GameState {
                 // fewer than two it can't be done, so it isn't offered and
                 // "if you do" fails (CR 608.2c), where a required "tap two"
                 // taps what it can (CR 101.3).
-                if inner
-                    .iter()
-                    .any(|e| matches!(e, Effect::ChooseAct { .. }) && !self.can_do(ctx, e))
-                {
+                // "You may behold an Elf." (Elven Passage): likewise with
+                // no Elf to choose or reveal (CR 701.4a). "You may reveal a
+                // Dinosaur card from your hand" is still asked: the hand
+                // alone decides it.
+                if inner.iter().any(|e| {
+                    (matches!(e, Effect::ChooseAct { .. })
+                        || matches!(e, Effect::Behold(b) if !b.hand))
+                        && !self.can_do(ctx, e)
+                }) {
                     ctx.did = false;
                     return;
                 }
