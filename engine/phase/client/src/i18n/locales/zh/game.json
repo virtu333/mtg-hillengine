@@ -2222,7 +2222,7 @@
     "title": "选择一个牌面"
   },
   "modeChoice": {
-    "alreadyChosen": "（已选择）",
+    "unavailable": "（不可选）",
     "chooseExact": "选择{{count}}项",
     "chooseRange": "选择{{min}}至{{max}}项",
     "clear": "清除",

@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { closeTable, expect, mainButton, sandboxGame, setPhase } from "./harness/game";
+import { answerTakeback, closeTable, expect, mainButton, sandboxGame, setPhase } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -23,7 +23,7 @@ test("a declined takeback says so without offering Retry or Settings", async ({ 
     await setPhase(table, "PreCombatMain", table.me);
     await expect(mainButton(page, "To combat")).toBeVisible();
     table.host.send({ type: "RequestTakeback" });
-    await page.getByRole("button", { name: "Decline" }).click();
+    await answerTakeback(page, "Decline");
     const popup = page.locator(".fixed", { hasText: /takeback request declined/i }).last();
     await expect(popup).toBeVisible();
     await expect(popup.getByRole("button")).toHaveCount(0);

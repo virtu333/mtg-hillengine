@@ -244,7 +244,7 @@ export function ModeChoiceModal() {
                 )}
                 <span className={`font-semibold ${isDisabled ? "text-slate-500" : "text-white"}`}>{desc}</span>
                 {isUnavailable && (
-                  <span className="ml-2 text-xs text-slate-500">{t("modeChoice.alreadyChosen")}</span>
+                  <span className="ml-2 text-xs text-slate-500">{t("modeChoice.unavailable")}</span>
                 )}
                 {count > 0 && (
                   <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-cyan-300/20 px-2 py-0.5 text-xs font-semibold text-cyan-100">
