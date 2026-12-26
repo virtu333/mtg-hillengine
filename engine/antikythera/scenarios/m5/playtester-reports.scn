@@ -95,6 +95,22 @@ scenario "own source: Great Hall still pays for itself when nothing else can" {
   assert power "Great Hall of the Biblioplex" 2
 }
 
+scenario "own source: no life is paid to keep Great Hall untapped" {
+  battlefield A: "Great Hall of the Biblioplex", "Mana Confluence", 4 "Island"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  run_to turn 1 end
+  assert life A 20
+  assert tapped "Great Hall of the Biblioplex"
+}
+
+scenario "own source: no Treasure is sacrificed to keep Mutavault untapped" {
+  battlefield A: "Mutavault", "Treasure"
+  turn 1 A: activate "Mutavault" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+  assert tapped "Mutavault"
+}
+
 # A card in hand that needs a Tablet's {R}{R} to be castable still has
 # its colors kept.
 
@@ -126,13 +142,13 @@ scenario "crew: the player chooses the creatures" {
   assert tapped "Llanowar Elves"
 }
 
-scenario "crew: unasked, the least power that crews" {
+scenario "crew: unasked, the weakest creature strong enough alone" {
   battlefield A: "Lumbering Worldwagon", "Hill Giant", "Llanowar Elves", "Craw Wurm"
   turn 1 A: activate "Lumbering Worldwagon"
   run_to turn 1 end
-  assert untapped "Craw Wurm"
-  assert tapped "Hill Giant"
-  assert tapped "Llanowar Elves"
+  assert tapped "Craw Wurm"
+  assert untapped "Hill Giant"
+  assert untapped "Llanowar Elves"
 }
 
 scenario "crew: nothing is asked when every creature is needed" {

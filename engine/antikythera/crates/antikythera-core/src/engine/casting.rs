@@ -5754,35 +5754,9 @@ impl GameState {
     }
 
     /// The engine's own pick of creatures of `c` with total power `need`
-    /// or more: the least power tapped, then the fewest creatures, among
-    /// up to twelve; with more, the weakest one strong enough alone, or
-    /// else the strongest until the power suffices.
+    /// or more: the weakest one strong enough alone, or else the
+    /// strongest until the power suffices.
     fn crew_default(c: &[(ObjId, u32)], need: u32) -> SmallVec<[ObjId; 4]> {
-        if c.len() <= 12 {
-            let mut best: Option<(u32, u32, u32)> = None;
-            for mask in 1u32..(1u32 << c.len()) {
-                let power: u32 = c
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| mask >> i & 1 == 1)
-                    .map(|(_, (_, n))| *n)
-                    .sum();
-                if power < need {
-                    continue;
-                }
-                let key = (power, mask.count_ones(), mask);
-                if best.is_none_or(|b| key < b) {
-                    best = Some(key);
-                }
-            }
-            return best.map_or_else(SmallVec::new, |(_, _, mask)| {
-                c.iter()
-                    .enumerate()
-                    .filter(|(i, _)| mask >> i & 1 == 1)
-                    .map(|(_, (id, _))| *id)
-                    .collect()
-            });
-        }
         let mut c: SmallVec<[(ObjId, u32); 16]> = c.iter().copied().collect();
         if let Some((id, _)) = c.iter().filter(|(_, n)| *n >= need).min_by_key(|(_, n)| *n) {
             return smallvec::smallvec![*id];
@@ -12059,25 +12033,28 @@ impl GameState {
         // often the permanent the ability is about to turn into a
         // creature (Great Hall of the Biblioplex, the Restless lands),
         // and the player chooses what to tap (CR 601.2g, 602.2b).
+        // Only where the rest pays by tapping alone: no life is paid and
+        // nothing sacrificed to keep it untapped, and not where the
+        // ability's text or a Phyrexian symbol looks at what was spent.
         let own = own.or_else(|| {
+            if life_symbols.is_some()
+                || !req.is_plain()
+                || self.activation_spent_use(ab).is_some()
+            {
+                return None;
+            }
             let rest: Sources = sources
                 .iter()
                 .copied()
-                .filter(|(id, _)| *id != sa.source)
+                .filter(|(id, _)| {
+                    *id != sa.source
+                        && (pool_unit_index(*id).is_some() || !self.sacrifices_for_mana(*id))
+                })
                 .collect();
-            let ps = self.player(controller);
-            let spare = self.payable(
-                controller,
-                &rest,
-                &ps.mana_pool,
-                &req,
-                ps.life,
-                Some(sa.source),
-            );
-            if spare {
-                sources = rest;
-            }
-            spare.then_some(sa.source)
+            let pool = self.player(controller).mana_pool;
+            plain_payment_plan_keeping(&rest, &pool, &req, None)?;
+            sources.retain(|(id, _)| *id != sa.source);
+            Some(sa.source)
         });
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
