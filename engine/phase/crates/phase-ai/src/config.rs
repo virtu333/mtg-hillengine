@@ -1416,6 +1416,32 @@ pub const UNTUNED_POLICY_PENALTY_FIELDS: &[(&str, &str)] = &[
     ),
 ];
 
+/// Fork: whether the evaluation prices the attack each side has standing on
+/// the board (`tap_cost::damage_clock_differential`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DamageClock {
+    /// Upstream: life counts the same at 20 and at 1, whatever is across the
+    /// table. Kept to measure the term (`ai-ablate`, label option `clock=off`).
+    Ignored,
+    /// Every preset.
+    Priced,
+}
+
+/// Fork: what a search node with a single legal move costs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ForcedMoves {
+    /// Every preset: a ply, like any move.
+    Charged,
+    /// Not a preset; a measuring switch (`ai-ablate`, label option
+    /// `forced=free`). No depth and no node while a spell or ability is still
+    /// on the stack or its resolution waits on a prompt. Passing priority to
+    /// let an ability resolve, or taking the only card a search found, is not
+    /// a decision, and charging for it ends a line such as "crack the fetch
+    /// land, then cast with its mana" before the cast. It lets one line see
+    /// further than its siblings, which flips four existing search tests.
+    Free,
+}
+
 /// Full AI configuration combining difficulty, search, and evaluation settings.
 #[derive(Debug, Clone)]
 pub struct AiConfig {
@@ -1441,6 +1467,13 @@ pub struct AiConfig {
     /// at the start of each decision when `hand_reading` is on; never set by
     /// callers.
     pub belief: Option<std::sync::Arc<crate::hand_reading::Belief>>,
+    /// Fork: tactical policies the registry skips, to measure what each one
+    /// adds (`ai-ablate`, label option `off=`). Empty in every preset.
+    pub policies_off: crate::policies::registry::PolicyMask,
+    /// Fork: see [`DamageClock`].
+    pub damage_clock: DamageClock,
+    /// Fork: see [`ForcedMoves`].
+    pub forced_moves: ForcedMoves,
     /// Number of players in the game (used for search budget scaling).
     pub player_count: u8,
 }
@@ -1667,6 +1700,9 @@ pub fn create_config(difficulty: AiDifficulty, platform: Platform) -> AiConfig {
         player_count: 2,
         hand_reading: None,
         belief: None,
+        policies_off: crate::policies::registry::PolicyMask::EMPTY,
+        damage_clock: DamageClock::Priced,
+        forced_moves: ForcedMoves::Charged,
     };
 
     // WASM platform constraints: reduce search budgets. AI computation runs in

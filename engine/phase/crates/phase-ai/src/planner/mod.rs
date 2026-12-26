@@ -21,7 +21,7 @@ use serde::Serialize;
 
 use crate::card_hints::should_play_now_with_facts;
 use crate::cast_facts::cast_facts_for_action;
-use crate::config::{AiConfig, OpponentModel};
+use crate::config::{AiConfig, DamageClock, ForcedMoves, OpponentModel};
 use crate::eval::{
     evaluate_for_planner, evaluate_state, strategic_intent, threat_level, StrategicIntent,
 };
@@ -1821,7 +1821,26 @@ impl<'a> PlannerServices<'a> {
         let card_adv =
             crate::card_advantage::differential(state, self.ai_player) * weights.card_advantage;
 
-        tactical + synergy + zones + card_adv + self.threat_adjustment(state)
+        tactical
+            + synergy
+            + zones
+            + card_adv
+            + self.threat_adjustment(state)
+            + self.damage_clock(state)
+    }
+
+    /// Fork: `tap_cost::damage_clock_differential` unless the config switches
+    /// it off.
+    fn damage_clock(&self, state: &GameState) -> f64 {
+        match self.config.damage_clock {
+            DamageClock::Ignored => 0.0,
+            DamageClock::Priced => {
+                if matches!(state.waiting_for, WaitingFor::GameOver { .. }) {
+                    return 0.0;
+                }
+                crate::tap_cost::damage_clock_differential(state, self.ai_player)
+            }
+        }
     }
 
     /// Adjust evaluation based on opponent threat probabilities.
@@ -1865,7 +1884,9 @@ impl<'a> PlannerServices<'a> {
 
     pub fn evaluate_for_planner(&self, state: &GameState) -> ValueEstimate {
         let weights = self.context.adjusted_weights.for_turn(state.turn_number);
-        evaluate_for_planner(state, self.ai_player, weights)
+        let mut estimate = evaluate_for_planner(state, self.ai_player, weights);
+        estimate.value += self.damage_clock(state);
+        estimate
     }
 
     /// Quiescence search: resolve forced actions and mechanical choices until the
@@ -2633,7 +2654,19 @@ impl BeamContinuationPlanner {
             PaymentContinuationState::NotAffiliated
             | PaymentContinuationState::UnsupportedAffiliated(_) => false,
         };
-        let child_depth = if free_payment_step { depth } else { depth - 1 };
+        // Fork: the one legal move while a spell or ability is on the stack,
+        // or its resolution waits on a prompt, is not a decision
+        // (`ForcedMoves::Free`, a measuring switch). A lone pass on an empty
+        // stack stays charged: it ends a step, and free ones would let the
+        // pass line run on through the turn.
+        let mid_move = !state.stack.is_empty() || resolution_paused_on_prompt(state);
+        let forced_step =
+            services.config.forced_moves == ForcedMoves::Free && candidates.len() == 1 && mid_move;
+        let child_depth = if free_payment_step || forced_step {
+            depth
+        } else {
+            depth - 1
+        };
         let mut ranked = rank_prepared_candidates(
             candidates,
             // Interior beam node: `search_value` is always entered ≥1 ply below
@@ -2933,8 +2966,9 @@ pub(crate) mod tests {
 
     /// Serve reconstruction ≡ planner leaf eval. The harvested `FeatureRow`
     /// weighted by the archetype-adjusted weights the planner actually applies,
-    /// plus the THREE serve-time carve-outs (`energy_offset`,
-    /// `mana_development_offset`, `threat_adjustment`), must equal
+    /// plus the FOUR serve-time carve-outs (`energy_offset`,
+    /// `mana_development_offset`, `threat_adjustment`, and the fork's
+    /// `damage_clock`), must equal
     /// `evaluate_with_strategy` to 1e-9. Runs a reach-guard pair — one config
     /// where `threat_adjustment` is provably nonzero, one where it is zero — and
     /// asserts both fixed offsets are non-vacuous (`p0.energy > 0`, and p0
@@ -3070,10 +3104,12 @@ pub(crate) mod tests {
         let row = FeatureRow::extract(&state, &services.context.session, PlayerId(0))
             .expect("mid-game state is non-terminal");
         let threat_adj = services.threat_adjustment(&state);
+        let clock_adj = services.damage_clock(&state);
         let reconstructed = row.weighted_total(weights)
             + row.energy_offset
             + row.mana_development_offset
-            + threat_adj;
+            + threat_adj
+            + clock_adj;
         let planner_eval = services.evaluate_with_strategy(&state);
 
         assert!(
@@ -3089,8 +3125,31 @@ pub(crate) mod tests {
             "reach-guard: threat_adjustment must be provably nonzero here, got {threat_adj}"
         );
         assert!(
+            clock_adj.abs() > 0.0,
+            "reach-guard: the damage clock must be provably nonzero here, got {clock_adj}"
+        );
+        assert!(
             (planner_eval - reconstructed).abs() < 1e-9,
             "serve reconstruction diverged: planner={planner_eval} reconstructed={reconstructed}"
+        );
+
+        // The search's own leaf (`evaluate_for_planner`) carries the damage
+        // clock too, once: without the clock it reads exactly that much less.
+        let unclocked_config = AiConfig {
+            damage_clock: DamageClock::Ignored,
+            ..config.clone()
+        };
+        let unclocked = PlannerServices::new(
+            PlayerId(0),
+            &unclocked_config,
+            policies,
+            services.context.clone(),
+        );
+        let leaf = services.evaluate_for_planner(&state).value;
+        let leaf_unclocked = unclocked.evaluate_for_planner(&state).value;
+        assert!(
+            (leaf - leaf_unclocked - clock_adj).abs() < 1e-9,
+            "search leaf: {leaf} with the clock, {leaf_unclocked} without, clock {clock_adj}"
         );
 
         // Case B: no opponent_threat → threat_adjustment == 0, identity still holds
@@ -3109,7 +3168,8 @@ pub(crate) mod tests {
         let threat_adj_none = services_none.threat_adjustment(&state);
         let reconstructed_none = row_none.weighted_total(weights_none)
             + row_none.energy_offset
-            + row_none.mana_development_offset;
+            + row_none.mana_development_offset
+            + services_none.damage_clock(&state);
         let planner_eval_none = services_none.evaluate_with_strategy(&state);
 
         assert_eq!(

@@ -3752,3 +3752,126 @@ fn a_draw_on_the_ais_own_main_phase_is_not_held() {
         );
     }
 }
+
+/// A deck of spells (P0) on its own main phase of turn 10 at `life`, holding a board wipe
+/// its four Plains pay for and five cards it can't cast, across from four 2/1 creatures.
+fn board_wipe_against_four_attackers(life: i32) -> (GameRunner, ObjectId) {
+    use engine::game::deck_loading::DeckEntry;
+    use engine::types::card::CardFace;
+    use engine::types::card_type::CardType;
+    use engine::types::game_state::PlayerDeckPool;
+    use engine::types::mana::{ManaCost, ManaCostShard};
+
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.with_life(P0, life);
+    for _ in 0..4 {
+        scenario.add_basic_land(P0, ManaColor::White);
+        scenario.add_basic_land(P1, ManaColor::Red);
+        scenario.add_vanilla(P1, 2, 1);
+    }
+    let wipe = scenario
+        .add_spell_to_hand_from_oracle(P0, "Day of Judgment", false, "Destroy all creatures.")
+        .with_mana_cost(ManaCost::Cost {
+            shards: vec![ManaCostShard::White, ManaCostShard::White],
+            generic: 2,
+        })
+        .id();
+    for _ in 0..5 {
+        scenario
+            .add_spell_to_hand_from_oracle(P0, "Deliberate", true, "Draw a card.")
+            .with_mana_cost(ManaCost::Cost {
+                shards: vec![ManaCostShard::Blue, ManaCostShard::Blue],
+                generic: 0,
+            });
+    }
+    for _ in 0..5 {
+        scenario.add_land_to_library_top(P0, "Plains");
+        scenario.add_land_to_library_top(P1, "Mountain");
+    }
+    let mut runner = scenario.build();
+    {
+        let state = runner.state_mut();
+        state.turn_number = 10;
+        state.active_player = P0;
+        state.priority_player = P0;
+        state.waiting_for = WaitingFor::Priority { player: P0 };
+        let spell = |name: &str, core: CoreType, count: u32| DeckEntry {
+            card: CardFace {
+                name: name.to_string(),
+                card_type: CardType {
+                    core_types: vec![core],
+                    ..Default::default()
+                },
+                mana_cost: ManaCost::generic(3),
+                ..Default::default()
+            },
+            count,
+        };
+        let main = std::sync::Arc::new(vec![
+            spell("Day of Judgment", CoreType::Sorcery, 4),
+            spell("Deliberate", CoreType::Instant, 32),
+            spell("Plains", CoreType::Land, 24),
+        ]);
+        state.deck_pools.push(PlayerDeckPool {
+            player: P0,
+            registered_main: std::sync::Arc::clone(&main),
+            registered_sideboard: std::sync::Arc::new(Vec::new()),
+            current_main: main,
+            current_sideboard: std::sync::Arc::new(Vec::new()),
+            ..Default::default()
+        });
+    }
+    (runner, wipe)
+}
+
+/// The team table's bot: Medium at the browser's budgets, with a fixed seed.
+fn table_bot(seed: u64) -> AiConfig {
+    create_config(AiDifficulty::Medium, Platform::Wasm).into_measurement(seed)
+}
+
+/// At 3 life in front of 8 power, a spell deck casts the board wipe in its hand, every
+/// time. It used to pass about one time in six: its deck type made a card in hand worth
+/// three opposing creatures, nothing priced the attack about to kill it, and the move was
+/// drawn at random from scores two points apart.
+#[test]
+fn a_spell_deck_about_to_die_casts_its_board_wipe() {
+    let (runner, wipe) = board_wipe_against_four_attackers(3);
+    for seed in 0..40 {
+        let mut rng = SmallRng::seed_from_u64(seed);
+        let action = choose_action(runner.state(), P0, &table_bot(seed), &mut rng);
+        assert!(
+            matches!(
+                action,
+                Some(GameAction::CastSpell { object_id, .. }) if object_id == wipe
+            ),
+            "seed {seed}: {action:?}"
+        );
+    }
+}
+
+/// The same board wipe is worth more to a player the attackers are about to kill than to
+/// one at 20 life: the damage race is priced, not just the life total.
+#[test]
+fn a_board_wipe_is_worth_more_to_the_player_about_to_die() {
+    let margin = |life: i32| {
+        let (runner, wipe) = board_wipe_against_four_attackers(life);
+        let scores = phase_ai::score_candidates(runner.state(), P0, &table_bot(7));
+        let score_of = |wanted: &dyn Fn(&GameAction) -> bool| {
+            scores
+                .iter()
+                .find(|(action, _)| wanted(action))
+                .map(|(_, score)| *score)
+        };
+        let cast = score_of(&|action| {
+            matches!(action, GameAction::CastSpell { object_id, .. } if *object_id == wipe)
+        })
+        .expect("the board wipe is offered");
+        cast - score_of(&|action| matches!(action, GameAction::PassPriority)).expect("pass")
+    };
+    let (dying, healthy) = (margin(3), margin(20));
+    assert!(
+        dying > healthy + 5.0,
+        "the wipe's margin over passing: {dying} at 3 life, {healthy} at 20"
+    );
+}
