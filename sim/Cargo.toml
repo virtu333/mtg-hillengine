@@ -2,7 +2,7 @@
 name = "hillsim"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 publish = false
 description = "Matchup simulator for the team's decks, on the Antikythera engine"
 

@@ -77,7 +77,7 @@ fn answers(text: &str) -> Result<Vec<(Answer, bool)>, String> {
 
 /// A decision the seat is not asked about: one option, the order of its
 /// own triggers, or priority with nothing to do but tap for mana.
-fn automatic(d: &Decision, engine: &Engine) -> bool {
+pub(crate) fn automatic(d: &Decision, engine: &Engine) -> bool {
     if d.options.len() == 1 || matches!(d.kind, DecisionKind::OrderTriggers) {
         return true;
     }
@@ -88,7 +88,7 @@ fn automatic(d: &Decision, engine: &Engine) -> bool {
 /// An event as the seat sees it. The engine's text names a card another
 /// player moves from hand to library (a mulligan, a card put back), which
 /// the seat does not see.
-fn seen_as(state: &antikythera_core::state::GameState, e: &Event, seat: PlayerId) -> Option<String> {
+pub(crate) fn seen_as(state: &antikythera_core::state::GameState, e: &Event, seat: PlayerId) -> Option<String> {
     if let Event::ZoneChange { old, new, from: Zone::Hand, to: Zone::Library, .. } = e {
         let owner = state.obj(*new).or_else(|| state.obj(*old)).map(|o| o.owner);
         if owner != Some(seat) {
@@ -99,7 +99,7 @@ fn seen_as(state: &antikythera_core::state::GameState, e: &Event, seat: PlayerId
 }
 
 /// The kind of decision with the cards and objects it names by name.
-fn kind_text(d: &Decision, engine: &Engine) -> String {
+pub(crate) fn kind_text(d: &Decision, engine: &Engine) -> String {
     let state = engine.state();
     let name = |id: antikythera_core::ids::ObjId| state.name_of_or_lki(id).to_string();
     match d.kind {
