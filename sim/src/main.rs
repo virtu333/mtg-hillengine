@@ -215,6 +215,8 @@ enum Cmd {
         /// both seats, once for each of --options, and print the win rates.
         #[arg(long)]
         check: Option<usize>,
+        /// The option numbers to compare with the player's own (all when
+        /// left out); 0 is the pilot's choice.
         #[arg(long, value_delimiter = ',')]
         options: Vec<usize>,
         #[arg(long, default_value_t = 200)]

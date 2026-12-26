@@ -678,6 +678,14 @@ pub fn check(pool: &Arc<CardPool>, dir: &Path, me: usize, number: usize, options
     let StepResult::Decision(d) = game.engine.current() else { return Err("the game is over".into()) };
     let texts = d.describe_options(game.engine.state());
     let mut picks: Vec<usize> = if number == 0 { Vec::new() } else if options.is_empty() { (0..texts.len()).collect() } else { options.iter().filter_map(|o| o.checked_sub(1)).filter(|o| *o < texts.len()).collect() };
+    // Option 0 is the pilot's own choice here.
+    if options.contains(&0) && number > 0 {
+        let mut agent = pilot::by_name(pilot_name, game.seed).ok_or("unknown pilot")?;
+        let own = agent.choose_in(&game.engine, d) as usize;
+        if !picks.contains(&own) {
+            picks.push(own);
+        }
+    }
     if !picks.contains(&chosen) {
         picks.insert(0, chosen);
     }
