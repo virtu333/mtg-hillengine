@@ -1343,6 +1343,28 @@ impl GameState {
         plan_with_abilities(sources, &base, pool, req, life, &abilities, false)
     }
 
+    /// The permanents with a mana ability that costs only {T} and adds
+    /// two or more mana that may pay for `spend`, with how much.
+    pub(super) fn wide_abilities(&self, p: PlayerId, spend: Option<PayFor>) -> Vec<(ObjId, u32)> {
+        self.ability_mana(p, None, spend)
+            .iter()
+            .filter(|a| {
+                a.tap
+                    && a.out.len() >= 2
+                    && !a.sac
+                    && !a.rest
+                    && !a.exile
+                    && a.life == 0
+                    && a.mill == 0
+                    && a.cost.total() == 0
+                    && a.remove.is_none()
+                    && a.put.is_none()
+                    && a.tap_other.is_none()
+            })
+            .map(|a| (a.id, u32::try_from(a.out.len()).unwrap_or(u32::MAX)))
+            .collect()
+    }
+
     /// A payment of `req` that is better than the canonical plan (which
     /// taps `plain_taps` permanents and sacrifices `sacrificed` for mana)
     /// by activating mana abilities that cost only {T}, if there is one.

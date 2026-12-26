@@ -1,0 +1,170 @@
+# Problems the model-played games reported (sim/results/2026-12-25-opus-playtester.md).
+
+# An additional cost is applied to an alternative cost (CR 118.9d), so a
+# spell cast for a flashback cost may be kicked (CR 702.33a, 702.34a).
+
+scenario "kicker: a spell given flashback by Flashback can be kicked" {
+  battlefield A: 5 "Island", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Consult the Star Charts"
+  library A: 8 "Island"
+  turn 1 A: cast "Flashback" targeting "Consult the Star Charts"
+  turn 1 A: wait
+  turn 1 A: cast "Consult the Star Charts" from graveyard kicked
+  run_to turn 1 end
+  assert hand A contains 2 "Island"
+  assert exile A contains "Consult the Star Charts"
+  assert tapped oldest A "Island"
+}
+
+scenario "kicker: the flashback cast unkicked takes one card" {
+  battlefield A: 5 "Island", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Consult the Star Charts"
+  library A: 8 "Island"
+  turn 1 A: cast "Flashback" targeting "Consult the Star Charts"
+  turn 1 A: wait
+  turn 1 A: cast "Consult the Star Charts" from graveyard
+  run_to turn 1 end
+  assert hand A contains 1 "Island"
+  assert exile A contains "Consult the Star Charts"
+}
+
+scenario "kicker: without the mana for both, the flashback cast isn't kicked" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Consult the Star Charts"
+  library A: 8 "Island"
+  turn 1 A: cast "Flashback" targeting "Consult the Star Charts"
+  turn 1 A: wait
+  turn 1 A: cast "Consult the Star Charts" from graveyard kicked
+  run_to turn 1 end
+  assert hand A contains 1 "Island"
+  assert exile A contains "Consult the Star Charts"
+}
+
+# "When you do, if it has four or more quest counters on it, ...": with
+# the condition false the reflexive ability doesn't trigger, so nothing is
+# targeted (CR 603.4, 603.12).
+
+scenario "reflexive if: Earthbender Ascension targets nothing below four counters" {
+  battlefield A: "Earthbender Ascension", "Adeline, Resplendent Cathar"
+  battlefield B: "Kira, Great Glass-Spinner"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert counters "Earthbender Ascension" quest 1
+  assert counters "Adeline, Resplendent Cathar" +1/+1 0
+}
+
+scenario "reflexive if: Earthbender Ascension at four counters puts the counter" {
+  battlefield A: "Earthbender Ascension" with 3 quest, "Grizzly Bears"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert counters "Earthbender Ascension" quest 4
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# The player chooses what to tap for a cost (CR 601.2g, 602.2b). The
+# automatic payment leaves an ability's own source for last: it is often
+# about to become a creature.
+
+scenario "own source: Great Hall isn't tapped to animate itself while keeping colors" {
+  battlefield A: 3 "Island", 3 "Plains", "Great Hall of the Biblioplex"
+  hand A: "No More Lies"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  run_to turn 1 end
+  assert untapped "Great Hall of the Biblioplex"
+  assert power "Great Hall of the Biblioplex" 2
+}
+
+scenario "own source: with a Tablet among the sources" {
+  battlefield A: 3 "Island", 2 "Plains", "Tablet of Discovery", "Great Hall of the Biblioplex"
+  hand A: "No More Lies"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  run_to turn 1 end
+  assert untapped "Great Hall of the Biblioplex"
+}
+
+scenario "own source: Great Hall still pays for itself when nothing else can" {
+  battlefield A: 4 "Island", "Great Hall of the Biblioplex"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  run_to turn 1 end
+  assert tapped "Great Hall of the Biblioplex"
+  assert power "Great Hall of the Biblioplex" 2
+}
+
+# A card in hand that needs a Tablet's {R}{R} to be castable still has
+# its colors kept.
+
+scenario "keeping colors: black is kept for Inevitable Defeat cast with a Tablet's mana" {
+  battlefield A: 2 "Steam Vents", "Sacred Foundry", "Godless Shrine", 2 "Hallowed Fountain", "Tablet of Discovery"
+  hand A: "Beza, the Bounding Spring", "Inevitable Defeat"
+  battlefield B: "Grizzly Bears"
+  library A: 5 "Island"
+  turn 1 A: cast "Beza, the Bounding Spring"
+  turn 1 A: wait
+  turn 1 A: wait
+  turn 1 A: cast "Inevitable Defeat" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+}
+
+# Crew N: "Tap any number of other untapped creatures you control with
+# total power N or greater" (CR 702.122a): the player says which.
+
+scenario "crew: the player chooses the creatures" {
+  battlefield A: "Lumbering Worldwagon", "Mightform Harmonizer", "Llanowar Elves", "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Lumbering Worldwagon"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 end
+  assert untapped "Mightform Harmonizer"
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "crew: unasked, the least power that crews" {
+  battlefield A: "Lumbering Worldwagon", "Hill Giant", "Llanowar Elves", "Craw Wurm"
+  turn 1 A: activate "Lumbering Worldwagon"
+  run_to turn 1 end
+  assert untapped "Craw Wurm"
+  assert tapped "Hill Giant"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "crew: nothing is asked when every creature is needed" {
+  battlefield A: "Lumbering Worldwagon", "Hill Giant", "Llanowar Elves"
+  turn 1 A: activate "Lumbering Worldwagon"
+  turn 1 declare_attackers A: attack "Lumbering Worldwagon"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert tapped "Llanowar Elves"
+  assert life B 19
+}
+
+# "You may behold an Elf": with no Elf to choose or reveal it can't be
+# done, so it isn't offered (CR 701.4a).
+
+# (A scenario can't say "not asked": a scripted answer that is never
+# reached is an error, which is how this was checked by hand.)
+scenario "behold: Elven Passage with no Elf leaves the land tapped" {
+  battlefield A: "Elven Passage"
+  library A: 8 "Forest"
+  turn 1 A: activate "Elven Passage"
+  run_to turn 1 end
+  assert tapped "Forest"
+  assert life A 19
+}
+
+scenario "behold: Elven Passage with an Elf in hand untaps the land" {
+  battlefield A: "Elven Passage"
+  hand A: "Llanowar Elves"
+  library A: 8 "Forest"
+  turn 1 A: activate "Elven Passage"
+  turn 1 A: accept "Elven Passage"
+  run_to turn 1 end
+  assert untapped "Forest"
+}
