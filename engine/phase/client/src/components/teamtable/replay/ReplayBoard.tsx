@@ -139,7 +139,7 @@ export function ReplayBoard({ near, names, bothHands, acting }: ReplayBoardProps
 
         <Piles playerId={near} whose={`${nameOf(near)}'s`} top={716} onView={onView} />
         <Plate playerId={near} name={nameOf(near)} sub={`Hand ${handOf(near)}`} top={816} near hasPriority={acting === near} turn={active === near} />
-        <StackColumn top={150} nameOf={nameOf} />
+        <StackColumn top={150} near={near} nameOf={nameOf} />
         <Hand playerId={near} stageWidth={stage.width} top={722} />
         <Peek top={170} />
       </div>

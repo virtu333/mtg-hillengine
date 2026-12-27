@@ -255,7 +255,7 @@ describe("known cards in a rehearsal", () => {
 });
 
 describe("stack lines", () => {
-  it("says what an ability targets before its rules text", () => {
+  it("says what an ability does and what it targets", () => {
     show({
       objects: { 8: obj(8, "Ghost Vacuum", "Battlefield", true, 0) },
       stack: [
@@ -272,13 +272,15 @@ describe("stack lines", () => {
             source_name: "Ghost Vacuum",
             kind_label: "Activated ability",
             ability_description: "Exile target card from a graveyard.",
-            targets: [{ label: "Bloodghast" }],
+            targets: [{ target: { Object: 77 }, label: "Bloodghast" }],
           },
         },
       } as unknown as GameState["derived"],
     });
-    const { container } = render(<StackColumn top={150} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
+    const { container } = render(<StackColumn top={150} near={0} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
 
-    expect(container.textContent).toContain("You · targets Bloodghast · Exile target card from a graveyard.");
+    // The whole text, and the target beside it: nothing is shortened on the top entry.
+    expect(container.textContent).toContain("Exile target card from a graveyard.");
+    expect(container.textContent).toContain("targets Bloodghast");
   });
 });

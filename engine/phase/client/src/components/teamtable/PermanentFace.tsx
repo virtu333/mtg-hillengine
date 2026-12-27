@@ -1,12 +1,11 @@
 import { memo, useMemo } from "react";
 
 import type { GameObject, Keyword } from "../../adapter/types.ts";
-import { useCardImage } from "../../hooks/useCardImage.ts";
-import { cardImageLookup, tokenFiltersForObject } from "../../services/cardImageLookup.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
 import { publicName, shouldRenderCardBack } from "../../viewmodel/cardProps.ts";
 import { getKeywordIconClass, getKeywordName, isGrantedKeyword, sortKeywords } from "../../viewmodel/keywordProps.ts";
 import { getCardDisplayColors } from "../card/cardFrame.ts";
+import { CardArt } from "./CardArt.tsx";
 import { CardFace } from "./CardFace.tsx";
 
 /** Frame and name plate per color: the printed frame's hue and a pale tint of it. */
@@ -51,19 +50,6 @@ const MAX_ICONS = 3;
  */
 export const PermanentFace = memo(function PermanentFace({ obj }: { obj: GameObject }) {
   const back = shouldRenderCardBack(obj);
-  const token = obj.display_source === "Token";
-  const { name, faceIndex, oracleId, faceName, ownerPrinting } = cardImageLookup(obj);
-  const { src, advanceFailedSource } = useCardImage(back ? "" : name, {
-    // Tokens have no art crop of their own: the whole image, cropped here.
-    size: token ? "normal" : "art_crop",
-    faceIndex,
-    oracleId,
-    faceName,
-    ownerPrinting,
-    isToken: token,
-    tokenFilters: token ? tokenFiltersForObject(obj) : undefined,
-    tokenImageRef: token ? obj.token_image_ref : undefined,
-  });
   const badges = useGameStore((s) => s.gameState?.derived?.battlefield_keyword_badges?.[String(obj.id)] ?? NO_BADGES);
   const icons = useMemo(() => {
     const printed = sortKeywords([...badges]).filter((kw) => !isGrantedKeyword(kw, [...(obj.base_keywords ?? [])]) && getKeywordName(kw) !== "Ward");
@@ -81,9 +67,7 @@ export const PermanentFace = memo(function PermanentFace({ obj }: { obj: GameObj
         style={{ ["--frame" as string]: frame, ["--plate" as string]: plate, ["--len" as string]: label.length }}
       >
         <div className="tt-perm-name"><span>{label}</span></div>
-        <div className={token ? "tt-perm-art tt-perm-token" : "tt-perm-art"}>
-          {src && <img src={src} alt="" draggable={false} onError={() => advanceFailedSource?.(src)} />}
-        </div>
+        <CardArt obj={obj} className="tt-perm-art" />
         {foot && <div className="tt-perm-foot">{icons.map((icon) => <i key={icon} className={`ms ${icon}`} />)}</div>}
       </div>
     </div>

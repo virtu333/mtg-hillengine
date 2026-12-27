@@ -805,6 +805,7 @@ function RestoreTab({ onClick }: { onClick: () => void }) {
   return (
     <motion.button
       type="button"
+      data-peek-restore=""
       onClick={onClick}
       style={SCREEN_ZOOM}
       onKeyDown={keepActivationKeysLocal}

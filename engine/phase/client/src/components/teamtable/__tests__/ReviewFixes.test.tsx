@@ -58,7 +58,7 @@ describe("team table review fixes", () => {
         stack: [{ id: 7, source_id: 7, controller: 1, kind: { type: "Spell", data: { card_id: 7 } } }],
       },
     );
-    const { container } = render(<StackColumn top={150} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
+    const { container } = render(<StackColumn top={150} near={0} nameOf={(p) => (p === 0 ? "You" : "Ana")} />);
     const ringed = container.querySelector(".tt-tgt");
     expect(ringed).not.toBeNull();
     fireEvent.click(ringed!);

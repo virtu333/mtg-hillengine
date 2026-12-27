@@ -15,12 +15,14 @@
 /* Words that sit straight on the board get a quiet backing on the busier
    boards, so lines and light in the room never run behind them. A spread
    shadow pads the backing without moving the text. */
-.tt[data-board]:not([data-board="felt"]) :is(.tt-event, .tt-reveal, .tt-sline, .tt-turnline) {
+.tt[data-board]:not([data-board="felt"]) :is(.tt-event, .tt-reveal, .tt-swords, .tt-turnline) {
   /* !important: the event line sets its own transparent background inline. */
   background: var(--tt-board-scrim) !important;
   box-shadow: 0 0 0 6px var(--tt-board-scrim);
   border-radius: 6px;
 }
+/* A line of the stack has its own hover and its own ring when it can be chosen. */
+.tt[data-board]:not([data-board="felt"]) .tt-srow:not(:hover) { background: var(--tt-board-scrim); }
 .tt[data-board]:not([data-board="felt"]) .tt-plate {
   background: var(--tt-board-scrim);
   box-shadow: 0 0 0 8px var(--tt-board-scrim);

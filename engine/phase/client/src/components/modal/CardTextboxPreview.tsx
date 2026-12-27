@@ -84,6 +84,7 @@ export function CardTextboxPreview({
 
   return (
     <div
+      data-card-band=""
       className="relative w-full overflow-hidden rounded-[10px] border border-white/10 bg-black/40 shadow-inner"
       style={{ aspectRatio: `${CARD_W} / ${CARD_H * (bottom - top)}` }}
     >
