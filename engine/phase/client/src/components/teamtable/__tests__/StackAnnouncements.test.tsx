@@ -100,7 +100,7 @@ describe("team table: what a cast announces", () => {
       ] as unknown as StackEntry[],
       derived: {
         stack_entry_details: {
-          30: { source_name: "Food", kind_label: "Activated", ability_description: "Gain 3 life.", targets: [{ target: { Player: 0 }, label: "Sam" }] },
+          30: { source_name: "Food", kind_label: "Activated", ability_description: "Gain 3 life.", targets: [{ target: { Player: 0 }, label: "Player 0" }] },
           31: { source_name: "Bonesplitter", kind_label: "Equip", targets: [{ target: { Object: 9 }, label: "Grizzly Bears" }] },
         },
       } as unknown as GameState["derived"],
