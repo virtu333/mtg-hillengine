@@ -297,7 +297,10 @@ export function StackColumn({ top, near, nameOf }: StackColumnProps) {
       modes: isSpell ? (detail?.selected_mode_labels ?? []) : [],
       targets: (detail?.targets ?? [])
         .filter((t) => t.label)
-        .map((t) => ({ label: t.label, obj: "Object" in t.target ? objects?.[t.target.Object] : undefined })),
+        // Players go by the names the rest of the table uses: against the bot, the server knows only seat numbers.
+        .map((t) => ("Object" in t.target
+          ? { label: t.label, obj: objects?.[t.target.Object] }
+          : { label: nameOf(t.target.Player), obj: undefined })),
       revealed: revealedByEntry?.[String(entry.id)] ?? [],
       context: (detail?.trigger_context ?? []).map((c) => c.label).filter(Boolean),
       choose: choiceId == null
