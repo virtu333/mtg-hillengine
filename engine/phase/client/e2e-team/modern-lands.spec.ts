@@ -108,10 +108,7 @@ test("two Amulets of Vigor untap a bounce land twice, and each untap is one more
     const amulets = await create(t, "Amulet of Vigor", t.me, "Battlefield", 2);
     await create(t, "Forest", t.me, "Battlefield");
     await create(t, "Simic Growth Chamber", t.me, "Hand");
-    const inHand = page.locator(".tt-hand").getByRole("button", { name: "Simic Growth Chamber" });
-    await expect(inHand).toBeVisible();
-    await page.waitForTimeout(700);
-    await inHand.dblclick();
+    await castFromHand(page, "Simic Growth Chamber", "Play");
     await host.until("the triggers", () => host.objectsNamed("Simic Growth Chamber", "Battlefield").length === 1);
     const [chamber] = host.objectsNamed("Simic Growth Chamber", "Battlefield").map((o) => o.id);
     await page.waitForTimeout(700);

@@ -263,13 +263,13 @@ export async function pressPay(page: Page): Promise<void> {
   await pay.click();
 }
 
-/** The browser seat picks `name` up from its hand and casts it with the main button. */
-export async function castFromHand(page: Page, name: string): Promise<void> {
+/** The browser seat picks `name` up from its hand and casts it (or plays the land) with the main button. */
+export async function castFromHand(page: Page, name: string, verb: "Cast" | "Play" = "Cast"): Promise<void> {
   const card = page.locator(".tt-hand").getByRole("button", { name, exact: true }).first();
   await expect(card).toBeVisible();
   await page.waitForTimeout(500);
   await card.click();
-  const cast = mainButton(page, `Cast ${name}`);
+  const cast = mainButton(page, `${verb} ${name}`);
   await expect(cast).toBeVisible();
   await page.waitForTimeout(500);
   await cast.click();
