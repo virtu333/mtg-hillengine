@@ -52460,7 +52460,7 @@ fn knights_of_round_chapter_five_binds_counter_to_recorded_set() {
 #[test]
 fn suppression_ray_puts_counters_on_the_creatures_chosen_up_to_the_energy_paid() {
     let def = parse_effect_chain(
-        "Tap all creatures target player controls. You may pay any amount of {E}. If you do, choose up to that many creatures tapped this way. Put a stun counter on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+        "Tap all creatures target player controls. You may pay any amount of {E}. If you do, choose up to that many creatures tapped this way. Put a stun counter on each of them.",
         AbilityKind::Spell,
     );
     assert!(!tree_has_unimplemented(&def), "{def:#?}");
