@@ -518,7 +518,9 @@ function TeamStartFlow() {
           timerSeconds: null,
           formatConfig: FORMAT_DEFAULTS[format],
           matchType,
-          loopDetection: { type: "Off" },
+          // Modern decks win by repeating a loop (Samwise with Cauldron Familiar), so
+          // the engine offers to repeat it a chosen number of times. Standard's don't.
+          loopDetection: { type: format === "Modern" ? "Interactive" : "Off" },
           assist,
           decklists,
           aiSeats: [],

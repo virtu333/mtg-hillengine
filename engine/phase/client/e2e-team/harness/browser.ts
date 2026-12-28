@@ -2,7 +2,7 @@ import { gunzipSync } from "node:zlib";
 
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
-import type { DeckList } from "./seat";
+import type { DeckList, Format } from "./seat";
 import type { FakeWorkspace } from "./workspace";
 
 /**
@@ -29,11 +29,11 @@ export interface BrowserSeat {
 
 export async function openBrowserSeat(
   browser: Browser,
-  opts: { name: string; serverUrl: string; deck: DeckList; deckName?: string; workspace?: FakeWorkspace },
+  opts: { name: string; serverUrl: string; deck: DeckList; deckName?: string; workspace?: FakeWorkspace; format?: Format },
 ): Promise<BrowserSeat> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce" });
   const deckName = opts.deckName ?? `${opts.name} deck`;
-  const saved = JSON.stringify({ main: grouped(opts.deck.main), sideboard: grouped(opts.deck.sideboard ?? []), format: "Standard" });
+  const saved = JSON.stringify({ main: grouped(opts.deck.main), sideboard: grouped(opts.deck.sideboard ?? []), format: opts.format ?? "Standard" });
   await context.route("**/config.js", (route) => route.fulfill({
     contentType: "application/javascript",
     body: `window.__PHASE_CONFIG__ = ${JSON.stringify({ teamMode: "1", multiplayerServerUrl: opts.serverUrl })};`,
@@ -80,8 +80,10 @@ export async function openBrowserSeat(
 }
 
 /** Join a game by its code from the team start page, as a workspace invite link does. */
-export async function joinFromStart(seat: BrowserSeat, code: string, match: "bo1" | "bo3" = "bo1"): Promise<void> {
-  await seat.page.goto(`/start?vs=teammate&match=${match}&join=${code}&deck=${encodeURIComponent(seat.deckName)}`);
+export async function joinFromStart(seat: BrowserSeat, code: string, match: "bo1" | "bo3" = "bo1", format: Format = "Standard"): Promise<void> {
+  // The workspace's links leave the format out for Standard.
+  const named = format === "Standard" ? "" : `&format=${format.toLowerCase()}`;
+  await seat.page.goto(`/start?vs=teammate&match=${match}&join=${code}${named}&deck=${encodeURIComponent(seat.deckName)}`);
   await seat.page.waitForURL(/\/game\//);
 }
 

@@ -17374,12 +17374,15 @@ fn parse_damage_to_permanent_or_player(after_verb: &str) -> OracleResult<'_, ()>
 
 /// CR 603.6a + CR 110.5b: After consuming the `"enter"` prefix in a ChangesZone
 /// trigger clause, recognize an optional tapped-state rider — `"enters tapped"`
-/// or `"enters untapped"` — and produce the corresponding intervening-if
-/// condition so the trigger only fires when the *entering* permanent's post-ETB
-/// tapped state matches.
+/// or `"enters untapped"` — and produce the corresponding condition so the
+/// trigger only fires when the *entering* permanent's post-ETB tapped state
+/// matches.
 ///
 /// The condition emitted is `ZoneChangeObjectIsTapped` (optionally `Not`-wrapped
-/// for the untapped sense): its runtime evaluator inspects the permanent named
+/// for the untapped sense) under `EventTime`: how the permanent enters is part of
+/// the trigger event (CR 603.2), not an intervening "if" (CR 603.4), so it isn't
+/// rechecked on resolution. Mystic Sanctuary tapped for mana with its trigger on
+/// the stack still returns a card. The leaf's runtime evaluator inspects the permanent named
 /// by the triggering zone-change event — i.e. the *entering* permanent — not the
 /// ability-owning source. This is required for observer triggers whose subject
 /// is another permanent (`valid_card` ≠ `SelfRef`), e.g. Amulet of Vigor seeing
@@ -17423,12 +17426,15 @@ fn parse_enters_tapped_state_rider(input: &str) -> Option<TriggerCondition> {
         return None;
     }
 
-    Some(if negated {
+    let entered_as_named = if negated {
         TriggerCondition::Not {
             condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped),
         }
     } else {
         TriggerCondition::ZoneChangeObjectIsTapped
+    };
+    Some(TriggerCondition::EventTime {
+        condition: Box::new(entered_as_named),
     })
 }
 
@@ -18114,7 +18120,7 @@ fn try_parse_event(
 
         // CR 603.6a + CR 110.5b: "enters untapped" / "enters tapped" — conditional
         // ETB trigger gated on the *entering* permanent's tapped state at
-        // trigger-check time. The tapped-state check examines the object after
+        // trigger-check time only (CR 603.2). The tapped-state check examines the object after
         // ETB replacement effects (e.g. "enters tapped unless you control three
         // or more Forests") have resolved, per CR 603.6a's "check at the moment
         // the event fires". The `ZoneChangeObjectIsTapped` runtime evaluator

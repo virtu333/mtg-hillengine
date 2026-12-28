@@ -22,7 +22,10 @@ use super::effects::{bind_scoped_seat, player_scope_members};
 use super::mana_sources;
 use super::players;
 use super::precast_copy_shortcut;
-use super::targeting::{object_targets, resolve_event_context_target_for_event_or_state};
+use super::targeting::{
+    object_targets, resolve_event_context_target_for_event_or_state,
+    resolve_event_referent_permanents_for, StackTriggerContext,
+};
 use super::turn_control;
 use super::turns;
 
@@ -715,9 +718,10 @@ pub(crate) enum StandingPriorityPass {
     /// the player's own object is on top, and resolving it moves a permanent
     /// whose mana ability they can activate now off the battlefield (CR 400.7),
     /// so that activation is lost; or the object is their own activated ability
-    /// that untaps its own source while that source is untapped with a {T} mana
-    /// ability an untap would give again, so the untap is wasted unless they
-    /// tap it first (CR 701.26b).
+    /// that untaps its own source, or their own triggered ability that untaps
+    /// the permanent its event names (Amulet of Vigor), while that permanent is
+    /// untapped with a {T} mana ability an untap would give again, so the untap
+    /// is wasted unless they tap it first (CR 701.26b).
     ///
     /// The departure reason is kept unconditionally: the mana stays until the
     /// step ends (CR 106.4), and what it can pay for once the object resolves
@@ -751,9 +755,9 @@ pub(crate) fn standing_priority_pass(
         // outranks castability, see `auto_pass_recommended`): whatever the
         // player could do now, they can still do once it resolves — except
         // activate a mana ability of a permanent it moves off the battlefield,
-        // or, when it is their activated ability untapping its own source, tap
-        // that source for mana while the untap can still give that mana a
-        // second time.
+        // or, when it untaps its own source (activated) or the permanent its
+        // event names (triggered), tap that permanent for mana while the untap
+        // can still give that mana a second time.
         Some(top) if top.controller == player => {
             if resolution_forecloses_mana_activation(state, player, top) {
                 StandingPriorityPass::Held
@@ -825,43 +829,103 @@ fn resolution_can_remove_activatable_mana_source(
         .any(|&source| reaches.iter().any(|reach| reach.contains(&board, source)))
 }
 
-/// CR 701.26b + CR 605.3a: whether resolving `top`, `player`'s own activated
-/// ability, untaps its own source while that source is untapped with a {T}
-/// mana ability an untap would give again, judged from the source alone
+/// CR 701.26b + CR 605.3a: whether resolving `top`, `player`'s own ability,
+/// untaps a permanent of theirs while it is untapped with a {T} mana ability an
+/// untap would give again, judged from that permanent alone
 /// (`mana_sources::untap_would_repeat_mana`, which holds when in doubt). Only
 /// tapped permanents can be untapped, so the untap does nothing unless they tap
-/// it first, and this is the window to do it. Basalt Monolith: "{3}: Untap this
-/// artifact." under Rings of Brighthearth, with the copy resolved and the
-/// original still on the stack. Only the entry and its source are read.
+/// it first, and this is the window to do it. Two shapes qualify:
+///
+/// - An activated ability untapping its own source. Basalt Monolith: "{3}: Untap
+///   this artifact." under Rings of Brighthearth, with the copy resolved and the
+///   original still on the stack.
+/// - A triggered ability untapping the permanent its event names. The second of
+///   two Amulets of Vigor ("Whenever a permanent you control enters tapped, untap
+///   it."), once the first has untapped the land.
+///
+/// Each is one stop per object of a line the player started: an activated ability
+/// was activated (CR 602.2) or copied from one that was (CR 707.10), and the
+/// permanent that a triggered ability's event names is one its controller has
+/// just put to use. A triggered untap of its own source, or of a whole group, goes
+/// on the stack by itself (CR 603.2 + CR 603.3); holding for it would stop
+/// Wilderness Reclamation every end step, so it keeps the pass, as does a spell.
 fn resolution_untaps_ready_mana_source(
     state: &GameState,
     player: PlayerId,
     top: &StackEntry,
 ) -> bool {
-    // An activated ability is on the stack because a player activated it
-    // (CR 602.2), or as a copy of one (CR 707.10: Rings of Brighthearth's copy
-    // isn't activated), so this stop is one per object of a line the player
-    // started. A triggered ability goes on the stack by itself (CR 603.2 +
-    // CR 603.3); holding for it would stop Wilderness Reclamation every end step.
-    // A spell, or an untap of anything but the ability's own source, keeps the
-    // pass.
-    let ability = match &top.kind {
-        StackEntryKind::ActivatedAbility { ability, .. } => ability,
-        StackEntryKind::Spell { .. }
-        | StackEntryKind::TriggeredAbility { .. }
-        | StackEntryKind::KeywordAction { .. }
-        | StackEntryKind::CombatDamage { .. } => return false,
+    let would_repeat = |id: ObjectId| {
+        state
+            .objects
+            .get(&id)
+            .is_some_and(|object| mana_sources::untap_would_repeat_mana(object, player))
     };
-    untapped_source(state, ability)
-        .and_then(|source| state.objects.get(&source))
-        .is_some_and(|source| mana_sources::untap_would_repeat_mana(source, player))
+    match &top.kind {
+        StackEntryKind::ActivatedAbility { ability, .. } => match plain_untap_subject(ability) {
+            // Bound as the resolver binds it: none once the source has left the
+            // battlefield, even if it came back (CR 400.7).
+            Some(TargetFilter::SelfRef) => {
+                ability.self_ref_binding(state).is_some_and(would_repeat)
+            }
+            Some(_) | None => false,
+        },
+        StackEntryKind::TriggeredAbility { ability, .. } => match plain_untap_subject(ability) {
+            Some(subject @ (TargetFilter::TriggeringSource | TargetFilter::EventTarget)) => {
+                event_permanents_untapped_by(state, top, ability, subject)
+                    .into_iter()
+                    .any(would_repeat)
+            }
+            Some(_) | None => false,
+        },
+        StackEntryKind::Spell { .. }
+        | StackEntryKind::KeywordAction { .. }
+        | StackEntryKind::CombatDamage { .. } => false,
+    }
+}
+
+/// CR 608.2k + CR 400.7: the permanents `top`, a triggered ability whose one
+/// instruction acts on `subject`, will act on: those its own event names, read on
+/// the board `stack::resolve_top` prepares (`stack_reach::resolution_board`). None
+/// when that instruction wouldn't run, as on a false intervening-if (CR 603.4).
+/// The board is copied only once `top`'s event names an object still on the
+/// battlefield that is untapped.
+fn event_permanents_untapped_by(
+    state: &GameState,
+    top: &StackEntry,
+    ability: &ResolvedAbility,
+    subject: &TargetFilter,
+) -> Vec<ObjectId> {
+    let names_an_untapped_permanent = StackTriggerContext::for_entry(state, top)
+        .events
+        .iter()
+        .filter_map(|event| {
+            resolve_event_context_target_for_event_or_state(
+                state,
+                subject,
+                ability.source_id,
+                Some(event),
+            )
+        })
+        .any(|target| match target {
+            TargetRef::Object(id) => state
+                .objects
+                .get(&id)
+                .is_some_and(|object| object.is_phased_in_permanent() && !object.tapped),
+            TargetRef::Player(_) => false,
+        });
+    if !names_an_untapped_permanent {
+        return Vec::new();
+    }
+    resolution_board(state, top, ability)
+        .map(|(board, prepared)| resolve_event_referent_permanents_for(&board, &prepared, subject))
+        .unwrap_or_default()
 }
 
 /// CR 701.26b + CR 605.3a: the untap reason of [`StandingPriorityPass::Held`]
-/// alone: `player`'s own activated ability on top wastes an untap on its own
-/// mana source. For a window another player's consent to resolve the stack
-/// would pass; it reads only the entry and its source, never the departure
-/// reason's board scan.
+/// alone: `player`'s own ability on top wastes an untap on their own mana
+/// source. For a window another player's consent to resolve the stack would
+/// pass; it reads only the entry and the permanent it untaps, never the
+/// departure reason's sweep of the player's mana sources.
 pub(crate) fn own_top_wastes_an_untap(
     state: &GameState,
     player: PlayerId,
@@ -870,24 +934,22 @@ pub(crate) fn own_top_wastes_an_untap(
     top.controller == player && resolution_untaps_ready_mana_source(state, player, top)
 }
 
-/// The object `ability` untaps when it is a plain "Untap this artifact." /
-/// "Untap this creature." and nothing else: one unconditional, untargeted,
-/// non-optional instruction with no "unless" payment, player scope or branch
-/// after it (Basalt Monolith, Grim
-/// Monolith, Devoted Druid, Soliton). It is bound as the resolver binds it
-/// (`ResolvedAbility::self_ref_binding`): none once the source has left the
-/// battlefield, even if it came back (CR 400.7). An ability that does more
+/// What `ability` untaps when it is a plain "Untap this artifact." / "untap it"
+/// and nothing else: one unconditional, untargeted, non-optional instruction with
+/// no "unless" payment, player scope or branch after it (Basalt Monolith, Grim
+/// Monolith, Devoted Druid, Soliton, Amulet of Vigor). An ability that does more
 /// (Eater of the Dead's exile, Harsh Deceiver's reveal) keeps the pass, so the
 /// hold never turns on a condition, a target or a hidden card.
-fn untapped_source(state: &GameState, ability: &ResolvedAbility) -> Option<ObjectId> {
-    let plain_self_untap = matches!(
-        ability.effect,
-        Effect::SetTapState {
-            state: TapStateChange::Untap,
-            scope: EffectScope::Single,
-            target: TargetFilter::SelfRef,
-        }
-    ) && ability.sub_ability.is_none()
+fn plain_untap_subject(ability: &ResolvedAbility) -> Option<&TargetFilter> {
+    let Effect::SetTapState {
+        state: TapStateChange::Untap,
+        scope: EffectScope::Single,
+        target,
+    } = &ability.effect
+    else {
+        return None;
+    };
+    let plain = ability.sub_ability.is_none()
         && ability.else_ability.is_none()
         && ability.coin_branches.is_none()
         && ability.condition.is_none()
@@ -897,9 +959,7 @@ fn untapped_source(state: &GameState, ability: &ResolvedAbility) -> Option<Objec
         && ability.unless_pay.is_none()
         && ability.player_scope.is_none()
         && ability.repeat_for.is_none();
-    plain_self_untap
-        .then(|| ability.self_ref_binding(state))
-        .flatten()
+    plain.then_some(target)
 }
 
 /// Whether any instruction in `ability`'s chain can move battlefield objects to

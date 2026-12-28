@@ -274,15 +274,10 @@ export function TargetingOverlay({
   const isOpponentChosenSlot = activeSlot?.chooser != null;
   // CR 115.1: a player is a legal target like any other. The board has no
   // clickable object for a player, so the overlay lists every legal player
-  // target as its own control instead of relying on the seat chrome alone.
-  const legalPlayerTargets = useMemo(
-    () => isChooseObjectsSinglePick
-      ? getWaitingForPlayerChoiceIds(waitingFor)
-      : (selection?.current_legal_targets ?? []).flatMap((target) =>
-        "Player" in target ? [target.Player] : [],
-      ),
-    [isChooseObjectsSinglePick, selection, waitingFor],
-  );
+  // target as its own control instead of relying on the seat chrome alone. The
+  // seats read the same list, so a new target for a copy (a storm copy of
+  // Grapeshot) or a changed one (Bolt Bend) is offered here as well.
+  const legalPlayerTargets = useMemo(() => getWaitingForPlayerChoiceIds(waitingFor), [waitingFor]);
   const sourceId = boardChoice?.sourceId ?? (
     waitingFor?.type === "TriggerTargetSelection"
       ? waitingFor.data.source_id

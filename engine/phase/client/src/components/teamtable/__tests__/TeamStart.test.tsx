@@ -321,7 +321,7 @@ describe("team start page", () => {
       await act(async () => {});
       expect(startHosting).toHaveBeenCalledTimes(1);
       const [settings, , server] = startHosting.mock.calls[0];
-      expect(settings).toMatchObject({ requestedCode: "QWE123", public: false, matchType: "Bo1", assist: "Rehearsal", displayName: "Sam" });
+      expect(settings).toMatchObject({ requestedCode: "QWE123", public: false, matchType: "Bo1", assist: "Rehearsal", displayName: "Sam", loopDetection: { type: "Off" } });
       expect(server).toBe("wss://team.test/ws");
       expect(listing).toBeNull();
     });
@@ -331,6 +331,7 @@ describe("team start page", () => {
       await act(async () => {});
       const [settings] = startHosting.mock.calls[0];
       expect(settings.formatConfig.format).toBe("Modern");
+      expect(settings.loopDetection).toEqual({ type: "Interactive" });
       expect(await screen.findByText("Wish may not work right.")).toBeInTheDocument();
     });
 

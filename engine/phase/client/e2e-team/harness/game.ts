@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { openBrowserSeat, joinFromStart, type BrowserSeat } from "./browser";
-import { ProtocolSeat, type Assist, type DeckList } from "./seat";
+import { ProtocolSeat, type Assist, type DeckList, type Format } from "./seat";
 import type { RunningServer } from "./server";
 import type { FakeWorkspace } from "./workspace";
 import type { Browser } from "@playwright/test";
@@ -106,15 +106,15 @@ export interface Table {
 export async function openTable(
   browser: Browser,
   server: RunningServer,
-  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; workspace?: FakeWorkspace },
+  opts: { hostDeck: DeckList; guestDeck: DeckList; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; workspace?: FakeWorkspace; format?: Format },
 ): Promise<Table> {
   const code = nextCode();
   const host = await ProtocolSeat.connect(server.url, "Ana");
   let guest: BrowserSeat | undefined;
   try {
-    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match, decklists: opts.decklists, assist: opts.assist });
-    guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace });
-    await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3");
+    await host.host(opts.hostDeck, { code, sandbox: opts.sandbox, match: opts.match, decklists: opts.decklists, assist: opts.assist, format: opts.format });
+    guest = await openBrowserSeat(browser, { name: "Ben", serverUrl: server.url, deck: opts.guestDeck, workspace: opts.workspace, format: opts.format });
+    await joinFromStart(guest, code, (opts.match ?? "Bo1").toLowerCase() as "bo1" | "bo3", opts.format);
     await host.until("the game to start", () => host.state !== null);
     return { host, guest, me: 1 - host.player };
   } catch (error) {
@@ -202,9 +202,9 @@ export async function sandboxGame(
   browser: Browser,
   server: RunningServer,
   guestDeck: DeckList,
-  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; workspace?: FakeWorkspace } = {},
+  opts: { hostDeck?: DeckList; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; workspace?: FakeWorkspace; format?: Format } = {},
 ): Promise<Table> {
-  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, decklists: opts.decklists, assist: opts.assist, workspace: opts.workspace });
+  const t = await openTable(browser, server, { hostDeck: opts.hostDeck ?? guestDeck, guestDeck, sandbox: true, match: opts.match, decklists: opts.decklists, assist: opts.assist, workspace: opts.workspace, format: opts.format });
   try {
     await choosePlayFirst(t, false);
     await keepBoth(t);
@@ -263,6 +263,18 @@ export async function pressPay(page: Page): Promise<void> {
   await pay.click();
 }
 
+/** The browser seat picks `name` up from its hand and casts it with the main button. */
+export async function castFromHand(page: Page, name: string): Promise<void> {
+  const card = page.locator(".tt-hand").getByRole("button", { name, exact: true }).first();
+  await expect(card).toBeVisible();
+  await page.waitForTimeout(500);
+  await card.click();
+  const cast = mainButton(page, `Cast ${name}`);
+  await expect(cast).toBeVisible();
+  await page.waitForTimeout(500);
+  await cast.click();
+}
+
 /**
  * Marks a test that reproduces a known, unfixed bug: it passes while the bug
  * is there and is reported as an unexpected pass once the fix lands, so the
@@ -296,6 +308,9 @@ export async function browserPassesUntil(t: Table, what: string, done: () => boo
       await t.host.play({ type: "PassPriority" }).catch(() => undefined);
     } else {
       await t.host.until(what, () => done() || t.host.waitingSeat() !== null, 2_000).catch(() => undefined);
+      // `until` can answer at once: without a pause this loop would keep the
+      // host seat from reading the update that ends it.
+      await t.guest.page.waitForTimeout(50);
     }
   }
 }

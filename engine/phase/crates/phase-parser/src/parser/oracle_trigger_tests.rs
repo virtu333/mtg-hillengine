@@ -5137,12 +5137,7 @@ fn trigger_etb_self_enters_untapped_attaches_condition() {
     assert_eq!(def.mode, TriggerMode::ChangesZone);
     assert_eq!(def.destination, Some(Zone::Battlefield));
     assert_eq!(def.valid_card, Some(TargetFilter::SelfRef));
-    assert_eq!(
-        def.condition,
-        Some(TriggerCondition::Not {
-            condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped)
-        })
-    );
+    assert_eq!(def.condition, Some(entered_untapped()));
     assert!(def.execute.is_some());
 }
 
@@ -6157,10 +6152,7 @@ fn trigger_etb_subject_enters_tapped_attaches_condition() {
     );
     assert_eq!(def.mode, TriggerMode::ChangesZone);
     assert_eq!(def.destination, Some(Zone::Battlefield));
-    assert_eq!(
-        def.condition,
-        Some(TriggerCondition::ZoneChangeObjectIsTapped)
-    );
+    assert_eq!(def.condition, Some(entered_tapped()));
 }
 
 /// CR 608.2k: the "untap it"/"tap it" bare-object-pronoun anaphor binds by
@@ -6241,12 +6233,7 @@ fn trigger_etb_subject_enters_untapped_attaches_negated_condition() {
         );
     assert_eq!(def.mode, TriggerMode::ChangesZone);
     assert_eq!(def.destination, Some(Zone::Battlefield));
-    assert_eq!(
-        def.condition,
-        Some(TriggerCondition::Not {
-            condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped)
-        })
-    );
+    assert_eq!(def.condition, Some(entered_untapped()));
     let execute = def.execute.as_deref().expect("Charismatic execute ability");
     assert!(execute.optional, "they may tap must remain optional");
     assert_eq!(
@@ -6353,21 +6340,9 @@ fn trigger_etb_bare_enters_has_no_tapped_condition() {
         "Elvish Visionary",
     );
     assert_eq!(def.mode, TriggerMode::ChangesZone);
-    let is_tapped_condition = |c: &TriggerCondition| {
-        matches!(
-            c,
-            TriggerCondition::SourceIsTapped | TriggerCondition::ZoneChangeObjectIsTapped
-        )
-    };
-    assert!(
-        !def.condition.as_ref().is_some_and(is_tapped_condition)
-            && !matches!(
-                &def.condition,
-                Some(TriggerCondition::Not { condition })
-                    if is_tapped_condition(condition)
-            ),
-        "bare `enters` must not attach a tapped-state condition; got {:?}",
-        def.condition
+    assert_eq!(
+        def.condition, None,
+        "bare `enters` must not attach a tapped-state condition"
     );
 }
 
@@ -6480,6 +6455,23 @@ fn tifa_first_combat_phase_of_your_turn_followup_condition() {
     );
 }
 
+/// CR 603.2: how a permanent enters is part of the trigger event, so the state
+/// is read as the ability triggers and never again on resolution.
+fn entered_tapped() -> TriggerCondition {
+    TriggerCondition::EventTime {
+        condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped),
+    }
+}
+
+/// [`entered_tapped`]'s negation.
+fn entered_untapped() -> TriggerCondition {
+    TriggerCondition::EventTime {
+        condition: Box::new(TriggerCondition::Not {
+            condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped),
+        }),
+    }
+}
+
 // Word-boundary guard: "enters untapped creatures" (hypothetical) must not
 // accidentally match — the combinator requires a terminator after the
 // state word.
@@ -6490,19 +6482,15 @@ fn trigger_etb_untapped_rider_requires_word_boundary() {
     // Valid terminators:
     assert_eq!(
         parse_enters_tapped_state_rider("s untapped"),
-        Some(TriggerCondition::Not {
-            condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped)
-        })
+        Some(entered_untapped())
     );
     assert_eq!(
         parse_enters_tapped_state_rider("s untapped "),
-        Some(TriggerCondition::Not {
-            condition: Box::new(TriggerCondition::ZoneChangeObjectIsTapped)
-        })
+        Some(entered_untapped())
     );
     assert_eq!(
         parse_enters_tapped_state_rider("s tapped,"),
-        Some(TriggerCondition::ZoneChangeObjectIsTapped)
+        Some(entered_tapped())
     );
 }
 
