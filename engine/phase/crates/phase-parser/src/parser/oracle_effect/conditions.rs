@@ -2448,18 +2448,14 @@ fn parse_its_a_card_type_gate_body<'a>(
                 &mut ctx.clone_player_antecedents(),
             );
         if !matches!(filter, TargetFilter::Any) && leftover.trim().is_empty() {
-            let (after_type, chosen_type) = if let Ok((rest_after_chosen, _)) =
-                tag::<_, _, OracleError<'_>>(" of the chosen type").parse(after_type)
-            {
-                (rest_after_chosen, true)
-            } else {
-                (after_type, false)
-            };
-            if chosen_type {
+            // "permanent card of the chosen type", "permanent card with mana value 3 or
+            // less" (Matter Reshaper).
+            let (after_type, bound) = parse_revealed_card_gate_suffix(after_type, ctx);
+            if let Some(bound) = bound {
                 let TargetFilter::Typed(typed) = &mut filter else {
                     return None;
                 };
-                typed.properties.push(FilterProp::IsChosenCreatureType);
+                typed.properties.push(bound);
             }
             return Some((
                 maybe_negate(
@@ -6309,6 +6305,29 @@ pub(super) fn parse_quantity_comparison(text: &str) -> Option<(Comparator, Quant
         if let Some(rhs) = parse_cda_quantity(rhs_text) {
             return Some((comparator, rhs));
         }
+    }
+    // CR 107.3a: "is X" / "is X or less" compares against the announced X
+    // (Disrupting Shoal, Welcome to the Fold). `parse_comparison_suffix` is an
+    // integer reader that would turn X into 0.
+    if let Ok((_, comparator)) = all_consuming(delimited(
+        tag_no_case::<_, _, E>("x"),
+        alt((
+            value(Comparator::GE, alt((tag(" or greater"), tag(" or more")))),
+            value(Comparator::LE, alt((tag(" or less"), tag(" or fewer")))),
+            value(Comparator::EQ, tag("")),
+        )),
+        opt(tag(".")),
+    ))
+    .parse(text.trim())
+    {
+        return Some((
+            comparator,
+            QuantityExpr::Ref {
+                qty: QuantityRef::Variable {
+                    name: "X".to_string(),
+                },
+            },
+        ));
     }
     if let Some((comparator, value)) = parse_comparison_suffix(text) {
         return Some((comparator, QuantityExpr::Fixed { value }));

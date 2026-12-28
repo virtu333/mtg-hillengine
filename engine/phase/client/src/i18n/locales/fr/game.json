@@ -2770,9 +2770,9 @@
   "separatePiles": {
     "chooserName": "Joueur {{number}}",
     "partitionTitle": "Séparer en deux tas",
-    "partitionSubtitle": "Séparez vos créatures en deux tas. {{chooser}} en choisira un.",
-    "partitionSubtitleRemaining_one": "Séparez vos créatures en deux tas. {{chooser}} en choisira un. ({{count}} joueur de plus après vous)",
-    "partitionSubtitleRemaining_other": "Séparez vos créatures en deux tas. {{chooser}} en choisira un. ({{count}} joueurs de plus après vous)",
+    "partitionSubtitle": "Séparez ces cartes en deux tas. {{chooser}} en choisira un.",
+    "partitionSubtitleRemaining_one": "Séparez ces cartes en deux tas. {{chooser}} en choisira un. ({{count}} joueur de plus après vous)",
+    "partitionSubtitleRemaining_other": "Séparez ces cartes en deux tas. {{chooser}} en choisira un. ({{count}} joueurs de plus après vous)",
     "partitionInstruction": "{{chooser}} en choisit un",
     "partitionInstructionRemaining_one": "{{chooser}} en choisit un ({{count}} joueur de plus après vous)",
     "partitionInstructionRemaining_other": "{{chooser}} en choisit un ({{count}} joueurs de plus après vous)",

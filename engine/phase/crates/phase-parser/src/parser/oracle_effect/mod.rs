@@ -124,8 +124,8 @@ use super::oracle_target::{
 };
 use super::oracle_util::{
     contains_possessive, first_sentence, has_unconsumed_conditional, parse_count_expr,
-    parse_count_slot, parse_creature_subtype, parse_equal_to_count, parse_mana_symbols,
-    parse_number, split_around, starts_with_possessive, strip_after, CountSlot, TextPair,
+    parse_count_slot, parse_equal_to_count, parse_mana_symbols, parse_number, split_around,
+    starts_with_possessive, strip_after, CountSlot, TextPair,
 };
 use crate::parser::oracle_effect::subject::parse_subject_application;
 use crate::parser::oracle_ir::diagnostic::{ClauseGapKind, OracleDiagnostic};
@@ -12880,6 +12880,7 @@ fn try_parse_choose_and_pay_per_object(
         max,
         cardinality: None,
         eligibility: None,
+        max_quantity: None,
     });
     clause.sub_ability = Some(Box::new(pay_ability));
     // CR 603.4: The "that player may" modal makes the whole clause optional —
@@ -22730,6 +22731,7 @@ fn parse_keeper_dispose_rest_ir(
                             max: Some(max),
                             cardinality: None,
                             eligibility: None,
+                            max_quantity: None,
                         }),
                         Some(head.connector.boundary()),
                         ClauseDisposition::Emit {
@@ -33866,6 +33868,59 @@ fn chain_nearest_recorded_set(clauses: &[ClauseIr]) -> Option<TrackedSetId> {
         .map(|_| TrackedSetId(0))
 }
 
+/// CR 608.2c + CR 608.2d: the set a player chose in the nearest ungated clause,
+/// published by the choice as the chain's newest set (`TrackedSetId(0)`).
+fn chain_nearest_object_choice(clauses: &[ClauseIr]) -> Option<TrackedSetId> {
+    let prev = nearest_ungated_clause(clauses)?;
+    matches!(
+        prev.parsed.effect,
+        Effect::ChooseObjectsIntoTrackedSet { .. }
+    )
+    .then_some(TrackedSetId(0))
+}
+
+/// CR 608.2d + CR 107.1c: an untargeted "choose up to that many <objects>" owns
+/// its bound on the choice itself. The quantifier was stripped into the clause's
+/// multi-target spec, which would otherwise be dropped with the choice left
+/// unbounded. A fixed bound goes to `max`; any other is read as the choice is
+/// made.
+fn bind_object_choice_bound(
+    mut clause: ParsedEffectClause,
+    multi_target: Option<MultiTargetSpec>,
+) -> (ParsedEffectClause, Option<MultiTargetSpec>) {
+    let Effect::ChooseObjectsIntoTrackedSet {
+        filter: TargetFilter::TrackedSetFiltered {
+            caused_by: Some(_), ..
+        },
+        min,
+        max,
+        max_quantity,
+        ..
+    } = &mut clause.effect
+    else {
+        return (clause, multi_target);
+    };
+    match multi_target {
+        Some(MultiTargetSpec {
+            min: QuantityExpr::Fixed { value: 0 },
+            max: spec_max,
+            ..
+        }) => {
+            *min = 0;
+            match spec_max {
+                Some(QuantityExpr::Fixed { value }) => *max = u32::try_from(value).ok(),
+                Some(bound) => *max_quantity = Some(bound),
+                None => {}
+            }
+            (clause, None)
+        }
+        other => {
+            clause.effect = Effect::unimplemented("object_choice_count", "choose this way");
+            (clause, other)
+        }
+    }
+}
+
 /// CR 608.2c + CR 611.2c: does this mass effect record, as the chain's tracked
 /// set, every object it applied to? A following "each of them" reads that set,
 /// so only these producers can be its antecedent. A P/T change records the
@@ -35849,6 +35904,7 @@ fn lift_untargeted_declared_slot_destroy(
         max: Some(max),
         cardinality: None,
         eligibility: None,
+        max_quantity: None,
     };
     let mut destroy = AbilityDefinition::new(
         AbilityKind::Spell,
@@ -45637,17 +45693,8 @@ fn parse_card_type_other_than(rest: &str) -> Option<Vec<CoreType>> {
 /// restricted `options` list rather than collapsing to the generic chooser
 /// (a partial candidate set is the whole point — CR 205.3m + CR 607.2d).
 fn parse_creature_type_enumeration(rest: &str) -> Option<Vec<String>> {
-    fn creature_type_word(input: &str) -> nom::IResult<&str, String, OracleError<'_>> {
-        match parse_creature_subtype(input) {
-            Some((canonical, len)) => Ok((&input[len..], canonical)),
-            None => Err(oracle_err(input)),
-        }
-    }
-    fn separator(input: &str) -> nom::IResult<&str, &str, OracleError<'_>> {
-        alt((tag(", or "), tag(", "), tag(" or "))).parse(input)
-    }
     let rest = rest.trim_end_matches('.').trim_end();
-    match all_consuming(nom::multi::separated_list1(separator, creature_type_word)).parse(rest) {
+    match all_consuming(crate::types::text_grammar::parse_creature_subtype_list).parse(rest) {
         Ok((_, items)) if items.len() >= 2 => Some(items),
         _ => None,
     }
@@ -46046,22 +46093,75 @@ fn parse_choose_verb(input: &str) -> nom::IResult<&str, (), OracleError<'_>> {
 pub(crate) fn parse_open_card_name_choice(
     input: &str,
 ) -> nom::IResult<&str, Option<TypeFilter>, OracleError<'_>> {
+    map(parse_open_card_name_domain, |(characteristic, _)| {
+        characteristic
+    })
+    .parse(input)
+}
+
+/// CR 201.4a: the whole domain an open card-name choice prints: the card type
+/// the named card must have and the supertype it must not ("a nonbasic land
+/// card name", "a card name other than a basic land card name").
+fn parse_open_card_name_domain(
+    input: &str,
+) -> nom::IResult<&str, (Option<TypeFilter>, Option<Supertype>), OracleError<'_>> {
     alt((
-        value(None, tag("any card name")),
-        preceded(
-            tag("a "),
-            terminated(
-                opt(terminated(
-                    alt((
-                        value(TypeFilter::Non(Box::new(TypeFilter::Land)), tag("nonland")),
-                        value(TypeFilter::Creature, tag("creature")),
-                        value(TypeFilter::Land, tag("land")),
-                    )),
-                    tag(" "),
+        value((None, None), tag("any card name")),
+        map(
+            (
+                preceded(
+                    alt((tag("an "), tag("a "))),
+                    terminated(
+                        opt(terminated(parse_card_name_characteristic, tag(" "))),
+                        tag("card name"),
+                    ),
+                ),
+                // CR 205.4c: "basic" is printed only on lands, so excluding the
+                // supertype excludes exactly the basic land card names.
+                opt(value(
+                    Supertype::Basic,
+                    tag(" other than a basic land card name"),
                 )),
-                tag("card name"),
             ),
+            |(qualifier, tail)| {
+                let (characteristic, excluded) = qualifier.unwrap_or((None, None));
+                (characteristic, excluded.or(tail))
+            },
         ),
+    ))
+    .parse(input)
+}
+
+/// The qualifier before "card name": a card type, a list of negated card types
+/// ("nonartifact, nonland"), or "nonbasic land".
+fn parse_card_name_characteristic(
+    input: &str,
+) -> nom::IResult<&str, (Option<TypeFilter>, Option<Supertype>), OracleError<'_>> {
+    fn card_type(input: &str) -> nom::IResult<&str, TypeFilter, OracleError<'_>> {
+        alt((
+            value(TypeFilter::Artifact, tag("artifact")),
+            value(TypeFilter::Creature, tag("creature")),
+            value(TypeFilter::Land, tag("land")),
+        ))
+        .parse(input)
+    }
+    alt((
+        map(preceded(tag("nonbasic "), card_type), |card_type| {
+            (Some(card_type), Some(Supertype::Basic))
+        }),
+        map(
+            separated_list1(tag(", "), preceded(tag("non"), card_type)),
+            |mut excluded| {
+                // "nonartifact, nonland" excludes a card that is either.
+                let excluded = if excluded.len() == 1 {
+                    excluded.remove(0)
+                } else {
+                    TypeFilter::AnyOf(excluded)
+                };
+                (Some(TypeFilter::Non(Box::new(excluded))), None)
+            },
+        ),
+        map(card_type, |card_type| (Some(card_type), None)),
     ))
     .parse(input)
 }
@@ -46131,10 +46231,14 @@ pub(crate) fn parse_named_choice_object_with_text(
         // CR 201.4: the CLOSED domain must be tried before the open
         // "a card name" tag below, which matches it as a prefix and drops the list.
         Some(ChoiceType::card_name_from(options, distinctness))
-    } else if let Ok((_, characteristic)) = parse_open_card_name_choice(rest) {
+    } else if let Ok((_, (characteristic, excluded_supertype))) = parse_open_card_name_domain(rest)
+    {
         // CR 201.4a: keep the printed characteristic ("a land card name") so
         // the answer seam can hold the name to it.
-        Some(ChoiceType::card_name_with_characteristic(characteristic))
+        Some(ChoiceType::card_name_restricted(
+            characteristic,
+            excluded_supertype,
+        ))
     } else if let Some((min, max)) = parse_number_enumeration(rest) {
         // CR 107.1: "choose 2, 3, or 4" (Haktos the Unscarred) — an explicit
         // printed integer candidate set. Grouped with the other `NumberRange`
@@ -51758,6 +51862,7 @@ fn maybe_convert_choose_head_into_tracked_set(def: &mut AbilityDefinition) {
         max,
         cardinality: None,
         eligibility: None,
+        max_quantity: None,
     };
     def.multi_target = None;
 }
@@ -51879,6 +51984,7 @@ fn maybe_convert_choose_head_with_damage_exclusion(def: &mut AbilityDefinition) 
         max: Some(1),
         cardinality: None,
         eligibility: None,
+        max_quantity: None,
     };
     def.optional = false;
 }
@@ -52803,6 +52909,7 @@ fn parse_exile_pile_shuffle_cloak_ir(
                 max: None,
                 cardinality: None,
                 eligibility: None,
+                max_quantity: None,
             }),
             Some(ClauseBoundary::Comma),
             ClauseDisposition::Emit {
@@ -55599,6 +55706,47 @@ fn parse_effect_chain_ir_body(
                     // All remaining chunks were consumed by the pile parser.
                     break;
                 }
+            }
+        }
+
+        // CR 700.3 + CR 608.2c: "Separate all [permanents] target player controls into
+        // two piles. That player [acts on] ... the pile of their choice." (Liliana of the
+        // Veil). The two sentences form one instruction, so they are read together.
+        // CR 601.2c: the player is announced as the target before the piles are made.
+        if let Some(next_chunk) = chunks.get(chunk_idx + 1) {
+            let joined = std::iter::once(normalized_text.trim())
+                .chain(chunks[chunk_idx + 1..].iter().map(|c| c.text.trim()))
+                .collect::<Vec<_>>()
+                .join(" ");
+            if let Some(piles) =
+                crate::parser::oracle_separate_piles::try_parse_target_player_piles(&joined, kind)
+            {
+                builder
+                    .clause(
+                        normalized_text,
+                        parsed_clause(Effect::TargetOnly {
+                            target: TargetFilter::Player,
+                        }),
+                        Some(ClauseBoundary::Then),
+                        ClauseDisposition::Emit {
+                            followup: None,
+                            intrinsic: None,
+                        },
+                    )
+                    .starting_with(starting_with.clone())
+                    .push();
+                builder
+                    .clause(
+                        &next_chunk.text,
+                        parsed_clause(piles),
+                        chunks.last().and_then(|c| c.boundary_after),
+                        ClauseDisposition::Emit {
+                            followup: None,
+                            intrinsic: None,
+                        },
+                    )
+                    .push();
+                break;
             }
         }
 
@@ -58822,6 +58970,7 @@ fn parse_effect_chain_ir_body(
             // population names, for a distributive "each of them" counter
             // recipient.
             chain_nearest_recorded_set: chain_nearest_recorded_set(builder.clauses()),
+            chain_nearest_object_choice: chain_nearest_object_choice(builder.clauses()),
             // CR 608.2c: bind a bare "it" in this chunk's counter/anaphor to the
             // token created by an earlier clause when that token is the chain's
             // most-recent object referent (Esper Terra's "put up to three lore
@@ -59809,6 +59958,7 @@ fn parse_effect_chain_ir_body(
             multi_target,
             &text_no_qty.to_ascii_lowercase(),
         );
+        let (clause, multi_target) = bind_object_choice_bound(clause, multi_target);
         let (clause, repeat_for) = lower_copy_each_tracked_spell(&text_no_qty, clause, repeat_for);
         let head_window = ctx.head_window.take_window();
 

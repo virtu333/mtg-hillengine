@@ -48,9 +48,10 @@ use super::oracle_nom::target::{
 };
 use super::oracle_quantity::capitalize_first;
 use super::oracle_target::{
-    parse_color_disjunction, parse_declared_damage_source_target, parse_target,
-    parse_target_with_ctx, parse_type_phrase_folding, parse_type_phrase_folding_with_ctx,
-    parse_type_phrase_union, scope_target_spell_phrase, split_source_is_blocking_relative,
+    parse_color_disjunction, parse_declared_damage_source_target, parse_mana_value_suffix,
+    parse_target, parse_target_with_ctx, parse_type_phrase_folding,
+    parse_type_phrase_folding_with_ctx, parse_type_phrase_union, scope_target_spell_phrase,
+    split_source_is_blocking_relative,
 };
 use super::oracle_trigger::self_recursion_trigger_zone;
 use super::oracle_util::{
@@ -12292,6 +12293,14 @@ fn parse_damage_source_subject(subject: &str) -> Option<TargetFilter> {
         return Some(TargetFilter::And {
             filters: vec![TargetFilter::Typed(filter), TargetFilter::HasChosenName],
         });
+    } else if let Some((prop, consumed)) =
+        parse_mana_value_suffix(tail, &mut ParseContext::default())
+    {
+        // CR 202.3: "a source you control with an odd mana value" (Obosh).
+        if !tail[consumed..].trim().is_empty() {
+            return None;
+        }
+        props.push(prop);
     } else if !tail.is_empty() {
         return None;
     }

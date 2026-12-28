@@ -1513,6 +1513,7 @@ fn target_only_publishes_a_target_set_binding() {
             max: None,
             cardinality: None,
             eligibility: None,
+            max_quantity: None,
         },
     );
     assert_eq!(
@@ -26121,54 +26122,46 @@ fn drakuseth_other_targets_segment_is_targeted() {
 /// target <Y>", only the second segment carries the optional count.
 #[test]
 fn damage_compound_second_segment_takes_up_to_one() {
-    for (name, text, types, stamped) in [
+    for (name, text, types) in [
         (
             "Rakdos Firewheeler",
             "When this creature enters, it deals 2 damage to target opponent and 2 damage to up to one target creature or planeswalker.",
             &["Creature"][..],
-            true,
         ),
         (
             "Burning Sun's Avatar",
             "When this creature enters, it deals 3 damage to target opponent or planeswalker and 3 damage to up to one target creature.",
             &["Creature"][..],
-            true,
         ),
         (
             "Conduct Electricity",
             "Conduct Electricity deals 6 damage to target creature and 2 damage to up to one target creature token.",
             &["Instant"][..],
-            true,
         ),
         (
             "Trick Shot",
             "Trick Shot deals 6 damage to target creature and 2 damage to up to one other target creature token.",
             &["Instant"][..],
-            true,
         ),
         (
             "Soul of Shandalar",
             "First strike\n{3}{R}{R}: This creature deals 3 damage to target player or planeswalker and 3 damage to up to one target creature that player or that planeswalker's controller controls.\n{3}{R}{R}, Exile this card from your graveyard: It deals 3 damage to target player or planeswalker and 3 damage to up to one target creature that player or that planeswalker's controller controls.",
             &["Creature"][..],
-            false,
         ),
         (
             "Dragonspark Reactor",
             "Whenever this artifact or another artifact you control enters, put a charge counter on this artifact.\n{4}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to target player and that much damage to up to one target creature.",
             &["Artifact"][..],
-            true,
         ),
         (
             "Chandra, Pyromaster",
             "[+1]: Chandra deals 1 damage to target player or planeswalker and 1 damage to up to one target creature that player or that planeswalker's controller controls. That creature can't block this turn.\n[0]: Exile the top card of your library. You may play it this turn.\n[\u{2212}7]: Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way and copy it three times. You may cast the copies without paying their mana costs.",
             &["Planeswalker"][..],
-            false,
         ),
         (
             "Ravager of the Fells",
             "Trample\nWhenever this creature transforms into Ravager of the Fells, it deals 2 damage to target opponent or planeswalker and 2 damage to up to one target creature that player or that planeswalker's controller controls.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
             &["Creature"][..],
-            false,
         ),
     ] {
         let parsed = parse_card(text, name, &[], types);
@@ -26187,11 +26180,7 @@ fn damage_compound_second_segment_takes_up_to_one() {
             })
             .collect();
         assert!(!compounds.is_empty(), "{name}: {defs:#?}");
-        // The "that player or that planeswalker's controller controls"
-        // recipients (Soul of Shandalar, Chandra, Pyromaster, Ravager of the
-        // Fells) are parsed by a route that drops that qualifier; they keep a
-        // mandatory target until that route is fixed.
-        let expected = stamped.then(|| MultiTargetSpec::fixed(0, 1));
+        let expected = Some(MultiTargetSpec::fixed(0, 1));
         for (first, second) in compounds {
             assert_eq!(first.multi_target, None, "{name}: {first:#?}");
             assert_eq!(second.multi_target, expected, "{name}: {second:#?}");
@@ -52465,35 +52454,51 @@ fn knights_of_round_chapter_five_binds_counter_to_recorded_set() {
 }
 
 /// CR 608.2c (Suppression Ray: "If you do, choose up to that many creatures
-/// tapped this way. Put a stun counter on each of them." — "each of them" names
-/// the chosen creatures): the mass tap is not the NEAREST
-/// antecedent clause, because the energy payment and the choice intervene, so
-/// the counter clause does not rebind to the tap's population. It keeps
-/// `ParentTarget`, and the upstream choice stays honestly unimplemented.
+/// tapped this way. Put a stun counter on each of them."): the choice is capped
+/// by the energy paid, and "each of them" names the chosen creatures rather than
+/// everything the far mass tap affected.
 #[test]
-fn suppression_ray_counter_keeps_parent_target_behind_its_choice() {
+fn suppression_ray_puts_counters_on_the_creatures_chosen_up_to_the_energy_paid() {
     let def = parse_effect_chain(
         "Tap all creatures target player controls. You may pay any amount of {E}. If you do, choose up to that many creatures tapped this way. Put a stun counter on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
         AbilityKind::Spell,
     );
-    match def.effect.as_ref() {
-        Effect::SetTapState {
-            scope: EffectScope::All,
-            target: TargetFilter::Typed(tf),
-            ..
-        } => {
-            assert!(has_type(tf, TypeFilter::Creature));
-            assert_eq!(tf.controller, Some(ControllerRef::TargetPlayer));
-        }
-        other => panic!("reach: the far mass-tap antecedent exists, got {other:?}"),
-    }
+    assert!(!tree_has_unimplemented(&def), "{def:#?}");
+    let choice = chain_defs(&def)
+        .into_iter()
+        .find_map(|def| match def.effect.as_ref() {
+            Effect::ChooseObjectsIntoTrackedSet {
+                filter,
+                min,
+                max_quantity,
+                ..
+            } => Some((filter.clone(), *min, max_quantity.clone())),
+            _ => None,
+        })
+        .expect("the choice among the tapped creatures");
     assert!(
-        tree_has_unimplemented(&def),
-        "reach: the intervening choice is still honestly unimplemented"
+        matches!(
+            &choice.0,
+            TargetFilter::TrackedSetFiltered {
+                caused_by: Some(_),
+                ..
+            }
+        ),
+        "only creatures tapped this way: {:?}",
+        choice.0
     );
-    let (targets, has_all) = put_counter_targets(&def);
-    assert!(!has_all, "the far mass tap must not rebind the counter");
-    assert_eq!(targets, vec![TargetFilter::ParentTarget]);
+    assert_eq!(choice.1, 0);
+    assert!(choice.2.is_some(), "capped by the energy paid");
+    assert!(
+        chain_defs(&def).iter().any(|def| matches!(
+            def.effect.as_ref(),
+            Effect::PutCounterAll {
+                target: TargetFilter::TrackedSet { .. },
+                ..
+            }
+        )),
+        "the counters go on the chosen set: {def:#?}"
+    );
 }
 
 #[test]
@@ -91068,6 +91073,7 @@ fn zenos_trigger_one_pump_lowers_to_the_choice_chain() {
         max,
         cardinality,
         eligibility,
+        max_quantity,
     } = def.effect.as_ref()
     else {
         panic!(
@@ -91084,6 +91090,7 @@ fn zenos_trigger_one_pump_lowers_to_the_choice_chain() {
     assert_eq!((*min, *max), (1, Some(1)));
     assert_eq!(*cardinality, None);
     assert_eq!(*eligibility, None);
+    assert_eq!(*max_quantity, None);
 
     let remember = def
         .sub_ability
@@ -93912,6 +93919,7 @@ fn object_choice_appender_requires_a_choice_head_and_a_continuation() {
             max: Some(1),
             cardinality: None,
             eligibility: None,
+            max_quantity: None,
         },
     )
     .sub_ability(pump.clone());
@@ -93933,6 +93941,7 @@ fn object_choice_appender_requires_a_choice_head_and_a_continuation() {
             max: Some(1),
             cardinality: None,
             eligibility: None,
+            max_quantity: None,
         },
     );
     ensure_remember_card_after_object_choice(&mut head_without_continuation);
@@ -94866,6 +94875,7 @@ fn keeper_dispose_controller_branch_ast_unchanged() {
                 max: Some(expected_max),
                 cardinality: None,
                 eligibility: None,
+                max_quantity: None,
             },
             "{name}"
         );

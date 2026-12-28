@@ -4501,6 +4501,7 @@ fn effect_details(effect: &Effect) -> Vec<(String, String)> {
             max,
             cardinality,
             eligibility,
+            max_quantity,
         } => {
             d.push(("chooser".into(), fmt_target(chooser)));
             d.push(("filter".into(), fmt_target(filter)));
@@ -4509,6 +4510,9 @@ fn effect_details(effect: &Effect) -> Vec<(String, String)> {
                 "max".into(),
                 max.map_or_else(|| "any".to_string(), |m| m.to_string()),
             ));
+            if let Some(quantity) = max_quantity {
+                d.push(("max_quantity".into(), fmt_quantity(quantity)));
+            }
             match cardinality {
                 Some(ObjectSelectionCardinality::Exactly { count }) => {
                     d.push(("cardinality".into(), format!("exactly {count}")));
@@ -19994,6 +19998,7 @@ mod tests {
             max: None,
             cardinality,
             eligibility,
+            max_quantity: None,
         };
         let default = effect_details(&selection(None, None));
         assert!(

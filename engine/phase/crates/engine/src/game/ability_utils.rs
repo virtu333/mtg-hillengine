@@ -6129,13 +6129,9 @@ fn validate_targets_in_chain_inner(
                     {
                         return None;
                     }
-                    let referent =
-                        parent_block
-                            .iter()
-                            .find_map(|((target, _), verdict)| match target {
-                                TargetRef::Object(id) => Some((*id, *verdict)),
-                                TargetRef::Player(_) => None,
-                            });
+                    let referent = parent_block.iter().find_map(|((target, _), verdict)| {
+                        may_be_prior_referent(filter, target).then(|| (target.clone(), *verdict))
+                    });
                     let Some((referent, verdict)) = referent else {
                         // CR 608.2b: a missing coin-path referent cannot be
                         // replaced by the dependent node's own target.
@@ -6144,7 +6140,7 @@ fn validate_targets_in_chain_inner(
                     if verdict != OccurrenceVerdict::Legal {
                         return Some(vec![OccurrenceVerdict::Dropped; occurrence_count]);
                     }
-                    let bound = resolved_ability_with_bound_object_target(&validated, referent);
+                    let bound = resolved_ability_with_bound_prior_target(&validated, referent);
                     let legal = slot_legal_targets(
                         view,
                         state,
@@ -7902,8 +7898,26 @@ fn filter_prop_contains_quantity_scope(prop: &FilterProp, scope: ObjectScope) ->
     }
 }
 
-/// Clone `ability` with `targets` replaced by exactly the single object
-/// `object_id`, so the referent of every encoding
+/// CR 109.4 + CR 601.2c: may `target`, chosen for an earlier slot, be the
+/// referent `filter` reads? An object always may. A player is one only for a
+/// "that player or that planeswalker's controller controls" scope
+/// (`ParentTargetController`), whose referent is the player themself when the
+/// earlier "target player or planeswalker" slot holds one (Searing Blaze).
+fn may_be_prior_referent(filter: &TargetFilter, target: &TargetRef) -> bool {
+    match target {
+        TargetRef::Object(_) => true,
+        TargetRef::Player(_) => matches!(
+            filter,
+            TargetFilter::Typed(TypedFilter {
+                controller: Some(ControllerRef::ParentTargetController),
+                ..
+            })
+        ),
+    }
+}
+
+/// Clone `ability` with `targets` replaced by exactly the single prior target
+/// `referent`, so the referent of every encoding
 /// `target_filter_binds_prior_target` admits resolves against it during
 /// interactive enumeration and at the CR 608.2b recheck
 /// (`validate_targets_in_chain_inner`).
@@ -7923,12 +7937,12 @@ fn filter_prop_contains_quantity_scope(prop: &FilterProp, scope: ObjectScope) ->
 /// and would also discard the creation-time snapshot a `ParentTarget` referent
 /// is supposed to read. Clearing keeps the clone's referent surface to exactly
 /// the encodings the predicate admits.
-fn resolved_ability_with_bound_object_target(
+fn resolved_ability_with_bound_prior_target(
     ability: &ResolvedAbility,
-    object_id: ObjectId,
+    referent: TargetRef,
 ) -> ResolvedAbility {
     let mut bound = ability.clone();
-    bound.set_unpinned_targets(vec![TargetRef::Object(object_id)]);
+    bound.set_unpinned_targets(vec![referent]);
     bound.target_incarnations.clear();
     bound
 }
@@ -7940,17 +7954,18 @@ fn resolved_ability_with_bound_object_target(
 /// mid-walk the real `ability.targets` is still empty, so every referent fails
 /// closed and the dependent slot collapses, removing the ability from the stack.
 ///
-/// FILL SHAPE: exactly one element, the first prior object. NOT index-aligned,
+/// FILL SHAPE: exactly one element, the first prior referent. NOT index-aligned,
 /// not padded — the three admitted consumers read the first entry of
 /// `ability.targets`, and `ParentTargetSlot { index }` is
 /// excluded from `target_filter_binds_prior_target`, so no positional consumer
-/// is reachable. No `TargetRef::Player` is written, so every player-axis reader
-/// (`filter::target_player_from_ability_or_root`) sees exactly what it sees
-/// today. `target_incarnations` is CLEARED on the clone, which is what makes the
+/// is reachable. A `TargetRef::Player` is written only for a
+/// `ParentTargetController` scope ([`may_be_prior_referent`]), so every other
+/// player-axis reader (`filter::target_player_from_ability_or_root`) sees
+/// exactly what it would without the fill. `target_incarnations` is CLEARED on the clone, which is what makes the
 /// predicate's exclusion of the object-identity arms sound — see
-/// `resolved_ability_with_bound_object_target`.
+/// `resolved_ability_with_bound_prior_target`.
 ///
-/// `.find_map` (FIRST), not `.rev().find_map()`: an ENGINE CONVENTION (not
+/// `.find` (FIRST), not `.rev().find()`: an ENGINE CONVENTION (not
 /// CR 115.1), implemented at `quantity::object_id_for_scope`,
 /// `quantity::resolve_object_mana_value`,
 /// `filter::parent_target_shared_quality_values` and
@@ -7958,33 +7973,34 @@ fn resolved_ability_with_bound_object_target(
 /// `relative_filter_controller` directly below, which scans backward on the
 /// PLAYER axis; scanning backward here would disagree with the resolution-time
 /// referent for any ability with three or more object slots.
-fn bind_prior_object_targets(
+fn bind_prior_target(
     ability: &ResolvedAbility,
+    filter: &TargetFilter,
     selected_slots: &[Option<TargetRef>],
 ) -> Option<ResolvedAbility> {
-    let prior_object = selected_slots
+    let referent = selected_slots
         .iter()
         .flatten()
-        .find_map(|target| match target {
-            TargetRef::Object(id) => Some(*id),
-            TargetRef::Player(_) => None,
-        })?;
-    Some(resolved_ability_with_bound_object_target(
+        .find(|target| may_be_prior_referent(filter, target))?;
+    Some(resolved_ability_with_bound_prior_target(
         ability,
-        prior_object,
+        referent.clone(),
     ))
 }
 
 /// The object-axis sibling of the prior-PLAYER-slot lookup at
 /// `legal_targets_for_ability_filter_uncapped:5152-5160`. `.find` (FIRST), not
 /// `.rev()` — same convention, same reason.
-fn first_prior_object_slot(existing_slots: &[TargetSelectionSlot]) -> Option<&TargetSelectionSlot> {
+fn first_prior_referent_slot<'a>(
+    existing_slots: &'a [TargetSelectionSlot],
+    filter: &TargetFilter,
+) -> Option<&'a TargetSelectionSlot> {
     existing_slots.iter().find(|slot| {
         !slot.legal_targets.is_empty()
             && slot
                 .legal_targets
                 .iter()
-                .all(|target| matches!(target, TargetRef::Object(_)))
+                .all(|target| may_be_prior_referent(filter, target))
     })
 }
 
@@ -8000,7 +8016,7 @@ fn first_prior_object_slot(existing_slots: &[TargetSelectionSlot]) -> Option<&Ta
 /// `has_legal_target_assignment_for_ability`'s completion check, not this
 /// union's emptiness. Narrower per-assignment legality is enforced
 /// separately at `legal_targets_for_selected_slot` (exact binding, not union).
-fn union_over_prior_object_candidates(
+fn union_over_prior_referent_candidates(
     state: &GameState,
     ability: &ResolvedAbility,
     filter: &TargetFilter,
@@ -8010,14 +8026,11 @@ fn union_over_prior_object_candidates(
     for candidate in prior
         .legal_targets
         .iter()
-        .filter_map(|target| match target {
-            TargetRef::Object(id) => Some(*id),
-            TargetRef::Player(_) => None,
-        })
+        .filter(|target| may_be_prior_referent(filter, target))
     {
         #[cfg(feature = "test-support")]
         crate::game::perf_counters::record_prior_target_binding_static_union_enumeration();
-        let bound = resolved_ability_with_bound_object_target(ability, candidate);
+        let bound = resolved_ability_with_bound_prior_target(ability, candidate.clone());
         for target in targeting::find_legal_targets_for_ability(state, filter, &bound) {
             if !legal_targets.contains(&target) {
                 legal_targets.push(target);
@@ -9862,13 +9875,14 @@ fn legal_targets_for_relative_filter(
         // CR 601.2c + CR 603.3d: at slot-build time no selection has been made
         // yet, so a prior-target-relative filter must be unioned over every
         // candidate of the first prior OBJECT slot rather than enumerated once.
-        // See `union_over_prior_object_candidates`'s doc for why a union (not
+        // See `union_over_prior_referent_candidates`'s doc for why a union (not
         // exact narrowing) is correct here.
         if target_filter_binds_prior_target(filter) {
             if let Some(coin_slots) = existing_slots.object_slots {
                 let mut legal_targets = Vec::new();
                 for prior in coin_slots.object_slots() {
-                    for target in union_over_prior_object_candidates(state, ability, filter, prior)
+                    for target in
+                        union_over_prior_referent_candidates(state, ability, filter, prior)
                     {
                         if !legal_targets.contains(&target) {
                             legal_targets.push(target);
@@ -9878,8 +9892,8 @@ fn legal_targets_for_relative_filter(
                 // CR 601.2c: a dependent target needs its object referent;
                 // no antecedent is not an unbound (zero-valued) alternative.
                 return legal_targets;
-            } else if let Some(prior) = first_prior_object_slot(existing_slots.slots) {
-                return union_over_prior_object_candidates(state, ability, filter, prior);
+            } else if let Some(prior) = first_prior_referent_slot(existing_slots.slots, filter) {
+                return union_over_prior_referent_candidates(state, ability, filter, prior);
             }
         }
         return targeting::find_legal_targets_for_ability(state, filter, ability);
@@ -10744,13 +10758,16 @@ fn legal_targets_for_selected_slot(
                     scope
                         .object_slot
                         .and_then(|index| match selected_slots[index] {
-                            Some(TargetRef::Object(id)) => Some(
-                                resolved_ability_with_bound_object_target(declaring_node, id),
-                            ),
+                            Some(TargetRef::Object(id)) => {
+                                Some(resolved_ability_with_bound_prior_target(
+                                    declaring_node,
+                                    TargetRef::Object(id),
+                                ))
+                            }
                             Some(TargetRef::Player(_)) | None => None,
                         })
                 } else {
-                    bind_prior_object_targets(ability, selected_slots)
+                    bind_prior_target(ability, &enumeration_filter, selected_slots)
                 }
             } else {
                 None
@@ -15190,7 +15207,7 @@ fn retarget_prior_object_referent(
     chain: &ResolvedAbility,
     path: &[ChainStep],
     filter: &TargetFilter,
-) -> Option<(RetargetSlotAddress, ObjectId)> {
+) -> Option<(RetargetSlotAddress, TargetRef)> {
     if !target_filter_binds_prior_target(filter) {
         return None;
     }
@@ -15211,18 +15228,18 @@ fn retarget_prior_object_referent(
     );
     let ancestor_path = nearest?;
     let ancestor = node_at(chain, &ancestor_path)?;
-    chain_node_positions(ancestor)
-        .into_iter()
-        .find_map(|slot| match ancestor.targets[slot] {
-            TargetRef::Object(id) => Some((
+    chain_node_positions(ancestor).into_iter().find_map(|slot| {
+        let target = &ancestor.targets[slot];
+        may_be_prior_referent(filter, target).then(|| {
+            (
                 RetargetSlotAddress {
                     path: ancestor_path.clone(),
                     slot,
                 },
-                id,
-            )),
-            TargetRef::Player(_) => None,
+                target.clone(),
+            )
         })
+    })
 }
 
 /// CR 115.7d + CR 601.2c: `node` (the node at `path` of `chain`) bound to its
@@ -15235,7 +15252,7 @@ fn retarget_node_bound_to_prior_object(
     filter: &TargetFilter,
 ) -> Option<ResolvedAbility> {
     retarget_prior_object_referent(chain, path, filter)
-        .map(|(_, referent)| resolved_ability_with_bound_object_target(node, referent))
+        .map(|(_, referent)| resolved_ability_with_bound_prior_target(node, referent))
 }
 
 /// CR 115.7d (second clause) + CR 115.7e ("only the final set of targets is
@@ -15448,7 +15465,7 @@ pub(crate) fn declared_position_addresses(
 /// are the exact checks on the final set (CR 115.7e). A position whose filter
 /// instead reads an earlier object a declaring ancestor holds
 /// ([`retarget_prior_object_referent`]) is widened the same way, with each
-/// referent bound as at announcement (`resolved_ability_with_bound_object_target`).
+/// referent bound as at announcement (`resolved_ability_with_bound_prior_target`).
 /// Pools of positions whose filter reads neither, or reads several declared
 /// slots, are left untouched.
 pub(crate) fn widen_dependent_retarget_pools(
@@ -15483,15 +15500,13 @@ pub(crate) fn widen_dependent_retarget_pools(
                     .position(|b| b.address == referent_address)
                     .and_then(|j| pools.get(j));
                 for target in referent_pool.into_iter().flatten() {
-                    if let TargetRef::Object(id) = target {
-                        if !referents.contains(id) {
-                            referents.push(*id);
-                        }
+                    if may_be_prior_referent(filter, target) && !referents.contains(target) {
+                        referents.push(target.clone());
                     }
                 }
                 let mut widened = Vec::new();
                 for referent in referents {
-                    let bound = resolved_ability_with_bound_object_target(node, referent);
+                    let bound = resolved_ability_with_bound_prior_target(node, referent);
                     for target in targeting::find_legal_targets_for_ability_with_controller_and_trigger_context(
                         state,
                         filter,

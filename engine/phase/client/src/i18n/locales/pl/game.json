@@ -2770,9 +2770,9 @@
   "separatePiles": {
     "chooserName": "Gracz {{number}}",
     "partitionTitle": "Rozdziel na dwa stosy",
-    "partitionSubtitle": "Rozdziel swoje stwory na dwa stosy. {{chooser}} wybierze jeden.",
-    "partitionSubtitleRemaining_one": "Rozdziel swoje stwory na dwa stosy. {{chooser}} wybierze jeden. ({{count}} gracz więcej po tobie)",
-    "partitionSubtitleRemaining_other": "Rozdziel swoje stwory na dwa stosy. {{chooser}} wybierze jeden. ({{count}} graczy więcej po tobie)",
+    "partitionSubtitle": "Rozdziel te karty na dwa stosy. {{chooser}} wybierze jeden.",
+    "partitionSubtitleRemaining_one": "Rozdziel te karty na dwa stosy. {{chooser}} wybierze jeden. ({{count}} gracz więcej po tobie)",
+    "partitionSubtitleRemaining_other": "Rozdziel te karty na dwa stosy. {{chooser}} wybierze jeden. ({{count}} graczy więcej po tobie)",
     "partitionInstruction": "{{chooser}} wybiera jeden",
     "partitionInstructionRemaining_one": "{{chooser}} wybiera jeden ({{count}} gracz więcej po tobie)",
     "partitionInstructionRemaining_other": "{{chooser}} wybiera jeden ({{count}} graczy więcej po tobie)",

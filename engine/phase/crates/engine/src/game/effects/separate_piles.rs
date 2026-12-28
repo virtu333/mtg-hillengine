@@ -102,11 +102,14 @@ fn resolve_battlefield(
             // CR 800.4g: `EachOpponent` excludes the controller.
             VoterScope::EachOpponent | VoterScope::AnOpponent => *pid != controller,
             VoterScope::AllPlayers => true,
+            VoterScope::Controller => *pid == controller,
             VoterScope::ControllerLabels => false,
         })
         .collect();
 
-    // CR 700.3 + CR 700.3c: Compute each subject's eligible objects.
+    // CR 700.3 + CR 700.3c: Compute each subject's eligible objects: their own, or, where
+    // the controller separates for another player, exactly the objects the filter names.
+    let separates_own_objects = !matches!(partition_subject, VoterScope::Controller);
     let ctx = crate::game::filter::FilterContext::from_ability(ability);
     let mut subject_pools: Vec<(PlayerId, crate::im::Vector<ObjectId>)> = subjects
         .into_iter()
@@ -117,7 +120,7 @@ fn resolve_battlefield(
                 .copied()
                 .filter(|id| {
                     state.objects.get(id).is_some_and(|obj| {
-                        obj.controller == pid
+                        (!separates_own_objects || obj.controller == pid)
                             && !obj.is_emblem
                             && crate::game::filter::matches_target_filter(
                                 state,
@@ -493,6 +496,11 @@ fn resolve_chooser(
 ) -> Option<PlayerId> {
     match chooser {
         PlayerScope::Controller => Some(ability.controller),
+        // CR 608.2c: "the pile of their choice" — the player the ability targets.
+        PlayerScope::Target => ability.targets.iter().find_map(|target| match target {
+            crate::types::ability::TargetRef::Player(player) => Some(*player),
+            _ => None,
+        }),
         _ => None,
     }
 }

@@ -83,7 +83,10 @@ pub(super) fn parse_search_library_details(
     // CR 107.1c: "any number of [FILTER] cards" — searcher may find 0..=matching.len()
     // cards. Detected before "up to N" since they share no overlap: "any number of"
     // emits a sentinel count that is capped to the matching-set size at resolution.
-    let any_number_tail = scan_after_tag(lower, "any number of ");
+    // "for all [FILTER] cards" shares it: CR 701.23b lets the searcher leave some of them
+    // unfound in a hidden zone.
+    let any_number_tail =
+        scan_after_tag(lower, "any number of ").or_else(|| scan_after_tag(lower, "for all "));
 
     // Extract count from "up to N" / "up to X" / "up to that many" (must be done
     // before filter extraction since "for up to five creature cards" needs to skip
@@ -1043,6 +1046,7 @@ fn search_zone_list(lower: &str) -> Option<(Vec<Zone>, &str)> {
         let (input, _) = opt(alt((
             tag("your "),
             tag("their "),
+            tag("that player's "),
             tag("target player's "),
             tag("target opponent's "),
             tag("an opponent's "),

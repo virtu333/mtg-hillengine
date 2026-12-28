@@ -4684,6 +4684,12 @@ fn rebind_immediate_parent_target_to_event_target(ability: &mut AbilityDefinitio
 }
 
 fn rebind_parent_target_to_event_target_in_effect(effect: &mut Effect) {
+    // CR 701.6a + CR 608.2k: only a spell or ability can be countered, so "counter that
+    // spell or ability" names what did the targeting (Reality Smasher, Frost Titan,
+    // Glasskite), not the object that became its target.
+    if matches!(effect, Effect::Counter { .. }) {
+        return;
+    }
     crate::parser::oracle_effect::each_target_filter_mut(effect, &mut |filter| {
         rebind_parent_target_to_event_target_in_filter(filter);
     });
@@ -19336,9 +19342,21 @@ fn try_parse_event(
                     tag("become the target of an instant or sorcery spell"),
                 )),
             ),
-            value(
-                SimpleEvent::BecomesTargetSpell { qualifier: None },
-                tag("becomes the target of a spell"),
+            // CR 115.1 + CR 109.4: "a spell an opponent controls" / "a spell you
+            // control" restricts the targeting spell's controller.
+            map(
+                preceded(
+                    tag("becomes the target of a spell"),
+                    opt(alt((
+                        value(ControllerRef::Opponent, tag(" an opponent controls")),
+                        value(ControllerRef::You, tag(" you control")),
+                    ))),
+                ),
+                |controller| SimpleEvent::BecomesTargetSpell {
+                    qualifier: controller.map(|controller| {
+                        TargetFilter::Typed(TypedFilter::default().controller(controller))
+                    }),
+                },
             ),
             // CR 120.1 + CR 120.2a + CR 120.2b + CR 120.10: all passive-voice damage
             // events (both voices × total/excess × any/combat/noncombat × optional

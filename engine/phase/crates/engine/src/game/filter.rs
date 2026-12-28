@@ -16,7 +16,7 @@ use crate::game::keywords::HeldObject;
 use crate::game::players::LinkedExilePile;
 use crate::game::quantity::{
     counter_count_from_map, quantity_expr_characteristic_reads_at, resolve_quantity,
-    resolve_quantity_with_ctx, QuantityContext,
+    resolve_quantity_scoped, resolve_quantity_with_ctx, QuantityContext,
 };
 use crate::game::targeting::{DeclaredSlotBinding, SlotReferent};
 use crate::types::ability::AttackRelationReading;
@@ -10542,6 +10542,7 @@ pub(super) fn spell_object_matches_filter_with_view(
             state,
             source_id,
             source_controller: source_obj.controller,
+            caster,
             // CR 109.1 is cited as the identity foundation here (an object
             // is uniquely the object that it is) because the Comprehensive
             // Rules have no dedicated entry defining "another" — the
@@ -10584,6 +10585,9 @@ struct SpellFilterContext<'a> {
     state: &'a GameState,
     source_id: ObjectId,
     source_controller: PlayerId,
+    /// CR 109.4: the player casting the spell, whom a "that player" quantity in
+    /// the filter names.
+    caster: PlayerId,
     /// CR 109.1 (cited as identity foundation — CR has no dedicated
     /// "another" entry): ObjectId of the spell being filtered. `None` when
     /// the caller reaches this helper matching a historical `SpellCastRecord`
@@ -11014,11 +11018,12 @@ fn spell_object_matches_property(
                     let Some(context) = context else {
                         return false;
                     };
-                    resolve_quantity(
+                    resolve_quantity_scoped(
                         context.state,
                         value,
-                        context.source_controller,
                         context.source_id,
+                        context.caster,
+                        None,
                     )
                 }
             };

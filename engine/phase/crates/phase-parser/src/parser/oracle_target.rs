@@ -10356,8 +10356,12 @@ fn parse_ownership_or_controller_suffix(
     // Actions are matched longest-first ("own and control" before "owns" before
     // "own"); the trailing "and control" maps to `true` and additionally pins
     // the resolved player as the `*controller` of the filtered objects.
+    //   "target player owns" → the player the spell itself targets (Hurkyl's
+    //     Recall), CR 115.1.
     let subject = alt((
         tag("that player").map(|_| ControllerRef::TargetPlayer),
+        tag("target player").map(|_| ControllerRef::TargetPlayer),
+        tag("target opponent").map(|_| ControllerRef::TargetOpponent),
         tag("they").map(|_| ControllerRef::ScopedPlayer),
     ));
     let action = alt((
@@ -31342,7 +31346,6 @@ mod protection_quality_tests {
             "sorcery spells",
             "spells",
             "noncreature spells",
-            "spells that are one or more colors",
             // a landwalk swallowed into the quality
             "snow-covered plainswalk",
             // text left over / timing words

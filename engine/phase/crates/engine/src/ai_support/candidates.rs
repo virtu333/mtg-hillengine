@@ -18,7 +18,7 @@ use crate::types::actions::{
     ResolutionOptionalPaymentChoice, ResolveAllConsentDecision,
 };
 use crate::types::card::LayoutKind;
-use crate::types::card_type::CoreType;
+use crate::types::card_type::{CoreType, Supertype};
 use crate::types::counter::CounterMatch;
 use crate::types::game_state::{
     CastOfferKind, CastPaymentMode, CastingVariant, CompanionDeclaration, ConvokeMode, CostResume,
@@ -3371,7 +3371,7 @@ pub fn candidate_actions_broad_with_probe(
             player, name_count, ..
         } => {
             let mut seen = HashSet::new();
-            let names: Vec<String> = card_name_choice_candidates(state, *player, None, None)
+            let names: Vec<String> = card_name_choice_candidates(state, *player, None, None, None)
                 .into_iter()
                 .chain(state.all_card_names.iter().cloned())
                 .filter(|name| seen.insert(name.to_lowercase()))
@@ -6425,13 +6425,19 @@ fn named_choice_actions(
         }
     }
 
-    if let ChoiceType::CardName { characteristic, .. } = choice_type {
+    if let ChoiceType::CardName {
+        characteristic,
+        excluded_supertype,
+        ..
+    } = choice_type
+    {
         if options.is_empty() {
             return card_name_choice_candidates(
                 state,
                 player,
                 source_display_name,
                 characteristic.as_deref(),
+                *excluded_supertype,
             )
             .into_iter()
             .map(|choice| {
@@ -6463,6 +6469,7 @@ fn card_name_choice_candidates(
     player: PlayerId,
     source_display_name: Option<&str>,
     characteristic: Option<&TypeFilter>,
+    excluded_supertype: Option<Supertype>,
 ) -> Vec<String> {
     const MAX_CARD_NAME_CANDIDATES: usize = 24;
 
@@ -6481,9 +6488,12 @@ fn card_name_choice_candidates(
     // CR 201.4a: a printed characteristic ("a land card name") narrows the
     // legal names.
     let fits = |name: &str| {
-        characteristic.is_none_or(|characteristic| {
-            crate::game::effects::choose::card_name_has_characteristic(state, name, characteristic)
-        })
+        crate::game::effects::choose::card_name_fits_domain(
+            state,
+            name,
+            characteristic,
+            excluded_supertype,
+        )
     };
     let push_name = |name: &str,
                      legal_names: &HashSet<String>,

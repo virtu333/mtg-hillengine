@@ -320,6 +320,15 @@ fn singular_controller_subject(input: &str) -> OracleResult<'_, ControllerSubjec
                 ),
             )),
         ),
+        // CR 109.4: after "target player or planeswalker", the player that target
+        // is or whose planeswalker it is (Searing Blaze, Chandra, Pyromaster).
+        value(
+            ControllerSubject::Direct(ControllerRef::ParentTargetController),
+            alt((
+                tag("that player or that planeswalker's controller"),
+                tag("that player or that planeswalker\u{2019}s controller"),
+            )),
+        ),
         // CR 508.5 / CR 508.5a: the defending player the attacking creature is
         // attacking, resolved per attacker by
         // `combat::defending_player_for_attacker`.
@@ -542,6 +551,7 @@ pub(crate) fn admits_type_phrase_controller(controller: &ControllerRef) -> bool 
         | ControllerRef::TargetOpponent
         | ControllerRef::DefendingPlayer { .. }
         | ControllerRef::EnchantedPlayer
+        | ControllerRef::ParentTargetController
         | ControllerRef::ActivePlayer => true,
         // The chosen player is excluded from the SHARED set: the folding
         // path's remainder-coupled callers (the quantity "the number of"
@@ -553,7 +563,6 @@ pub(crate) fn admits_type_phrase_controller(controller: &ControllerRef) -> bool 
         ControllerRef::SourceChosenPlayer => false,
         // The grammar never yields these as a direct subject.
         ControllerRef::ScopedPlayer
-        | ControllerRef::ParentTargetController
         | ControllerRef::EventTargetController
         | ControllerRef::ParentTargetOwner
         | ControllerRef::ChosenPlayer { .. }

@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    "full",
+    "wire"
+  ],
+  "reason": "Card-name choices carry excluded_supertype (\"a nonbasic land card name\"), ChooseObjectsIntoTrackedSet carries max_quantity (\"choose up to X\" where X was paid), and VoterScope gains Controller for piles made from permanents a targeted player controls; an earlier client or engine cannot read the new variant and would drop the two new limits"
+}
