@@ -2217,9 +2217,8 @@ fn collect_guard_sources(value: &serde_json::Value, out: &mut Vec<u64>) {
     }
 }
 
-/// Searing Blaze's board: Undergrowth Champion with one counter wearing Pariah, and a planeswalker
-/// for the Landfall clause's own target slot. That slot parses as its own target, so the spell
-/// can't be cast without a planeswalker (Command Zone #175); the planeswalker is a textless filler.
+/// Searing Blaze's board: Undergrowth Champion with one counter wearing Pariah. P1 is the first
+/// target and the Champion, their only creature, the second.
 struct SearingBlazeBoard {
     runner: GameRunner,
     champion: ObjectId,
@@ -2232,22 +2231,11 @@ fn searing_blaze_board(with_furnace: bool) -> SearingBlazeBoard {
     let mut scenario = main_phase();
     let champion = undergrowth_champion(&mut scenario, P1, 1);
     let aura = pariah(&mut scenario, P1);
-    let walker = scenario
-        .add_planeswalker_from_oracle(P1, "Planeswalker Filler", "Jace", 5, "")
-        .id();
     let furnace = with_furnace.then(|| furnace_of_rath(&mut scenario));
     let blaze = spell(&mut scenario, "Searing Blaze", SEARING_BLAZE, true);
     let mut runner = scenario.build();
     attach_to(runner.state_mut(), aura, champion);
-    let events = cast(
-        &mut runner,
-        blaze,
-        vec![
-            TargetRef::Player(P1),
-            TargetRef::Object(walker),
-            TargetRef::Object(champion),
-        ],
-    );
+    let events = cast(&mut runner, blaze, vec![TargetRef::Player(P1)]);
     SearingBlazeBoard {
         runner,
         champion,
@@ -2259,7 +2247,8 @@ fn searing_blaze_board(with_furnace: bool) -> SearingBlazeBoard {
 
 /// CR 608.2f across an `else_ability`. Searing Blaze: "deals 1 damage to target player or
 /// planeswalker and 1 damage to target creature that player or that planeswalker's controller
-/// controls." Without landfall the second clause is the "instead" sub's base clause, and it joins.
+/// controls." Without landfall both clauses are the else branch of the landfall check, and the
+/// second joins the first.
 #[test]
 fn a_clause_in_an_else_branch_joins_the_run() {
     let SearingBlazeBoard {
@@ -2275,11 +2264,9 @@ fn a_clause_in_an_else_branch_joins_the_run() {
     assert_eq!(runner.state().players[1].life, 20);
 }
 
-/// The same spell under Furnace of Rath pauses in its first clause. The forwarded "instead" sub,
-/// whose else clause is the run's second clause, carries the reading in the paused continuation,
-/// and the parked second clause meets the recipient the unpaused one meets (CR 608.2b, CR 608.2c):
-/// its damage reaches the Champion and is prevented under the run's reading, and the planeswalker
-/// is untouched.
+/// The same spell under Furnace of Rath pauses in its first clause. The parked second clause carries
+/// the run's reading in the paused continuation (CR 608.2f), so its damage to the Champion is
+/// prevented under that reading too.
 #[test]
 fn a_pause_in_the_first_clause_keeps_the_runs_reading() {
     for furnace_first in [true, false] {
@@ -2299,14 +2286,11 @@ fn a_pause_in_the_first_clause_keeps_the_runs_reading() {
             .state()
             .active_ability_continuation()
             .expect("the paused continuation");
-        let forwarded = &continuation.chain;
+        let parked = &continuation.chain;
         assert!(
-            forwarded
-                .condition
-                .as_ref()
-                .is_some_and(|condition| condition.is_instead_override()),
-            "the forwarded node is the \"instead\" sub: {:?}",
-            forwarded.condition
+            matches!(parked.effect, Effect::DealDamage { .. }),
+            "the parked node is the second damage clause: {:?}",
+            parked.effect
         );
         let readings = |guards: &[engine::types::ability::SettledDamageGuard]| {
             guards
@@ -2315,27 +2299,9 @@ fn a_pause_in_the_first_clause_keeps_the_runs_reading() {
                 .collect::<Vec<_>>()
         };
         assert_eq!(
-            readings(forwarded.context.settled_damage_guards.as_slice()),
+            readings(parked.context.settled_damage_guards.as_slice()),
             vec![(champion, DamageGuardReading::Holds)]
         );
-        let else_clause = forwarded.else_ability.as_deref().expect("the else clause");
-        assert_eq!(
-            readings(else_clause.context.settled_damage_guards.as_slice()),
-            vec![(champion, DamageGuardReading::Holds)]
-        );
-        // strict-failure: the printed second target is "target creature that player or that
-        // planeswalker's controller controls", the Champion. Searing Blaze's parse (Command Zone
-        // #175, and a listed confirmed misparse) announces no target for that clause, and the
-        // engine binds it to the first target, P1, as the unpaused spell does; P1's Pariah brings
-        // that damage to the Champion. This row holds the parked clause to the unpaused binding.
-        assert_eq!(else_clause.targets, vec![TargetRef::Player(P1)]);
-        let walker = runner
-            .state()
-            .objects
-            .values()
-            .find(|object| object.name == "Planeswalker Filler")
-            .map(|object| object.id)
-            .expect("the planeswalker");
 
         let first = if furnace_first {
             Pick::NotFrom(aura)
@@ -2363,8 +2329,6 @@ fn a_pause_in_the_first_clause_keeps_the_runs_reading() {
             })
             .count();
         assert_eq!(at_champion, 2, "furnace first: {furnace_first}");
-        assert!(damage_dealt_to(&events, walker).is_empty());
-        assert_eq!(runner.state().objects[&walker].loyalty, Some(5));
     }
 }
 

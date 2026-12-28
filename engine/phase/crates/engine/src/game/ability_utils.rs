@@ -6122,7 +6122,8 @@ fn validate_targets_in_chain_inner(
                 // against that ancestor's first object occurrence, bound as at
                 // announcement, never against this node's own first target. An
                 // illegal referent supplies no information, so the dependent
-                // occurrences are illegal too.
+                // occurrences are illegal too, unless the slot reads only its
+                // controller.
                 let ancestor_bound = || -> Option<Vec<OccurrenceVerdict>> {
                     if validated.target_choice_timing != TargetChoiceTiming::Stack
                         || !target_filter_binds_prior_target(filter)
@@ -6137,7 +6138,14 @@ fn validate_targets_in_chain_inner(
                         // replaced by the dependent node's own target.
                         return in_coin.then(|| vec![OccurrenceVerdict::Dropped; occurrence_count]);
                     };
-                    if verdict != OccurrenceVerdict::Legal {
+                    // "That player or that planeswalker's controller controls" only
+                    // asks whose permanent this is, which stays known after the first
+                    // target became illegal (CR 608.2h). Searing Blaze ruling
+                    // (2010-03-01): "If either target is illegal by the time Searing
+                    // Blaze resolves, it still deals damage to the other target."
+                    if verdict != OccurrenceVerdict::Legal
+                        && !reads_only_prior_targets_controller(filter)
+                    {
                         return Some(vec![OccurrenceVerdict::Dropped; occurrence_count]);
                     }
                     let bound = resolved_ability_with_bound_prior_target(&validated, referent);
@@ -7906,14 +7914,40 @@ fn filter_prop_contains_quantity_scope(prop: &FilterProp, scope: ObjectScope) ->
 fn may_be_prior_referent(filter: &TargetFilter, target: &TargetRef) -> bool {
     match target {
         TargetRef::Object(_) => true,
-        TargetRef::Player(_) => matches!(
-            filter,
-            TargetFilter::Typed(TypedFilter {
-                controller: Some(ControllerRef::ParentTargetController),
-                ..
-            })
-        ),
+        TargetRef::Player(_) => scoped_to_prior_targets_controller(filter),
     }
+}
+
+/// CR 109.4: whether `filter` asks for a permanent "that player or that
+/// planeswalker's controller controls", so all it reads of the earlier target
+/// is a player.
+fn scoped_to_prior_targets_controller(filter: &TargetFilter) -> bool {
+    matches!(
+        filter,
+        TargetFilter::Typed(TypedFilter {
+            controller: Some(ControllerRef::ParentTargetController),
+            ..
+        })
+    )
+}
+
+/// Whether the earlier target's controller is all that `filter` reads of it.
+/// "Another target creature that player controls" (Mutiny) is told apart from
+/// the first creature as well, so it needs that creature, not only its controller.
+fn reads_only_prior_targets_controller(filter: &TargetFilter) -> bool {
+    let TargetFilter::Typed(typed) = filter else {
+        return false;
+    };
+    let rest = TargetFilter::Typed(TypedFilter {
+        controller: None,
+        ..typed.clone()
+    });
+    scoped_to_prior_targets_controller(filter)
+        && !target_filter_binds_prior_target(&rest)
+        && !typed
+            .properties
+            .iter()
+            .any(|prop| matches!(prop, FilterProp::DistinctFrom { .. } | FilterProp::Another))
 }
 
 /// Clone `ability` with `targets` replaced by exactly the single prior target

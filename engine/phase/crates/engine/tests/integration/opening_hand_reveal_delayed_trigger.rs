@@ -1,8 +1,9 @@
 use engine::game::deck_loading::create_object_from_card_face;
 use engine::game::scenario::{GameRunner, GameScenario, P0, P1};
+use engine::game::scenario_db::GameScenarioDbExt;
 use engine::game::start_game_with_starting_player;
 use engine::types::actions::{GameAction, MulliganChoice};
-use engine::types::game_state::WaitingFor;
+use engine::types::game_state::{CastPaymentMode, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::mana::{parse_mtgjson_mana_cost, ManaType};
 use engine::types::phase::Phase;
@@ -50,7 +51,8 @@ fn opening_game(scenario: GameScenario, starter: PlayerId, p1_cards: &[&str]) ->
         create_object_from_card_face(state, face, P1);
     }
     // Draw the entire initial libraries to guarantee the relevant opening hands.
-    for player in [P0, P1] {
+    let players: Vec<PlayerId> = state.players.iter().map(|player| player.id).collect();
+    for player in players.iter().copied() {
         while state.players[player.0 as usize].library.len() < 7 {
             create_object_from_card_face(state, forest, player);
         }
@@ -58,12 +60,12 @@ fn opening_game(scenario: GameScenario, starter: PlayerId, p1_cards: &[&str]) ->
     state.waiting_for = start_game_with_starting_player(state, starter).waiting_for;
     // Leave enough library cards for a first-turn draw and two overlapping
     // scry choices with distinguishable object IDs.
-    for player in [P0, P1] {
+    for player in players.iter().copied() {
         for _ in 0..5 {
             create_object_from_card_face(state, forest, player);
         }
     }
-    for _ in 0..2 {
+    for _ in &players {
         let WaitingFor::MulliganDecision { pending, .. } = &runner.state().waiting_for else {
             panic!("expected a real opening-hand keep decision");
         };
@@ -268,4 +270,107 @@ fn pregame_reveal_offers_start_with_the_starting_seat() {
     reveal(&mut runner, P0, SPHINX, false);
     assert_eq!(runner.state().phase, Phase::Upkeep);
     assert_idle_priority(&runner, P1);
+}
+
+const ANNEX: &str = "Chancellor of the Annex";
+const P2: PlayerId = PlayerId(2);
+
+/// CR 603.7: Annex's delayed trigger waits for each opponent's own first spell, counters it
+/// unless THAT opponent pays {1}, and leaves their later spells and the revealer's alone.
+#[test]
+fn annex_taxes_each_opponents_first_spell_once() {
+    for pay in [false, true] {
+        for players in [2, 3] {
+            let mut scenario = if players == 2 {
+                GameScenario::new()
+            } else {
+                GameScenario::new_n_player(players, 42)
+            };
+            let opponents: Vec<PlayerId> =
+                [P0, P2].into_iter().take(players as usize - 1).collect();
+            let db = shared_card_db().expect("printed card fixture");
+            scenario.add_real_card(P1, ANNEX, Zone::Library, db);
+            for player in opponents.iter().copied() {
+                for _ in 0..2 {
+                    scenario.add_real_card(player, "Ornithopter", Zone::Library, db);
+                }
+            }
+            let mut runner = opening_game(scenario, P0, &["Memnite"]);
+            reveal(&mut runner, P1, ANNEX, true);
+
+            // The revealer's own spell is not an opponent's and leaves the triggers waiting.
+            for player in [P0, P1, P2].into_iter().take(players as usize) {
+                reach_phase(&mut runner, player, Phase::PreCombatMain);
+                let forest = card_in_hand(&runner, player, "Forest");
+                let card_id = runner.state().objects[&forest].card_id;
+                runner
+                    .act(GameAction::PlayLand {
+                        object_id: forest,
+                        card_id,
+                    })
+                    .expect("play a Forest to pay {1} with");
+                if player == P1 {
+                    let memnite = card_in_hand(&runner, P1, "Memnite");
+                    cast_and_answer(&mut runner, memnite, P1, None);
+                    assert_eq!(runner.state().objects[&memnite].zone, Zone::Battlefield);
+                    continue;
+                }
+                let first = card_in_hand(&runner, player, "Ornithopter");
+                cast_and_answer(&mut runner, first, player, Some(pay));
+                let expected = if pay {
+                    Zone::Battlefield
+                } else {
+                    Zone::Graveyard
+                };
+                assert_eq!(
+                    runner.state().objects[&first].zone,
+                    expected,
+                    "{player:?} of {players}, paid {pay}"
+                );
+                let second = card_in_hand(&runner, player, "Ornithopter");
+                cast_and_answer(&mut runner, second, player, None);
+                assert_eq!(runner.state().objects[&second].zone, Zone::Battlefield);
+            }
+        }
+    }
+}
+
+fn card_in_hand(runner: &GameRunner, player: PlayerId, name: &str) -> ObjectId {
+    let state = runner.state();
+    state.players[player.0 as usize]
+        .hand
+        .iter()
+        .copied()
+        .find(|id| state.objects[id].name == name)
+        .unwrap_or_else(|| panic!("no {name} in {player:?}'s hand"))
+}
+
+/// Cast a free spell and resolve it. `tax` is the answer to the {1} payment its caster must
+/// be offered, or `None` when no payment may be asked.
+fn cast_and_answer(runner: &mut GameRunner, spell: ObjectId, caster: PlayerId, tax: Option<bool>) {
+    let card_id = runner.state().objects[&spell].card_id;
+    runner
+        .act(GameAction::CastSpell {
+            object_id: spell,
+            card_id,
+            targets: vec![],
+            payment_mode: CastPaymentMode::Auto,
+        })
+        .expect("cast");
+    let mut asked = false;
+    while !runner.state().stack.is_empty() {
+        let action = match &runner.state().waiting_for {
+            WaitingFor::Priority { .. } => GameAction::PassPriority,
+            WaitingFor::UnlessPayment { player, .. } => {
+                assert_eq!(*player, caster, "the spell's caster pays");
+                asked = true;
+                GameAction::PayUnlessCost {
+                    pay: tax.expect("no payment is due"),
+                }
+            }
+            other => panic!("unexpected prompt: {other:?}"),
+        };
+        runner.act(action).expect("resolve the spell");
+    }
+    assert_eq!(asked, tax.is_some());
 }

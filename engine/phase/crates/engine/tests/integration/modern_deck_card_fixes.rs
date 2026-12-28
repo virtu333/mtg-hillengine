@@ -10,6 +10,7 @@ use engine::parser::oracle::parse_oracle_text;
 use engine::types::ability::TargetRef;
 use engine::types::actions::GameAction;
 use engine::types::counter::CounterType;
+use engine::types::events::GameEvent;
 use engine::types::game_state::{CastPaymentMode, PileSide, WaitingFor};
 use engine::types::identifiers::ObjectId;
 use engine::types::phase::Phase;
@@ -21,6 +22,7 @@ use crate::support::shared_card_db;
 /// A two-player game in P0's main phase, driven one player decision at a time.
 struct Table {
     runner: GameRunner,
+    events: Vec<GameEvent>,
 }
 
 impl Table {
@@ -37,13 +39,16 @@ impl Table {
         let mut runner = scenario.build();
         // The card-name choices offer every known name.
         runner.state_mut().all_card_names = db.card_names();
-        (Self { runner }, ids)
+        let events = Vec::new();
+        (Self { runner, events }, ids)
     }
 
     fn act(&mut self, action: GameAction) {
-        self.runner
+        let result = self
+            .runner
             .act(action.clone())
             .unwrap_or_else(|error| panic!("{action:?} refused: {error:?}"));
+        self.events.extend(result.events);
     }
 
     fn cast(&mut self, spell: ObjectId) {
@@ -161,6 +166,18 @@ impl Table {
         object.counters.insert(CounterType::Loyalty, loyalty);
     }
 
+    /// Give `player` control of `object` for the rest of the test.
+    fn lend(&mut self, object: ObjectId, player: PlayerId) {
+        let object = self
+            .runner
+            .state_mut()
+            .objects
+            .get_mut(&object)
+            .expect("permanent");
+        object.controller = player;
+        object.base_controller = Some(player);
+    }
+
     fn waiting(&self) -> &WaitingFor {
         &self.runner.state().waiting_for
     }
@@ -210,6 +227,7 @@ fn the_fixture_reads_these_cards_as_the_parser_does() {
         "Emrakul, the Aeons Torn",
         "Frost Titan",
         "Hurkyl's Recall",
+        "Kira, Great Glass-Spinner",
         "Lavinia, Azorius Renegade",
         "Liliana of the Veil",
         "Matter Reshaper",
@@ -232,6 +250,7 @@ fn the_fixture_reads_these_cards_as_the_parser_does() {
         let text = face.oracle_text.as_deref().expect("Oracle text");
         let keywords: Vec<String> = [
             "Annihilator",
+            "Companion",
             "Flash",
             "Flying",
             "Haste",
@@ -333,9 +352,14 @@ fn suppression_ray_stuns_up_to_the_energy_paid() {
             .any(|action| format!("{action:?}").contains(&format!("{:?}", ids[4]))),
         "an untapped creature is not one tapped this way"
     );
-    table.act(GameAction::SelectTargets {
-        targets: vec![TargetRef::Object(ids[1]), TargetRef::Object(ids[2])],
-    });
+    let choose = |creatures: &[ObjectId]| GameAction::SelectTargets {
+        targets: creatures.iter().copied().map(TargetRef::Object).collect(),
+    };
+    assert!(
+        table.runner.act(choose(&ids[1..4])).is_err(),
+        "three creatures for two energy"
+    );
+    table.act(choose(&ids[1..3]));
     table.resolve();
     assert_eq!(table.runner.state().players[0].energy, 3);
     let stunned: Vec<u32> = ids[1..5]
@@ -623,6 +647,60 @@ fn searing_blaze_still_hits_the_other_target() {
     assert_eq!(table.zones(&ids[6..8]), [GY, BF]);
 }
 
+/// Ruling (2010-03-01): "If either target is illegal by the time Searing Blaze resolves, it
+/// still deals damage to the other target."
+#[test]
+fn searing_blaze_still_hits_the_creature_when_the_planeswalker_is_gone() {
+    let (mut table, ids) = Table::new(&[
+        (P0, HAND, "Searing Blaze"),
+        (P0, HAND, "Lightning Bolt"),
+        (P0, HAND, "Mountain"),
+        (P0, BF, "Mountain"),
+        (P0, BF, "Mountain"),
+        (P0, BF, "Mountain"),
+        (P1, BF, "Karn Liberated"),
+        (P1, BF, "Wall of Omens"),
+    ]);
+    table.set_loyalty(ids[6], 3);
+    let card_id = table.runner.state().objects[&ids[2]].card_id;
+    table.act(GameAction::PlayLand {
+        object_id: ids[2],
+        card_id,
+    });
+    table.cast(ids[0]);
+    table.target(ids[6]);
+    // The Wall is the only creature its second target can be.
+    if !table.offered_targets().is_empty() {
+        table.target(ids[7]);
+    }
+    table.cast(ids[1]);
+    table.target(ids[6]);
+    table.resolve();
+    assert_eq!(table.zone(ids[6]), GY);
+    assert_eq!(table.damage(ids[7]), 3);
+}
+
+/// "Creatures you control have \"Whenever this creature becomes the target of a spell or
+/// ability for the first time each turn, counter that spell or ability.\""
+#[test]
+fn kira_counters_the_first_spell_at_each_creature_each_turn() {
+    let (mut table, ids) = Table::new(&[
+        (P0, HAND, "Lightning Bolt"),
+        (P0, HAND, "Lightning Bolt"),
+        (P0, BF, "Mountain"),
+        (P0, BF, "Mountain"),
+        (P1, BF, "Kira, Great Glass-Spinner"),
+        (P1, BF, "Wall of Omens"),
+    ]);
+    for (bolt, damage) in [(ids[0], 0), (ids[1], 3)] {
+        table.cast(bolt);
+        table.target(ids[5]);
+        table.resolve();
+        assert_eq!(table.zone(bolt), GY);
+        assert_eq!(table.damage(ids[5]), damage);
+    }
+}
+
 // --- Piles ---------------------------------------------------------------------------------
 
 /// "Separate all permanents target player controls into two piles. That player sacrifices
@@ -669,6 +747,35 @@ fn liliana_of_the_veil_separates_and_her_target_chooses() {
     }
 }
 
+/// The pile is sacrificed all at once, so a Blood Artist in it sees the whole pile die
+/// (CR 603.10a).
+#[test]
+fn liliana_of_the_veil_sacrifices_the_pile_together() {
+    let (mut table, ids) = Table::new(&[
+        (P0, BF, "Liliana of the Veil"),
+        (P1, BF, "Blood Artist"),
+        (P1, BF, "Wall of Omens"),
+        (P1, BF, "Memnite"),
+        (P1, BF, "Mountain"),
+    ]);
+    table.set_loyalty(ids[0], 7);
+    table.activate(ids[0], 2);
+    table.target(P1);
+    table.resolve();
+    table.act(GameAction::SubmitPilePartition {
+        pile_a: ids[1..4].to_vec(),
+    });
+    table.act(GameAction::ChoosePile { pile: PileSide::A });
+    assert_eq!(table.zones(&ids[1..5]), [GY, GY, GY, BF]);
+    for _ in 0..3 {
+        while matches!(table.waiting(), WaitingFor::TriggerTargetSelection { .. }) {
+            table.target(P0);
+        }
+        table.resolve();
+    }
+    assert_eq!((table.life(P0), table.life(P1)), (17, 23));
+}
+
 // --- Hands, libraries and names ---------------------------------------------------------
 
 /// "Look at target player's hand. You may choose a nonland card from it. If you do, that
@@ -690,6 +797,13 @@ fn vendilion_clique_bottoms_the_chosen_card() {
     table.resolve();
     table.pick(&[ids[1]]);
     table.resolve();
+    assert!(
+        table.events.iter().any(|event| matches!(
+            event,
+            GameEvent::CardsRevealed { card_names, .. } if card_names == &["Opt"]
+        )),
+        "the chosen card is revealed"
+    );
     assert_eq!(table.zone(ids[3]), HAND);
     assert_eq!(
         table.runner.state().players[1].library.iter().last(),
@@ -707,11 +821,16 @@ fn hurkyls_recall_returns_only_the_target_players_artifacts() {
         (P0, BF, "Ornithopter"),
         (P1, BF, "Memnite"),
         (P1, BF, "Grizzly Bears"),
+        (P0, BF, "Bonesplitter"),
+        (P1, BF, "Darksteel Citadel"),
     ]);
+    // "All artifacts target player OWNS": P1 borrows the Bonesplitter, P0 the Citadel.
+    table.lend(ids[6], P1);
+    table.lend(ids[7], P0);
     table.cast(ids[0]);
     table.target(P1);
     table.resolve();
-    assert_eq!(table.zones(&ids[3..]), [BF, HAND, BF]);
+    assert_eq!(table.zones(&ids[3..]), [BF, HAND, BF, BF, HAND]);
 }
 
 /// "all cards with that name" are the copies of the chosen card, in all three zones.

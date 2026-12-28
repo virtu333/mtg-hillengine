@@ -6958,20 +6958,32 @@ fn entry_projection_allowlisted(def: &crate::types::ability::StaticDefinition) -
         })
 }
 
-/// Whether an own static can apply to the entrant itself. An "other" filter
-/// excludes its source, and "enchanted/equipped" names the object an Aura or
-/// Equipment is attached to (CR 303.4 + CR 301.5), never the attachment;
-/// anything else is assumed to apply.
+/// Whether an own static can apply to the entrant itself; assumed unless its
+/// filter leaves the source out.
 fn static_can_apply_to_entrant(def: &crate::types::ability::StaticDefinition) -> bool {
-    !matches!(
-        &def.affected,
-        Some(TargetFilter::Typed(typed)) if typed.properties.iter().any(|prop| {
-            matches!(
-                prop,
-                FilterProp::Another | FilterProp::EnchantedBy | FilterProp::EquippedBy
-            )
-        })
-    )
+    !def.affected
+        .as_ref()
+        .is_some_and(filter_excludes_its_source)
+}
+
+/// An "other" filter excludes its source, "enchanted/equipped" names the object
+/// an Aura or Equipment is attached to (CR 303.4 + CR 301.5), never the
+/// attachment, and a source is controlled by its own controller, never by an
+/// opponent (CR 109.5: Alpine Moon's "Lands your opponents control").
+fn filter_excludes_its_source(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::Typed(typed) => {
+            typed.controller == Some(ControllerRef::Opponent)
+                || typed.properties.iter().any(|prop| {
+                    matches!(
+                        prop,
+                        FilterProp::Another | FilterProp::EnchantedBy | FilterProp::EquippedBy
+                    )
+                })
+        }
+        TargetFilter::And { filters } => filters.iter().any(filter_excludes_its_source),
+        _ => false,
+    }
 }
 
 /// CR 614.12 + CR 613.1: the characteristic kinds the entrant's own statics
