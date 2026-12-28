@@ -134,6 +134,45 @@ describe('Modern games behind an admin setting', () => {
     expect(new URL(ok.json.url).searchParams.get('format')).toBe('Modern');
   });
 
+  it('counts a Modern game left as it was only when neither list has a known card problem', async () => {
+    await setModern(true);
+    const clean = await deck('Clean', 'modern', izzet);
+    const gapped = await deck('Gapped', 'modern', modernList);
+    const host = async (v: string, body: object) => (await call('POST', '/api/play', { versionId: v, opponent: 'teammate', host: true, ...body })).json.game;
+    const join = (id: string, v: string) => as('ana', async () => (await call('POST', '/api/play', { versionId: v, opponent: 'teammate', join: id })).json.game);
+    const wait = (id: string) => call('POST', '/api/auth/lobby', { id, status: 'waiting' });
+    let g = await host(clean.version.id, { mode: 'counted', modeAuto: true });
+    expect(g).toMatchObject({ mode: 'counted', modeAuto: true });
+    await wait(g.id);
+    // Ana takes the seat with a list that has a problem card, then again with a clean one.
+    expect((await join(g.id, gapped.version.id)).mode).toBe('practice');
+    expect((await join(g.id, clean.version.id)).mode).toBe('counted');
+    // A host who picked Counted keeps it.
+    g = await host(clean.version.id, { mode: 'counted' });
+    await wait(g.id);
+    expect((await join(g.id, gapped.version.id)).mode).toBe('counted');
+    // The host's own list has a problem card: not counted, whoever joins.
+    g = await host(gapped.version.id, { mode: 'practice', modeAuto: true });
+    await wait(g.id);
+    expect((await join(g.id, clean.version.id)).mode).toBe('practice');
+  });
+
+  it('keeps a question to its format', async () => {
+    await setModern(true);
+    const mod = await deck('Clean', 'modern', izzet);
+    const std = await deck('Izzet', 'standard', izzet);
+    const old = (await call('POST', '/api/questions', { title: 'From before formats' })).json;
+    store.put('questions', { ...store.get<any>('questions', old.id), format: undefined });
+    const q = (await call('POST', '/api/questions', { title: 'Consign main?', format: 'modern' })).json;
+    expect(q.format).toBe('modern');
+    const host = (v: string, questionId: string) => call('POST', '/api/play', { versionId: v, opponent: 'teammate', host: true, mode: 'question', questionId });
+    expect((await host(mod.version.id, q.id)).status).toBe(200);
+    expect((await host(std.version.id, q.id)).status).toBe(400);
+    expect((await host(std.version.id, old.id)).status).toBe(200);
+    expect((await host(mod.version.id, old.id)).status).toBe(400);
+    expect((await call('PATCH', `/api/questions/${q.id}`, { format: 'vintage' })).status).toBe(400);
+  });
+
   it('says which cards may not work right, by either face of a two-faced card', async () => {
     const mod = await deck('Izzet Prowess', 'modern', modernList);
     const std = await deck('Izzet Prowess', 'standard', izzet);

@@ -8,7 +8,7 @@ import { usePlay } from '../play.tsx';
 import { drawable, field, Skyline, useOutsideRates, useWidth, teamRates } from '../rates.tsx';
 import { fmtDate, go, useApi } from '../ui.tsx';
 import type { DeckSummary, Question } from '../types.ts';
-import { COUNTED_MODES, isFocus } from '../../shared/model.ts';
+import { COUNTED_MODES, isFocus, questionFormat } from '../../shared/model.ts';
 import type { Matrix } from '../../shared/analytics.ts';
 import { addDays, daysBetween, type TourEvent } from '../../shared/events.ts';
 import type { HomeMatch, HomeView } from '../../shared/home.ts';
@@ -37,7 +37,7 @@ export function HomePage() {
 
   const decks = allDecks?.filter((d) => d.format === format && !d.archived);
   const focus = decks?.filter(isFocus).sort((a, b) => (b.fieldShare ?? 0) - (a.fieldShare ?? 0));
-  const next = questions?.filter((q) => q.status === 'open' || q.status === 'testing').slice(0, 4);
+  const next = questions?.filter((q) => (q.status === 'open' || q.status === 'testing') && questionFormat(q) === format).slice(0, 4);
   // The ones still waiting for this person come first.
   const spots = reviews?.filter((r) => !r.answered && !r.resolved && r.at).sort((a, b) => Number(b.forMe) - Number(a.forMe)).slice(0, 3);
   return (
