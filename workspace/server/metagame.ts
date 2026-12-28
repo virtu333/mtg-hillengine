@@ -68,7 +68,8 @@ export class VidereCache {
 interface Ctx {
   store: Store;
   isAdmin: (c: Context) => boolean;
-  fetchText: (url: string) => Promise<string>;
+  /** The app's one cache in front of Videre. */
+  videre: VidereCache;
   reading?: Reading;
   /** Today's date (UTC, YYYY-MM-DD); tests pin it. */
   today?: () => string;
@@ -99,8 +100,7 @@ const NUMBERS_SCHEMA = {
 };
 
 export function mountMetagame(app: Hono, ctx: Ctx) {
-  const { store, isAdmin } = ctx;
-  const videre = new VidereCache(ctx.fetchText);
+  const { store, isAdmin, videre } = ctx;
   const today = ctx.today ?? (() => teamDay());
   const formatOf = (c: Context) => {
     const f = c.req.query('format') ?? 'standard';
@@ -152,7 +152,7 @@ export function mountMetagame(app: Hono, ctx: Ctx) {
     const numbers = numbersOf(format);
     const arena = numbers.find((n) => n.kind === 'arena');
     const challenge = m.events.find((e) => /challenge/i.test(e.event.kind) && e.field);
-    const built = buildRows({ format, decks, names: all, now: m.now, before: m.before, month: m.month, challenge: challenge?.field, goldfish: gf?.page, arena });
+    const built = buildRows({ format, decks, names: all, now: m.now, before: m.before, month: m.month, challenge: challenge?.field, goldfish: gf?.page ?? (store.all<MetaRefresh>('metaRefreshes').some((r) => r.format === format && r.source === 'mtgo') ? [] : undefined), arena });
     const byKey = nameMap(format);
     const label = (name: string, site: NameSite) => {
       const hit = matchName(name, site, format, decks, byKey);

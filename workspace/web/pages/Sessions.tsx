@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, apiBytes } from '../api.ts';
 import { matchResult } from '../../shared/analytics.ts';
 import { FORMATS } from '../../shared/legality.ts';
-import { LOSS_REASONS, lossReasonLabel, MODE_INFO, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
+import { LOSS_REASONS, lossReasonLabel, MODE_INFO, questionFormat, type Game, type Match, type Session, type SessionMode, type VoiceNote } from '../../shared/model.ts';
 import { Explainer, fmtDate, go, Hint, Modal, Term, today, useApi, useToast } from '../ui.tsx';
 import { Mic, Playback, useMeta } from '../voice.tsx';
 import { useMe } from '../auth.tsx';
@@ -80,7 +80,8 @@ function SessionList({ eventId }: { eventId?: string }) {
 }
 
 function NewSession({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
-  const qs = useApi<Question[]>('/questions');
+  const { format } = useFormat();
+  const open = useApi<Question[]>('/questions').data?.filter((q) => (q.status === 'open' || q.status === 'testing') && questionFormat(q) === format);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(today());
   const [mode, setMode] = useState<SessionMode>('controlled');
@@ -97,8 +98,8 @@ function NewSession({ onClose, onDone }: { onClose: () => void; onDone: (id: str
         <label className="field"><span>Date</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="field grow">Mode<Hint tip={MODE_INFO[mode].tip}><select className="select" value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>{MODE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Hint></label>
       </div>
-      {!!qs.data?.filter((q) => q.status === 'open' || q.status === 'testing').length && (
-        <label className="field">Question<select className="select" value={questionId} onChange={(e) => setQuestionId(e.target.value)}><option value="">None</option>{qs.data.filter((q) => q.status === 'open' || q.status === 'testing').map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}</select></label>
+      {!!open?.length && (
+        <label className="field">Question<select className="select" value={questionId} onChange={(e) => setQuestionId(e.target.value)}><option value="">None</option>{open.map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}</select></label>
       )}
       {err && <div className="bad">{err}</div>}
       <div className="bar"><div className="grow" /><button className="btn primary" onClick={save}>Start</button></div>

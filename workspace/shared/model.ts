@@ -118,6 +118,8 @@ export interface OpenGame {
   assist: AssistMode;
   lists: ListPolicy;
   mode: PlayIntent['mode'];
+  /** The host left "Counts" as it was. Outside Standard the match then counts only if the joiner's list has no known card problems either. */
+  modeAuto?: true;
   questionId?: Id;
   /** The game code the host's client asks the game server for, so a join link needs no lookup. */
   code: string;
@@ -164,6 +166,7 @@ export interface LobbyEntry {
   assist: AssistMode;
   lists: ListPolicy;
   mode: OpenGame['mode'];
+  modeAuto?: true;
   question?: { id: Id; number: number; title: string };
   deck?: { id: Id; name: string; colors: { color: string; cards: number }[] };
   format: string;
@@ -359,8 +362,11 @@ export interface Question {
   captainReason?: string;
   /** The tracked event the answer is needed for (shared/events.ts). */
   eventId?: Id;
+  /** Questions from before they had a format are Standard's (`questionFormat`). */
+  format?: string;
   createdAt: string;
 }
+export const questionFormat = (q: Pick<Question, 'format'>) => q.format ?? 'standard';
 
 export const questionScore = (q: Pick<Question, 'pChange' | 'cost' | 'hours'>) => (q.hours > 0 ? (q.pChange * q.cost) / q.hours : 0);
 

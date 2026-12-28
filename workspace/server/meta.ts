@@ -1,5 +1,6 @@
 /**
  * Meta shares from MTGGoldfish's metagame pages: a weekly refresh, and one an admin can run at most once a day.
+ * When the page can't be read, the shares come from MTGO instead (mtgo.ts).
  * Parsing and matching are pure; the route in app.ts fetches the pages and writes the changes.
  */
 import type { Deck, Id } from '../shared/model.ts';
@@ -21,6 +22,8 @@ export interface MetaRefresh {
   id: Id;
   format: string;
   at: string;
+  /** Unset: MTGGoldfish. "mtgo": its page couldn't be read, and the shares are MTGO's (the Videre Project). */
+  source?: 'mtgo';
   /** Who pressed Update; unset for the weekly run. */
   by?: string;
   total: number;
@@ -43,17 +46,26 @@ const unescape = (s: string) => s.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g
 /** Archetypes on a metagame page (/metagame/<format>/full), in page order. */
 export function parseMetagame(html: string): Archetype[] {
   const out: Archetype[] = [];
-  for (const tile of html.split("<div class='archetype-tile' id=").slice(1)) {
-    const link = /<span class='deck-price-paper'>\s*<a href="\/archetype\/([^"#]+)#paper">([^<]+)<\/a>/.exec(tile);
-    const stat = /archetype-tile-statistic-value'>\s*([\d.]+)%\s*<span class='archetype-tile-statistic-value-extra-data'>\s*\((\d+)\)/.exec(tile);
+  // The site has written its attributes with single quotes and, since December 23, 2026, with double quotes.
+  for (const tile of html.split(/<div class=["']archetype-tile["']/).slice(1)) {
+    const link = /<span class=["']deck-price-paper["']>\s*<a href=["']\/archetype\/([^"'#]+)#paper["']>([^<]+)<\/a>/.exec(tile);
+    const stat = /archetype-tile-statistic-value["']>\s*([\d.]+)%\s*<span class=["']archetype-tile-statistic-value-extra-data["']>\s*\((\d+)\)/.exec(tile);
     if (!link || !stat) continue;
     out.push({ slug: link[1], name: unescape(link[2]).trim(), share: Math.round(Number(stat[1]) * 10) / 1000, decks: Number(stat[2]) });
   }
   return out;
 }
 
+/** What a page we couldn't read looks like, for the server log: a check page and a changed layout need different fixes. */
+export function describePage(html: string): string {
+  const title = /<title[^>]*>([^<]*)/i.exec(html)?.[1].trim() ?? 'no title';
+  const at = html.search(/deck-price-paper/);
+  const near = at < 0 ? 'no archetypes' : html.slice(Math.max(0, at - 100), at + 1800).replace(/\s+/g, ' ');
+  return `"${title}", ${html.length} characters; ${near}`;
+}
+
 /** The featured list's download id on an archetype page. */
-export const featuredDeckId = (html: string) => /href="\/deck\/download\/(\d+)"/.exec(html)?.[1];
+export const featuredDeckId = (html: string) => /href=["']\/deck\/download\/(\d+)["']/.exec(html)?.[1];
 
 export interface RefreshPlan {
   updates: { deckId: Id; share: number; slug: string }[];
