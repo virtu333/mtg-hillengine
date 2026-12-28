@@ -231,7 +231,7 @@ export function mountReviews(app: Hono, ctx: Ctx) {
     if (waiting && Date.now() - Date.parse(r.createdAt) < SPLIT_WAIT_DAYS * 86_400_000) return;
     store.transaction(() => {
       const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
-      const q: Question = { id: store.newId(), number: n, title: `Split on a review: ${reviewTitle(r.prompt)}`, decision: `#/review/${r.id}`, owner: '', pChange: 0.3, cost: 3, hours: 1, status: 'open', createdAt: now() };
+      const q: Question = { id: store.newId(), number: n, title: `Split on a review: ${reviewTitle(r.prompt)}`, decision: `#/review/${r.id}`, owner: '', pChange: 0.3, cost: 3, hours: 1, status: 'open', format: store.all<Match>('matches').find((m) => !!r.recordId && m.engine?.recordId === r.recordId)?.format ?? 'standard', createdAt: now() };
       store.put('questions', q);
       store.put('reviews', { ...store.get<Review>('reviews', r.id)!, splitQuestionId: q.id });
     });

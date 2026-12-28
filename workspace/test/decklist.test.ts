@@ -40,6 +40,11 @@ describe('resolveNames', () => {
     expect(r.main.map((e) => e.name)).toEqual(['Lightning Strike', 'Jötun Grunt', 'Delver of Secrets // Insectile Aberration']);
     expect(r.unknown).toEqual([]);
   });
+  it('reads split cards however a site writes the slashes', () => {
+    for (const name of ['Fire/Ice', 'Fire / Ice', 'Fire // Ice', 'Fire///Ice', 'fire/ice']) {
+      expect(resolveNames(parseDecklist(`2 ${name}`), cards)).toMatchObject({ main: [{ name: 'Fire // Ice', qty: 2 }], unknown: [] });
+    }
+  });
   it('lists unknown names', () => {
     expect(resolveNames({ main: [{ name: 'Not A Card', qty: 1 }], side: [] }, cards).unknown).toEqual(['Not A Card']);
   });

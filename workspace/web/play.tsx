@@ -8,7 +8,7 @@ import { Modal, Term, useApi, useToast } from './ui.tsx';
 import type { DeckSummary, Question } from './types.ts';
 import { FormatDot, FormatMenu, formatName, useFormat } from './format.tsx';
 import { gapLine } from '../shared/cardGaps.ts';
-import { ASSIST_INFO, ASSIST_MODES, isFocus, type AssistMode, type GameInProgress, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
+import { ASSIST_INFO, ASSIST_MODES, isFocus, questionFormat, type AssistMode, type GameInProgress, type ListPolicy, type LobbyEntry } from '../shared/model.ts';
 
 /** What the Play sheet opens with. Anything left out comes from the last game. `joinId` opens a lobby game to join. */
 export interface PlayStart { deckId?: string; versionId?: string; questionId?: string; joinId?: string; /** The deck the bot plays, if the player picks the bot. */ botDeckId?: string }
@@ -177,9 +177,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const [showAll, setShowAll] = useState(false);
   const [deckId, setDeckId] = useState(start.deckId ?? last.deckId);
   const [versionId, setVersionId] = useState(start.versionId);
-  // Outside Standard, games start as not counted: some cards may not work right yet.
-  const defaultMode = (f: string): Mode => (f !== 'standard' ? 'practice' : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
-  const [mode, setMode] = useState<Mode>(start.questionId ? 'question' : defaultMode(navFormat));
+  // Unset until the player picks one: `mode` below is what the match does then.
+  const [picked, setMode] = useState<Mode | undefined>(start.questionId ? 'question' : undefined);
   const [questionId, setQuestionId] = useState(start.questionId);
   const [opponent, setOpponent] = useState<Opponent>(start.joinId ? 'teammate' : last.opponent ?? 'teammate');
   const [match, setMatch] = useState<Match>(last.match ?? 'bo3');
@@ -195,7 +194,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const opening = target?.state === 'opening';
   // Joining plays in the host's format; otherwise the sheet follows the format switch.
   const format = joinId ? target?.format ?? navFormat : navFormat;
-  const pickFormat = (f: string) => { if (f === navFormat) return; setFormat(f); setDeckId(undefined); setVersionId(undefined); setMode(defaultMode(f)); };
+  const pickFormat = (f: string) => { if (f === navFormat) return; setFormat(f); setDeckId(undefined); setVersionId(undefined); setMode(undefined); };
 
   useEffect(() => { lobby.refresh(); }, [lobby.refresh]);
 
@@ -209,7 +208,10 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
   const shown = showAll || first.length === all.length || (deck && !first.includes(deck)) ? [...focus, ...rest] : first;
   const builds = deck ? [{ id: deck.latest!.id, label: `Current v${deck.latest!.number}`, gaps: deck.latest!.gaps }, ...(deck.variants ?? []).map((v) => ({ id: v.id, label: `${v.name} v${v.number}`, gaps: v.gaps }))] : [];
   const build = builds.find((b) => b.id === versionId) ?? builds[0];
-  const open = (questions.data ?? []).filter((q) => q.status === 'open' || q.status === 'testing');
+  // Standard starts as the last game did. Elsewhere a game counts unless a list has cards that may not work right.
+  const mode: Mode = picked ?? (format !== 'standard' ? (build?.gaps?.length ? 'practice' : 'counted') : last.mode === 'question' ? 'counted' : last.mode ?? 'counted');
+  const auto = !picked && format !== 'standard';
+  const open = (questions.data ?? []).filter((q) => (q.status === 'open' || q.status === 'testing') && questionFormat(q) === format);
   const shownQs = [...open.slice(0, 3), ...open.filter((q, i) => i >= 3 && q.id === questionId)];
   const waiting = lobby.games.filter((g) => !g.mine && g.state === 'waiting');
   const mine = lobby.games.find((g) => g.mine);
@@ -235,8 +237,8 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
     { opponent, match, assist: opponent === 'goldfish' ? 'practice' : assist, style, lists: listsFor, ...(opponent === 'bot' && botDeck ? { botVersionId: botDeck.latest!.id } : {}) },
     () => saveLast({ deckId: deck?.id, opponent, match, assist, style, lists, botDeckId: botDeck?.id ?? '' }),
   );
-  const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists: listsFor, mode, questionId: mode === 'question' ? questionId : undefined }, () => {
-    saveLast({ deckId: deck?.id, mode, questionId, opponent, match, assist, lists });
+  const host = () => launch({ opponent: 'teammate', host: true, match, assist, lists: listsFor, mode, modeAuto: auto, questionId: mode === 'question' ? questionId : undefined }, () => {
+    saveLast({ deckId: deck?.id, ...(format === 'standard' ? { mode, questionId } : {}), opponent, match, assist, lists });
     lobby.refresh();
   });
   const join = () => launch({ opponent: 'teammate', join: joinId }, () => { saveLast({ deckId: deck?.id, opponent: 'teammate' }); if (format !== navFormat) setFormat(format); lobby.refresh(); });
@@ -297,6 +299,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
               <div className="small muted">{target.deck ? `${target.host} plays ${target.deck.name}. ` : ''}The match uses {target.host}'s settings.</div>
             </div>
             {deckPicker('Your deck')}
+            {target.modeAuto && !!build?.gaps?.length && <div className="small muted">With this list the match won't count.</div>}
             <div className="bar" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
               <span className="grow small muted">{!signedIn ? 'Sign in with your own profile to join.' : opening ? `Waiting for ${target.host} to open the game…` : ''}</span>
               <button className="btn primary" disabled={busy || opening || !game || !build || !signedIn} onClick={join}>Join</button>
@@ -374,7 +377,7 @@ function PlaySheet({ start, onClose }: { start: PlayStart; onClose: () => void }
           <div className="col" style={{ gap: 6 }}>
             <Seg value={mode === 'question' ? 'question' as const : mode} set={(k) => { if (k !== 'question') setMode(k); }}
               opts={[['practice', 'Not counted'], ['counted', 'Counted'], ...(mode === 'question' ? [['question', 'A question'] as const] : [])]} />
-            <span className="small muted">{mode === 'counted' ? 'Goes into matchup win rates.' : mode === 'practice' ? 'Kept, but not in win rates.' : 'Counts toward the question below.'}{shownQs.length > 0 && mode !== 'question' ? ' Or pick a question below.' : ''}</span>
+            <span className="small muted">{mode === 'counted' ? (auto ? "Goes into matchup win rates, unless your opponent's list has cards that may not work right." : 'Goes into matchup win rates.') : mode === 'practice' ? 'Kept, but not in win rates.' : 'Counts toward the question below.'}{shownQs.length > 0 && mode !== 'question' ? ' Or pick a question below.' : ''}</span>
           </div>
         </>}
       </div>

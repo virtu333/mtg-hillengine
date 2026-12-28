@@ -48,13 +48,13 @@ export const BASIC_LANDS = new Set([
   'Snow-Covered Mountain', 'Snow-Covered Forest', 'Snow-Covered Wastes',
 ]);
 
-/** Lookup key: lowercase, unify split-card separators, strip accents and punctuation spacing. */
+/** Lookup key: lowercase, unify split-card separators ("Wear/Tear", "Wear // Tear"), strip accents and punctuation spacing. */
 export function cardKey(name: string): string {
   return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/\s*\/{2,3}\s*/g, ' // ')
+    .replace(/\s*\/{1,3}\s*/g, ' // ')
     .replace(/[’‘]/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
