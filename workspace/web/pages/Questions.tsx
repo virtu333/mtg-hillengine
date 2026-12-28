@@ -3,6 +3,8 @@ import { api } from '../api.ts';
 import { Explainer, fmtDate, Modal, Term, useApi, useToast } from '../ui.tsx';
 import { usePlay } from '../play.tsx';
 import type { Question } from '../types.ts';
+import { questionFormat } from '../../shared/model.ts';
+import { formatName, useFormat } from '../format.tsx';
 import type { TourEvent } from '../../shared/events.ts';
 import { useMe } from '../auth.tsx';
 
@@ -11,7 +13,9 @@ const STATUS: Record<Question['status'], string> = { open: 'Open', testing: 'Tes
 const COST: [number, string][] = [[1, 'Low'], [3, 'Medium'], [10, 'High']];
 
 export function QuestionsPage() {
-  const { data, reload } = useApi<Q[]>('/questions');
+  const { format } = useFormat();
+  const { data: all, reload } = useApi<Q[]>('/questions');
+  const data = all?.filter((q) => questionFormat(q) === format);
   const [edit, setEdit] = useState<Q | 'new' | null>(null);
   const play = usePlay();
   const game = useApi<{ game?: string | null }>('/meta').data?.game;
@@ -60,17 +64,18 @@ export function QuestionsPage() {
 
 function QuestionForm({ q, events, onClose, onDone }: { q?: Q; events: TourEvent[]; onClose: () => void; onDone: () => void }) {
   const me = useMe();
+  const { format, formats } = useFormat();
   const [f, setF] = useState({
     title: q?.title ?? '', decision: q?.decision ?? '', owner: q?.owner ?? (q ? '' : me?.name ?? ''),
     pChange: String(Math.round((q?.pChange ?? 0.3) * 100)), cost: q?.cost ?? 3, hours: String(q?.hours ?? 2),
-    status: q?.status ?? 'open', answer: q?.answer ?? '', eventId: q?.eventId ?? '', pinned: q?.captainRank !== undefined, captainReason: q?.captainReason ?? '',
+    status: q?.status ?? 'open', answer: q?.answer ?? '', eventId: q?.eventId ?? '', format: q ? questionFormat(q) : format, pinned: q?.captainRank !== undefined, captainReason: q?.captainReason ?? '',
   });
   const [err, setErr] = useState('');
   const toast = useToast();
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const save = async () => {
     setErr('');
-    const body: Record<string, unknown> = { title: f.title, decision: f.decision, owner: f.owner, pChange: Number(f.pChange) / 100, cost: f.cost, hours: Number(f.hours), status: f.status, answer: f.answer, eventId: f.eventId };
+    const body: Record<string, unknown> = { title: f.title, decision: f.decision, owner: f.owner, pChange: Number(f.pChange) / 100, cost: f.cost, hours: Number(f.hours), status: f.status, answer: f.answer, eventId: f.eventId, format: f.format };
     try {
       if (q) {
         body.captainRank = f.pinned ? (q.captainRank ?? 1) : null;
@@ -95,6 +100,7 @@ function QuestionForm({ q, events, onClose, onDone }: { q?: Q; events: TourEvent
         </select></label>
       </div>
       <div className="bar">
+        {formats.length > 1 && <label className="field" style={{ width: 120 }}>Format<select className="select" value={f.format} onChange={(e) => set({ format: e.target.value })}>{[...new Set([...formats, f.format])].map((x) => <option key={x} value={x}>{formatName(x)}</option>)}</select></label>}
         <label className="field grow">Owner<input className="input" value={f.owner} onChange={(e) => set({ owner: e.target.value })} /></label>
         <label className="field" style={{ width: 110 }}><span><Term tip="How likely testing is to change the decision.">Chance it changes %</Term></span><input className="input" inputMode="numeric" value={f.pChange} onChange={(e) => set({ pChange: e.target.value })} /></label>
         <label className="field" style={{ width: 120 }}><span><Term tip="How much it hurts to get this decision wrong.">Cost if wrong</Term></span><select className="select" value={f.cost} onChange={(e) => set({ cost: Number(e.target.value) })}>{COST.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

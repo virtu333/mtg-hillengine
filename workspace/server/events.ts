@@ -12,7 +12,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { FORMATS } from '../shared/legality.ts';
 import { matchResult } from '../shared/analytics.ts';
-import { questionScore, type Deck, type DeckVersion, type Match, type Packet, type PinChange, type Player, type Question, type Session } from '../shared/model.ts';
+import { questionFormat, questionScore, type Deck, type DeckVersion, type Match, type Packet, type PinChange, type Player, type Question, type Session } from '../shared/model.ts';
 import {
   DEFAULT_READING, ENTRIES, EVENT_KINDS, EVENT_SEED, eventPlan, testingWindow, SEED_FIELDS, seedHash, isDate, readCost, similarEvents,
   type EventDraft, type EventRead, type EventResult, type Going, type Qualification, type ReadingSettings, type TourEvent,
@@ -303,7 +303,7 @@ export function mountEvents(app: Hono, ctx: Ctx) {
       : null;
     const lists = eventLists(e, versions);
     // Questions needed for this event first, then the team's other open questions.
-    const questions = store.all<Question>('questions').filter((q) => (q.status === 'open' || q.status === 'testing') && (!q.eventId || q.eventId === e.id))
+    const questions = store.all<Question>('questions').filter((q) => (q.status === 'open' || q.status === 'testing') && (q.eventId ? q.eventId === e.id : !e.format || !Object.hasOwn(FORMATS, e.format) || questionFormat(q) === e.format))
       .map((q) => ({ id: q.id, title: q.title, score: questionScore(q), forEvent: q.eventId === e.id }))
       .sort((a, b) => Number(b.forEvent) - Number(a.forEvent) || b.score - a.score).slice(0, 6);
     const qualified = store.all<Qualification>('qualifications').filter((q) => q.eventIds.includes(e.id)).map((q) => q.player);

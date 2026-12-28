@@ -85,7 +85,7 @@ export function DecksPage({ id, tab, at }: { id?: string; tab?: string; at?: str
   const [importing, setImporting] = useState(false);
   const admin = !!useMe()?.admin;
   const refresh = useApi<{ last: { at: string; by?: string } | null; wait: number; source: string | null }>(`/meta-refresh?format=${format}`, [format]);
-  const shareTip = refresh.data?.last ? `${SHARE_TIP.slice(0, -1)}, from MTGGoldfish. Updated ${fmtDate(refresh.data.last.at)}.` : SHARE_TIP;
+  const shareTip = refresh.data?.last ? `${SHARE_TIP.slice(0, -1)}, from ${refresh.data.source}. Updated ${fmtDate(refresh.data.last.at)}.` : SHARE_TIP;
   const live = (decks.data ?? []).filter((d) => !d.archived && (d.format ?? 'standard') === format);
   // Search matches deck names and the cards in each deck; hits says which card matched.
   const hits = new Map<string, string | undefined>();
@@ -145,7 +145,7 @@ export function DecksPage({ id, tab, at }: { id?: string; tab?: string; at?: str
   );
 }
 
-/** Admins only: fetch MTGGoldfish's shares now. Once a day; the weekly run happens on its own. */
+/** Admins only: fetch the shares now, from MTGGoldfish or else MTGO. Once a day; the weekly run happens on its own. */
 function UpdateShares({ format, wait, last, onDone }: { format: string; wait: number; last?: string; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -158,7 +158,7 @@ function UpdateShares({ format, wait, last, onDone }: { format: string; wait: nu
       onDone();
     } catch (e: any) { toast(e.message); } finally { setBusy(false); }
   };
-  const tip = wait > 0 ? `Updated ${last ? fmtDate(last) : 'today'}. You can update again in ${Math.ceil(wait / 3_600_000)} h.` : 'Fetch meta shares from MTGGoldfish now and add new archetypes. Also runs weekly.';
+  const tip = wait > 0 ? `Updated ${last ? fmtDate(last) : 'today'}. You can update again in ${Math.ceil(wait / 3_600_000)} h.` : 'Fetch meta shares now and add new archetypes. Also runs weekly.';
   return <Hint tip={tip}><button className="btn ghost" disabled={busy} aria-disabled={wait > 0} style={wait > 0 ? { opacity: 0.5, cursor: 'default' } : undefined} onClick={run}>{busy ? 'Updating…' : 'Update shares'}</button></Hint>;
 }
 
@@ -188,6 +188,8 @@ function DeckView({ id, tab: asked, at, onChange }: { id: string; tab?: string; 
   const [editing, setEditing] = useState<{ base: VersionView; newVariant: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [picturing, setPicturing] = useState(false);
+  const newer = useApi<Newer>(`/decks/${id}/newer`, [id]);
+  const [comparing, setComparing] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const play = usePlay();
   const { formats } = useFormat();
@@ -280,6 +282,7 @@ function DeckView({ id, tab: asked, at, onChange }: { id: string; tab?: string; 
       )}
       {errors.map((i) => <div key={i.message} className="bad">{i.message}</div>)}
       {!!v.gaps?.length && <div className="warn">{gapLine(v.gaps)}</div>}
+      {newer.data?.list && v.id === mainTip.id && tab === 'list' && <div><button className="link small" onClick={() => setComparing(true)}>Newer list from {fmtDate(newer.data.list.date)}</button></div>}
 
       {tab === 'events' ? evs.data && <DeckEventsTab d={evs.data} onPick={(vid) => { setSel(vid); setTab('list'); }} />
         : tab === 'hands' ? <HandsTab key={v.id} data={data} v={v} />
@@ -297,6 +300,7 @@ function DeckView({ id, tab: asked, at, onChange }: { id: string; tab?: string; 
         )}
       {editing && <ImportModal deck={data} base={editing.base} newVariant={editing.newVariant} onClose={() => setEditing(null)} onDone={(_, nv) => { setEditing(null); setSel(nv ?? null); refresh(); }} />}
       {picturing && <PictureModal data={data} v={v} onClose={() => setPicturing(false)} onDone={() => { setPicturing(false); refresh(); }} />}
+      {comparing && newer.data?.list && <NewerModal deckId={id} from={newer.data} onClose={() => setComparing(false)} onDone={(vid) => { setComparing(false); setSel(vid); newer.reload(); refresh(); }} />}
       {exporting && <ExportModal versionId={v.id} onClose={() => setExporting(false)} />}
     </section>
   );
@@ -381,6 +385,31 @@ function GuideTab({ data, v, at, onChange }: { data: DeckDetail; v: VersionView;
       <div>No guide for v{v.number} yet.</div>
       <button className="btn primary" onClick={start}>{from ? `Copy the guide from v${p!.number}` : 'Start a guide'}</button>
     </div>
+  );
+}
+
+/** A recent MTGO list for a meta deck, when its own has aged (server/mtgo.ts). `variant`: it goes beside the current list, which someone has changed. */
+interface Newer { list: { id: number; player: string; event: string; date: string; rank?: number; record?: string; diff: DiffLine[]; gaps: { name: string; why: string }[] } | null; variant?: string | null }
+
+function NewerModal({ deckId, from, onClose, onDone }: { deckId: string; from: Newer; onClose: () => void; onDone: (versionId: string) => void }) {
+  const l = from.list!;
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const add = async () => {
+    setBusy(true);
+    try { const v = await api<VersionView>(`/decks/${deckId}/newer`, { body: { id: l.id } }); toast(from.variant ? `Added as ${from.variant}` : `Current is now v${v.number}`); onDone(v.id); }
+    catch (e: any) { toast(e.message); setBusy(false); }
+  };
+  return (
+    <Modal title="Newer list" onClose={onClose}>
+      <div>{[l.event, fmtDate(l.date), l.player, l.rank ? `place ${l.rank}` : '', l.record].filter(Boolean).join(' · ')}</div>
+      <DiffLines diff={l.diff} />
+      {!!l.gaps.length && <div className="warn small">{gapLine(l.gaps)}</div>}
+      <div className="bar">
+        <span className="grow small muted">{from.variant ? 'Goes beside your list as a variant.' : 'The list it replaces stays under versions.'}</span>
+        <button className="btn primary" disabled={busy} onClick={add}>{from.variant ? 'Add as a variant' : 'Use this list'}</button>
+      </div>
+    </Modal>
   );
 }
 

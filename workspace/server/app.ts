@@ -15,9 +15,9 @@ import { buildMatrix, matchMode, matchResult, opponentDeckId, resolveFormats, se
 import { entryProblems, validateGameRecord, type GameRecord } from '../shared/engine.ts';
 import { boardMode, buildSimMatrix, validateSimReport, type SimReport, type SimStudy } from '../shared/sim.ts';
 import { buildOutsideMatrix, validateOutsideReport, type OutsideReport, type OutsideStudy } from '../shared/outside.ts';
-import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type GuideSave, type Match, type Packet, type Player, type Question, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, type GameInProgress, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
+import { isFocus, LOSS_REASONS, type PinChange, questionScore, type Game, type GameNote, type TableReport, type VoiceNote, type Deck, type DeckVersion, type Guide, type GuideSave, type Match, type Packet, type Player, type Question, questionFormat, type Session, type SessionMode, type PlayIntent, type OpenGame, type LobbyEntry, type GameInProgress, ASSIST_MODES, type AssistMode } from '../shared/model.ts';
 import type { Store } from './store.ts';
-import { featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
+import { describePage, featuredDeckId, GOLDFISH, manualWait, META_FORMATS, parseMetagame, planRefresh, weeklyDue, type Archetype, type MetaRefresh } from './meta.ts';
 import { AuthError, mountAuth, publicPlayer, type AuthOptions } from './auth.ts';
 import { applyFormatBackfill, planFormatBackfill, reconcileStandard } from './formats.ts';
 import { writeFileAtomic } from './files.ts';
@@ -28,7 +28,9 @@ import { mountHands } from './hands.ts';
 import { mountNotes, mountNotesKeys } from './notes.ts';
 import { deckArt } from '../shared/deckArt.ts';
 import { buildHome } from '../shared/home.ts';
-import { mountMetagame } from './metagame.ts';
+import { mountMetagame, VidereCache } from './metagame.ts';
+import { LIST_DAYS, mtgoLists, mtgoNote, mtgoShares, NEWER_AFTER_DAYS, planMtgo, sameDeckAs, untouched, type MtgoList } from './mtgo.ts';
+import { daysBefore, matchName, type MetaName, type VidereRow } from '../shared/metagame.ts';
 import { teamDay } from './day.ts';
 import { eventVariant, type TourEvent } from '../shared/events.ts';
 
@@ -572,9 +574,11 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         if (g.format !== deck.format) throw bad(`${g.host}'s game is ${formatLabel(g.format)}. Pick a ${formatLabel(g.format)} deck.`);
         closeOpenGamesOf(player);
         const claim = { id: store.newId(), player, versionId: v.id, at: now() };
-        const joined: OpenGame = { ...g, joiner: player, joinerVersionId: v.id, joinedAt: claim.at, claimId: claim.id, claims: [...(g.claims ?? []), claim].slice(-20) };
+        // Left as it was by the host, the match counts only when neither list has a known card problem.
+        const mode = g.modeAuto ? (gapsOf(v, cardGaps).length ? 'practice' : 'counted') : g.mode;
+        const joined: OpenGame = { ...g, mode, joiner: player, joinerVersionId: v.id, joinedAt: claim.at, claimId: claim.id, claims: [...(g.claims ?? []), claim].slice(-20) };
         store.put('openGames', joined);
-        store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode: g.mode, ...(g.questionId ? { questionId: g.questionId } : {}), assist: g.assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
+        store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(g.questionId ? { questionId: g.questionId } : {}), assist: g.assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
         return joined;
       });
       return c.json({ url: startUrl({ opponent, match: g.match, assist: g.assist, join: g.code, claim: g.claimId }), deckName: entry.name, recorded: true, game: lobbyEntry(g, player) });
@@ -583,7 +587,10 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const match = b.match === 'bo1' ? 'bo1' : 'bo3';
     const assist: AssistMode = ASSIST_MODES.find((a) => a === b.assist) ?? 'practice';
     // A review match never counts, so it can't be filed as counted or under a question.
-    const mode = assist === 'review' ? 'practice' : b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
+    const asked = b.mode === 'practice' || b.mode === 'question' ? b.mode : 'counted';
+    // `modeAuto`: the host left it as it was. Outside Standard that means counted if the lists are clean (the joiner's is checked at join).
+    const auto = b.modeAuto === true && deck.format !== 'standard' && asked !== 'question' && assist !== 'review' && !gapsOf(v, cardGaps).length;
+    const mode = assist === 'review' ? 'practice' : auto ? 'counted' : asked;
     const read = PLAY_READS.find((r) => r === b.read);
     const style = PLAY_STYLES.find((s) => s === b.style);
     // Closed lists mean "one of the team's decks", which only Standard has.
@@ -598,6 +605,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
       botVersion = pick.v.id;
     }
     const q = mode === 'question' ? mustGet<Question>('questions', b.questionId, 'Question') : undefined;
+    if (q && questionFormat(q) !== deck.format) throw bad(`Question ${q.number} is about ${formatLabel(questionFormat(q))}. Pick a ${formatLabel(questionFormat(q))} deck or another question.`);
 
     if (opponent === 'teammate' && b.host === true) {
       if (!player) throw bad('Sign in with your own profile to host a game.');
@@ -607,7 +615,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
         pruneOpenGames();
         const g: OpenGame = {
           id: store.newId(), host: player, versionId: v.id, format: deck.format, match, assist, lists,
-          mode, ...(q ? { questionId: q.id } : {}), code: freshLobbyCode(), status: 'open', createdAt: now(),
+          mode, ...(auto ? { modeAuto: true as const } : {}), ...(q ? { questionId: q.id } : {}), code: freshLobbyCode(), status: 'open', createdAt: now(),
         };
         store.put('openGames', g);
         store.put('playIntents', { id: store.newId(), player, versionId: v.id, mode, ...(q ? { questionId: q.id } : {}), assist, openGameId: g.id, createdAt: now() } satisfies PlayIntent);
@@ -653,7 +661,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     const mine = sameName(g.host, me);
     const state = lobbyState(g);
     return {
-      id: g.id, host: g.host, mine, state, match: g.match, assist: g.assist, lists: g.lists, mode: g.mode, format: g.format, createdAt: g.createdAt,
+      id: g.id, host: g.host, mine, state, match: g.match, assist: g.assist, lists: g.lists, mode: g.mode, ...(g.modeAuto ? { modeAuto: true as const } : {}), format: g.format, createdAt: g.createdAt,
       ...(q ? { question: { id: q.id, number: q.number, title: q.title } } : {}),
       // Under closed lists only the host sees which deck it is.
       ...(deck && v && (g.lists === 'open' || mine) ? { deck: { id: deck.id, name: v.variant ? `${deck.name} · ${v.variant}` : deck.name, colors: colorsOf(v) } } : {}),
@@ -1396,6 +1404,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     if (!(q.pChange >= 0 && q.pChange <= 1)) throw bad('Chance of changing the decision must be between 0% and 100%.');
     if (!(q.hours > 0)) throw bad('Hours must be more than zero.');
     if (q.captainRank !== undefined && !q.captainReason?.trim()) throw bad('Moving a question by hand needs a reason.');
+    if (q.format !== undefined && !Object.hasOwn(FORMATS, q.format)) throw bad(`Unknown format "${q.format}".`);
     if (q.eventId && !store.get('events', q.eventId)) throw bad('That event is gone. Pick another.');
   };
   app.get('/api/questions', (c) => {
@@ -1409,14 +1418,14 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
   app.post('/api/questions', async (c) => {
     const b = await readJson(c);
     const n = store.all<Question>('questions').reduce((m, q) => Math.max(m, q.number), 0) + 1;
-    const q: Question = { id: store.newId(), number: n, title: b.title ?? '', decision: b.decision ?? '', owner: b.owner ?? '', pChange: Number(b.pChange ?? 0.3), cost: Number(b.cost ?? 3), hours: Number(b.hours ?? 2), status: 'open', ...(b.eventId ? { eventId: b.eventId } : {}), createdAt: now() };
+    const q: Question = { id: store.newId(), number: n, title: b.title ?? '', decision: b.decision ?? '', owner: b.owner ?? '', pChange: Number(b.pChange ?? 0.3), cost: Number(b.cost ?? 3), hours: Number(b.hours ?? 2), status: 'open', ...(b.eventId ? { eventId: b.eventId } : {}), format: b.format ?? 'standard', createdAt: now() };
     checkQuestion(q);
     return c.json(store.put('questions', q), 201);
   });
   app.patch('/api/questions/:id', async (c) => {
     const q = mustGet<Question>('questions', c.req.param('id'), 'Question');
     const b = await readJson(c);
-    for (const k of ['title', 'decision', 'owner', 'status', 'answer', 'captainReason'] as const) if (b[k] !== undefined) (q as any)[k] = b[k];
+    for (const k of ['title', 'decision', 'owner', 'status', 'answer', 'captainReason', 'format'] as const) if (b[k] !== undefined) (q as any)[k] = b[k];
     for (const k of ['pChange', 'cost', 'hours'] as const) if (b[k] !== undefined) q[k] = Number(b[k]);
     if (b.eventId !== undefined) q.eventId = b.eventId || undefined;
     if (b.captainRank === null) { q.captainRank = undefined; q.captainReason = undefined; }
@@ -1653,18 +1662,26 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     return c.json({ plan, reconciliation: reconcileStandard(store), snapshot: snapshot && path.basename(snapshot) });
   });
 
-  // ---------- meta shares (MTGGoldfish) ----------
+  // ---------- meta shares (MTGGoldfish, else MTGO) ----------
   const lastRefresh = (format: string) => store.all<MetaRefresh>('metaRefreshes').filter((r) => r.format === format).sort((a, b) => b.at.localeCompare(a.at))[0];
   const fetchText = meta?.fetchText ?? (async (url: string) => {
     const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (team workspace meta refresh)' }, signal: AbortSignal.timeout(60_000) });
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     return res.text();
   });
+  const videre = new VidereCache(fetchText);
+  const metaDay = meta?.today ?? (() => teamDay());
   const refreshing = new Set<string>();
   /** Fetch the format's metagame page and write shares, cleared shares and new archetypes. */
   const refreshMeta = async (format: string, by?: string): Promise<MetaRefresh> => {
-    const page = parseMetagame(await fetchText(`${GOLDFISH}/metagame/${format}/full`));
-    if (page.length < 5) throw new HttpError(502, 'MTGGoldfish sent a metagame page we could not read. Nothing changed.');
+    let page: Archetype[] = [];
+    let why = 'MTGGoldfish sent a metagame page we could not read';
+    try {
+      const html = await fetchText(`${GOLDFISH}/metagame/${format}/full`);
+      page = parseMetagame(html);
+      if (page.length < 5) console.warn(`MTGGoldfish (${format}): ${describePage(html)}`);
+    } catch (e: any) { why = `MTGGoldfish could not be read (${e.message})`; }
+    if (page.length < 5) return refreshFromMtgo(format, why, by);
     const plan = planRefresh(store.all<Deck>('decks'), format, page, meta?.seedUrls);
     const added: string[] = [], skipped: string[] = [];
     // New archetypes: their featured list, fetched before anything is written.
@@ -1703,10 +1720,95 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     });
     return record;
   };
+  /** The same from MTGO's last 30 days, when MTGGoldfish can't be read. No deck loses its share: a missing name is more likely spelled differently than gone. */
+  const refreshFromMtgo = async (format: string, why: string, by?: string): Promise<MetaRefresh> => {
+    let rows: VidereRow[] = [];
+    try { rows = await mtgoShares(videre, format); } catch (e: any) { throw new HttpError(502, `${why}, and MTGO's numbers could not be reached (${e.message}). Nothing changed.`); }
+    if (rows.length < 5) throw new HttpError(502, `${why}, and there are no MTGO numbers. Nothing changed.`);
+    console.log(`Meta shares (${format}): ${why}. Using MTGO.`);
+    const plan = () => planMtgo(store.all<Deck>('decks'), format, rows, store.all<MetaName>('metaNames'));
+    const added: string[] = [], skipped: string[] = [];
+    const fetched: { row: VidereRow; list: MtgoList }[] = [];
+    for (const row of plan().adds) {
+      try {
+        const list = bestList(await mtgoLists(videre, format, row.archetype, daysBefore(metaDay(), LIST_DAYS)), format);
+        if (list) fetched.push({ row, list }); else skipped.push(`${row.archetype}: no list we can read`);
+      } catch (e: any) { skipped.push(`${row.archetype}: ${e.message}`); }
+    }
+    return store.transaction(() => {
+      // Decks can change while the lists download: plan again on what is stored now.
+      const { shares, adds } = plan();
+      for (const [id, fieldShare] of shares) store.put('decks', { ...store.get<Deck>('decks', id)!, fieldShare });
+      const stillNew = new Set(adds.map((a) => a.archetype));
+      for (const { row, list } of fetched) {
+        const name = row.archetype;
+        if (!stillNew.has(name)) { skipped.push(`${name}: matched a deck while the list downloaded`); continue; }
+        const twin = sameDeckAs(list, store.all<Deck>('decks').filter((d) => d.format === format && !d.archived).map((d) => ({ name: d.name, main: latestOf(d.id)?.main ?? [] })));
+        if (twin) { skipped.push(`${name}: nearly the same list as ${twin}; match it on Deck names`); continue; }
+        try { checkDeckName(name, format); } catch (e: any) { skipped.push(`${name}: ${e.message}`); continue; }
+        const deck: Deck = { id: store.newId(), name, format, kind: 'gauntlet', focus: false, fieldShare: row.share, createdAt: now() };
+        store.put('decks', deck);
+        addVersion(deck, { main: list.main, side: list.side }, mtgoNote(list), 'mtgo', by);
+        added.push(name);
+      }
+      return store.put('metaRefreshes', { id: store.newId(), format, at: now(), source: 'mtgo', ...(by ? { by } : {}), total: rows.reduce((n, r) => n + r.count, 0), updated: shares.size, added, dropped: [], skipped } satisfies MetaRefresh);
+    });
+  };
+  /** The first of the lists that is legal and all in our card database, with its names spelled our way. */
+  const bestList = (lists: MtgoList[], format: string): MtgoList | undefined => {
+    for (const l of lists) {
+      const r = resolveNames(l, cards);
+      const list = { ...l, main: r.main, side: r.side };
+      if (!r.unknown.length && !checkDeck(list, format, cards).some((i) => i.level === 'error')) return list;
+    }
+    return undefined;
+  };
+
+  // ---------- a newer list for a meta deck ----------
+  /**
+   * A recent MTGO list for a meta deck whose own is a week old or more. It goes on the deck's line
+   * when nobody has changed that line, and beside it as a variant otherwise.
+   */
+  const newerList = async (deck: Deck, wantId?: number): Promise<{ list: MtgoList; tip: DeckVersion; variant?: string } | undefined> => {
+    const tip = latestOf(deck.id);
+    if (deck.kind !== 'gauntlet' || deck.archived || !tip || !(META_FORMATS as readonly string[]).includes(deck.format)) return undefined;
+    const day = metaDay();
+    const from = teamDay(tip.createdAt);
+    if (from > daysBefore(day, NEWER_AFTER_DAYS)) return undefined;
+    const byKey = new Map(store.all<MetaName>('metaNames').filter((n) => n.format === deck.format).map((n) => [n.id, n]));
+    const live = store.all<Deck>('decks').filter((d) => d.format === deck.format && !d.archived);
+    const row = (await mtgoShares(videre, deck.format)).filter((r) => { const m = matchName(r.archetype, 'mtgo', deck.format, live, byKey); return r.id !== null && !!m && 'deckId' in m && m.deckId === deck.id; }).sort((a, b) => b.count - a.count)[0];
+    if (!row) return undefined;
+    const lists = (await mtgoLists(videre, deck.format, row.archetype, daysBefore(day, LIST_DAYS))).filter((l) => l.date > from && (wantId === undefined || l.id === wantId));
+    const list = bestList(lists, deck.format);
+    if (!list) return undefined;
+    // A list the deck already had isn't offered again.
+    const hash = deckHash({ main: list.main, side: list.side });
+    if (versionsOf(deck.id).some((v) => v.hash === hash)) return undefined;
+    return { list, tip, ...(isFocus(deck) || !untouched(versionsOf(deck.id)) ? { variant: `MTGO ${list.date}` } : {}) };
+  };
+  app.get('/api/decks/:id/newer', async (c) => {
+    const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
+    // The page works without it, so a source that is down offers nothing.
+    const n = await newerList(deck).catch(() => undefined);
+    if (!n) return c.json({ list: null });
+    const { main, side, ...from } = n.list;
+    return c.json({ list: { ...from, diff: diffDecks(n.tip, { main, side }), gaps: gapsOf({ main, side }, cardGaps) }, variant: n.variant ?? null });
+  });
+  app.post('/api/decks/:id/newer', async (c) => {
+    const deck = mustGet<Deck>('decks', c.req.param('id'), 'Deck');
+    const b = await readJson(c);
+    if (!Number.isInteger(b.id)) throw bad('Say which list.');
+    const n = await newerList(deck, b.id).catch((e: any) => { throw new HttpError(502, `MTGO's lists could not be reached (${e.message}).`); });
+    if (!n) throw new HttpError(409, 'That list is no longer offered. Reload the page.');
+    const v = store.transaction(() => addVersion(store.get<Deck>('decks', deck.id)!, { main: n.list.main, side: n.list.side }, mtgoNote(n.list), 'mtgo', c.get('player')?.name, { variant: n.variant }));
+    return c.json(versionView(v, deck), 201);
+  });
+
   app.get('/api/meta-refresh', (c) => {
     const format = c.req.query('format') ?? 'standard';
     const last = lastRefresh(format);
-    return c.json({ last: last ? { ...last, page: undefined } : null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? 'MTGGoldfish' : null });
+    return c.json({ last: last ? { ...last, page: undefined } : null, wait: manualWait(last), source: (META_FORMATS as readonly string[]).includes(format) ? (last?.source === 'mtgo' ? 'MTGO' : 'MTGGoldfish') : null });
   });
   app.post('/api/admin/meta-refresh', async (c) => {
     adminOnly(c);
@@ -1722,7 +1824,7 @@ export function createApp({ store, cards, teamPassword, auth, voiceDir, decision
     finally { refreshing.delete(format); }
   });
 
-  mountMetagame(app, { store, isAdmin, fetchText, reading, today: meta?.today });
+  mountMetagame(app, { store, isAdmin, videre, reading, today: meta?.today });
 
   // ---------- backups (admins) ----------
   // A consistent copy of the whole database, made now (SQLite VACUUM INTO). Decision logs and

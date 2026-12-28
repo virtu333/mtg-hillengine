@@ -95,7 +95,9 @@ export type NameMatch = { deckId: Id; how: 'set' | 'name' | 'link' } | { other: 
 
 /**
  * Which deck a site's name is: one set by hand first, then the MTGGoldfish archetype a deck holds
- * (goldfish only), then the same name. Archived decks and other formats never match.
+ * (goldfish only), then the same name. An MTGO name also matches the name in a deck's MTGGoldfish link, since
+ * the two sites mostly name archetypes alike: a deck we call Dimir Frog holds "modern-dimir-midrange", so
+ * MTGO's Dimir Midrange is that deck. Archived decks and other formats never match.
  */
 export function matchName(label: string, site: NameSite, format: string, decks: Deck[], names: Map<string, MetaName>, slug?: string): NameMatch {
   const set = names.get(nameKey(format, site, label));
@@ -105,7 +107,16 @@ export function matchName(label: string, site: NameSite, format: string, decks: 
   if (slug) { const d = live.find((x) => x.metaSlug === slug); if (d) return { deckId: d.id, how: 'link' }; }
   const n = norm(label);
   const d = live.find((x) => norm(x.name) === n);
-  return d ? { deckId: d.id, how: 'name' } : undefined;
+  if (d) return { deckId: d.id, how: 'name' };
+  const linked = site === 'mtgo' ? live.find((x) => x.metaSlug && slugNames(x.metaSlug, format, n)) : undefined;
+  return linked ? { deckId: linked.id, how: 'link' } : undefined;
+}
+
+/** Whether a MTGGoldfish slug spells this name, setting aside its format, set code and id: "standard-lifegain-woe" is "lifegain". */
+function slugNames(slug: string, format: string, name: string): boolean {
+  let s = norm(slug).replace(/ [0-9a-f]{8} [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{12}$/, '');
+  if (s.startsWith(`${format} `)) s = s.slice(format.length + 1);
+  return s === name || (s.startsWith(`${name} `) && /^[a-z0-9]{3}$/.test(s.slice(name.length + 1)));
 }
 
 /** One archetype's numbers from Videre, with the strings ("10.01%", "±4.08%") made numbers (0..1). */

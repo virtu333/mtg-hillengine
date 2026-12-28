@@ -21,7 +21,7 @@ import type { Context, Hono } from 'hono';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { matchDate, matchMode, matchResult, opponentDeckId } from '../shared/analytics.ts';
 import type { Hand } from '../shared/hands.ts';
-import { lossReasonLabel, MODE_INFO, type Deck, type DeckVersion, type Match, type Player, type Question, type Session } from '../shared/model.ts';
+import { lossReasonLabel, MODE_INFO, questionFormat, type Deck, type DeckVersion, type Match, type Player, type Question, type Session } from '../shared/model.ts';
 import { OUTCOMES, phaseLabel, playLabel, reviewTitle, type Answer, type Review, type ReviewAnswer, type ReviewPrompt } from '../shared/review.ts';
 import { AuthError, hasLogin } from './auth.ts';
 import type { Store } from './store.ts';
@@ -258,8 +258,8 @@ export function buildNotes(store: Store, me: Player, q: NotesQuery = {}) {
 
   if (want.has('questions')) {
     const rows = store.all<Question>('questions')
-      .map((x) => ({ number: Number(x.number) || 0, title: txt(x.title), decision: txt(x.decision), status: x.status, ...(x.answer ? { answer: txt(x.answer) } : {}), date: teamDay(x.createdAt) }))
-      .filter((r) => matchesText(r.title, r.decision, r.answer))
+      .map((x) => ({ number: Number(x.number) || 0, title: txt(x.title), decision: txt(x.decision), status: x.status, format: questionFormat(x), ...(x.answer ? { answer: txt(x.answer) } : {}), date: teamDay(x.createdAt) }))
+      .filter((r) => (!q.format || r.format === q.format) && matchesText(r.title, r.decision, r.answer))
       .sort((x, y) => y.number - x.number);
     out.questions = rows.slice(0, limit);
   }
