@@ -35,7 +35,7 @@
     "declareTitle": "Loop Shortcut",
     "declareSubtitle": "You control a loop with a determined outcome. Take the shortcut to resolve it.",
     "respondTitle": "Loop Shortcut Proposed",
-    "respondSubtitle": "An opponent proposes taking a loop shortcut. Accept it, or name the place where the sequence stops.",
+    "respondSubtitle": "An opponent proposes taking a loop shortcut. Accept it, or say after how many rounds it stops so you can act. It can only stop where you have a play to make.",
     "confirm": "Take the shortcut",
     "accept": "Accept",
     "shorten": "Shorten it",

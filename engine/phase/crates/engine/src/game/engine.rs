@@ -10891,7 +10891,8 @@ fn auto_pass_decision_detail(
             // the session keeps auto-passing through it. CR 117.1d + CR 605.3a:
             // `Held` ends it too: the player's own object that can move one of
             // their activatable mana sources off the battlefield, or their own
-            // activated ability that would waste an untap on its own source. That
+            // ability that would waste an untap on a permanent they could still
+            // tap for mana. That
             // mana is lost once the object resolves. (`UntilStackEmpty` is
             // consent to resolve the stack itself, so it passes through.) The standing rungs are
             // `priority::standing_priority_pass`'s; Full Control already
@@ -11874,8 +11875,11 @@ fn stack_resolution_session_participant_authorizes_pass(
         // CR 117.1 + CR 732.2b: Full Control is the one skipped window consent
         // doesn't cover — each other player may shorten the shortcut at their
         // own window — so every living member's Full Control is checked, not
-        // just the representative's. (An activated ability, the untap reason's
-        // entry, is never skipped, so the standing-pass ladder isn't read.)
+        // just the representative's. (The standing-pass ladder isn't read: no
+        // batch skips the window of an entry the untap reason holds. An
+        // activated ability is never looked ahead to, and no batch kind takes
+        // a triggered ability that only untaps something, so each of those
+        // resolves alone.)
         StackResolutionPolicy::Committed => super::topology::team_members(state, participant)
             .into_iter()
             .all(|member| {
@@ -11911,8 +11915,8 @@ fn stack_resolution_session_participant_authorizes_pass(
                             priority::StandingPriorityPass::Withheld => false,
                             priority::StandingPriorityPass::Granted => true,
                             // CR 117.1d + CR 605.3a: an own object that can remove an
-                            // activatable mana source, or an own activated ability that
-                            // would waste an untap on its own source, is no standing
+                            // activatable mana source, or that would waste an untap on
+                            // a permanent still good for mana, is no standing
                             // pass; only explicit consent or that member's own
                             // verified pass skips it.
                             priority::StandingPriorityPass::Held
@@ -12003,8 +12007,11 @@ pub(crate) fn stack_resolution_session_authorized_limit(state: &GameState) -> Op
     // Committed session doesn't read it for a non-representative's skipped
     // window: no batch kind (inert, self-counter, fixed life gain, fixed
     // opponent effect, token) moves a mana source off the battlefield. Its untap
-    // reason is for an activated ability only, whose window is never looked
-    // ahead to. A member that untaps a mana source which a later
+    // reason is for an activated ability, whose window is never looked ahead
+    // to, or for a triggered ability that untaps the permanent its event names,
+    // which no batch kind takes, so it resolves alone. A batch kind that takes
+    // a plain untap must check that reason here.
+    // A member that untaps a mana source which a later
     // identical member then removes, without pausing, is an accepted
     // under-approximation.
     let authorized_skipped_windows = fenced_prefix

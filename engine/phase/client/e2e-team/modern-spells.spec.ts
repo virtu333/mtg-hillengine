@@ -125,12 +125,14 @@ test("Solitude evoked, then Ephemerate with its triggers on the stack: two creat
     await page.keyboard.press("f");
     await page.waitForTimeout(400);
     await castFromHand(page, "Solitude");
-    await page.waitForTimeout(700);
+    const swords = page.getByRole("dialog").getByRole("button", { name: "Swords to Plowshares" }).first();
     const evoke = page.getByRole("button", { name: /Cast with Evoke/ });
+    await expect(evoke.or(swords)).toBeVisible();
+    await page.waitForTimeout(500);
     if (await evoke.isVisible()) await evoke.click();
-    await host.until("Ben's next answer", () => true);
-    await page.waitForTimeout(700);
-    await page.getByRole("dialog").getByRole("button", { name: "Swords to Plowshares" }).first().click();
+    await expect(swords).toBeVisible();
+    await page.waitForTimeout(500);
+    await swords.click();
     await page.waitForTimeout(400);
     await page.getByRole("dialog").getByRole("button", { name: /Exile|Confirm/ }).last().click();
     await host.until("Solitude on the stack", () => host.objectsNamed("Solitude", "Stack").length === 1);
@@ -169,7 +171,7 @@ test("Solitude evoked, then Ephemerate with its triggers on the stack: two creat
     expect(host.objectsNamed("Ephemerate", "Exile")).toHaveLength(1);
     await setPhase(t, "End", host.player);
     await browserPassesUntil(t, "the rebound offer", () => host.state!.active_player === t.me && host.state!.waiting_for.type !== "Priority");
-    await page.waitForTimeout(700);
+    await expect(page.getByRole("dialog").filter({ hasText: "Ephemerate" }).getByRole("button", { name: "Yes" })).toBeVisible();
   } finally {
     await closeTable(t);
   }

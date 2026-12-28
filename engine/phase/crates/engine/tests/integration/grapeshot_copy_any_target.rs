@@ -20,7 +20,8 @@ fn a_storm_copy_of_grapeshot_is_offered_only_what_damage_can_target() {
     let creature = scenario.add_creature(P1, "Grizzly Bears", 2, 2).id();
     let bolt = scenario.add_bolt_to_hand(P0);
     let grapeshot = scenario
-        .add_spell_to_hand_from_oracle(P0, "Grapeshot", false, GRAPESHOT)
+        .add_spell_to_hand(P0, "Grapeshot", false)
+        .from_oracle_text_with_keywords(&["Storm"], GRAPESHOT)
         .id();
     let mut runner = scenario.build();
 

@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 
-import { browserPassesUntil, cardShowing, closeTable, create, expect, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, cardShowing, castFromHand, closeTable, create, expect, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -127,6 +127,61 @@ test("in a Modern game the loop is played once, then repeated as often as Ben sa
     await takeShortcut(t, 12);
     await host.until("the end of the game", () => waiting(t) === "GameOver");
     expect((host.state!.waiting_for.data as { winner: number }).winner).toBe(t.me);
+  } finally {
+    await closeTable(t);
+  }
+});
+
+test("Ben stops Ana's loop after three rounds, with a play to make", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const t = await sandboxGame(browser, server, deck, { format: "Modern" });
+  try {
+    const { host, guest } = t;
+    await setPhase(t, "PreCombatMain", host.player);
+    await create(t, "Mountain", t.me, "Battlefield");
+    await create(t, "Lightning Bolt", t.me, "Hand");
+    await create(t, "Samwise Gamgee", host.player, "Battlefield");
+    const [seer] = await create(t, "Viscera Seer", host.player, "Battlefield");
+    const [familiar] = await create(t, "Cauldron Familiar", host.player, "Battlefield", 1, true);
+
+    /** Wait for Ana's prompt, then give the first answer the engine offers that fits. */
+    const answer = async (type: string, fits: (data: Record<string, unknown>) => boolean = () => true) => {
+      const offered = () => host.legal.find((a) => a.type === type && fits(a.data as Record<string, unknown>));
+      await host.until(`Ana's ${type}`, () => host.mine() && offered() !== undefined);
+      await host.play(offered()!);
+    };
+    const activate = (source: number) => answer("ActivateAbility", (d) => d.source_id === source);
+    const pick = (card: number) => answer("SelectCards", (d) => (d.cards as number[])[0] === card);
+    const anasMove = () => waiting(t) === "Priority" && host.state!.stack.length === 0 && host.mine();
+
+    // Ana's first drain, then once round by hand.
+    await answer("OrderTriggers");
+    await browserPassesUntil(t, "Ana's first Food", anasMove);
+    await activate(seer);
+    await pick(familiar);
+    await browserPassesUntil(t, "Ana's scry", () => waiting(t) === "ScryChoice");
+    await answer("SelectCards", (d) => (d.cards as number[]).length === 1);
+    await activate(familiar);
+    await pick(inPlay(t, "Food")[0].id);
+    await browserPassesUntil(t, "Ana's triggers", () => waiting(t) === "OrderTriggers");
+    await answer("OrderTriggers");
+    await browserPassesUntil(t, "Ana's shortcut offer", () => waiting(t) === "LoopShortcut");
+    expect(life(t, t.me)).toBe(18);
+    await host.play({ type: "DeclareShortcut", data: { count: { Fixed: 10 }, template: null } });
+
+    const proposal = guest.page.getByRole("dialog", { name: "Loop Shortcut Proposed" });
+    await expect(proposal).toContainText("Repeat at most 10 times.");
+    await guest.page.waitForTimeout(500);
+    await proposal.getByRole("spinbutton").fill("3");
+    await proposal.getByRole("button", { name: "Shorten it" }).click();
+    await host.until("Ben's chance to act", () => waiting(t) === "Priority" && host.waitingSeat() === t.me);
+    expect(life(t, t.me)).toBe(15);
+    expect(life(t, host.player)).toBe(25);
+    await expect(proposal).toBeHidden();
+    // He can cast the Bolt there.
+    await guest.page.waitForTimeout(500);
+    await castFromHand(guest.page, "Lightning Bolt");
+    await expect(guest.page.getByRole("button", { name: "Choose: Ana" })).toBeVisible();
   } finally {
     await closeTable(t);
   }
