@@ -6267,6 +6267,112 @@ fn rebind_damage_anaphor_to_antecedent(instead: &mut Effect, antecedent: &Effect
     }
 }
 
+/// CR 608.2c + CR 614.15: an "instead" override that restates every leg of a
+/// multi-target damage instruction ("deals 1 damage to target player ... and 1 damage
+/// to target creature ... . If [condition], deals 3 damage to that player ... and 3
+/// damage to that creature instead").
+///
+/// CR 601.2c: both targets are announced whichever amounts apply, so each leg's target
+/// declaration leads the chain and the condition then picks between the two damage
+/// instructions, each reading the declared targets by position. Gating the second leg
+/// instead would leave its creature undeclared when the override applies.
+///
+/// `None` unless the two chains pair off leg by leg, every printed recipient is its own
+/// target and every restated recipient names an earlier one.
+pub(crate) fn gate_restated_targeted_damage(
+    root: &AbilityDefinition,
+    instead: &AbilityDefinition,
+) -> Option<AbilityDefinition> {
+    let AbilityCondition::ConditionInstead { inner } = instead.condition.as_ref()? else {
+        return None;
+    };
+    let printed = plain_damage_legs(root)?;
+    let restated = plain_damage_legs(instead)?;
+    if printed.len() < 2
+        || printed.len() != restated.len()
+        || !printed
+            .iter()
+            .all(|(_, target)| !names_an_earlier_target(target))
+        || !restated
+            .iter()
+            .all(|(_, target)| names_an_earlier_target(target))
+    {
+        return None;
+    }
+    let mut chosen = damage_to_declared_targets(root.kind, &restated)?;
+    chosen.description = instead.description.clone();
+    chosen.condition = Some((**inner).clone());
+    chosen.else_ability = Some(Box::new(damage_to_declared_targets(root.kind, &printed)?));
+    let declarations = printed.iter().skip(1).rev().fold(chosen, |rest, leg| {
+        AbilityDefinition::new(
+            root.kind,
+            Effect::TargetOnly {
+                target: leg.1.clone(),
+            },
+        )
+        .sub_ability(rest)
+    });
+    let mut gated = root.clone();
+    *gated.effect = Effect::TargetOnly {
+        target: printed[0].1.clone(),
+    };
+    gated.sub_ability = Some(Box::new(declarations));
+    Some(gated)
+}
+
+/// The effect and recipient of each instruction of a chain that is nothing but
+/// unconditional damage instructions (the head's own condition is the caller's to read).
+fn plain_damage_legs(head: &AbilityDefinition) -> Option<Vec<(&Effect, &TargetFilter)>> {
+    let mut legs = Vec::new();
+    let mut next = Some(head);
+    while let Some(def) = next {
+        let Effect::DealDamage { target, .. } = def.effect.as_ref() else {
+            return None;
+        };
+        let gated = !legs.is_empty() && def.condition.is_some();
+        if gated || def.else_ability.is_some() || def.optional || def.multi_target.is_some() {
+            return None;
+        }
+        legs.push((def.effect.as_ref(), target));
+        next = def.sub_ability.as_deref();
+    }
+    Some(legs)
+}
+
+/// The same damage instructions, each dealing its amount to the chain's declared target
+/// at the same position.
+fn damage_to_declared_targets(
+    kind: AbilityKind,
+    legs: &[(&Effect, &TargetFilter)],
+) -> Option<AbilityDefinition> {
+    legs.iter()
+        .enumerate()
+        .rev()
+        .fold(None, |rest, (index, (effect, _))| {
+            let mut effect = (*effect).clone();
+            if let Effect::DealDamage { target, .. } = &mut effect {
+                *target = TargetFilter::ParentTargetSlot { index };
+            }
+            let def = AbilityDefinition::new(kind, effect);
+            Some(match rest {
+                Some(rest) => def.sub_ability(rest),
+                None => def,
+            })
+        })
+}
+
+/// CR 608.2c: a recipient that restates a target an earlier instruction declared: "that
+/// creature", "that player", or "that player or planeswalker".
+fn names_an_earlier_target(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::ParentTarget
+        | TargetFilter::ParentTargetSlot { .. }
+        | TargetFilter::TriggeringPlayer => true,
+        TargetFilter::Or { filters } => filters.iter().any(names_an_earlier_target),
+        _ => false,
+    }
+}
+
 fn instead_replaces_optional_payment_continuation(root: &AbilityDefinition) -> bool {
     matches!(root.effect.as_ref(), Effect::PayCost { .. })
         && root.sub_ability.as_ref().is_some_and(|continuation| {

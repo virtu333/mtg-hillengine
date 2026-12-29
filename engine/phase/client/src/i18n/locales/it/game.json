@@ -2770,9 +2770,9 @@
   "separatePiles": {
     "chooserName": "Giocatore {{number}}",
     "partitionTitle": "Separa in due pile",
-    "partitionSubtitle": "Separa le tue creature in due pile. {{chooser}} ne sceglierà una.",
-    "partitionSubtitleRemaining_one": "Separa le tue creature in due pile. {{chooser}} ne sceglierà una. ({{count}} altro giocatore dopo di te)",
-    "partitionSubtitleRemaining_other": "Separa le tue creature in due pile. {{chooser}} ne sceglierà una. ({{count}} altri giocatori dopo di te)",
+    "partitionSubtitle": "Separa queste carte in due pile. {{chooser}} ne sceglierà una.",
+    "partitionSubtitleRemaining_one": "Separa queste carte in due pile. {{chooser}} ne sceglierà una. ({{count}} altro giocatore dopo di te)",
+    "partitionSubtitleRemaining_other": "Separa queste carte in due pile. {{chooser}} ne sceglierà una. ({{count}} altri giocatori dopo di te)",
     "partitionInstruction": "{{chooser}} ne sceglie una",
     "partitionInstructionRemaining_one": "{{chooser}} ne sceglie una ({{count}} altro giocatore dopo di te)",
     "partitionInstructionRemaining_other": "{{chooser}} ne sceglie una ({{count}} altri giocatori dopo di te)",

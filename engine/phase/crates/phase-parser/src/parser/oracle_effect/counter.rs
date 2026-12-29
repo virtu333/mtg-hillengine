@@ -477,6 +477,14 @@ fn resolve_counter_placement_target<'a>(
     // producer whose resolution records that whole set (see
     // `mass_effect_records_its_population`); an empty recorded set places no
     // counters.
+    // CR 608.2c + CR 608.2d: objects a player chose in the nearest clause are the
+    // antecedent whatever an earlier clause targeted (Suppression Ray).
+    if let Some(id) = ctx
+        .chain_nearest_object_choice
+        .filter(|_| anaphor_is_distributive_them(on_rest))
+    {
+        return (TargetFilter::TrackedSet { id }, parsed_remainder, None);
+    }
     if let Some(id) = ctx.chain_nearest_recorded_set.filter(|_| {
         anaphor_is_distributive_them(on_rest)
             && !ctx.parent_target_available

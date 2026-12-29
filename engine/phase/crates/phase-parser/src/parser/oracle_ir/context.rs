@@ -1427,6 +1427,11 @@ pub struct ParseContext {
     /// because recursive parser branches copy the context. Seeded per chunk
     /// from the chain; `None` on every standalone parse.
     pub chain_nearest_recorded_set: Option<TrackedSetId>,
+    /// CR 608.2c + CR 608.2d: the recorded set of the objects a player chose in
+    /// the NEAREST ungated earlier clause (`Effect::ChooseObjectsIntoTrackedSet`),
+    /// which a following "each of them" names whatever else the chain targeted
+    /// (Suppression Ray). `None` on every standalone parse.
+    pub chain_nearest_object_choice: Option<TrackedSetId>,
     /// CR 608.2c: the object set the NEAREST earlier clause of this chain acts on,
     /// when that clause's direct operand is the chain's tracked set ("Untap those
     /// creatures" → `TrackedSet`). A following bare "they" that a continuous

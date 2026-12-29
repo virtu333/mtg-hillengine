@@ -2770,9 +2770,9 @@
   "separatePiles": {
     "chooserName": "Jugador {{number}}",
     "partitionTitle": "Separar en dos montones",
-    "partitionSubtitle": "Separa tus criaturas en dos montones. {{chooser}} elegirá uno.",
-    "partitionSubtitleRemaining_one": "Separa tus criaturas en dos montones. {{chooser}} elegirá uno. ({{count}} jugador más después de ti)",
-    "partitionSubtitleRemaining_other": "Separa tus criaturas en dos montones. {{chooser}} elegirá uno. ({{count}} jugadores más después de ti)",
+    "partitionSubtitle": "Separa estas cartas en dos montones. {{chooser}} elegirá uno.",
+    "partitionSubtitleRemaining_one": "Separa estas cartas en dos montones. {{chooser}} elegirá uno. ({{count}} jugador más después de ti)",
+    "partitionSubtitleRemaining_other": "Separa estas cartas en dos montones. {{chooser}} elegirá uno. ({{count}} jugadores más después de ti)",
     "partitionInstruction": "{{chooser}} elige uno",
     "partitionInstructionRemaining_one": "{{chooser}} elige uno ({{count}} jugador más después de ti)",
     "partitionInstructionRemaining_other": "{{chooser}} elige uno ({{count}} jugadores más después de ti)",

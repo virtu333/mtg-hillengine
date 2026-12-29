@@ -3660,12 +3660,17 @@ fn legacy_effect(x: &Effect) -> bool {
         | Effect::CopyTokenBlockingAttacker {
             source_filter: target,
             owner: recipient,
-        }
-        | Effect::ChooseObjectsIntoTrackedSet {
-            chooser: target,
-            filter: recipient,
-            ..
         } => legacy_target_filter(target) || legacy_target_filter(recipient),
+        Effect::ChooseObjectsIntoTrackedSet {
+            chooser,
+            filter,
+            max_quantity,
+            ..
+        } => {
+            legacy_target_filter(chooser)
+                || legacy_target_filter(filter)
+                || max_quantity.as_ref().is_some_and(legacy_quantity_expr)
+        }
         Effect::ChooseAugmentAndCombineWithHost { filter, host, .. } => {
             legacy_target_filter(filter) || legacy_target_filter(host)
         }

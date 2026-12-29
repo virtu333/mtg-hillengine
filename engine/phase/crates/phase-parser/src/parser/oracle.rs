@@ -48,7 +48,8 @@ use super::oracle_nom::condition::{parse_graveyard_keyword_grant_sentence, parse
 use super::oracle_nom::prevention::has_each_time_event_relative_prevention;
 use super::oracle_nom::primitives::{
     parse_number as nom_parse_number, parse_object_recipient_pronoun, parse_period_sentences,
-    scan_at_word_boundaries, scan_contains, scan_preceded,
+    scan_at_word_boundaries, scan_contains, scan_last_at_word_boundaries_with_offset,
+    scan_preceded,
 };
 
 use super::oracle_attraction::parse_attraction_visit_triggers;
@@ -831,39 +832,89 @@ fn emit_enters_with_clause_gap(
     true
 }
 
-fn try_parse_opening_hand_reveal_delayed_trigger(
-    line: &str,
-    lower: &str,
-) -> Option<crate::parser::oracle_ir::history_provenance::Lowered<AbilityDefinition>> {
-    let (condition, rest) = nom_on_lower(line, lower, |input| {
-        let (input, _) =
-            tag("you may reveal this card from your opening hand. if you do, ").parse(input)?;
-        let (input, condition) = alt((
-            value(
-                DelayedTriggerCondition::AtNextPhaseForPlayer {
-                    phase: Phase::Upkeep,
-                    player: PlayerId(0),
-                    gate: crate::types::ability::TurnGate::None,
-                    binding: crate::types::ability::DelayedTriggerPlayerBinding::Controller,
-                },
-                tag("at the beginning of your first upkeep, "),
+/// CR 603.7: "when each opponent casts their first spell of the game" — a
+/// watcher per opponent. The ability is created before the first turn, so the
+/// first spell each opponent casts afterwards is their first of the game.
+fn opening_hand_first_spell_phrase(input: &str) -> OracleResult<'_, DelayedTriggerCondition> {
+    let mut trigger = TriggerDefinition::new(TriggerMode::SpellCast);
+    trigger.valid_target = Some(TargetFilter::ScopedPlayer);
+    value(
+        DelayedTriggerCondition::WhenNextEvent {
+            trigger: Box::new(trigger),
+            or_trigger: None,
+            lifetime: DelayedTriggerLifetime::Persistent,
+        },
+        tag("when each opponent casts their first spell of the game"),
+    )
+    .parse(input)
+}
+
+fn opening_hand_delay_phrase(input: &str) -> OracleResult<'_, DelayedTriggerCondition> {
+    preceded(
+        tag("at the beginning of "),
+        alt((
+            preceded(
+                tag("your first "),
+                map(
+                    alt((
+                        value(Phase::Upkeep, tag("upkeep")),
+                        // CR 505.1a: The first main phase of the turn is precombat.
+                        value(Phase::PreCombatMain, tag("main phase of the game")),
+                    )),
+                    |phase| DelayedTriggerCondition::AtNextPhaseForPlayer {
+                        phase,
+                        player: PlayerId(0),
+                        gate: crate::types::ability::TurnGate::None,
+                        binding: crate::types::ability::DelayedTriggerPlayerBinding::Controller,
+                    },
+                ),
             ),
             value(
                 DelayedTriggerCondition::AtNextPhase {
                     phase: Phase::Upkeep,
                 },
-                tag("at the beginning of the first upkeep, "),
+                tag("the first upkeep"),
             ),
-        ))
-        .parse(input)?;
-        Ok((input, condition))
+        )),
+    )
+    .parse(input)
+}
+
+fn try_parse_opening_hand_reveal_delayed_trigger(
+    line: &str,
+    lower: &str,
+) -> Option<crate::parser::oracle_ir::history_provenance::Lowered<AbilityDefinition>> {
+    let (clause, _) = tag::<_, _, OracleError<'_>>(
+        "you may reveal this card from your opening hand. if you do, ",
+    )
+    .parse(lower)
+    .ok()?;
+    let original_clause = &line[lower.len() - clause.len()..];
+    let ((condition, player_scope), body) = nom_on_lower(original_clause, clause, |input| {
+        terminated(
+            alt((
+                map(opening_hand_delay_phrase, |condition| (condition, None)),
+                map(opening_hand_first_spell_phrase, |condition| {
+                    (condition, Some(PlayerFilter::Opponent))
+                }),
+            )),
+            tag(", "),
+        )
+        .parse(input)
+    })
+    .or_else(|| {
+        let (offset, condition, _) = scan_last_at_word_boundaries_with_offset(clause, |input| {
+            all_consuming(terminated(opening_hand_delay_phrase, opt(tag(".")))).parse(input)
+        })?;
+        let body = original_clause[..offset].trim_end();
+        (!body.is_empty()).then_some(((condition, None), body))
     })?;
 
     // CR 603.7 + CR 608.2k: delayed body, no announced parent target. Keep the
     // Standalone lowering mode this builder already used.
     let mut lowered = crate::parser::oracle_effect::lower_ability_ir_with_provenance(
         &crate::parser::oracle_effect::parse_ability_ir_standalone_with_spell_anaphor(
-            rest,
+            body,
             AbilityKind::Spell,
             SpellAnaphorBinding::EventSource,
         ),
@@ -872,10 +923,11 @@ fn try_parse_opening_hand_reveal_delayed_trigger(
         return None;
     }
 
-    let delayed = AbilityDefinition::new(
+    let mut delayed = AbilityDefinition::new(
         AbilityKind::Spell,
         Effect::create_delayed_trigger(condition, lowered.value, None),
     );
+    delayed.player_scope = player_scope;
 
     let mut def = AbilityDefinition::new(
         AbilityKind::BeginGame,
@@ -2146,8 +2198,15 @@ fn apply_self_replacement_override(
             &mut crate::parser::oracle_effect::instead_override_body_mut(&mut override_def).effect,
             &base.effect,
         );
-        override_def.else_ability = base.sub_ability.take();
-        base.sub_ability = Some(Box::new(override_def));
+        if let Some(gated) = crate::parser::oracle_effect::assembly::gate_restated_targeted_damage(
+            base,
+            &override_def,
+        ) {
+            *base = gated;
+        } else {
+            override_def.else_ability = base.sub_ability.take();
+            base.sub_ability = Some(Box::new(override_def));
+        }
 
         for (slot, def) in result.abilities.iter_mut().enumerate() {
             stamp_printed_ability_slot(def, slot);

@@ -5,7 +5,7 @@ use crate::game::filter::{matches_target_filter, FilterContext};
 use crate::game::zone_pipeline::{self, ZoneMoveRequest};
 use crate::types::ability::{
     DigRestOrder, Effect, EffectError, EffectKind, LibraryPosition, ParentTargetMissingReason,
-    ResolvedAbility, RevealUntilDisposition, TargetFilter, TargetRef,
+    ResolvedAbility, RevealUntilDisposition, TargetFilter, TargetRef, ThisWayCause,
 };
 use crate::types::events::GameEvent;
 use crate::types::game_state::{BatchCompletion, GameState, WaitingFor};
@@ -243,7 +243,25 @@ fn resolve_reveal(
     if revealed_in_order.is_empty() {
         super::publish_fresh_tracked_set(state, Vec::new());
     } else {
-        super::publish_tracked_set(state, revealed_in_order.clone());
+        // CR 608.2c + CR 701.13a: a later "exiled this way" / "the exiled cards"
+        // names only the revealed cards this instruction exiles, not the card it
+        // puts elsewhere (Spoils of the Vault).
+        let disposes = !matches!(matched_disposition, RevealUntilDisposition::RevealOnly);
+        let hits_exiled = kept_destination == Zone::Exile
+            && kept_optional_to.is_none()
+            && kept_destination_if.is_none();
+        let affected = revealed_in_order
+            .iter()
+            .map(|id| {
+                let exiled = if hit_cards.contains(id) {
+                    hits_exiled
+                } else {
+                    rest_destination == Zone::Exile
+                };
+                (*id, (disposes && exiled).then_some(ThisWayCause::Exiled))
+            })
+            .collect();
+        super::publish_tracked_set_with_causes(state, affected);
     }
 
     // CR 701.20b: reveal-only until-loop — cards stay in their zones (Sanar's

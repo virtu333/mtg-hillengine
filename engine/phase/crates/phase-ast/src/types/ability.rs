@@ -1440,6 +1440,11 @@ pub enum ChoiceType {
         /// Mage). The answer must be the name of a card with that
         /// characteristic. `None` for "a card name" / "any card name".
         characteristic: Option<Box<TypeFilter>>,
+        /// CR 201.4a + CR 205.4a: the supertype no card of the chosen name may
+        /// have ("a NONBASIC land card name", Alpine Moon; "a card name other
+        /// than a basic land card name", Necromentia). `None` for every card
+        /// that prints no supertype exclusion.
+        excluded_supertype: Option<Supertype>,
     },
     /// "Choose a number between X and Y" — generates string options "0", "1", ..., "Y".
     /// CR 107.1a/b + CR 608.2d: choose a number from `min` up to `max`.
@@ -1630,16 +1635,28 @@ impl ChoiceType {
             options: Vec::new(),
             distinctness: NameDistinctness::Repeatable,
             characteristic: None,
+            excluded_supertype: None,
         }
     }
 
     /// CR 201.4a: the open card-name choice restricted to names of cards with
     /// `characteristic` ("choose a land card name").
     pub fn card_name_with_characteristic(characteristic: Option<TypeFilter>) -> Self {
+        Self::card_name_restricted(characteristic, None)
+    }
+
+    /// CR 201.4a: the open card-name choice restricted to names of cards with
+    /// `characteristic` and without `excluded_supertype` ("choose a nonbasic
+    /// land card name").
+    pub fn card_name_restricted(
+        characteristic: Option<TypeFilter>,
+        excluded_supertype: Option<Supertype>,
+    ) -> Self {
         Self::CardName {
             options: Vec::new(),
             distinctness: NameDistinctness::Repeatable,
             characteristic: characteristic.map(Box::new),
+            excluded_supertype,
         }
     }
 
@@ -1650,6 +1667,7 @@ impl ChoiceType {
             options,
             distinctness,
             characteristic: None,
+            excluded_supertype: None,
         }
     }
 
@@ -1894,14 +1912,20 @@ impl Serialize for ChoiceType {
                 options,
                 distinctness,
                 characteristic,
+                excluded_supertype,
             } => {
                 let non_default_distinctness = *distinctness != NameDistinctness::Repeatable;
-                if options.is_empty() && !non_default_distinctness && characteristic.is_none() {
+                if options.is_empty()
+                    && !non_default_distinctness
+                    && characteristic.is_none()
+                    && excluded_supertype.is_none()
+                {
                     serializer.serialize_unit_variant("ChoiceType", 5, "CardName")
                 } else {
                     let field_count = 1
                         + usize::from(non_default_distinctness)
-                        + usize::from(characteristic.is_some());
+                        + usize::from(characteristic.is_some())
+                        + usize::from(excluded_supertype.is_some());
                     let mut variant = serializer.serialize_struct_variant(
                         "ChoiceType",
                         5,
@@ -1914,6 +1938,9 @@ impl Serialize for ChoiceType {
                     }
                     if let Some(characteristic) = characteristic {
                         variant.serialize_field("characteristic", characteristic)?;
+                    }
+                    if let Some(excluded_supertype) = excluded_supertype {
+                        variant.serialize_field("excluded_supertype", excluded_supertype)?;
                     }
                     variant.end()
                 }
@@ -2084,6 +2111,8 @@ impl<'de> Deserialize<'de> for ChoiceType {
                 distinctness: NameDistinctness,
                 #[serde(default)]
                 characteristic: Option<Box<TypeFilter>>,
+                #[serde(default)]
+                excluded_supertype: Option<Supertype>,
             },
             NumberRange {
                 min: u32,
@@ -2169,10 +2198,12 @@ impl<'de> Deserialize<'de> for ChoiceType {
                     options,
                     distinctness,
                     characteristic,
+                    excluded_supertype,
                 } => Ok(Self::CardName {
                     options,
                     distinctness,
                     characteristic,
+                    excluded_supertype,
                 }),
                 ChoiceTypeData::Color { excluded } => Ok(Self::Color { excluded }),
                 ChoiceTypeData::CardType { options, excluded } => {
@@ -26435,8 +26466,8 @@ pub enum Effect {
     /// them.
     SeparateIntoPiles {
         /// CR 101.4 + CR 800.4g: Which players partition their own objects.
-        /// `EachOpponent` is the Make-an-Example shape; Liliana −6 will
-        /// extend this with a `TargetPlayers`-style variant on `VoterScope`.
+        /// `EachOpponent` is the Make-an-Example shape. `Controller` separates the
+        /// objects `object_filter` names instead (Liliana of the Veil).
         partition_subject: VoterScope,
         /// Filter applied to each subject's eligible object set (the
         /// resolver constrains the controller to the subject before applying
@@ -26444,7 +26475,8 @@ pub enum Effect {
         #[serde(default = "default_target_filter_any")]
         object_filter: TargetFilter,
         /// CR 700.3 + CR 608.2c: Which player chooses one pile per subject.
-        /// `Controller` covers "you choose" — the spell controller.
+        /// `Controller` covers "you choose" — the spell controller. `Target` is the
+        /// player the spell or ability targets.
         chooser: PlayerScope,
         /// CR 608.2c: Sub-effect applied to each chosen pile, once per object,
         /// with the subject rebound as controller. Sacrifice for Make an
@@ -28524,6 +28556,11 @@ pub enum Effect {
         /// `None` preserves legacy selection behavior and wire format.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         eligibility: Option<ObjectSelectionEligibility>,
+        /// CR 608.2d: an upper bound read while the effect is applied ("choose up
+        /// to that many creatures tapped this way"). `None` leaves the bound to
+        /// `max` and keeps the serialized shape; `Some` replaces `max`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_quantity: Option<QuantityExpr>,
     },
     /// CR 101.4 + CR 701.21a: Each player chooses one permanent per type category
     /// from among the permanents they control, then sacrifices the rest.
@@ -32068,6 +32105,9 @@ fn filter_prop_protection_read(prop: &FilterProp) -> ProtectionSourceRead {
             comparator: _,
             count: _,
         } => ProtectionSourceRead::SourceIntrinsic,
+        // CR 112.1: "protection from spells that …" reads whether the source is
+        // on the stack, which the source object itself records.
+        FilterProp::InZone { zone: _ } => ProtectionSourceRead::SourceIntrinsic,
         // CR 202.3: only a fixed threshold; a dynamic quantity reads state.
         FilterProp::Cmc {
             comparator: _,
@@ -32127,7 +32167,6 @@ fn filter_prop_protection_read(prop: &FilterProp) -> ProtectionSourceRead {
         | FilterProp::Counters { .. }
         | FilterProp::ManaValueParity { .. }
         | FilterProp::ManaCostIn { .. }
-        | FilterProp::InZone { .. }
         | FilterProp::Owned { .. }
         | FilterProp::Foretold
         | FilterProp::HasAdventure
@@ -32883,6 +32922,10 @@ pub enum VoterScope {
     /// CR 700.3 + CR 608.2d: A single opponent (chosen or determined at
     /// resolution) performs the pile separation. Used by Fact or Fiction.
     AnOpponent,
+    /// CR 700.3 + CR 608.2c: the controller of the spell or ability alone performs the
+    /// pile separation, over every object the effect's own filter names, whoever
+    /// controls it. Used by Liliana of the Veil.
+    Controller,
     /// CR 101.4 + CR 608.2: Battlebond's friend-or-foe keyword action has
     /// no dedicated CR section. The spell controller alone makes one choice
     /// per non-eliminated player, in APNAP order from the controller. The

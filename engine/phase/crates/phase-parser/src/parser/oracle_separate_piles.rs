@@ -23,8 +23,9 @@
 //!   variants (mill, exile, return-to-hand) come for free.
 
 use nom::branch::alt;
-use nom::bytes::complete::{tag, tag_no_case};
-use nom::combinator::{opt, value};
+use nom::bytes::complete::{tag, tag_no_case, take_until};
+use nom::combinator::{map, opt, value};
+use nom::sequence::{delimited, preceded};
 use nom::Parser;
 
 use crate::parser::oracle_nom::error::OracleError;
@@ -40,6 +41,7 @@ use super::oracle_effect::parse_effect_chain_with_context_and_provenance;
 use super::oracle_ir::context::ParseContext;
 use super::oracle_ir::history_provenance::{InstructionStep, PendingHistory, PileDisposition};
 use super::oracle_ir::trigger::PileIr;
+use super::oracle_target::parse_type_phrase_folding;
 
 /// CR 700.3: Detect and parse the full pile-separation block into typed trigger
 /// IR, or return `None` if the input doesn't match.
@@ -359,6 +361,84 @@ fn make_change_zone_effect(destination: Zone) -> Effect {
         face_down_profile: None,
         enters_modified_if: None,
     }
+}
+
+/// CR 700.3 + CR 608.2c: "Separate all [permanents] target player controls into two
+/// piles. That player sacrifices all [permanents] in the pile of their choice."
+/// (Liliana of the Veil), and the sibling whose second sentence destroys the pile "of
+/// that player's choice" (Do or Die).
+///
+/// The controller of the spell or ability separates, and the target player chooses. The
+/// caller declares that player as the target before the returned effect (CR 601.2c).
+pub(crate) fn try_parse_target_player_piles(text: &str, kind: AbilityKind) -> Option<Effect> {
+    let lower = text.to_lowercase();
+    let (rest, population) = parse_target_player_population(&lower)?;
+    let (rest, chosen) = parse_target_player_choice(rest).ok()?;
+    if !rest.trim().is_empty() {
+        return None;
+    }
+    Some(Effect::SeparateIntoPiles {
+        partition_subject: VoterScope::Controller,
+        object_filter: population,
+        chooser: PlayerScope::Target,
+        chosen_pile_effect: Box::new(AbilityDefinition::new(kind, chosen)),
+        pile_source: PileSource::Battlefield,
+        unchosen_pile_effect: None,
+    })
+}
+
+/// "separate all [permanents] target player controls into two piles" as the filter of the
+/// separated permanents. The sentence may have lost its period to the clause splitter.
+fn parse_target_player_population(input: &str) -> Option<(&str, TargetFilter)> {
+    const CONTROLLED: &str = " target player controls into two piles";
+    let parsed: nom::IResult<&str, &str, OracleError<'_>> = delimited(
+        tag("separate all "),
+        take_until(CONTROLLED),
+        (tag(CONTROLLED), opt(tag(".")), tag(" ")),
+    )
+    .parse(input);
+    let (rest, noun) = parsed.ok()?;
+    let (TargetFilter::Typed(typed), "") = parse_type_phrase_folding(noun) else {
+        return None;
+    };
+    Some((
+        rest,
+        TargetFilter::Typed(typed.controller(ControllerRef::TargetPlayer)),
+    ))
+}
+
+/// The sentence that acts on the pile the target player chooses, as the effect applied
+/// to each object in it.
+fn parse_target_player_choice(input: &str) -> nom::IResult<&str, Effect, OracleError<'_>> {
+    let sacrifice = value(
+        Effect::Sacrifice {
+            target: TargetFilter::ParentTarget,
+            count: QuantityExpr::Fixed { value: 1 }.into(),
+            min_count: 0,
+        },
+        (
+            tag("that player sacrifices all "),
+            take_until(" in the pile of "),
+            tag(" in the pile of their choice"),
+            opt(tag(".")),
+        ),
+    );
+    let destroy = map(
+        preceded(
+            (
+                tag("destroy all "),
+                take_until(" in the pile of "),
+                tag(" in the pile of that player's choice"),
+                opt(tag(".")),
+            ),
+            opt((tag(" they can't be regenerated"), opt(tag(".")))),
+        ),
+        |cant_regenerate| Effect::Destroy {
+            target: TargetFilter::ParentTarget,
+            cant_regenerate: cant_regenerate.is_some(),
+        },
+    );
+    alt((sacrifice, destroy)).parse(input)
 }
 
 /// CR 700.3 + CR 608.2c: Mid-chain pile-separation recognizer for the

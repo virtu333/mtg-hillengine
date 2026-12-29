@@ -75,10 +75,12 @@ expression: "&lowered"
     {
       "kind": "Activated",
       "effect": {
-        "type": "Unimplemented",
-        "name": "unrecognized_clause_head",
-        "description": "Separate all permanents target player controls into two piles"
+        "type": "TargetOnly",
+        "target": {
+          "type": "Player"
+        }
       },
+      "declares_chosen_group": 0,
       "cost": {
         "type": "Loyalty",
         "amount": -6
@@ -86,29 +88,47 @@ expression: "&lowered"
       "sub_ability": {
         "kind": "Spell",
         "effect": {
-          "type": "Sacrifice",
-          "target": {
+          "type": "SeparateIntoPiles",
+          "partition_subject": {
+            "type": "Controller"
+          },
+          "object_filter": {
             "type": "Typed",
             "type_filters": [
               "Permanent"
             ],
-            "controller": "ParentTargetController",
+            "controller": "TargetPlayer",
             "properties": []
           },
-          "count": {
-            "type": "Ref",
-            "qty": {
-              "type": "ObjectCount",
-              "filter": {
-                "type": "Typed",
-                "type_filters": [
-                  "Permanent"
-                ],
-                "controller": null,
-                "properties": []
+          "chooser": {
+            "type": "Target"
+          },
+          "chosen_pile_effect": {
+            "kind": "Activated",
+            "effect": {
+              "type": "Sacrifice",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "count": {
+                "type": "Fixed",
+                "value": 1
               }
-            }
-          }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "pile_source": {
+            "type": "Battlefield"
+          },
+          "unchosen_pile_effect": null
         },
         "cost": null,
         "sub_ability": null,
@@ -118,8 +138,7 @@ expression: "&lowered"
         "condition": null,
         "optional_targeting": false,
         "optional": false,
-        "forward_result": false,
-        "sub_link": "SequentialSibling"
+        "forward_result": false
       },
       "duration": null,
       "description": "[−6]: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.",

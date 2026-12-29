@@ -6,7 +6,7 @@ use crate::types::ability::{
     ChoiceType, ChoiceValue, ChosenAttribute, ChosenSubtypeKind, Effect, EffectError, EffectKind,
     PlayerChoiceDistinctness, ResolvedAbility, SeatDirection, TargetSelectionMode, TypeFilter,
 };
-use crate::types::card_type::{CardType, CoreType};
+use crate::types::card_type::{CardType, CoreType, Supertype};
 use crate::types::events::GameEvent;
 use crate::types::game_state::{
     GameState, NamedChoiceSource, NamedChoiceSourceBinding, TriggerSourceContext, WaitingFor,
@@ -974,22 +974,29 @@ const LAND_TYPES: &[&str] = &[
 /// expected. The single authority shared by `Effect::Choose` and the CR 614.12a
 /// pre-entry as-enters prompt (`replacement::as_enters_named_choice`).
 /// CR 201.4a: whether `name` is the name of a card with `characteristic`
-/// ("choose a land card name" accepts only names of land cards). Read from the
-/// loaded card database, else from the game's face registry. With neither (a
+/// ("choose a land card name" accepts only names of land cards) and without
+/// `excluded_supertype` ("a nonbasic land card name"). Read from the loaded
+/// card database, else from the game's face registry. With neither (a
 /// database-free test game) there is no type data to hold the name to, so the
 /// name is accepted, as the open prompt's own name check would accept it.
-pub(crate) fn card_name_has_characteristic(
+pub(crate) fn card_name_fits_domain(
     state: &GameState,
     name: &str,
-    characteristic: &TypeFilter,
+    characteristic: Option<&TypeFilter>,
+    excluded_supertype: Option<Supertype>,
 ) -> bool {
+    if characteristic.is_none() && excluded_supertype.is_none() {
+        return true;
+    }
+    let accepts = |card_type: &CardType| {
+        characteristic.is_none_or(|filter| card_type_has_characteristic(card_type, filter))
+            && excluded_supertype.is_none_or(|supertype| !card_type.supertypes.contains(&supertype))
+    };
     if let Some(db) = state.card_db.as_ref() {
-        return db.arc().card_name_has_card_type(name, |card_type| {
-            card_type_has_characteristic(card_type, characteristic)
-        });
+        return db.arc().card_name_has_card_type(name, accepts);
     }
     match state.card_face_registry.get(&name.to_lowercase()) {
-        Some(face) => card_type_has_characteristic(&face.card_type, characteristic),
+        Some(face) => accepts(&face.card_type),
         None => true,
     }
 }
@@ -1139,11 +1146,12 @@ pub(crate) fn compute_options(
         // choice on the same source would need a per-choice tag.
         // CR 201.4a: a printed characteristic ("a land card name") keeps the
         // open prompt open; the answer seam and the AI hold the name to it
-        // through `card_name_has_characteristic`.
+        // through `card_name_fits_domain`.
         ChoiceType::CardName {
             options,
             distinctness,
             characteristic: _,
+            excluded_supertype: _,
         } => match distinctness {
             crate::types::ability::NameDistinctness::Repeatable => options.clone(),
             crate::types::ability::NameDistinctness::DistinctFromSourceHistory => {

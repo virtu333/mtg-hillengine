@@ -1,8 +1,9 @@
 # Phase card support for the Modern gauntlet
 
-Modern is not enabled in the workspace or the game client. This is groundwork
-(M5 in the Modern spec): a dated gauntlet, a per-card report, and engine fixes
-for the cards those decks need.
+Modern has been on in production since December 15. This doc covers the dated
+gauntlet, the per-card report, and the engine fixes for the cards Modern decks
+need. The sections up to "Gaps left" are the December 14 groundwork; every gap
+listed there has since been closed. "December 28 fixes" is the current state.
 
 ## Gauntlet
 
@@ -15,9 +16,6 @@ each list. Files are in `workspace/seed/modern/`.
 
 Refresh: `python3 -I harness/gauntlet/fetch_modern.py` (rewrites the lists and
 the manifest), then rebuild the card report.
-
-The workspace only seeds `standard-meta.json`, so this manifest is inert until
-Modern is turned on (M2 makes the importer read it).
 
 | Wave | Deck | Share | List |
 |---|---|---|---|
@@ -116,7 +114,7 @@ Tests: `engine/phase/crates/engine/tests/integration/modern_meta_triage.rs`
   ("land that is snow or could produce {C}").
 - Game protocol version bumped for both new serialized shapes.
 
-## Gaps left
+## Gaps left on December 14 (all closed since)
 
 | Card | Deck | Wave | Problem |
 |---|---|---|---|
@@ -136,3 +134,44 @@ swaps the amount and type. That is a larger engine change (est. 400-600
 lines); its other half, "each spell costs {1} more for each other spell that
 player has cast this turn", already parses (no runtime test yet). In play, the gap only matters
 against lands like Urza's Tower, Ancient Tomb or bounce lands.
+
+## December 28 fixes
+
+The Modern plan's table (Belcher, Boros Ponza, Domain Zoo, 4c Thud) and the
+cards named under it had about 60 flagged cards. Each flag was tested in a game
+first. About 25 were false alarms: the card already worked and only its row in
+`confirmed-misparses.toml` was stale. Those rows are gone.
+
+Tests: `engine/phase/crates/engine/tests/integration/modern_deck_card_fixes.rs`
+and `opening_hand_reveal_delayed_trigger.rs` (both integration_4).
+
+| Card | Was | Same fix |
+|---|---|---|
+| Disrupting Shoal | countered any spell, whatever X was | |
+| Suppression Ray | the energy payment and stun counters were dropped | |
+| Reality Smasher, Frost Titan | asked for the payment, then didn't counter the spell | Amulet of Safekeeping, Diffusion Sliver, Glyph Keeper, Kira, Parnesse, Shimmering and Jetting Glasskite, Unsettled Mariner, Valkmira |
+| Reality Smasher, Stormchaser Drake | triggered for either player's spells | Opaline Sliver, Illuminator Virtuoso, Swarm Shambler, Tectonic Giant |
+| Emrakul, the Aeons Torn | protection from colored spells did nothing | |
+| Searing Blaze | the second target could be anyone's creature | Chandra's Fury, Soul of Shandalar, Chandra, Pyromaster's +1 |
+| Liliana of the Veil | −6 piles weren't read | Do or Die |
+| Spoils of the Vault | lost no life for the exiled cards | |
+| Vendilion Clique | "reveals the chosen card" wasn't read | |
+| Hurkyl's Recall | returned every player's artifacts | |
+| Alpine Moon | never asked for a land name | |
+| Cranial Extraction | didn't search by the chosen name | Thought Hemorrhage |
+| Dispossess, Lost Legacy, Council of the Absolute | "artifact", "nonartifact, nonland" and similar name choices weren't read | |
+| Matter Reshaper | the mana value limit and "otherwise" weren't read | |
+| Timely Reinforcements | gained the life without checking life totals | |
+| Obosh, the Preypiercer | doubled every source | |
+| Lavinia, Azorius Renegade | the noncreature spell limit wasn't read | |
+| Chancellor of the Annex | the opening-hand tax wasn't read | |
+| Chancellor of the Tangle, Kaheera | | brought over from upstream Phase |
+
+### Still wrong
+
+No listed deck plays these: Leonin Arbiter (paying {2} to ignore it needs a new
+action and a button), Chandra, Pyromaster's −7, Phyrexian Unlife, Dimir Charm's
+third mode, Oona, Autumn's Veil, Blight Herder, Conspicuous Snoop, Haunting
+Echoes, Lobotomy, Pick the Brain, Kotose, Mind Funeral, Trickbind, Sundering
+Titan, Glimpse the Impossible, Keranos, Garruk Relentless, Tibalt's Trickery.
+Null Chamber asks only its controller for a name.
