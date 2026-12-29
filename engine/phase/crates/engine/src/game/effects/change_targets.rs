@@ -1,5 +1,5 @@
 use crate::game::ability_utils;
-use crate::game::ability_utils::{RetargetSlotBinding, SlotEnforcement};
+use crate::game::ability_utils::{AbilityTargetSlot, RetargetSlotBinding, SlotEnforcement};
 use crate::game::targeting;
 use crate::types::ability::{
     Effect, EffectError, EffectKind, ResolvedAbility, TargetFilter, TargetRef,
@@ -163,6 +163,7 @@ pub fn resolve(
             slot_pool(
                 state,
                 node,
+                b.address.slot,
                 &b.enforcement,
                 pool_controller,
                 &base,
@@ -504,6 +505,7 @@ pub(crate) fn retarget_pool_controller(
 fn slot_pool(
     state: &GameState,
     node: &ResolvedAbility,
+    slot: usize,
     enforcement: &SlotEnforcement,
     pool_controller: PlayerId,
     base: &[TargetRef],
@@ -517,13 +519,26 @@ fn slot_pool(
         // `f` is the whole authority for this slot, so its own legal set IS
         // the candidate set.
         SlotEnforcement::Filtered(f) => {
-            targeting::find_legal_targets_for_ability_with_controller_and_trigger_context(
+            let mut pool =
+                targeting::find_legal_targets_for_ability_with_controller_and_trigger_context(
+                    state,
+                    f,
+                    node,
+                    pool_controller,
+                    trigger_context,
+                );
+            // CR 115.4: a damage "any target" is never a land or other
+            // permanent damage can't be dealt to, here as when it was announced.
+            ability_utils::retain_damage_any_target_domain(
                 state,
-                f,
                 node,
-                pool_controller,
-                trigger_context,
-            )
+                AbilityTargetSlot::Declared {
+                    index: slot,
+                    filter: f,
+                },
+                &mut pool,
+            );
+            pool
         }
     }
 }
@@ -569,6 +584,7 @@ pub(crate) fn derive_slot_pools(
             slot_pool(
                 state,
                 node,
+                b.address.slot,
                 &b.enforcement,
                 pool_controller,
                 &base,
@@ -743,13 +759,22 @@ fn legal_new_targets_for_entry(
         crate::types::ability::extract_target_filter_from_effect(&active_ability.effect).is_some();
     if declares_primary_target {
         if let Some(filter) = extract_target_filter(&active_ability.effect) {
-            return targeting::find_legal_targets_for_ability_with_controller_and_trigger_context(
+            let mut pool =
+                targeting::find_legal_targets_for_ability_with_controller_and_trigger_context(
+                    state,
+                    filter,
+                    active_ability,
+                    pool_controller,
+                    trigger_context,
+                );
+            // CR 115.4: the same "any target" domain as the per-position pool.
+            ability_utils::retain_damage_any_target_domain(
                 state,
-                filter,
                 active_ability,
-                pool_controller,
-                trigger_context,
+                AbilityTargetSlot::Unpositioned(filter),
+                &mut pool,
             );
+            return pool;
         }
     }
 

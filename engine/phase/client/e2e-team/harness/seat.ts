@@ -45,10 +45,13 @@ export interface DeckList { main: string[]; sideboard?: string[] }
 /** The match's table help (`MatchConfig.assist`); absent means Practice. */
 export type Assist = "Practice" | "Rehearsal" | "Review";
 
-/** The team's Standard rules, as the client's format registry has them, with the sandbox switch. */
-export function standardConfig(sandbox: boolean): Json {
+/** The formats the workspace sends players to that these tests play (client `TEAM_FORMATS`). */
+export type Format = "Standard" | "Modern";
+
+/** The team's rules for a 60-card format, as the client's format registry has them, with the sandbox switch. */
+export function formatConfig(format: Format, sandbox: boolean): Json {
   return {
-    format: "Standard", starting_life: 20, min_players: 2, max_players: 2,
+    format, starting_life: 20, min_players: 2, max_players: 2,
     deck_size: { type: "Minimum", data: 60 }, singleton: false, command_zone: false,
     commander_damage_threshold: null, poison_counter_threshold: 10, range_of_influence: null,
     team_based: false, uses_commander: false, supplies_fixed_deck: false,
@@ -254,7 +257,7 @@ export class ProtocolSeat {
   }
 
   /** Host a game with a fixed code. A sandbox game lets this seat send debug actions. */
-  async host(deck: DeckList, opts: { code: string; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist }): Promise<void> {
+  async host(deck: DeckList, opts: { code: string; sandbox?: boolean; match?: "Bo1" | "Bo3"; decklists?: "Open" | "Closed"; assist?: Assist; format?: Format }): Promise<void> {
     this.send({
       type: "CreateGameWithSettings",
       data: {
@@ -268,9 +271,11 @@ export class ProtocolSeat {
           match_type: opts.match ?? "Bo1",
           ...(opts.decklists ? { decklists: opts.decklists } : {}),
           ...(opts.assist ? { assist: opts.assist } : {}),
+          // As the start page hosts it: loop shortcuts in Modern games only.
+          ...(opts.format === "Modern" ? { loop_detection: { type: "Interactive" } } : {}),
         },
         ai_seats: [],
-        format_config: standardConfig(opts.sandbox ?? false),
+        format_config: formatConfig(opts.format ?? "Standard", opts.sandbox ?? false),
         requested_code: opts.code,
       },
     });

@@ -4516,8 +4516,21 @@ fn target_label(state: &GameState, target: &TargetRef) -> String {
             .objects
             .get(object_id)
             .map(|obj| obj.name.clone())
+            .or_else(|| stack_ability_label(state, *object_id))
             .unwrap_or_else(|| format!("Object {}", object_id.0)),
         TargetRef::Player(player_id) => player_label(state, *player_id),
+    }
+}
+
+/// CR 113.7a: an ability on the stack exists independently of its source and has
+/// no card of its own, so one that is targeted (Stifle, Consign to Memory) is
+/// named by the source its own stack row shows.
+fn stack_ability_label(state: &GameState, id: ObjectId) -> Option<String> {
+    let entry = state.stack.iter().find(|entry| entry.id == id)?;
+    match stack_row_source(state, entry).name.as_str() {
+        // A nameless source (a face-down permanent) discloses nothing here either.
+        "" => Some("Ability".to_string()),
+        name => Some(format!("{name} ability")),
     }
 }
 

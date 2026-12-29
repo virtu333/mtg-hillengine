@@ -32,7 +32,7 @@ E2E_SHOW_KNOWN=1 pnpm exec playwright test -c playwright.team.config.ts -g "Lotu
 - `E2E_NO_WEB=1` skips starting `vite preview`: for protocol-only specs (simultaneous, stale-actions), or when you serve `dist` on port 4180 yourself.
 - `FC_SEED` changes the seed of the property tests.
 - Build the server with debug assertions off: production runs release, and the engine's debug-only invariant checks stop games that production plays on.
-- Decks must be Standard legal outside sandbox games, and a Bo3 deck needs a sideboard. Sandbox games can create any card.
+- Decks must be legal in the game's format, and a Bo3 deck needs a sideboard. Games are Standard unless the test passes `format: "Modern"`, which also turns on loop shortcuts as the start page does. Sandbox games can create any card, legal or not.
 
 ## Writing a test
 

@@ -1,6 +1,6 @@
 import { test, type Page } from "@playwright/test";
 
-import { browserPassesUntil, closeTable, create, expect, hostCasts, mainButton, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
+import { browserPassesUntil, castFromHand, closeTable, create, expect, hostCasts, pressPay, sandboxGame, setPhase, type Table } from "./harness/game";
 import { copies } from "./harness/seat";
 import { startServer, type RunningServer } from "./harness/server";
 
@@ -9,18 +9,6 @@ let server: RunningServer;
 
 test.beforeAll(async () => { server = await startServer(); });
 test.afterAll(async () => { await server?.stop(); });
-
-/** The browser seat picks `name` up from its hand and casts it with the main button. */
-async function castFromHand(page: Page, name: string): Promise<void> {
-  const card = page.locator(".tt-hand").getByRole("button", { name });
-  await expect(card).toBeVisible();
-  await page.waitForTimeout(500);
-  await card.click();
-  const cast = mainButton(page, `Cast ${name}`);
-  await expect(cast).toBeVisible();
-  await page.waitForTimeout(500);
-  await cast.click();
-}
 
 /** Object `id` shown in an open window (the graveyard viewer is a dialog). */
 function inWindow(page: Page, id: number) {

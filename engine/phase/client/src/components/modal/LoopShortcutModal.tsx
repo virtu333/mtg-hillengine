@@ -25,6 +25,7 @@ import type { IterationCount, ResourceAxis, WaitingFor } from "../../adapter/typ
 import { dispatchInteraction, previewInteractionResponse } from "../../game/dispatch.ts";
 import { useCanActForWaitingState } from "../../hooks/usePlayerId.ts";
 import { useGameStore } from "../../stores/gameStore.ts";
+import { useMultiplayerStore } from "../../stores/multiplayerStore.ts";
 import { assertNever } from "../../utils/assertNever.ts";
 import { familyOf, UNBOUNDED_FAMILY_LABEL_KEY, UnboundedBadge } from "../hud/HudBadges.tsx";
 import { AmountInput, parseAmount } from "../mana/AmountInput.tsx";
@@ -168,6 +169,13 @@ function sameAllocation(a: AmountAssignment[], b: AmountAssignment[]): boolean {
   );
 }
 
+/** A seat by its player's name where the match has names, else its number (the same +1 display
+ *  formatting `LifeTotal` uses on the engine's seat id). Formatting, not derivation. */
+function seatLabel(t: TFunction<"game">, seat: number): string {
+  return useMultiplayerStore.getState().playerNames.get(seat)
+    || t("lifeTotal.playerLabel", { seat: seat + 1 });
+}
+
 /**
  * CR 601.2c: the announcement subject a candidate names, read off the engine's own surfaces —
  * a player seat or an object. The seat label is frontend chrome and is translated; an object's
@@ -183,9 +191,7 @@ function candidateLabel(
   const player = surfaces.find(
     (s): s is Extract<InteractionPresentationSurface, { type: "player" }> => s.type === "player",
   );
-  // The same +1 display formatting `PreviewLines` applies to `entry.player`. Formatting, not
-  // derivation.
-  if (player) return t("lifeTotal.playerLabel", { seat: player.data.seat + 1 });
+  if (player) return seatLabel(t, player.data.seat);
   const object = surfaces.find(
     (s): s is Extract<InteractionPresentationSurface, { type: "object" }> => s.type === "object",
   );
@@ -288,9 +294,7 @@ function PreviewLines({ preview }: { preview: InteractionShortcutPreview }) {
             : t("comboShortcut.previewEntryPlayer", {
                 amount: entry.amount,
                 resource: t(UNBOUNDED_FAMILY_LABEL_KEY[entry.family]),
-                // Seat display numbering, the same +1 formatting `LifeTotal` uses on the engine's
-                // seat id. Formatting, not derivation.
-                player: t("lifeTotal.playerLabel", { seat: entry.player + 1 }),
+                player: seatLabel(t, entry.player),
               })}
         </p>
       ))}

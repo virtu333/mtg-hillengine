@@ -10893,7 +10893,7 @@ fn legal_targets_for_selected_slot(
 /// position (`damage_replacement_target_roles` order), not of its filter: a
 /// declared source and a redirect recipient can both carry `Any`.
 #[derive(Clone, Copy)]
-enum AbilityTargetSlot<'a> {
+pub(crate) enum AbilityTargetSlot<'a> {
     /// The slot at `index` in the ability's own target declaration order.
     Declared {
         index: usize,
@@ -10981,6 +10981,29 @@ fn damage_any_target_legal_targets(
             .chain(permanent_targets)
             .collect(),
     )
+}
+
+/// CR 115.4 + CR 115.7: drop from `pool`, the candidates for changing what `slot`
+/// of `ability` targets, whatever a damage "any target" can't be. A changed target
+/// must be as legal as the announced one, so a copy of Grapeshot can no more be
+/// moved to a land than Grapeshot could be aimed at one. Narrowing only: the pool
+/// keeps the targeting player and protections its caller enumerated it with, which
+/// aren't always the ability's own controller (a spell whose control changed).
+pub(crate) fn retain_damage_any_target_domain(
+    state: &GameState,
+    ability: &ResolvedAbility,
+    slot: AbilityTargetSlot<'_>,
+    pool: &mut Vec<TargetRef>,
+) {
+    if !effect_slot_denotes_damage_any_target(&ability.effect, slot) {
+        return;
+    }
+    let domain = TargetFilter::Typed(TypedFilter::any_target_permanent());
+    let ctx = super::filter::FilterContext::from_ability(ability);
+    pool.retain(|target| match target {
+        TargetRef::Player(_) => true,
+        TargetRef::Object(id) => super::filter::matches_target_filter(state, *id, &domain, &ctx),
+    });
 }
 
 /// CR 603.12 + CR 608.2d: Whether a chained sub-ability chooses its targets while

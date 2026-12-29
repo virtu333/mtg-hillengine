@@ -74,9 +74,9 @@ fn recommends_pass(runner: &GameRunner) -> bool {
     auto_pass_recommended(state, &legal_actions(state))
 }
 
-fn commons_mana_action(runner: &GameRunner, commons: ObjectId) -> Option<GameAction> {
+fn land_mana_action(runner: &GameRunner, land: ObjectId) -> Option<GameAction> {
     let (_, _, grouped) = legal_actions_full(runner.state());
-    grouped.get(&commons).and_then(|actions| {
+    grouped.get(&land).and_then(|actions| {
         actions
             .iter()
             .find(|action| {
@@ -200,7 +200,7 @@ fn amulet_untaps_bounce_land_and_its_mana_survives_returning_it() {
                             "CR 117.3b + CR 605.3a: the player must keep this window to \
                              tap Commons before its own trigger returns it"
                         );
-                        let tap = commons_mana_action(&runner, commons)
+                        let tap = land_mana_action(&runner, commons)
                             .expect("Commons' mana ability is activatable with priority");
                         runner.act(tap).expect("tap Commons for {C}{C}");
                         floated_mana = true;
@@ -251,6 +251,135 @@ fn amulet_untaps_bounce_land_and_its_mana_survives_returning_it() {
         colorless_from(&runner, commons),
         2,
         "Commons' {{C}}{{C}} stays in the pool after Commons leaves the battlefield"
+    );
+}
+
+/// CR 701.26b + CR 605.3a: with two Amulets of Vigor, the first untap leaves the
+/// land untapped, so the second does nothing unless the land is tapped for mana
+/// in between. That window stays with the player, and once they have tapped the
+/// land the second Amulet's trigger resolves on its own.
+#[test]
+fn a_second_amulet_keeps_the_window_until_the_land_is_tapped_for_mana() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    scenario.add_artifact_from_oracle(P0, "Amulet of Vigor", AMULET_OF_VIGOR);
+    scenario.add_artifact_from_oracle(P0, "Amulet of Vigor", AMULET_OF_VIGOR);
+    let commons = scenario
+        .add_land_to_hand(P0, "Guildless Commons")
+        .from_oracle_text(GUILDLESS_COMMONS)
+        .id();
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&commons].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: commons,
+            card_id,
+        })
+        .expect("play Guildless Commons");
+
+    // Each Amulet window P0 receives: whether Commons was tapped, and whether
+    // the engine recommended passing it.
+    let mut amulet_windows = Vec::new();
+    for _ in 0..40 {
+        match runner.state().waiting_for.clone() {
+            WaitingFor::OrderTriggers { triggers, .. } => {
+                let (bounce, amulets): (Vec<usize>, Vec<usize>) = (0..triggers.len())
+                    .partition(|&index| triggers[index].source_name == "Guildless Commons");
+                assert_eq!((bounce.len(), amulets.len()), (1, 2));
+                runner
+                    .act(GameAction::OrderTriggers {
+                        order: bounce.into_iter().chain(amulets).collect(),
+                    })
+                    .expect("Commons' own trigger resolves last");
+            }
+            WaitingFor::Priority { player } if player == P0 => {
+                let Some(top) = top_source_name(&runner) else {
+                    break;
+                };
+                let pass = recommends_pass(&runner);
+                if top == "Amulet of Vigor" {
+                    let tapped = runner.state().objects[&commons].tapped;
+                    amulet_windows.push((tapped, pass));
+                }
+                let action = if pass {
+                    GameAction::PassPriority
+                } else {
+                    land_mana_action(&runner, commons).expect("Commons can be tapped for mana")
+                };
+                runner.act(action).unwrap();
+            }
+            WaitingFor::Priority { .. } => {
+                runner.act(GameAction::PassPriority).unwrap();
+            }
+            WaitingFor::EffectZoneChoice { cards, .. } => {
+                assert_eq!(cards, vec![commons], "Commons is the only land");
+                runner
+                    .act(GameAction::SelectCards { cards })
+                    .expect("return Commons");
+            }
+            other => panic!("unexpected prompt: {other:?}"),
+        }
+    }
+
+    assert_eq!(
+        amulet_windows,
+        vec![(true, true), (false, false), (true, true)],
+        "the first Amulet's untap passes; the second's is held until Commons is tapped"
+    );
+    assert_eq!(runner.state().objects[&commons].zone, Zone::Hand);
+    assert_eq!(
+        colorless_from(&runner, commons),
+        4,
+        "Commons was tapped once under each Amulet's untap"
+    );
+}
+
+const GINGERBREAD_CABIN: &str = "({T}: Add {G}.)\nThis land enters tapped unless you control three or more other Forests.\nWhen this land enters untapped, create a Food token.";
+
+/// CR 603.2 + CR 603.4: "enters untapped" is the trigger event, not an
+/// intervening "if", so tapping the land for mana while its trigger waits on the
+/// stack (Gingerbread Cabin, Mystic Sanctuary) doesn't stop the trigger.
+#[test]
+fn an_enters_untapped_trigger_survives_tapping_the_land_in_response() {
+    let mut scenario = GameScenario::new();
+    scenario.at_phase(Phase::PreCombatMain);
+    for _ in 0..3 {
+        scenario.add_basic_land(P0, ManaColor::Green);
+    }
+    let cabin = scenario
+        .add_land_to_hand(P0, "Gingerbread Cabin")
+        .with_subtypes(vec!["Forest"])
+        .from_oracle_text(GINGERBREAD_CABIN)
+        .id();
+    let mut runner = scenario.build();
+    let card_id = runner.state().objects[&cabin].card_id;
+    runner
+        .act(GameAction::PlayLand {
+            object_id: cabin,
+            card_id,
+        })
+        .expect("play Gingerbread Cabin");
+    assert!(
+        !runner.state().objects[&cabin].tapped,
+        "three other Forests"
+    );
+    assert_eq!(
+        top_source_name(&runner).as_deref(),
+        Some("Gingerbread Cabin")
+    );
+
+    let tap = land_mana_action(&runner, cabin).expect("the Cabin taps for {G}");
+    runner.act(tap).expect("tap the Cabin in response");
+    assert!(runner.state().objects[&cabin].tapped);
+    runner.advance_until_stack_empty();
+    let foods = runner
+        .battlefield_names()
+        .iter()
+        .filter(|name| *name == "Food")
+        .count();
+    assert_eq!(
+        foods, 1,
+        "the Food is made although the Cabin is tapped now"
     );
 }
 
