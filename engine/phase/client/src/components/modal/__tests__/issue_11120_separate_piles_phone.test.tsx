@@ -128,7 +128,7 @@ describe("separating into piles on a phone turned sideways", () => {
 
     expect(screen.getByRole("heading").textContent).toBe("Separate into Two Piles • Player 1 chooses one");
     expect(within(overlayHeader()).queryByText("Game Choice")).toBeNull();
-    expect(screen.queryByText(/^Separate your creatures/)).toBeNull();
+    expect(screen.queryByText(/^Separate these cards/)).toBeNull();
     headerButton("Confirm");
     // Below lg the overlay fills the width; from lg up it is the panel sized to its cards.
     expect(overlayFrame()).toHaveClass("w-full", "lg:w-fit");
@@ -267,7 +267,7 @@ describe("separating into piles and choosing one on a desktop", () => {
     expect(within(overlayHeader()).getByText("Game Choice")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Separate into Two Piles" })).toBeInTheDocument();
     expect(
-      within(overlayHeader()).getByText("Separate your creatures into two piles. Player 1 will choose one."),
+      within(overlayHeader()).getByText("Separate these cards into two piles. Player 1 will choose one."),
     ).toBeInTheDocument();
     expect(within(overlayHeader()).queryByRole("button")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Confirm" })).toHaveLength(1);

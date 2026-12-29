@@ -10,6 +10,7 @@
 
 use crate::game::effects::counters::counter_removal_blocked;
 use crate::game::filter::{matches_target_filter, FilterContext};
+use crate::game::quantity::resolve_quantity_with_targets;
 use crate::game::targeting::resolve_effect_player_ref;
 use crate::types::ability::{
     Effect, EffectError, EffectKind, ObjectSelectionCardinality, ObjectSelectionEligibility,
@@ -25,28 +26,31 @@ pub fn resolve(
     ability: &ResolvedAbility,
     events: &mut Vec<GameEvent>,
 ) -> Result<(), EffectError> {
-    let (chooser_filter, filter, min, max, cardinality, eligibility) = match &ability.effect {
-        Effect::ChooseObjectsIntoTrackedSet {
-            chooser,
-            filter,
-            min,
-            max,
-            cardinality,
-            eligibility,
-        } => (
-            chooser.clone(),
-            filter.clone(),
-            *min,
-            *max,
-            *cardinality,
-            eligibility.clone(),
-        ),
-        _ => {
-            return Err(EffectError::MissingParam(
-                "ChooseObjectsIntoTrackedSet".to_string(),
-            ))
-        }
-    };
+    let (chooser_filter, filter, min, max, cardinality, eligibility, max_quantity) =
+        match &ability.effect {
+            Effect::ChooseObjectsIntoTrackedSet {
+                chooser,
+                filter,
+                min,
+                max,
+                cardinality,
+                eligibility,
+                max_quantity,
+            } => (
+                chooser.clone(),
+                filter.clone(),
+                *min,
+                *max,
+                *cardinality,
+                eligibility.clone(),
+                max_quantity.clone(),
+            ),
+            _ => {
+                return Err(EffectError::MissingParam(
+                    "ChooseObjectsIntoTrackedSet".to_string(),
+                ))
+            }
+        };
 
     // CR 608.2c: Resolve the chooser to the affected player — the same
     // single-authority player-ref resolver used by `PayCost.payer`. For an
@@ -59,6 +63,15 @@ pub fn resolve(
             subject: None,
         });
         return Ok(());
+    };
+
+    // CR 608.2d: a bound the instruction reads as the choice is made ("choose up
+    // to that many").
+    let max = match &max_quantity {
+        Some(quantity) => Some(
+            u32::try_from(resolve_quantity_with_targets(state, quantity, ability)).unwrap_or(0),
+        ),
+        None => max,
     };
 
     // Evaluate `filter` against the chooser's battlefield permanents. The
@@ -206,6 +219,7 @@ mod tests {
                 max: Some(2),
                 cardinality: Some(ObjectSelectionCardinality::Exactly { count: 2 }),
                 eligibility: None,
+                max_quantity: None,
             },
         );
         let host = {
@@ -265,6 +279,7 @@ mod tests {
             eligibility: Some(ObjectSelectionEligibility::RemovableCounter {
                 counter_type: Some(CounterType::Plus1Plus1),
             }),
+            max_quantity: None,
         };
         let ability = ResolvedAbility::new(effect, Vec::new(), host, P0);
 
@@ -309,6 +324,7 @@ mod tests {
                 eligibility: Some(ObjectSelectionEligibility::RemovableCounter {
                     counter_type: Some(CounterType::Plus1Plus1),
                 }),
+                max_quantity: None,
             },
             Vec::new(),
             host,
@@ -352,6 +368,7 @@ mod tests {
                 eligibility: Some(ObjectSelectionEligibility::RemovableCounter {
                     counter_type: Some(CounterType::Plus1Plus1),
                 }),
+                max_quantity: None,
             },
         )
         .sub_ability(removal);

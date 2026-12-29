@@ -16,7 +16,7 @@ use crate::game::keywords::HeldObject;
 use crate::game::players::LinkedExilePile;
 use crate::game::quantity::{
     counter_count_from_map, quantity_expr_characteristic_reads_at, resolve_quantity,
-    resolve_quantity_with_ctx, QuantityContext,
+    resolve_quantity_scoped, resolve_quantity_with_ctx, QuantityContext,
 };
 use crate::game::targeting::{DeclaredSlotBinding, SlotReferent};
 use crate::types::ability::AttackRelationReading;
@@ -6958,20 +6958,32 @@ fn entry_projection_allowlisted(def: &crate::types::ability::StaticDefinition) -
         })
 }
 
-/// Whether an own static can apply to the entrant itself. An "other" filter
-/// excludes its source, and "enchanted/equipped" names the object an Aura or
-/// Equipment is attached to (CR 303.4 + CR 301.5), never the attachment;
-/// anything else is assumed to apply.
+/// Whether an own static can apply to the entrant itself; assumed unless its
+/// filter leaves the source out.
 fn static_can_apply_to_entrant(def: &crate::types::ability::StaticDefinition) -> bool {
-    !matches!(
-        &def.affected,
-        Some(TargetFilter::Typed(typed)) if typed.properties.iter().any(|prop| {
-            matches!(
-                prop,
-                FilterProp::Another | FilterProp::EnchantedBy | FilterProp::EquippedBy
-            )
-        })
-    )
+    !def.affected
+        .as_ref()
+        .is_some_and(filter_excludes_its_source)
+}
+
+/// An "other" filter excludes its source, "enchanted/equipped" names the object
+/// an Aura or Equipment is attached to (CR 303.4 + CR 301.5), never the
+/// attachment, and a source is controlled by its own controller, never by an
+/// opponent (CR 109.5: Alpine Moon's "Lands your opponents control").
+fn filter_excludes_its_source(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::Typed(typed) => {
+            typed.controller == Some(ControllerRef::Opponent)
+                || typed.properties.iter().any(|prop| {
+                    matches!(
+                        prop,
+                        FilterProp::Another | FilterProp::EnchantedBy | FilterProp::EquippedBy
+                    )
+                })
+        }
+        TargetFilter::And { filters } => filters.iter().any(filter_excludes_its_source),
+        _ => false,
+    }
 }
 
 /// CR 614.12 + CR 613.1: the characteristic kinds the entrant's own statics
@@ -10542,6 +10554,7 @@ pub(super) fn spell_object_matches_filter_with_view(
             state,
             source_id,
             source_controller: source_obj.controller,
+            caster,
             // CR 109.1 is cited as the identity foundation here (an object
             // is uniquely the object that it is) because the Comprehensive
             // Rules have no dedicated entry defining "another" — the
@@ -10584,6 +10597,9 @@ struct SpellFilterContext<'a> {
     state: &'a GameState,
     source_id: ObjectId,
     source_controller: PlayerId,
+    /// CR 109.4: the player casting the spell, whom a "that player" quantity in
+    /// the filter names.
+    caster: PlayerId,
     /// CR 109.1 (cited as identity foundation — CR has no dedicated
     /// "another" entry): ObjectId of the spell being filtered. `None` when
     /// the caller reaches this helper matching a historical `SpellCastRecord`
@@ -11014,11 +11030,12 @@ fn spell_object_matches_property(
                     let Some(context) = context else {
                         return false;
                     };
-                    resolve_quantity(
+                    resolve_quantity_scoped(
                         context.state,
                         value,
-                        context.source_controller,
                         context.source_id,
+                        context.caster,
+                        None,
                     )
                 }
             };

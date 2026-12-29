@@ -97,6 +97,7 @@ fn thunderwave_full_card_parse_binds_only_the_middle_row() {
             max: Some(1),
             cardinality: None,
             eligibility: None,
+            max_quantity: None,
         }
     );
     assert!(!choice.optional);

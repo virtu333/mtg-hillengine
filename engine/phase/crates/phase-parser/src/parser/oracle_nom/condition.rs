@@ -4742,7 +4742,20 @@ fn parse_you_have_conditions(input: &str) -> OracleResult<'_, StaticCondition> {
     // life than you" arm in `parse_opponent_comparison_conditions` (which uses
     // the Max aggregate for its existential). Cards: Glorious Enforcer,
     // Survival Cache, Feudkiller's Verdict.
-    if let Ok((rest, _)) = tag::<_, _, OracleError<'_>>("more life than an opponent").parse(rest) {
+    // "You have less life than an opponent" (Timely Reinforcements) is that Max
+    // form read from the controller's side: your life < the maximum.
+    if let Ok((rest, (comparator, aggregate))) = terminated(
+        alt((
+            value(
+                (Comparator::GT, AggregateFunction::Min),
+                tag::<_, _, OracleError<'_>>("more life"),
+            ),
+            value((Comparator::LT, AggregateFunction::Max), tag("less life")),
+        )),
+        tag(" than an opponent"),
+    )
+    .parse(rest)
+    {
         return Ok((
             rest,
             StaticCondition::QuantityComparison {
@@ -4751,12 +4764,10 @@ fn parse_you_have_conditions(input: &str) -> OracleResult<'_, StaticCondition> {
                         player: PlayerScope::Controller,
                     },
                 },
-                comparator: Comparator::GT,
+                comparator,
                 rhs: QuantityExpr::Ref {
                     qty: QuantityRef::LifeTotal {
-                        player: PlayerScope::Opponent {
-                            aggregate: AggregateFunction::Min,
-                        },
+                        player: PlayerScope::Opponent { aggregate },
                     },
                 },
             },

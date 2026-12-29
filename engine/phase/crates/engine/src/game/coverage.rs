@@ -4501,6 +4501,7 @@ fn effect_details(effect: &Effect) -> Vec<(String, String)> {
             max,
             cardinality,
             eligibility,
+            max_quantity,
         } => {
             d.push(("chooser".into(), fmt_target(chooser)));
             d.push(("filter".into(), fmt_target(filter)));
@@ -4509,6 +4510,9 @@ fn effect_details(effect: &Effect) -> Vec<(String, String)> {
                 "max".into(),
                 max.map_or_else(|| "any".to_string(), |m| m.to_string()),
             ));
+            if let Some(quantity) = max_quantity {
+                d.push(("max_quantity".into(), fmt_quantity(quantity)));
+            }
             match cardinality {
                 Some(ObjectSelectionCardinality::Exactly { count }) => {
                     d.push(("cardinality".into(), format!("exactly {count}")));
@@ -19994,6 +19998,7 @@ mod tests {
             max: None,
             cardinality,
             eligibility,
+            max_quantity: None,
         };
         let default = effect_details(&selection(None, None));
         assert!(
@@ -26802,7 +26807,7 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
 
     const TUNNEL_TIPSTER_ORACLE: &str = "At the beginning of your end step, if a face-down creature entered the battlefield under your control this turn, put a +1/+1 counter on this creature.\n{T}: Add {G}.";
     const ZIMONE_ORACLE: &str = "At the beginning of your end step, if a land entered the battlefield under your control this turn and you control a prime number of lands, create Primo, the Indivisible, a legendary 0/0 green and blue Fractal creature token, then put that many +1/+1 counters on it. (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, and 31 are prime numbers.)";
-    const SEARING_BLAZE_ORACLE: &str = "Searing Blaze deals 1 damage to target player or planeswalker and 1 damage to target creature that player or that planeswalker's controller controls.\nLandfall \u{2014} If you had a land enter the battlefield under your control this turn, Searing Blaze deals 3 damage to that player or planeswalker and 3 damage to that creature instead.";
+    const GROUNDSWELL_ORACLE: &str = "Target creature gets +2/+2 until end of turn.\nLandfall \u{2014} If you had a land enter the battlefield under your control this turn, that creature gets +4/+4 until end of turn instead.";
     const DISPATCH_ORACLE: &str =
         "Tap target creature.\nMetalcraft \u{2014} If you control three or more artifacts, exile that creature.";
     const ARMORED_KINCALLER_ORACLE: &str = "When this creature enters, you may reveal a Dinosaur card from your hand. If you do or if you control another Dinosaur, you gain 3 life.";
@@ -26937,10 +26942,10 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
         counter_rider_face("Zimone, All-Questioning", ZIMONE_ORACLE, &[], &["Creature"])
     }
 
-    fn searing_blaze_face() -> CardFace {
+    fn groundswell_face() -> CardFace {
         counter_rider_face(
-            "Searing Blaze",
-            SEARING_BLAZE_ORACLE,
+            "Groundswell",
+            GROUNDSWELL_ORACLE,
             &["Landfall"],
             &["Instant"],
         )
@@ -27130,19 +27135,19 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
     /// a trigger condition), in both orders.
     #[test]
     fn repeated_feature_key_keeps_unhandled_across_walk_positions() {
-        let mut blaze_unhandled = searing_blaze_face();
-        let condition = conditioned_ability_mut(&mut blaze_unhandled)
+        let mut groundswell_unhandled = groundswell_face();
+        let condition = conditioned_ability_mut(&mut groundswell_unhandled)
             .condition
             .as_mut()
             .expect("found by condition");
         assert_eq!(unevaluable_ability_condition(condition), 1);
 
         // Ability condition Unhandled, then trigger condition Handled (Zimone).
-        let mut first = blaze_unhandled;
+        let mut first = groundswell_unhandled;
         first.triggers = zimone_face().triggers;
         // Ability condition Handled, then trigger condition Unhandled (Tipster's
         // ledger filter made unanswerable).
-        let mut second = searing_blaze_face();
+        let mut second = groundswell_face();
         second.triggers = tunnel_tipster_face().triggers;
         let condition = second.triggers[0]
             .condition
@@ -27170,7 +27175,7 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
 
     /// V4. Ability conditions are walked through every compound: `And`
     /// (Dispatch), `Or` (Armored Kincaller), `Not` (Ravenous Necrotitan) and
-    /// `ConditionInstead` (Searing Blaze). Each operand's ref and leaf tag are
+    /// `ConditionInstead` (Groundswell). Each operand's ref and leaf tag are
     /// recorded, and the evaluable cards stay supported.
     #[test]
     fn ability_condition_walk_reaches_compound_operands() {
@@ -27197,7 +27202,7 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
                 ),
                 &["PlayerCount"],
             ),
-            (searing_blaze_face(), &["BattlefieldEntriesThisTurn"]),
+            (groundswell_face(), &["BattlefieldEntriesThisTurn"]),
         ];
         for (face, refs) in rows {
             let name = face.name.clone();
@@ -27247,9 +27252,9 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
         };
         let dispatch_operand = conditions[0].clone();
 
-        let AbilityCondition::ConditionInstead { inner } = ability_condition(&searing_blaze_face())
+        let AbilityCondition::ConditionInstead { inner } = ability_condition(&groundswell_face())
         else {
-            panic!("Searing Blaze parses a ConditionInstead condition");
+            panic!("Groundswell parses a ConditionInstead condition");
         };
         let mut leaf = *inner;
         assert_eq!(unevaluable_ability_condition(&mut leaf), 1);
@@ -27282,7 +27287,7 @@ have been revealed, Aggressive Detective deals 2 damage to each opponent.";
             ("direct", leaf),
         ];
         for (shape, condition) in cases {
-            let mut face = searing_blaze_face();
+            let mut face = groundswell_face();
             conditioned_ability_mut(&mut face).condition = Some(condition);
             assert_eq!(
                 face_features(&face).get(&ledger_key()),

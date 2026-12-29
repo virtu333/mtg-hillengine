@@ -1275,11 +1275,7 @@ fn a_cast_copy_of_spoils_leaves_the_library_copy_counted() {
     scenario.at_phase(Phase::PreCombatMain);
     scenario.with_library_top(P0, &[SPOILS, "Swamp", "Swamp", "Swamp"]);
     let mizzix = scenario.add_real_card(P0, "Mizzix's Mastery", Zone::Hand, &db);
-    let spoils = {
-        let mut builder = scenario.add_spell_to_graveyard(P0, SPOILS, true);
-        builder.from_oracle_text(SPOILS_OF_THE_VAULT_ORACLE);
-        builder.id()
-    };
+    let spoils = scenario.add_real_card(P0, SPOILS, Zone::Graveyard, &db);
     scenario.with_mana_pool(
         P0,
         [

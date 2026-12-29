@@ -2811,9 +2811,9 @@
   "separatePiles": {
     "chooserName": "Player {{number}}",
     "partitionTitle": "Separate into Two Piles",
-    "partitionSubtitle": "Separate your creatures into two piles. {{chooser}} will choose one.",
-    "partitionSubtitleRemaining_one": "Separate your creatures into two piles. {{chooser}} will choose one. ({{count}} more player after you)",
-    "partitionSubtitleRemaining_other": "Separate your creatures into two piles. {{chooser}} will choose one. ({{count}} more players after you)",
+    "partitionSubtitle": "Separate these cards into two piles. {{chooser}} will choose one.",
+    "partitionSubtitleRemaining_one": "Separate these cards into two piles. {{chooser}} will choose one. ({{count}} more player after you)",
+    "partitionSubtitleRemaining_other": "Separate these cards into two piles. {{chooser}} will choose one. ({{count}} more players after you)",
     "partitionInstruction": "{{chooser}} chooses one",
     "partitionInstructionRemaining_one": "{{chooser}} chooses one ({{count}} more player after you)",
     "partitionInstructionRemaining_other": "{{chooser}} chooses one ({{count}} more players after you)",

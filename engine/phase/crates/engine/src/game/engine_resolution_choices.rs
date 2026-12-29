@@ -10650,6 +10650,7 @@ pub(super) fn handle_resolution_choice(
             if let ChoiceType::CardName {
                 options: domain,
                 characteristic,
+                excluded_supertype,
                 ..
             } = &choice_type
             {
@@ -10667,16 +10668,15 @@ pub(super) fn handle_resolution_choice(
                     }
                     // CR 201.4a: "choose a land card name" accepts only the name
                     // of a land card (Petrified Hamlet).
-                    if let Some(characteristic) = characteristic {
-                        if !crate::game::effects::choose::card_name_has_characteristic(
-                            state,
-                            &choice,
-                            characteristic,
-                        ) {
-                            return Err(EngineError::InvalidAction(format!(
-                                "'{choice}' is not the name of a card of the required type"
-                            )));
-                        }
+                    if !crate::game::effects::choose::card_name_fits_domain(
+                        state,
+                        &choice,
+                        characteristic.as_deref(),
+                        *excluded_supertype,
+                    ) {
+                        return Err(EngineError::InvalidAction(format!(
+                            "'{choice}' is not the name of a card of the required type"
+                        )));
                     }
                 } else if !options.contains(&choice) {
                     return Err(EngineError::InvalidAction(format!(

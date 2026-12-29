@@ -2559,9 +2559,15 @@ fn scan_effect(x: &Effect, mode: ScanMode) -> Axes<'_> {
             ForEachCategoryAction::ExileFromPool { .. } => Axes::NONE,
         },
         Effect::ChooseObjectsIntoTrackedSet {
-            chooser, filter, ..
+            chooser,
+            filter,
+            max_quantity,
+            ..
         } => {
             let mut acc = Axes::NONE;
+            if let Some(quantity) = max_quantity {
+                acc = acc.or(scan_quantity_expr(quantity, mode));
+            }
             acc = acc.or(scan_target_filter(chooser, target_ctx, mode));
             acc = acc.or(scan_target_filter(filter, target_ctx, mode));
             acc
@@ -3247,6 +3253,7 @@ fn scan_choice_type(choice: &ChoiceType, mode: ScanMode) -> Axes<'_> {
             options: _,
             distinctness: _,
             characteristic: _,
+            excluded_supertype: _,
         }
         | ChoiceType::NumberRange { .. }
         | ChoiceType::Labeled { options: _ }

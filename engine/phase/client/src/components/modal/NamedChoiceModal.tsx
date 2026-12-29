@@ -59,16 +59,27 @@ const MAX_RESULTS = 10;
 function characteristicLabel(filter: unknown): string | null {
   if (typeof filter === "string") return filter.toLowerCase();
   if (filter && typeof filter === "object" && "Non" in filter) {
-    const inner = characteristicLabel((filter as { Non: unknown }).Non);
-    return inner ? `non${inner}` : null;
+    const inner = (filter as { Non: unknown }).Non;
+    // "a noncreature, nonland card name": none of the listed types.
+    const excluded = inner && typeof inner === "object" && "AnyOf" in inner
+      ? (inner as { AnyOf: unknown[] }).AnyOf
+      : [inner];
+    const labels = excluded.map(characteristicLabel);
+    return labels.every((label) => label !== null)
+      ? labels.map((label) => `non${label}`).join(", ")
+      : null;
   }
   return null;
 }
 
 function cardNameCharacteristic(choiceType: string | Record<string, unknown>): string | null {
   if (typeof choiceType === "string") return null;
-  const data = choiceType.CardName as { characteristic?: unknown } | undefined;
-  return characteristicLabel(data?.characteristic);
+  const data = choiceType.CardName as
+    | { characteristic?: unknown; excluded_supertype?: string }
+    | undefined;
+  const excluded = data?.excluded_supertype ? `non${data.excluded_supertype.toLowerCase()}` : null;
+  const kind = characteristicLabel(data?.characteristic);
+  return [excluded, kind].filter((label) => label !== null).join(" ") || null;
 }
 
 type SecretAgendaChoice = Extract<WaitingFor, { type: "SecretAgendaChoice" }>;

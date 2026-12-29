@@ -1644,6 +1644,37 @@ pub(crate) fn parse_cant_cast_type_spells(
         }
     }
 
+    // --- "[type] spells with mana value greater than <quantity>" ---
+    // CR 101.2 + CR 601.3a + CR 202.3: both qualities restrict the spell. CR
+    // 109.4: "that player" is the player casting it, whom the cast check binds as
+    // the scoped player (Lavinia, Azorius Renegade).
+    if let Ok((_, (type_text, quality))) =
+        nom_primitives::split_once_on(trimmed, " spells with mana value ")
+    {
+        let mut ctx = ParseContext {
+            relative_player_scope: Some(ControllerRef::ScopedPlayer),
+            ..ParseContext::default()
+        };
+        let suffix = &trimmed[trimmed.len() - quality.len() - "with mana value ".len()..];
+        let (filter, type_rest) = parse_type_phrase_folding(type_text);
+        let (TargetFilter::Typed(mut typed), Some((prop, consumed))) =
+            (filter, parse_mana_value_suffix(suffix, &mut ctx))
+        else {
+            return None;
+        };
+        if typed.type_filters.is_empty()
+            || !type_rest.trim().is_empty()
+            || !suffix[consumed..].trim().is_empty()
+        {
+            return None;
+        }
+        typed.properties.push(prop);
+        let def = StaticDefinition::new(StaticMode::CantBeCast { who })
+            .affected(TargetFilter::Typed(typed))
+            .description(text.to_string());
+        return attach_parsed_static_gate(def, gate_condition_text);
+    }
+
     // --- "spells by paying alternative costs" ---
     if nom_tag_lower(trimmed, trimmed, "spells by paying alternative cost").is_some() {
         let def =

@@ -11,6 +11,7 @@ use crate::types::game_state::{
     BattlefieldDepartureSourceContext, DelayedTrigger, GameState, TriggerSourceContext,
 };
 use crate::types::identifiers::{ObjectId, ObjectIncarnationRef, TrackedSetId};
+use crate::types::player::PlayerId;
 use crate::types::zones::Zone;
 
 /// CR 603.7e + CR 400.7: The source context a delayed triggered ability created
@@ -415,6 +416,17 @@ pub fn resolve(
 
     bind_contextual_filter_to_condition(&mut condition, &ability.targets);
 
+    // CR 603.7d + CR 603.7e: "when each opponent casts their first spell of the
+    // game" creates one watcher per opponent. Each is scoped to its own player,
+    // and all of them belong to the player who controlled the creating ability,
+    // not to the player this iteration rebinds the controller to.
+    let delayed_controller =
+        if bind_scoped_player_to_condition(&mut condition, ability.scoped_player) {
+            ability.original_controller.unwrap_or(ability.controller)
+        } else {
+            ability.controller
+        };
+
     // CR 603.7b: The next-turn window is fixed at creation. The parser emits the
     // symbolic `AfterCreationTurn` floor (compile-time AST has no runtime turn
     // number); stamp it to the actual creation turn here, mirroring the
@@ -539,7 +551,7 @@ pub fn resolve(
     let mut delayed_ability = crate::game::ability_utils::build_resolved_from_def_with_chain_root(
         &effect_def,
         delayed_source_id,
-        ability.controller,
+        delayed_controller,
         ability.context.chain_root_targets.clone(),
     );
 
@@ -1156,7 +1168,7 @@ pub fn resolve(
         DelayedTrigger {
             condition,
             ability: Box::new(delayed_ability),
-            controller: ability.controller,
+            controller: delayed_controller,
             source_id: delayed_source_id,
             one_shot,
             kind: DelayedTriggerKind::Ordinary,
@@ -1776,6 +1788,25 @@ fn bind_contextual_filter_to_condition(
     for filter in condition_filter_groups(condition).into_iter().flatten() {
         bind_parent_target_filter(filter, parent_targets);
     }
+}
+
+/// Bind a watched player that is the current player of an "each player" /
+/// "each opponent" iteration. Returns whether the condition watched one.
+fn bind_scoped_player_to_condition(
+    condition: &mut DelayedTriggerCondition,
+    scoped_player: Option<PlayerId>,
+) -> bool {
+    let Some(id) = scoped_player else {
+        return false;
+    };
+    let mut bound = false;
+    for filter in condition_filter_groups(condition).into_iter().flatten() {
+        if matches!(filter, TargetFilter::ScopedPlayer) {
+            *filter = TargetFilter::SpecificPlayer { id };
+            bound = true;
+        }
+    }
+    bound
 }
 
 /// CR 608.2c + CR 608.2b: Bind every `ParentTargetSlot { index }` this filter

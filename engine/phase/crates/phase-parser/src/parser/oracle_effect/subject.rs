@@ -9942,6 +9942,17 @@ fn this_way_tracked_sources(type_phrase: &str, cause: ThisWayCause) -> Option<Ta
     })
 }
 
+/// CR 608.2c + CR 701.26a: "<type phrase> tapped this way" as the population an
+/// earlier instruction of this resolution tapped.
+pub(super) fn tapped_this_way_population(phrase_lower: &str) -> Option<TargetFilter> {
+    let phrase = phrase_lower.trim().trim_end_matches('.');
+    let (type_phrase, cause, _) =
+        nom_primitives::scan_preceded(phrase, parse_this_way_rider_suffix)?;
+    matches!(cause, ThisWayCause::Tapped)
+        .then(|| this_way_tracked_sources(type_phrase.trim_end(), cause))
+        .flatten()
+}
+
 /// CR 109.4 + CR 120.3a: the recipient phrase is exactly "its controller".
 fn is_its_controller_recipient(recipient_phrase: &str) -> bool {
     all_consuming(tag::<_, _, OracleError<'_>>("its controller"))

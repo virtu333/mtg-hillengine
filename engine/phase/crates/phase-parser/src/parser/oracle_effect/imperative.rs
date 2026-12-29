@@ -4050,8 +4050,16 @@ pub(super) fn try_parse_multi_zone_same_name_exile(
         // object-relative possessives. A typed `match` on the already-parsed
         // `owner` — nom-compliant (no string dispatch). Player-possessive "any
         // number"/"up to N" decline here → general HasChosenName search path.
+        // "all cards with that name" in a player's zones names the chosen card too
+        // (Cranial Extraction), so only an object's own name keeps the `All` arm there.
+        let names_chosen_card = peek(preceded(
+            tag::<_, _, OracleError<'_>>(" "),
+            tag("with that name"),
+        ))
+        .parse(input)
+        .is_ok();
         match (quantifier, &owner) {
-            (MultiZoneExileQuantifier::All, _) => {}
+            (MultiZoneExileQuantifier::All, _) if !names_chosen_card => {}
             (_, ControllerRef::ParentTargetOwner | ControllerRef::ParentTargetController) => {}
             _ => {
                 return Err(nom::Err::Error(OracleError::from_error_kind(
@@ -4845,6 +4853,22 @@ pub(super) fn parse_search_and_creation_ast(
         .is_some()
     {
         let details = super::parse_search_library_details(lower, ctx);
+        // CR 701.23a: "search that player's graveyard, hand, and library" is read only
+        // where the chain declared that player and the cards are named by the chosen
+        // name (Thought Hemorrhage). "the same name as that card" (Lobotomy, Kotose)
+        // refers to a card whose owner no slot carries here, and an unbound player
+        // would search the caster's own zones, so those clauses fail closed.
+        if matches!(details.source_zones, SearchZoneList::Zones(_))
+            && tag::<_, _, OracleError<'_>>("search that player's ")
+                .parse(lower)
+                .is_ok()
+            && !(details.target_player.is_some() && filter_names_chosen_name(&details.filter))
+        {
+            return Some(SearchCreationImperativeAst::Unimplemented {
+                gap: "search_that_players_zone_list",
+                fragment: text.to_string(),
+            });
+        }
         let source_zones = match details.source_zones {
             SearchZoneList::Unlisted => vec![Zone::Library],
             SearchZoneList::Zones(zones) => zones,
@@ -5583,7 +5607,14 @@ pub(super) fn parse_hand_reveal_ast(
     // back-reference, while compound reveal clauses fall through to their own
     // recognizers.
     if all_consuming((
-        alt((tag::<_, _, OracleError<'_>>("the cards"), tag("the card"))),
+        alt((
+            tag::<_, _, OracleError<'_>>("the cards"),
+            tag("the card"),
+            // CR 608.2c: the card the preceding instruction had a player choose
+            // (Vendilion Clique).
+            tag("the chosen cards"),
+            tag("the chosen card"),
+        )),
         opt(tag(".")),
     ))
     .parse(after_reveal_lower.trim())
@@ -5703,6 +5734,15 @@ pub(super) fn parse_subject_hand_owner(input: &str) -> OracleResult<'_, TargetFi
 /// ("their hand"), or any explicit possessive hand phrase.
 fn parse_reveal_hand_owner(input: &str) -> OracleResult<'_, TargetFilter> {
     alt((parse_subject_hand_owner, parse_hand_possessive_target)).parse(input)
+}
+
+/// CR 201.4: whether `filter` asks for the chosen card name.
+fn filter_names_chosen_name(filter: &TargetFilter) -> bool {
+    match filter {
+        TargetFilter::HasChosenName => true,
+        TargetFilter::And { filters } => filters.iter().any(filter_names_chosen_name),
+        _ => false,
+    }
 }
 
 fn parse_hand_reveal_target_and_card_filter(
@@ -6454,6 +6494,18 @@ pub(super) fn parse_choose_ast(
         // otherwise take the clause as the degraded targeting fallback.
         if let Some(ast) = try_parse_choose_battlefield_object(rest, rest_lower, lower, ctx) {
             return Some(ast);
+        }
+
+        // CR 608.2c + CR 608.2d: "choose [up to that many] creatures tapped this
+        // way" (Suppression Ray) picks, during resolution, from the permanents an
+        // earlier instruction of this resolution tapped. The caller's stripped
+        // quantifier bounds the choice (`bind_object_choice_bound`).
+        if let Some(filter) = super::subject::tapped_this_way_population(rest_lower) {
+            return Some(ChooseImperativeAst::BattlefieldObject {
+                filter,
+                min: 0,
+                max: None,
+            });
         }
 
         if let Some(ast) = try_parse_choose_object_and_player(rest, rest_lower, ctx) {
@@ -9012,6 +9064,7 @@ pub(super) fn lower_choose_ast(ast: ChooseImperativeAst) -> Effect {
                 max,
                 cardinality: None,
                 eligibility: None,
+                max_quantity: None,
             }
         }
     }
@@ -19744,6 +19797,7 @@ fn lower_imperative_family_clause(ast: ImperativeFamilyAst) -> ParsedEffectClaus
                     count: selection_count,
                 }),
                 eligibility: Some(ObjectSelectionEligibility::RemovableCounter { counter_type }),
+                max_quantity: None,
             });
             clause.sub_ability = Some(Box::new(removal));
             clause
@@ -31629,7 +31683,7 @@ mod tests {
         let positives = [
             // `All` — every possessive accepted.
             (
-                "search target player's graveyard, hand, and library for all cards with that name and exile them",
+                "search that player's graveyard, hand, and library for all cards with the same name as that card and exile them",
                 ControllerRef::TargetPlayer,
                 All,
             ),
@@ -31681,7 +31735,9 @@ mod tests {
         }
 
         let negatives = [
-            // R1: player-possessive interactive forms decline here (→ HasChosenName path).
+            // R1: player-possessive interactive forms decline here (→ HasChosenName path),
+            // and so does "all cards with that name", whose name is the chosen one.
+            "search target player's graveyard, hand, and library for all cards with that name and exile them",
             "search target player's graveyard, hand, and library for any number of cards with that name and exile them",
             "search their graveyard, hand, and library for up to four cards with that name and exile them",
             "search target opponent's graveyard, hand, and library for up to four cards with that name and exile them",

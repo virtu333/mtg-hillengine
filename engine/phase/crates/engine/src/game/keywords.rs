@@ -1898,6 +1898,15 @@ fn protection_prop_matches(
         FilterProp::ColorCount { comparator, count } => {
             source.with_colors(|colors| comparator.evaluate(colors.len() as i32, i32::from(*count)))
         }
+        // CR 112.1: only a source still in the zone satisfies a zone quality. A
+        // last-known source has left the stack, so it is no longer a spell.
+        FilterProp::InZone { zone } => {
+            // CR 601.2a: an announced spell is on the stack while the engine
+            // retains its stored zone for payment.
+            matches!(source, ProtectionSourceRef::Live(object)
+                if object.zone == *zone
+                    || (*zone == Zone::Stack && object.spell_announcement.is_some()))
+        }
         FilterProp::AnyOf { props } => props
             .iter()
             .any(|inner| protection_prop_matches(inner, source)),
@@ -1935,7 +1944,6 @@ fn protection_prop_matches(
         | FilterProp::Counters { .. }
         | FilterProp::ManaValueParity { .. }
         | FilterProp::ManaCostIn { .. }
-        | FilterProp::InZone { .. }
         | FilterProp::Owned { .. }
         | FilterProp::Foretold
         | FilterProp::HasAdventure

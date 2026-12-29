@@ -3952,6 +3952,20 @@ fn parse_for_each_clause_with_they_controller(
         });
     }
 
+    // CR 608.2c: "of the exiled cards" (Spoils of the Vault) names the cards an
+    // earlier instruction of this resolution exiled, the same set "card exiled
+    // this way" counts.
+    if all_consuming(tag::<_, _, OracleError<'_>>("of the exiled cards"))
+        .parse(lower.as_str())
+        .is_ok()
+    {
+        return parse_for_each_clause_with_they_controller(
+            "card exiled this way",
+            antecedents,
+            ctx,
+        );
+    }
+
     if let Ok((rest, (relation, action))) = parse_optional_offer_accepted_clause(clause) {
         if rest.is_empty() {
             return Some(QuantityRef::PlayerCount {

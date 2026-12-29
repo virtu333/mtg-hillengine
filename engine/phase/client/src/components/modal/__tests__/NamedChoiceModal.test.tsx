@@ -267,6 +267,24 @@ describe("NamedChoiceModal", () => {
       options: [],
     }} />);
     expect(screen.getByText(/Only a nonland card's name is accepted/)).toBeTruthy();
+    cleanup();
+    render(<NamedChoiceModal data={{
+      player: 0,
+      choice_type: {
+        CardName: { options: [], characteristic: { Non: { AnyOf: ["Creature", "Land"] } } },
+      },
+      options: [],
+    }} />);
+    expect(screen.getByText(/Only a noncreature, nonland card's name is accepted/)).toBeTruthy();
+    cleanup();
+    render(<NamedChoiceModal data={{
+      player: 0,
+      choice_type: {
+        CardName: { options: [], characteristic: "Land", excluded_supertype: "Basic" },
+      },
+      options: [],
+    }} />);
+    expect(screen.getByText(/Only a nonbasic land card's name is accepted/)).toBeTruthy();
   });
 
   it("does not fade in every option in a searchable long list", () => {

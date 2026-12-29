@@ -102,11 +102,14 @@ fn resolve_battlefield(
             // CR 800.4g: `EachOpponent` excludes the controller.
             VoterScope::EachOpponent | VoterScope::AnOpponent => *pid != controller,
             VoterScope::AllPlayers => true,
+            VoterScope::Controller => *pid == controller,
             VoterScope::ControllerLabels => false,
         })
         .collect();
 
-    // CR 700.3 + CR 700.3c: Compute each subject's eligible objects.
+    // CR 700.3 + CR 700.3c: Compute each subject's eligible objects: their own, or, where
+    // the controller separates for another player, exactly the objects the filter names.
+    let separates_own_objects = !matches!(partition_subject, VoterScope::Controller);
     let ctx = crate::game::filter::FilterContext::from_ability(ability);
     let mut subject_pools: Vec<(PlayerId, crate::im::Vector<ObjectId>)> = subjects
         .into_iter()
@@ -117,7 +120,7 @@ fn resolve_battlefield(
                 .copied()
                 .filter(|id| {
                     state.objects.get(id).is_some_and(|obj| {
-                        obj.controller == pid
+                        (!separates_own_objects || obj.controller == pid)
                             && !obj.is_emblem
                             && crate::game::filter::matches_target_filter(
                                 state,
@@ -367,8 +370,9 @@ pub fn apply_pile_effect(
     // `ability.controller`; using the partitioner would put cards onto the
     // battlefield under the opponent's control instead of the caster's.
     // If the source left the battlefield/stack, fall back to the chooser
-    // stored in `WaitingFor::SeparatePilesChoice` (guaranteed to be the
-    // spell controller during this resolution window).
+    // stored in `WaitingFor::SeparatePilesChoice`: the spell's controller,
+    // except where the affected player picks the pile (Liliana of the Veil),
+    // whose sacrifice does not read the effect's controller (CR 701.21a).
     let source_controller = state
         .objects
         .get(&source_id)
@@ -389,12 +393,9 @@ pub fn apply_pile_effect(
         if chosen.is_empty() {
             continue;
         }
-        for &object_id in chosen.iter() {
-            let mut chain =
-                sub_effect_as_resolved(chosen_pile_effect, source_id, source_controller);
-            chain.set_unpinned_targets(vec![crate::types::ability::TargetRef::Object(object_id)]);
-            super::resolve_ability_chain(state, &chain, events, 1)?;
-        }
+        let mut chain = sub_effect_as_resolved(chosen_pile_effect, source_id, source_controller);
+        chain.set_unpinned_targets(pile_as_targets(chosen));
+        super::resolve_ability_chain(state, &chain, events, 1)?;
     }
     events.push(GameEvent::EffectResolved {
         kind: EffectKind::SeparateIntoPiles,
@@ -434,14 +435,21 @@ pub fn apply_unchosen_pile_effect(
         if unchosen.is_empty() {
             continue;
         }
-        for &object_id in unchosen.iter() {
-            let mut chain =
-                sub_effect_as_resolved(unchosen_pile_effect, source_id, source_controller);
-            chain.set_unpinned_targets(vec![crate::types::ability::TargetRef::Object(object_id)]);
-            super::resolve_ability_chain(state, &chain, events, 1)?;
-        }
+        let mut chain = sub_effect_as_resolved(unchosen_pile_effect, source_id, source_controller);
+        chain.set_unpinned_targets(pile_as_targets(unchosen));
+        super::resolve_ability_chain(state, &chain, events, 1)?;
     }
     Ok(())
+}
+
+/// CR 700.3 + CR 608.2c: one instruction acts on a whole pile at once ("that player
+/// sacrifices all permanents in the pile of their choice"), so permanents that leave
+/// together see each other leave (CR 603.10a).
+fn pile_as_targets(pile: &crate::im::Vector<ObjectId>) -> Vec<crate::types::ability::TargetRef> {
+    pile.iter()
+        .copied()
+        .map(crate::types::ability::TargetRef::Object)
+        .collect()
 }
 
 /// Convert a parsed `AbilityDefinition` into a `ResolvedAbility`.
@@ -468,11 +476,11 @@ fn sub_effect_as_resolved(
     resolved.cant_be_copied = def.cant_be_copied;
     resolved.illegal_targets_disposition = def.illegal_targets_disposition;
     resolved.forward_result = def.forward_result;
-    // CR 700.3: The per-object loop in `apply_pile_effect` already iterates
-    // over each pile member — the parsed `player_scope` (e.g. "Each opponent")
+    // CR 700.3: `apply_pile_effect` already hands the effect every pile
+    // member — the parsed `player_scope` (e.g. "Each opponent")
     // is the pile-separation iteration, NOT a per-effect fan-out. Carrying it
     // through would cause `resolve_chain_body` to re-enter the player_scope
-    // sacrifice-collection path, ignoring the explicit `TargetRef::Object` we
+    // sacrifice-collection path, ignoring the explicit `TargetRef::Object`s we
     // set. Clear it so the sub-effect resolves as a direct targeted sacrifice.
     resolved.player_scope = None;
     resolved.starting_with = def.starting_with.clone();
@@ -493,6 +501,11 @@ fn resolve_chooser(
 ) -> Option<PlayerId> {
     match chooser {
         PlayerScope::Controller => Some(ability.controller),
+        // CR 608.2c: "the pile of their choice" — the player the ability targets.
+        PlayerScope::Target => ability.targets.iter().find_map(|target| match target {
+            crate::types::ability::TargetRef::Player(player) => Some(*player),
+            _ => None,
+        }),
         _ => None,
     }
 }
